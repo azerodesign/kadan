@@ -7,6 +7,8 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.media.AudioAttributes
+import android.media.RingtoneManager
 import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
@@ -28,6 +30,7 @@ import com.azerostudio.kadan.focus.focusActivityIntent
  */
 object NotificationHelper {
     const val CHANNEL_ID = "kadan_reminders"
+    private const val FOCUS_FINISHED_CHANNEL_ID = "kadan_focus_finished"
     internal const val FOCUS_FINISHED_ID = 921_106
     const val EXTRA_OPEN_CAPTURE = "kadan_open_capture"
     const val EXTRA_OPEN_FOCUS = "kadan_open_focus"
@@ -43,6 +46,22 @@ object NotificationHelper {
         }
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         manager.createNotificationChannel(channel)
+        manager.createNotificationChannel(
+            NotificationChannel(
+                FOCUS_FINISHED_CHANNEL_ID,
+                "Sesi fokus selesai",
+                NotificationManager.IMPORTANCE_HIGH
+            ).apply {
+                description = "Bunyi saat timer sesi fokus Kadan selesai."
+                setSound(
+                    RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION),
+                    AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_NOTIFICATION_EVENT)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                        .build()
+                )
+            }
+        )
     }
 
     private fun hasNotificationPermission(context: Context): Boolean {
@@ -85,7 +104,7 @@ object NotificationHelper {
         }
     }
 
-    internal fun showFocusFinished(context: Context, hasTask: Boolean) {
+    internal fun showFocusFinished(context: Context, taskId: Long?) {
         if (!hasNotificationPermission(context)) return
         val opening = PendingIntent.getActivity(
             context,
@@ -93,15 +112,27 @@ object NotificationHelper {
             focusActivityIntent(context),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
-        val notice = NotificationCompat.Builder(context, CHANNEL_ID)
+        val builder = NotificationCompat.Builder(context, FOCUS_FINISHED_CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_dialog_info)
             .setContentTitle("Sesi fokus selesai")
-            .setContentText(if (hasTask) "Buka Kadan untuk menandai tugas selesai" else "Aplikasi pilihan bisa dibuka lagi")
+            .setContentText(
+                if (taskId != null) "Tugas selesai sesi. Tandai jika sudah beres."
+                else "Aplikasi pilihan bisa dibuka lagi"
+            )
             .setContentIntent(opening)
             .setAutoCancel(true)
-            .build()
+        if (taskId != null) {
+            val complete = PendingIntent.getBroadcast(
+                context,
+                taskId.toInt(),
+                Intent(context, FocusTaskCompleteReceiver::class.java)
+                    .putExtra(EXTRA_TASK_ID, taskId),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+            builder.addAction(0, "Tandai tugas selesai", complete)
+        }
         try {
-            NotificationManagerCompat.from(context).notify(FOCUS_FINISHED_ID, notice)
+            NotificationManagerCompat.from(context).notify(FOCUS_FINISHED_ID, builder.build())
         } catch (_: SecurityException) {
             // Permission revoked concurrently.
         }

@@ -74,6 +74,7 @@
                 android:value="Shows a short-lived, user-enabled overlay when a scheduled task reminder fires" />
         </service>
         <receiver android:name=".focus.FocusEndReceiver" android:exported="false" />
+        <receiver android:name=".notifications.FocusTaskCompleteReceiver" android:exported="false" />
 
         <!-- Fires a due-task reminder. Must be exported=false: only the app
              itself (via AlarmManager) may trigger it. -->

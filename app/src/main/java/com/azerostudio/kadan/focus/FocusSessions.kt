@@ -103,7 +103,7 @@ internal class FocusSessions private constructor(private val context: Context) {
             return
         }
         completeQuietMode(current)
-        NotificationHelper.showFocusFinished(context, current.taskId != null)
+        NotificationHelper.showFocusFinished(context, current.taskId)
     }
 
     private fun endIntent(session: FocusSession): PendingIntent =

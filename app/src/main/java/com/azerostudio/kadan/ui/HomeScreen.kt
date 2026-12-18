@@ -140,8 +140,8 @@ fun HomeScreen(
         val window = (context as? Activity)?.window
         if (window != null) {
             val controller = WindowCompat.getInsetsController(window, view)
-            controller.isAppearanceLightStatusBars = !darkTheme && !focusVisible
-            controller.isAppearanceLightNavigationBars = !darkTheme && !focusVisible
+            controller.isAppearanceLightStatusBars = !darkTheme
+            controller.isAppearanceLightNavigationBars = !darkTheme
         }
     }
     BackHandler(enabled = focusVisible || page != DashboardPage.Home) {
