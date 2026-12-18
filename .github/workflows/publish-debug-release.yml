@@ -1,0 +1,21 @@
+name: Publish debug APK
+on:
+  push:
+    branches:
+      - release/v1.4.8-debug
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Create prerelease and upload APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v1.4.8-debug app-debug.apk \
+            --title "Kadan v1.4.8 Debug" \
+            --notes "Development build. Updates the launcher icon to the cat artwork and applies its electric blue, cyan, navy, and cool white palette." \
+            --prerelease \
+            --target "$GITHUB_SHA"
