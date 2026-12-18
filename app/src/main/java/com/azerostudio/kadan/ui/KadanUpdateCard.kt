@@ -23,6 +23,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.azerostudio.kadan.R
+import com.azerostudio.kadan.BuildConfig
 
 @Composable
 internal fun KadanUpdateCard(onDismiss: () -> Unit) {
@@ -35,11 +36,11 @@ internal fun KadanUpdateCard(onDismiss: () -> Unit) {
                 modifier = Modifier.size(68.dp)
             )
         },
-        title = { Text("Kadan v1.5", fontWeight = FontWeight.ExtraBold) },
+        title = { Text("Kadan v${BuildConfig.VERSION_NAME}", fontWeight = FontWeight.ExtraBold) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
-                    "Tampilan baru dengan palet biru elektrik dan ikon glossy yang lebih konsisten.",
+                    "Logo kucing kini tanpa latar. Info perangkat juga bisa dilihat langsung dari Pengaturan.",
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Spacer(Modifier.height(2.dp))

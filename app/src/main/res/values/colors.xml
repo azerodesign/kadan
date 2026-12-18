@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Launcher base uses the electric cobalt sampled from Kadan's cat logo. -->
-    <color name="ic_launcher_background">#0021FC</color>
+    <!-- Keep the adaptive icon background transparent; only the cat mark is shown. -->
+    <color name="ic_launcher_background">#00000000</color>
     <color name="ic_launcher_foreground">#FFFFFF</color>
 </resources>

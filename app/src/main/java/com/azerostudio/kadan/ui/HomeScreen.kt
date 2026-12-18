@@ -121,6 +121,7 @@ fun HomeScreen(
     var calendarDay by rememberSaveable { mutableStateOf(todayEpoch) }
     var showCalendar by rememberSaveable { mutableStateOf(false) }
     var showSettings by rememberSaveable { mutableStateOf(false) }
+    var showDeviceInfo by rememberSaveable { mutableStateOf(false) }
     var showFocus by rememberSaveable { mutableStateOf(session != null) }
     var chooseDuration by rememberSaveable { mutableStateOf(false) }
 
@@ -254,8 +255,16 @@ fun HomeScreen(
             exactAlarmGranted = exactAlarmGranted,
             onOpenExactAlarmSettings = onOpenExactAlarmSettings,
             onOpenNotificationSettings = onOpenNotificationSettings,
+            onOpenDeviceInfo = {
+                showSettings = false
+                showDeviceInfo = true
+            },
             onDismiss = { showSettings = false }
         )
+    }
+
+    if (showDeviceInfo) {
+        DeviceInfoScreen(onBack = { showDeviceInfo = false })
     }
 
     if (chooseDuration && (persistedSession == null || secondsRemaining == 0)) {

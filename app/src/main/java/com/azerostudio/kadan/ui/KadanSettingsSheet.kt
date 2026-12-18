@@ -39,6 +39,7 @@ internal fun KadanSettingsSheet(
     exactAlarmGranted: Boolean,
     onOpenExactAlarmSettings: () -> Unit,
     onOpenNotificationSettings: () -> Unit,
+    onOpenDeviceInfo: () -> Unit,
     onDismiss: () -> Unit
 ) {
     ModalBottomSheet(onDismissRequest = onDismiss) {
@@ -100,6 +101,22 @@ internal fun KadanSettingsSheet(
                 onOpenExactAlarmSettings = onOpenExactAlarmSettings,
                 onOpenNotificationSettings = onOpenNotificationSettings
             )
+
+            Card(
+                onClick = onOpenDeviceInfo,
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(20.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
+            ) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Image(painterResource(R.drawable.icon_stats_3d), null, Modifier.size(46.dp))
+                    Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                        Text("Info device", fontWeight = FontWeight.Bold)
+                        Text("Lihat spesifikasi perangkat ini", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    Text("›", style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.primary)
+                }
+            }
 
             Card(
                 modifier = Modifier.fillMaxWidth(),
