@@ -1,0 +1,16 @@
+name: Publish debug APK
+on:
+  push:
+    branches:
+      - release/v1.5.0-debug
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Create prerelease and upload APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create v1.5.0-debug app-debug.apk --title "Kadan v1.5.0 Debug" --notes "Development build. Refreshes Kadan with the blue 3D icon set, light and dark themes, an improved task form and settings, and a first launch v1.5 update card." --prerelease --target "$GITHUB_SHA"
