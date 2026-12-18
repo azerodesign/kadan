@@ -1,0 +1,21 @@
+name: Publish debug APK
+on:
+  push:
+    branches:
+      - release/v1.4.5-debug
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Create prerelease and upload APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v1.4.5-debug app-debug.apk \
+            --title "Kadan v1.4.5 Debug" \
+            --notes "Development build. Adds required permission onboarding and strengthens app blocking during focus sessions." \
+            --prerelease \
+            --target "$GITHUB_SHA"
