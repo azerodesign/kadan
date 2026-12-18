@@ -1,8 +1,6 @@
 package com.azerostudio.kadan.ui
 
 import android.app.Activity
-import android.content.ActivityNotFoundException
-import android.content.Intent
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -193,13 +191,6 @@ fun HomeScreen(
                             }
                         }
                     },
-                    onEmergencyCall = {
-                        try {
-                            context.startActivity(Intent(Intent.ACTION_DIAL))
-                        } catch (_: ActivityNotFoundException) {
-                            // A dialer is not installed on this device.
-                        }
-                    }
                 )
             }
         } else {

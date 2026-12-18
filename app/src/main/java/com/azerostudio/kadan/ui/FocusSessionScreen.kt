@@ -25,7 +25,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
@@ -68,6 +67,7 @@ import com.azerostudio.kadan.data.Task
 import com.azerostudio.kadan.focus.countdownLabel
 import com.azerostudio.kadan.ui.theme.DashboardDeepOcean
 import com.azerostudio.kadan.ui.theme.DashboardIce
+import com.azerostudio.kadan.ui.theme.DashboardNav
 import com.azerostudio.kadan.ui.theme.DashboardOcean
 import com.azerostudio.kadan.ui.theme.LightDashboardColors
 import com.azerostudio.kadan.ui.theme.KadanTheme
@@ -75,8 +75,7 @@ import com.azerostudio.kadan.ui.theme.KadanTheme
 /*
  * FocusSessionScreen — Screen Utama Sesi Fokus Kadan.
  *
- * Implements the dark cyber-minimalist UI directly from kadan_ui_design.html:
- *  - Ambient cyan radial glow overlay on deep dark background (#070A10)
+ *  - Pale blue dashboard background and glossy lightning focus mark
  *  - Status mimic bar with pulsing cyan dot and "KADAN SESSION", Silent indicator,
  *    and quick actions for Task List and Add Task
  *  - Central squircle timer module with exact vector stopwatch illustration
@@ -97,7 +96,6 @@ fun FocusSessionScreen(
     onStartFocus: () -> Unit = {},
     onEndFocus: () -> Unit = {},
     onSnooze: (minutes: Int) -> Unit = {},
-    onEmergencyCall: () -> Unit = {},
     onCompleteTask: (Task) -> Unit = {}
 ) {
     val focusFont = FontFamily(
@@ -132,10 +130,6 @@ fun FocusSessionScreen(
     val isStartPressed by startInteraction.collectIsPressedAsState()
     val startScale by animateFloatAsState(if (isStartPressed) 0.96f else 1f, label = "startScale")
 
-    val emergencyInteraction = remember { MutableInteractionSource() }
-    val isEmergencyPressed by emergencyInteraction.collectIsPressedAsState()
-    val emergencyScale by animateFloatAsState(if (isEmergencyPressed) 0.92f else 1f, label = "emergencyScale")
-
     val snoozeInteraction = remember { MutableInteractionSource() }
     val isSnoozePressed by snoozeInteraction.collectIsPressedAsState()
     val snoozeScale by animateFloatAsState(if (isSnoozePressed) 0.92f else 1f, label = "snoozeScale")
@@ -143,7 +137,7 @@ fun FocusSessionScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(LightDashboardColors.background)
+            .background(Brush.verticalGradient(listOf(DashboardIce, LightDashboardColors.background, DashboardIce)))
             .windowInsetsPadding(WindowInsets.safeDrawing)
     ) {
         Column(
@@ -174,10 +168,10 @@ fun FocusSessionScreen(
                     )
                     Text(
                         text = "KADAN SESSION",
-                        style = MaterialTheme.typography.labelSmall.copy(fontFamily = focusFont),
-                        fontWeight = FontWeight.SemiBold,
+                        style = MaterialTheme.typography.titleSmall.copy(fontFamily = focusFont),
+                        fontWeight = FontWeight.Bold,
                         letterSpacing = 1.sp,
-                        color = muted
+                        color = ink
                     )
                 }
 
@@ -243,7 +237,7 @@ fun FocusSessionScreen(
                 }
             }
 
-            // Central Distraction-Free Focus Graphic & Content Module
+            // Main focus content
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -252,23 +246,15 @@ fun FocusSessionScreen(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center
             ) {
-                Surface(
-                    shape = RoundedCornerShape(22.dp),
-                    color = DashboardOcean,
-                    contentColor = DashboardIce,
-                    modifier = Modifier.padding(bottom = 20.dp)
-                ) {
-                    FocusTimerGraphic(
-                        modifier = Modifier.padding(22.dp).size(42.dp),
-                        tint = DashboardIce
-                    )
-                }
+                FocusBoltGraphic(
+                    modifier = Modifier.padding(bottom = 24.dp).size(width = 142.dp, height = 205.dp)
+                )
 
                 // Category & Urgency Pill Badge
                 val categoryName = task?.category ?: "Fokus mandiri"
                 Surface(
                     shape = RoundedCornerShape(percent = 50),
-                    color = LightDashboardColors.panel,
+                    color = LightDashboardColors.panel.copy(alpha = 0.94f),
                     border = BorderStroke(1.dp, DashboardIce.copy(alpha = 0.08f)),
                     modifier = Modifier.padding(bottom = 12.dp)
                 ) {
@@ -296,34 +282,19 @@ fun FocusSessionScreen(
                     }
                 }
 
-                // Headline Title
-                Text(
-                    text = when {
-                        isSessionActive -> "Sesi Fokus Berjalan"
-                        sessionFinished -> "Sesi Fokus Selesai"
-                        else -> "Waktunya Fokus"
-                    },
-                    style = MaterialTheme.typography.headlineLarge,
-                    color = DashboardIce,
-                    fontWeight = FontWeight.Bold,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = 8.dp)
-                )
-
                 // Task Title / Body
                 val taskTitle = task?.title?.ifBlank { null }
                     ?: "Sesi tanpa tugas"
                 Text(
                     text = taskTitle,
-                    style = MaterialTheme.typography.bodyLarge.copy(fontFamily = focusFont),
-                    color = muted,
-                    fontWeight = FontWeight.Medium,
+                    style = MaterialTheme.typography.headlineMedium.copy(fontFamily = focusFont),
+                    color = ink,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 28.sp,
                     textAlign = TextAlign.Center,
                     modifier = Modifier
                         .fillMaxWidth(0.85f)
-                        .padding(bottom = 20.dp)
+                        .padding(bottom = 22.dp)
                         .clickable(
                             interactionSource = remember { MutableInteractionSource() },
                             indication = null,
@@ -334,30 +305,35 @@ fun FocusSessionScreen(
                 // Time / Schedule Pill Badge
                 val timeRangeText = when {
                     isSessionActive -> "${countdownLabel(remainingSeconds)} tersisa"
-                    sessionFinished -> "Aplikasi pilihan bisa dibuka lagi"
-                    else -> "Pilih 10, 20, atau 30 menit"
+                    sessionFinished -> "Aplikasi bisa dibuka lagi"
+                    else -> "Pilih durasi fokus"
                 }
 
                 Surface(
                     shape = RoundedCornerShape(percent = 50),
-                    color = ink.copy(alpha = 0.85f),
-                    border = BorderStroke(1.dp, DashboardIce.copy(alpha = 0.12f)),
-                    modifier = Modifier.padding(bottom = 12.dp)
+                    color = DashboardNav,
+                    shadowElevation = 12.dp,
+                    modifier = Modifier
+                        .fillMaxWidth(0.88f)
+                        .widthIn(max = 330.dp)
+                        .padding(bottom = 14.dp)
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                        modifier = Modifier.padding(horizontal = 24.dp, vertical = 13.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        horizontalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
                         ScheduleIcon(
-                            modifier = Modifier.size(16.dp),
+                            modifier = Modifier.size(30.dp),
                             tint = DashboardOcean
                         )
                         Text(
                             text = timeRangeText,
-                            style = MaterialTheme.typography.labelMedium.copy(fontFamily = focusFont),
-                            fontWeight = FontWeight.Medium,
-                            color = ink
+                            style = MaterialTheme.typography.titleLarge.copy(fontFamily = focusFont),
+                            fontSize = if (isSessionActive) 27.sp else 18.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = DashboardIce,
+                            maxLines = 1
                         )
                     }
                 }
@@ -365,28 +341,29 @@ fun FocusSessionScreen(
                 // Mode Status Pill Badge
                 Surface(
                     shape = RoundedCornerShape(percent = 50),
-                    color = ink.copy(alpha = 0.5f),
-                    modifier = Modifier.padding(top = 4.dp)
+                    color = DashboardOcean.copy(alpha = 0.11f),
+                    modifier = Modifier.padding(top = 6.dp)
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+                        modifier = Modifier.padding(horizontal = 18.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         LockIcon(
-                            modifier = Modifier.size(12.dp),
-                            tint = muted
+                            modifier = Modifier.size(18.dp),
+                            tint = ink
                         )
                         Text(
                             text = if (quietModeActive) "Jangan Ganggu aktif" else "Aplikasi pilihan dijeda selama sesi",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = muted.copy(alpha = 0.8f)
+                            style = MaterialTheme.typography.titleSmall.copy(fontFamily = focusFont),
+                            fontWeight = FontWeight.Bold,
+                            color = ink
                         )
                     }
                 }
             }
 
-            // Bottom Floating Interactive Command Hub
+            // Primary session action
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -394,7 +371,6 @@ fun FocusSessionScreen(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                // Action Triggers Row (max width 342.dp)
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -402,29 +378,6 @@ fun FocusSessionScreen(
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    // Left: Emergency Phone Button
-                    Box(
-                        modifier = Modifier
-                            .size(48.dp)
-                            .scale(emergencyScale)
-                            .clip(CircleShape)
-                            .background(LightDashboardColors.panel.copy(alpha = 0.65f))
-                            .border(1.dp, DashboardIce.copy(alpha = 0.12f), CircleShape)
-                            .clickable(
-                                interactionSource = emergencyInteraction,
-                                indication = null,
-                                onClick = onEmergencyCall
-                            )
-                            .semantics { contentDescription = "Panggilan Darurat" },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        PhoneIcon(
-                            modifier = Modifier.size(20.dp),
-                            tint = muted
-                        )
-                    }
-
-                    // Center: Primary Action Button ("Mulai Sesi Fokus" or "Selesaikan Tugas")
                     Box(
                         modifier = Modifier
                             .weight(1f)
@@ -462,7 +415,7 @@ fun FocusSessionScreen(
                             if (!isSessionActive && !sessionFinished) {
                                 PlayIcon(
                                     modifier = Modifier.size(22.dp),
-                                    tint = ink
+                                    tint = DashboardIce
                                 )
                                 Text(
                                     text = actionLabel,
@@ -470,7 +423,7 @@ fun FocusSessionScreen(
                                     fontSize = 14.sp,
                                     fontWeight = FontWeight.Bold,
                                     letterSpacing = (-0.2).sp,
-                                    color = ink
+                                    color = DashboardIce
                                 )
                             } else {
                                 CheckIcon(
@@ -526,26 +479,8 @@ fun FocusSessionScreen(
                                 )
                             }
                         }
-                    } else {
-                        Box(Modifier.size(48.dp))
                     }
                 }
-
-                // Minimalist Android Gesture Line Indicator (Tap to open Task List)
-                Box(
-                    modifier = Modifier
-                        .padding(top = 4.dp, bottom = 2.dp)
-                        .width(128.dp)
-                        .height(6.dp)
-                        .clip(RoundedCornerShape(percent = 50))
-                        .background(LightDashboardColors.divider.copy(alpha = 0.5f))
-                        .clickable(
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = null,
-                            onClick = onOpenTaskList
-                        )
-                        .semantics { contentDescription = "Buka Daftar Tugas" }
-                )
             }
         }
     }
@@ -556,59 +491,67 @@ fun FocusSessionScreen(
 // -------------------------------------------------------------
 
 @Composable
-fun FocusTimerGraphic(
-    modifier: Modifier = Modifier,
-    tint: Color = DashboardIce
-) {
-    Canvas(modifier = modifier) {
-        val s = size.minDimension / 24f
-        val stroke = 1.8f.dp.toPx()
+fun FocusBoltGraphic(modifier: Modifier = Modifier) {
+    Canvas(
+        modifier = modifier.semantics { contentDescription = "Ikon fokus" }
+    ) {
+        val sx = size.width / 100f
+        val sy = size.height / 150f
+        fun x(value: Float) = value * sx
+        fun y(value: Float) = value * sy
 
-        // Dial circle at (12, 13) radius 8
-        drawCircle(
-            color = tint,
-            radius = 8f * s,
-            center = Offset(12f * s, 13f * s),
-            style = Stroke(width = stroke, cap = StrokeCap.Round, join = StrokeJoin.Round)
-        )
+        val bolt = Path().apply {
+            moveTo(x(57f), y(4f))
+            cubicTo(x(63f), y(4f), x(69f), y(8f), x(67f), y(14f))
+            lineTo(x(53f), y(56f))
+            lineTo(x(71f), y(64f))
+            cubicTo(x(80f), y(68f), x(82f), y(75f), x(77f), y(83f))
+            lineTo(x(42f), y(143f))
+            cubicTo(x(37f), y(152f), x(26f), y(148f), x(28f), y(138f))
+            lineTo(x(38f), y(91f))
+            lineTo(x(25f), y(85f))
+            cubicTo(x(17f), y(81f), x(16f), y(75f), x(20f), y(67f))
+            lineTo(x(45f), y(12f))
+            cubicTo(x(48f), y(6f), x(52f), y(4f), x(57f), y(4f))
+            close()
+        }
+        drawPath(bolt, color = DashboardNav)
 
-        // Hands: (12, 9) -> (12, 13) -> (14.5, 15)
-        val hands = Path().apply {
-            moveTo(12f * s, 9f * s)
-            lineTo(12f * s, 13f * s)
-            lineTo(14.5f * s, 15f * s)
+        val face = Path().apply {
+            moveTo(x(56f), y(10f))
+            cubicTo(x(61f), y(10f), x(64f), y(12f), x(62f), y(17f))
+            lineTo(x(47f), y(61f))
+            lineTo(x(68f), y(70f))
+            cubicTo(x(73f), y(72f), x(74f), y(75f), x(71f), y(80f))
+            lineTo(x(39f), y(135f))
+            lineTo(x(48f), y(85f))
+            lineTo(x(29f), y(77f))
+            lineTo(x(50f), y(15f))
+            cubicTo(x(51f), y(12f), x(53f), y(10f), x(56f), y(10f))
+            close()
         }
         drawPath(
-            path = hands,
-            color = tint,
-            style = Stroke(width = stroke, cap = StrokeCap.Round, join = StrokeJoin.Round)
+            face,
+            brush = Brush.linearGradient(
+                colors = listOf(DashboardIce, DashboardOcean, DashboardDeepOcean),
+                start = Offset(x(30f), y(8f)),
+                end = Offset(x(70f), y(140f))
+            )
         )
 
-        // Top button bar: (10, 2) to (14, 2)
-        drawLine(
-            color = tint,
-            start = Offset(10f * s, 2f * s),
-            end = Offset(14f * s, 2f * s),
-            strokeWidth = stroke,
-            cap = StrokeCap.Round
+        val shine = Path().apply {
+            moveTo(x(49f), y(17f))
+            cubicTo(x(46f), y(29f), x(39f), y(44f), x(31f), y(61f))
+        }
+        drawPath(
+            shine,
+            color = DashboardIce.copy(alpha = 0.86f),
+            style = Stroke(width = 4f * sx, cap = StrokeCap.Round, join = StrokeJoin.Round)
         )
-
-        // Top stem: (12, 2) to (12, 5)
-        drawLine(
-            color = tint,
-            start = Offset(12f * s, 2f * s),
-            end = Offset(12f * s, 5f * s),
-            strokeWidth = stroke,
-            cap = StrokeCap.Round
-        )
-
-        // Top-right side pusher: (19.5, 7.5) to (21, 6)
-        drawLine(
-            color = tint,
-            start = Offset(19.5f * s, 7.5f * s),
-            end = Offset(21f * s, 6f * s),
-            strokeWidth = stroke,
-            cap = StrokeCap.Round
+        drawCircle(
+            color = DashboardIce,
+            radius = 2.4f * sx,
+            center = Offset(x(31f), y(68f))
         )
     }
 }
@@ -643,36 +586,6 @@ fun AddPlusIcon(
         val stroke = 2.2f.dp.toPx()
         drawLine(color = tint, start = Offset(12f * s, 4.5f * s), end = Offset(12f * s, 19.5f * s), strokeWidth = stroke, cap = StrokeCap.Round)
         drawLine(color = tint, start = Offset(4.5f * s, 12f * s), end = Offset(19.5f * s, 12f * s), strokeWidth = stroke, cap = StrokeCap.Round)
-    }
-}
-
-@Composable
-fun PhoneIcon(
-    modifier: Modifier = Modifier,
-    tint: Color = LightDashboardColors.muted
-) {
-    Canvas(modifier = modifier) {
-        val s = size.minDimension / 24f
-        val stroke = 1.8f.dp.toPx()
-        val path = Path().apply {
-            moveTo(6.5f * s, 4f * s)
-            cubicTo(6.5f * s, 3f * s, 7.5f * s, 2.5f * s, 8.5f * s, 3f * s)
-            lineTo(10.2f * s, 5.2f * s)
-            cubicTo(10.8f * s, 6f * s, 10.6f * s, 7f * s, 9.8f * s, 7.6f * s)
-            lineTo(8.9f * s, 8.3f * s)
-            cubicTo(9.7f * s, 10.8f * s, 11.7f * s, 12.8f * s, 14.2f * s, 13.6f * s)
-            lineTo(14.9f * s, 12.7f * s)
-            cubicTo(15.5f * s, 11.9f * s, 16.5f * s, 11.7f * s, 17.3f * s, 12.3f * s)
-            lineTo(19.5f * s, 14f * s)
-            cubicTo(20f * s, 15f * s, 19.5f * s, 16f * s, 18.5f * s, 16.5f * s)
-            cubicTo(15.5f * s, 18.5f * s, 11f * s, 17.5f * s, 7.5f * s, 14f * s)
-            cubicTo(4f * s, 10.5f * s, 3f * s, 6f * s, 5f * s, 3f * s)
-        }
-        drawPath(
-            path = path,
-            color = tint,
-            style = Stroke(width = stroke, cap = StrokeCap.Round, join = StrokeJoin.Round)
-        )
     }
 }
 
