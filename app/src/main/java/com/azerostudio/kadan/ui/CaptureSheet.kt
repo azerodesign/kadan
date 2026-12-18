@@ -1,14 +1,21 @@
 package com.azerostudio.kadan.ui
 
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.DatePicker
@@ -31,7 +38,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.azerostudio.kadan.R
 import com.azerostudio.kadan.data.Category
 import com.azerostudio.kadan.data.Task
 import java.time.LocalDate
@@ -96,22 +107,28 @@ fun CaptureSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            Text(
-                text = if (editingTask != null) "Ubah tugas" else "Tugas baru",
-                style = MaterialTheme.typography.titleLarge
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Image(painterResource(R.drawable.icon_tasks_3d), null, Modifier.size(64.dp))
+                Column(Modifier.padding(start = 12.dp)) {
+                    Text(if (editingTask != null) "Ubah tugas" else "Tambah tugas", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold)
+                    Text("Atur rencana kecilmu hari ini", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
 
             OutlinedTextField(
                 value = title,
                 onValueChange = { title = it },
                 label = { Text("Apa yang harus dilakukan?") },
                 singleLine = true,
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(18.dp)
             )
 
+            Text("KATEGORI", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
             Row(
                 modifier = Modifier.horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -125,33 +142,36 @@ fun CaptureSheet(
                 }
             }
 
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                TextButton(onClick = { showDatePicker = true }) {
-                    Text(
-                        LocalDate.ofEpochDay(dueDateEpochDay).format(
-                            DateTimeFormatter.ofPattern("EEEE, d MMM yyyy", Locale("id", "ID"))
-                        )
-                    )
+            Text("JADWAL", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Card(onClick = { showDatePicker = true }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
+                    Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Image(painterResource(R.drawable.icon_calendar_3d), null, Modifier.size(42.dp))
+                        Column(Modifier.padding(start = 8.dp)) {
+                            Text("Tanggal", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(LocalDate.ofEpochDay(dueDateEpochDay).format(DateTimeFormatter.ofPattern("d MMM yyyy", Locale("id", "ID"))), fontWeight = FontWeight.Bold)
+                        }
+                    }
                 }
-                if (dueTimeMinutes >= 0) {
-                    TextButton(onClick = { showTimePicker = true }) {
-                        Text("%02d:%02d".format(dueTimeMinutes / 60, dueTimeMinutes % 60))
-                    }
-                    TextButton(onClick = { dueTimeMinutes = -1 }) {
-                        Text("Hapus jam")
-                    }
-                } else {
-                    TextButton(onClick = { showTimePicker = true }) {
-                        Text("Atur jam pengingat")
+                Card(onClick = { showTimePicker = true }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
+                    Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Image(painterResource(R.drawable.icon_timer_3d), null, Modifier.size(42.dp))
+                        Column(Modifier.padding(start = 8.dp)) {
+                            Text("Pengingat", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(if (dueTimeMinutes >= 0) "%02d:%02d".format(dueTimeMinutes / 60, dueTimeMinutes % 60) else "Tambah jam", fontWeight = FontWeight.Bold)
+                        }
                     }
                 }
             }
+            if (dueTimeMinutes >= 0) TextButton(onClick = { dueTimeMinutes = -1 }) { Text("Hapus jam pengingat") }
 
             OutlinedTextField(
                 value = notes,
                 onValueChange = { notes = it },
                 label = { Text("Catatan (opsional)") },
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth(),
+                minLines = 2,
+                shape = RoundedCornerShape(18.dp)
             )
 
             Row(

@@ -13,15 +13,21 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.core.app.NotificationManagerCompat
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
@@ -33,6 +39,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -41,6 +48,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.azerostudio.kadan.focus.FocusBlockService
 import com.azerostudio.kadan.focus.FocusSessions
 import com.azerostudio.kadan.focus.protectedPackages
+import com.azerostudio.kadan.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import androidx.compose.runtime.produceState
@@ -49,7 +57,8 @@ import androidx.compose.runtime.produceState
 internal fun FocusSettings(
     sessions: FocusSessions,
     exactAlarmGranted: Boolean,
-    onOpenExactAlarmSettings: () -> Unit
+    onOpenExactAlarmSettings: () -> Unit,
+    onOpenNotificationSettings: () -> Unit
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -76,26 +85,31 @@ internal fun FocusSettings(
         context.getSystemService(NotificationManager::class.java).isNotificationPolicyAccessGranted
     }
 
-    Text("Sesi fokus", style = MaterialTheme.typography.titleMedium)
-    TextButton(onClick = { chooseApps = true }) {
-        Text("Aplikasi yang diblokir saat fokus (${blocked.size})")
+    Text("Sesi fokus", style = MaterialTheme.typography.titleLarge)
+    Text("Pilih aplikasi yang ingin dijeda dan kelola akses Kadan.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Card(onClick = { chooseApps = true }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
+        Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Image(painterResource(R.drawable.icon_focus_3d), null, Modifier.size(52.dp))
+            Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                Text("Aplikasi yang dijeda", style = MaterialTheme.typography.titleMedium)
+                Text(if (blocked.isEmpty()) "Belum ada aplikasi dipilih" else "${blocked.size} aplikasi dipilih", style = MaterialTheme.typography.bodySmall)
+            }
+            Text("Pilih", color = MaterialTheme.colorScheme.primary)
+        }
     }
-    Text(
-        "Aksesibilitas memakai nama paket. Isi layar tidak dibaca.",
-        style = MaterialTheme.typography.bodySmall
-    )
-    PermissionButton("Tampil di atas aplikasi lain", overlayGranted) {
+    Text("AKSES APLIKASI", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+    PermissionCard("Notifikasi", NotificationManagerCompat.from(context).areNotificationsEnabled(), R.drawable.icon_notifications_3d, onOpenNotificationSettings)
+    PermissionCard("Tampil di atas aplikasi lain", overlayGranted, R.drawable.icon_focus_3d) {
         context.startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${context.packageName}")))
     }
-    PermissionButton("Aksesibilitas Kadan", accessibilityGranted) {
+    PermissionCard("Aksesibilitas Kadan", accessibilityGranted, R.drawable.icon_focus_3d) {
         context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
     }
-    if (android.os.Build.VERSION.SDK_INT >= 31) {
-        PermissionButton("Alarm & pengingat", exactAlarmGranted, onOpenExactAlarmSettings)
-    }
-    PermissionButton("Akses Jangan Ganggu", quietGranted) {
+    if (android.os.Build.VERSION.SDK_INT >= 31) PermissionCard("Alarm & pengingat", exactAlarmGranted, R.drawable.icon_timer_3d, onOpenExactAlarmSettings)
+    PermissionCard("Akses Jangan Ganggu", quietGranted, R.drawable.icon_night_3d) {
         context.startActivity(Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS))
     }
+    Text("Kadan hanya mendeteksi nama paket aplikasi untuk menjalankan blokir fokus.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     Row(
         Modifier.fillMaxWidth().toggleable(value = quiet, role = Role.Switch, enabled = quietGranted) {
             sessions.setQuietMode(it)
@@ -112,9 +126,16 @@ internal fun FocusSettings(
 }
 
 @Composable
-private fun PermissionButton(label: String, granted: Boolean, onClick: () -> Unit) {
-    TextButton(onClick = onClick) {
-        Text("$label · ${if (granted) "Aktif" else "Atur akses"}")
+private fun PermissionCard(label: String, granted: Boolean, icon: Int, onClick: () -> Unit) {
+    Card(onClick = onClick, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
+        Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Image(painterResource(icon), null, Modifier.size(44.dp))
+            Column(Modifier.weight(1f).padding(start = 10.dp)) {
+                Text(label, style = MaterialTheme.typography.titleSmall)
+                Text(if (granted) "Aktif" else "Ketuk untuk mengatur", style = MaterialTheme.typography.bodySmall, color = if (granted) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Text(if (granted) "✓" else "›", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleLarge)
+        }
     }
 }
 

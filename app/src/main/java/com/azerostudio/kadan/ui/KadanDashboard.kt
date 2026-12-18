@@ -228,7 +228,6 @@ internal fun KadanDashboard(
 
 @Composable
 private fun DashboardHeader(onOpenSettings: () -> Unit) {
-    val colors = DashboardPalette.current
     Row(
         modifier = Modifier.fillMaxWidth().padding(start = 3.dp, end = 1.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -238,7 +237,11 @@ private fun DashboardHeader(onOpenSettings: () -> Unit) {
         }
         DashboardText("Kadan", 25, FontWeight.ExtraBold, modifier = Modifier.weight(1f))
         IconButton(onClick = onOpenSettings) {
-            DashboardIcon(R.drawable.ic_dashboard_settings, colors.ink, "Pengaturan", Modifier.size(28.dp))
+            Image(
+                painter = painterResource(R.drawable.icon_settings_3d),
+                contentDescription = "Pengaturan",
+                modifier = Modifier.size(34.dp)
+            )
         }
     }
 }
@@ -530,20 +533,20 @@ private fun DashboardNavigation(
             verticalAlignment = Alignment.CenterVertically
         ) {
             NavigationItem(
-                R.drawable.ic_dashboard_home, "Home", page == DashboardPage.Home,
+                R.drawable.icon_cat_3d, "Home", page == DashboardPage.Home,
                 Modifier.weight(1.6f), showLabel = true
             ) { onChangePage(DashboardPage.Home) }
             NavigationItem(
-                R.drawable.ic_dashboard_select_check_box, "Semua tugas", page == DashboardPage.Tasks, Modifier.weight(0.8f)
+                R.drawable.icon_tasks_3d, "Semua tugas", page == DashboardPage.Tasks, Modifier.weight(0.8f)
             ) { onChangePage(DashboardPage.Tasks) }
 
             Box(Modifier.weight(1.2f))
 
             NavigationItem(
-                R.drawable.ic_dashboard_calendar_today, "Kalender", page == DashboardPage.Calendar, Modifier.weight(1.2f)
+                R.drawable.icon_calendar_3d, "Kalender", page == DashboardPage.Calendar, Modifier.weight(1.2f)
             ) { onChangePage(DashboardPage.Calendar) }
             NavigationItem(
-                R.drawable.ic_dashboard_timer, "Sesi fokus", false, Modifier.weight(1.2f), onClick = onOpenFocus
+                R.drawable.icon_timer_3d, "Sesi fokus", false, Modifier.weight(1.2f), onClick = onOpenFocus
             )
         }
         AddTaskAction(onAddTask, Modifier.align(Alignment.TopCenter))
@@ -573,9 +576,12 @@ private fun NavigationItem(
             horizontalArrangement = Arrangement.spacedBy(4.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            val tint = if (selected) DashboardNavInk else DashboardIce
-            DashboardIcon(icon, tint, modifier = Modifier.size(if (showLabel && selected) 23.dp else 27.dp))
-            if (showLabel && selected) DashboardText(label, 11, FontWeight.ExtraBold, tint, maxLines = 1)
+            Image(
+                painter = painterResource(icon),
+                contentDescription = if (!showLabel || !selected) label else null,
+                modifier = Modifier.size(if (showLabel && selected) 27.dp else 31.dp)
+            )
+            if (showLabel && selected) DashboardText(label, 11, FontWeight.ExtraBold, DashboardNavInk, maxLines = 1)
         }
     }
 }
@@ -594,7 +600,11 @@ private fun AddTaskAction(onAddTask: () -> Unit, modifier: Modifier = Modifier) 
                 .background(Brush.verticalGradient(listOf(DashboardOcean, DashboardDeepOcean))),
             contentAlignment = Alignment.Center
         ) {
-            Mascot(Modifier.size(41.dp))
+            Image(
+                painter = painterResource(R.drawable.icon_tasks_3d),
+                contentDescription = null,
+                modifier = Modifier.size(42.dp)
+            )
         }
         DashboardText(
             "Tambah",
@@ -615,7 +625,7 @@ private fun AddTaskAction(onAddTask: () -> Unit, modifier: Modifier = Modifier) 
 
 @Composable
 private fun Mascot(modifier: Modifier) {
-    Image(painterResource(R.drawable.kadan_mascot), contentDescription = null, modifier = modifier)
+    Image(painterResource(R.drawable.icon_cat_3d), contentDescription = null, modifier = modifier)
 }
 
 @Composable

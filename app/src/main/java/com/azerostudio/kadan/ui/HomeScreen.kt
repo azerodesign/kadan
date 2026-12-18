@@ -61,10 +61,13 @@ internal enum class DashboardPage { Home, Tasks, Calendar }
 fun HomeScreen(
     viewModel: KadanViewModel,
     onOpenExactAlarmSettings: () -> Unit,
+    onOpenNotificationSettings: () -> Unit,
     exactAlarmGranted: Boolean,
     themeMode: ThemeMode,
     darkTheme: Boolean,
-    onThemeModeChange: (ThemeMode) -> Unit
+    showReleaseNotes: Boolean,
+    onThemeModeChange: (ThemeMode) -> Unit,
+    onDismissReleaseNotes: () -> Unit
 ) {
     val tasks by viewModel.tasks.collectAsState()
     val selectedCategory by viewModel.selectedCategory.collectAsState()
@@ -244,29 +247,15 @@ fun HomeScreen(
     }
 
     if (showSettings) {
-        ModalBottomSheet(onDismissRequest = { showSettings = false }) {
-            Column(
-                modifier = Modifier.verticalScroll(rememberScrollState())
-                    .padding(start = 24.dp, end = 24.dp, bottom = 24.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                Text("Pengaturan", style = MaterialTheme.typography.headlineSmall)
-                Text("Tampilan", style = MaterialTheme.typography.titleMedium)
-                ThemeMode.entries.forEach { mode ->
-                    val label = when (mode) {
-                        ThemeMode.SYSTEM -> "Sistem"
-                        ThemeMode.LIGHT -> "Terang"
-                        ThemeMode.DARK -> "Gelap"
-                    }
-                    FilterChip(
-                        selected = themeMode == mode,
-                        onClick = { onThemeModeChange(mode) },
-                        label = { Text(label) }
-                    )
-                }
-                FocusSettings(sessions, exactAlarmGranted, onOpenExactAlarmSettings)
-            }
-        }
+        KadanSettingsSheet(
+            themeMode = themeMode,
+            onThemeModeChange = onThemeModeChange,
+            sessions = sessions,
+            exactAlarmGranted = exactAlarmGranted,
+            onOpenExactAlarmSettings = onOpenExactAlarmSettings,
+            onOpenNotificationSettings = onOpenNotificationSettings,
+            onDismiss = { showSettings = false }
+        )
     }
 
     if (chooseDuration && (persistedSession == null || secondsRemaining == 0)) {
@@ -325,5 +314,9 @@ fun HomeScreen(
             },
             onDelete = { editingTask?.let(viewModel::delete) }
         )
+    }
+
+    if (showReleaseNotes) {
+        KadanUpdateCard(onDismiss = onDismissReleaseNotes)
     }
 }

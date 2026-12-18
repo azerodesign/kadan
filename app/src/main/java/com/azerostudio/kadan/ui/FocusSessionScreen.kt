@@ -9,6 +9,7 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -55,6 +56,7 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -103,9 +105,18 @@ fun FocusSessionScreen(
         Font(R.font.jakarta_bold, FontWeight.Bold),
         Font(R.font.jakarta_extra_bold, FontWeight.ExtraBold)
     )
-    val ink = LightDashboardColors.ink
-    val muted = LightDashboardColors.muted
-    val accent = LightDashboardColors.accent
+    val focusColors = com.azerostudio.kadan.ui.theme.DashboardColors(
+        background = MaterialTheme.colorScheme.background,
+        panel = MaterialTheme.colorScheme.surfaceContainerLow,
+        ink = MaterialTheme.colorScheme.onSurface,
+        muted = MaterialTheme.colorScheme.onSurfaceVariant,
+        divider = MaterialTheme.colorScheme.outlineVariant,
+        accent = MaterialTheme.colorScheme.primary,
+        progressTrack = MaterialTheme.colorScheme.secondaryContainer
+    )
+    val ink = focusColors.ink
+    val muted = focusColors.muted
+    val accent = focusColors.accent
     val isSessionActive = remainingSeconds > 0
     val actionLabel = when {
         isSessionActive -> "Akhiri sesi"
@@ -137,7 +148,7 @@ fun FocusSessionScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Brush.verticalGradient(listOf(DashboardIce, LightDashboardColors.background, DashboardIce)))
+            .background(Brush.verticalGradient(listOf(MaterialTheme.colorScheme.background, focusColors.background, MaterialTheme.colorScheme.background)))
             .windowInsetsPadding(WindowInsets.safeDrawing)
     ) {
         Column(
@@ -246,15 +257,17 @@ fun FocusSessionScreen(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center
             ) {
-                FocusBoltGraphic(
-                    modifier = Modifier.padding(bottom = 24.dp).size(width = 142.dp, height = 205.dp)
+                Image(
+                    painter = painterResource(R.drawable.icon_focus_3d),
+                    contentDescription = "Ikon sesi fokus",
+                    modifier = Modifier.padding(bottom = 18.dp).size(128.dp)
                 )
 
                 // Category & Urgency Pill Badge
                 val categoryName = task?.category ?: "Fokus mandiri"
                 Surface(
                     shape = RoundedCornerShape(percent = 50),
-                    color = LightDashboardColors.panel.copy(alpha = 0.94f),
+                    color = focusColors.panel.copy(alpha = 0.94f),
                     border = BorderStroke(1.dp, DashboardIce.copy(alpha = 0.08f)),
                     modifier = Modifier.padding(bottom = 12.dp)
                 ) {
@@ -448,7 +461,7 @@ fun FocusSessionScreen(
                                 .size(48.dp)
                                 .scale(snoozeScale)
                                 .clip(CircleShape)
-                                .background(LightDashboardColors.panel.copy(alpha = 0.65f))
+                                .background(focusColors.panel.copy(alpha = 0.65f))
                                 .border(1.dp, DashboardIce.copy(alpha = 0.12f), CircleShape)
                                 .clickable(
                                     interactionSource = snoozeInteraction,
@@ -489,72 +502,6 @@ fun FocusSessionScreen(
 // -------------------------------------------------------------
 // Vector Illustrations & Icons (Exact replicas of design mockup)
 // -------------------------------------------------------------
-
-@Composable
-fun FocusBoltGraphic(modifier: Modifier = Modifier) {
-    Canvas(
-        modifier = modifier.semantics { contentDescription = "Ikon fokus" }
-    ) {
-        val sx = size.width / 100f
-        val sy = size.height / 150f
-        fun x(value: Float) = value * sx
-        fun y(value: Float) = value * sy
-
-        val bolt = Path().apply {
-            moveTo(x(57f), y(4f))
-            cubicTo(x(63f), y(4f), x(69f), y(8f), x(67f), y(14f))
-            lineTo(x(53f), y(56f))
-            lineTo(x(71f), y(64f))
-            cubicTo(x(80f), y(68f), x(82f), y(75f), x(77f), y(83f))
-            lineTo(x(42f), y(143f))
-            cubicTo(x(37f), y(152f), x(26f), y(148f), x(28f), y(138f))
-            lineTo(x(38f), y(91f))
-            lineTo(x(25f), y(85f))
-            cubicTo(x(17f), y(81f), x(16f), y(75f), x(20f), y(67f))
-            lineTo(x(45f), y(12f))
-            cubicTo(x(48f), y(6f), x(52f), y(4f), x(57f), y(4f))
-            close()
-        }
-        drawPath(bolt, color = DashboardNav)
-
-        val face = Path().apply {
-            moveTo(x(56f), y(10f))
-            cubicTo(x(61f), y(10f), x(64f), y(12f), x(62f), y(17f))
-            lineTo(x(47f), y(61f))
-            lineTo(x(68f), y(70f))
-            cubicTo(x(73f), y(72f), x(74f), y(75f), x(71f), y(80f))
-            lineTo(x(39f), y(135f))
-            lineTo(x(48f), y(85f))
-            lineTo(x(29f), y(77f))
-            lineTo(x(50f), y(15f))
-            cubicTo(x(51f), y(12f), x(53f), y(10f), x(56f), y(10f))
-            close()
-        }
-        drawPath(
-            face,
-            brush = Brush.linearGradient(
-                colors = listOf(DashboardIce, DashboardOcean, DashboardDeepOcean),
-                start = Offset(x(30f), y(8f)),
-                end = Offset(x(70f), y(140f))
-            )
-        )
-
-        val shine = Path().apply {
-            moveTo(x(49f), y(17f))
-            cubicTo(x(46f), y(29f), x(39f), y(44f), x(31f), y(61f))
-        }
-        drawPath(
-            shine,
-            color = DashboardIce.copy(alpha = 0.86f),
-            style = Stroke(width = 4f * sx, cap = StrokeCap.Round, join = StrokeJoin.Round)
-        )
-        drawCircle(
-            color = DashboardIce,
-            radius = 2.4f * sx,
-            center = Offset(x(31f), y(68f))
-        )
-    }
-}
 
 @Composable
 fun TaskListIcon(

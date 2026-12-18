@@ -60,6 +60,7 @@ class MainActivity : ComponentActivity() {
     private var exactAlarmGranted by mutableStateOf(true)
     private var permissionRefresh by mutableIntStateOf(0)
     private var accessSetupComplete by mutableStateOf(false)
+    private var showReleaseNotes by mutableStateOf(false)
 
     private val notificationPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -92,6 +93,8 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         accessSetupComplete = getSharedPreferences("kadan_access_setup", MODE_PRIVATE)
             .getBoolean("complete", false)
+        showReleaseNotes = getSharedPreferences("kadan_release_notes", MODE_PRIVATE)
+            .getString("seen_version", null) != BuildConfig.VERSION_NAME
         exactAlarmGranted = ReminderScheduler.canScheduleExactAlarms(this)
         handleIncomingIntent(intent)
 
@@ -160,13 +163,23 @@ class MainActivity : ComponentActivity() {
                         onOpenExactAlarmSettings = {
                             ReminderScheduler.openExactAlarmSettings(this)
                         },
+                        onOpenNotificationSettings = {
+                            startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                                .putExtra(Settings.EXTRA_APP_PACKAGE, packageName))
+                        },
                         exactAlarmGranted = exactAlarmGranted,
                         themeMode = themeMode,
                         darkTheme = darkTheme,
+                        showReleaseNotes = showReleaseNotes,
                         onThemeModeChange = { mode ->
                             lifecycleScope.launch {
                                 ThemePreferences.setThemeMode(applicationContext, mode)
                             }
+                        },
+                        onDismissReleaseNotes = {
+                            getSharedPreferences("kadan_release_notes", MODE_PRIVATE).edit()
+                                .putString("seen_version", BuildConfig.VERSION_NAME).apply()
+                            showReleaseNotes = false
                         }
                     )
                 }
