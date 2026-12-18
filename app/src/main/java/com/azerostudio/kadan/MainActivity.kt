@@ -5,11 +5,14 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
+import android.net.Uri
+import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -21,15 +24,18 @@ import com.azerostudio.kadan.ui.theme.ThemePreferences
 import com.azerostudio.kadan.widget.KadanWidgetProvider
 import kotlinx.coroutines.launch
 import androidx.core.content.ContextCompat
+import androidx.core.app.NotificationManagerCompat
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import com.azerostudio.kadan.data.KadanDatabase
 import com.azerostudio.kadan.data.TaskRepository
 import com.azerostudio.kadan.focus.ACTION_OPEN_SESSION
+import com.azerostudio.kadan.focus.isFocusAccessibilityEnabled
 import com.azerostudio.kadan.notifications.NotificationHelper
 import com.azerostudio.kadan.notifications.ReminderScheduler
 import com.azerostudio.kadan.ui.KadanViewModel
 import com.azerostudio.kadan.ui.HomeScreen
+import com.azerostudio.kadan.ui.AccessOnboarding
 import com.azerostudio.kadan.ui.theme.KadanTheme
 
 /*
@@ -39,15 +45,10 @@ import com.azerostudio.kadan.ui.theme.KadanTheme
  * and resolved here, and every task save/remove also refreshes the
  * Hari Ini home widget so the widget never shows stale counts.
  *
- * Permissions, in order, and why each is requested where it is:
- *  1. POST_NOTIFICATIONS (Android 13+): requested once, on first launch,
- *     via the standard runtime permission flow. Without it, no reminder
- *     can ever be shown — so this is not optional polish.
- *  2. SCHEDULE_EXACT_ALARM (Android 12+): NOT requested as a runtime
- *     permission, because it is not one — it is a system setting. If it
- *     is denied, HomeScreen shows a banner with a button that opens the
- *     settings screen (ReminderScheduler.openExactAlarmSettings). The
- *     app never silently pretends an exact reminder is set when it is not.
+ * AccessOnboarding gates Home until notifications, exact alarms, overlay,
+ * and Kadan Accessibility are enabled. Android exposes these through a
+ * mix of a runtime prompt and system settings, so each is opened separately
+ * and re-checked when the app resumes.
  *
  * Capture from a notification: the PR nudge PendingIntent launches this
  * activity with EXTRA_OPEN_CAPTURE=true and a pre-selected category.
@@ -57,12 +58,12 @@ import com.azerostudio.kadan.ui.theme.KadanTheme
 class MainActivity : ComponentActivity() {
 
     private var exactAlarmGranted by mutableStateOf(true)
+    private var permissionRefresh by mutableIntStateOf(0)
+    private var accessSetupComplete by mutableStateOf(false)
 
     private val notificationPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
-    ) { /* Result is not gated on: if denied, notifications simply cannot
-           be shown, and the user can re-enable them in system settings.
-           The app must not loop-request the permission. */ }
+    ) { permissionRefresh++ }
 
     private val viewModel: KadanViewModel by viewModels {
         object : ViewModelProvider.Factory {
@@ -89,21 +90,29 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            if (ContextCompat.checkSelfPermission(
-                    this,
-                    Manifest.permission.POST_NOTIFICATIONS
-                ) != PackageManager.PERMISSION_GRANTED
-            ) {
-                notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-            }
-        }
+        accessSetupComplete = getSharedPreferences("kadan_access_setup", MODE_PRIVATE)
+            .getBoolean("complete", false)
         exactAlarmGranted = ReminderScheduler.canScheduleExactAlarms(this)
         handleIncomingIntent(intent)
 
         enableEdgeToEdge()
         setContent {
+            val refresh = permissionRefresh
+            val notificationsGranted = androidx.compose.runtime.remember(refresh) {
+                (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+                    ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) &&
+                    NotificationManagerCompat.from(this).areNotificationsEnabled()
+            }
+            val alarmGranted = androidx.compose.runtime.remember(refresh) {
+                ReminderScheduler.canScheduleExactAlarms(this)
+            }
+            val overlayGranted = androidx.compose.runtime.remember(refresh) {
+                Settings.canDrawOverlays(this)
+            }
+            val accessibilityGranted = androidx.compose.runtime.remember(refresh) {
+                isFocusAccessibilityEnabled(this)
+            }
+            val allRequiredAccessGranted = notificationsGranted && alarmGranted && overlayGranted && accessibilityGranted
             val themeMode by ThemePreferences.themeModeFlow(applicationContext)
                 .collectAsState(initial = ThemeMode.SYSTEM)
             val darkTheme = when (themeMode) {
@@ -112,20 +121,52 @@ class MainActivity : ComponentActivity() {
                 ThemeMode.SYSTEM -> isSystemInDarkTheme()
             }
             KadanTheme(darkTheme = darkTheme) {
-                HomeScreen(
-                    viewModel = viewModel,
-                    onOpenExactAlarmSettings = {
-                        ReminderScheduler.openExactAlarmSettings(this)
-                    },
-                    exactAlarmGranted = exactAlarmGranted,
-                    themeMode = themeMode,
-                    darkTheme = darkTheme,
-                    onThemeModeChange = { mode ->
-                        lifecycleScope.launch {
-                            ThemePreferences.setThemeMode(applicationContext, mode)
+                if (!accessSetupComplete || !allRequiredAccessGranted) {
+                    AccessOnboarding(
+                        notificationsGranted = notificationsGranted,
+                        exactAlarmGranted = alarmGranted,
+                        overlayGranted = overlayGranted,
+                        accessibilityGranted = accessibilityGranted,
+                        onNotifications = {
+                            val prefs = getSharedPreferences("kadan_access_setup", MODE_PRIVATE)
+                            val permissionMissing = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                                ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+                            if (permissionMissing && !prefs.getBoolean("notification_requested", false)) {
+                                prefs.edit().putBoolean("notification_requested", true).apply()
+                                notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                            } else {
+                                startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName))
+                            }
+                        },
+                        onExactAlarm = { ReminderScheduler.openExactAlarmSettings(this) },
+                        onOverlay = {
+                            startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
+                        },
+                        onAccessibility = { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) },
+                        onContinue = {
+                            if (allRequiredAccessGranted) {
+                                getSharedPreferences("kadan_access_setup", MODE_PRIVATE).edit()
+                                    .putBoolean("complete", true).apply()
+                                accessSetupComplete = true
+                            }
                         }
-                    }
-                )
+                    )
+                } else {
+                    HomeScreen(
+                        viewModel = viewModel,
+                        onOpenExactAlarmSettings = {
+                            ReminderScheduler.openExactAlarmSettings(this)
+                        },
+                        exactAlarmGranted = exactAlarmGranted,
+                        themeMode = themeMode,
+                        darkTheme = darkTheme,
+                        onThemeModeChange = { mode ->
+                            lifecycleScope.launch {
+                                ThemePreferences.setThemeMode(applicationContext, mode)
+                            }
+                        }
+                    )
+                }
             }
         }
     }
@@ -141,6 +182,7 @@ class MainActivity : ComponentActivity() {
         // Re-check on return from the system alarm settings screen, so
         // the banner disappears without requiring an app restart.
         exactAlarmGranted = ReminderScheduler.canScheduleExactAlarms(this)
+        permissionRefresh++
         KadanWidgetProvider.requestUpdate(this)
     }
 

@@ -1,0 +1,83 @@
+package com.azerostudio.kadan.ui
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+
+@Composable
+internal fun AccessOnboarding(
+    notificationsGranted: Boolean,
+    exactAlarmGranted: Boolean,
+    overlayGranted: Boolean,
+    accessibilityGranted: Boolean,
+    onNotifications: () -> Unit,
+    onExactAlarm: () -> Unit,
+    onOverlay: () -> Unit,
+    onAccessibility: () -> Unit,
+    onContinue: () -> Unit
+) {
+    val allGranted = notificationsGranted && exactAlarmGranted && overlayGranted && accessibilityGranted
+    Surface(color = MaterialTheme.colorScheme.background) {
+        Column(
+            modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+                .padding(horizontal = 24.dp, vertical = 32.dp),
+            verticalArrangement = Arrangement.Center
+        ) {
+            Text("Siapkan Kadan", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.height(8.dp))
+            Text(
+                "Aktifkan akses ini agar pengingat tepat waktu dan aplikasi pilihanmu diblokir selama sesi fokus.",
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(Modifier.height(24.dp))
+    AccessStep("Notifikasi", "Menampilkan pengingat dan tanda sesi selesai.", notificationsGranted, onNotifications)
+    AccessStep("Alarm & pengingat", "Menjadwalkan pengingat tugas dan akhir sesi tepat waktu.", exactAlarmGranted, onExactAlarm)
+    AccessStep("Tampil di atas aplikasi lain", "Menutupi aplikasi yang kamu pilih saat sesi fokus.", overlayGranted, onOverlay)
+    AccessStep("Aksesibilitas Kadan", "Mengenali nama paket aplikasi yang sedang dibuka. Kadan tidak membaca isi layar.", accessibilityGranted, onAccessibility)
+            Spacer(Modifier.height(20.dp))
+            Button(onClick = onContinue, enabled = allGranted, modifier = Modifier.fillMaxWidth()) {
+                Text(if (allGranted) "Masuk ke Kadan" else "Aktifkan semua akses untuk lanjut")
+            }
+        }
+    }
+}
+
+@Composable
+private fun AccessStep(title: String, description: String, granted: Boolean, onClick: () -> Unit) {
+    Card(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 5.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(start = 16.dp, top = 14.dp, end = 8.dp, bottom = 14.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                Spacer(Modifier.height(3.dp))
+                Text(description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            TextButton(onClick = onClick) { Text(if (granted) "Aktif" else "Atur") }
+        }
+    }
+}

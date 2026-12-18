@@ -1,11 +1,13 @@
 package com.azerostudio.kadan.focus
 
 import android.accessibilityservice.AccessibilityService
+import android.accessibilityservice.AccessibilityServiceInfo
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
+import android.view.accessibility.AccessibilityManager
 import android.widget.TextView
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -23,6 +25,11 @@ internal fun protectedPackages(context: Context): Set<String> {
         .map { it.activityInfo.packageName }
     return launchers.toSet() + setOf(context.packageName, "android", "com.android.settings", "com.android.systemui")
 }
+
+internal fun isFocusAccessibilityEnabled(context: Context): Boolean =
+    context.getSystemService(AccessibilityManager::class.java)
+        .getEnabledAccessibilityServiceList(AccessibilityServiceInfo.FEEDBACK_ALL_MASK)
+        .any { it.resolveInfo.serviceInfo.name == FocusBlockService::class.java.name }
 
 class FocusBlockService : AccessibilityService() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -56,9 +63,14 @@ class FocusBlockService : AccessibilityService() {
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent) {
-        if (event.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
+        if (event.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED &&
+            event.eventType != AccessibilityEvent.TYPE_WINDOWS_CHANGED
+        ) return
         if ((sessions.session.value?.secondsRemaining() ?: 0) == 0) return
         val packageName = event.packageName?.toString() ?: return
+        // Showing our accessibility overlay can itself produce a windows-changed
+        // event attributed to Kadan. Keep tracking the app that caused the block.
+        if (packageName == this.packageName && remainingView != null) return
         foregroundPackage = packageName
         refreshOverlay()
     }
