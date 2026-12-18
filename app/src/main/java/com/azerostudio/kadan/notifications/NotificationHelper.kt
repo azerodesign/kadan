@@ -3,6 +3,7 @@ package com.azerostudio.kadan.notifications
 import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -11,6 +12,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import com.azerostudio.kadan.MainActivity
+import com.azerostudio.kadan.focus.focusActivityIntent
 
 /*
  * All Kadan notifications go through here, on one channel.
@@ -26,6 +28,7 @@ import com.azerostudio.kadan.MainActivity
  */
 object NotificationHelper {
     const val CHANNEL_ID = "kadan_reminders"
+    internal const val FOCUS_FINISHED_ID = 921_106
     const val EXTRA_OPEN_CAPTURE = "kadan_open_capture"
     const val EXTRA_OPEN_FOCUS = "kadan_open_focus"
     const val EXTRA_TASK_ID = "kadan_task_id"
@@ -57,7 +60,7 @@ object NotificationHelper {
         if (!hasNotificationPermission(context)) return
 
         val intent = Intent(context, MainActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
             putExtra(EXTRA_OPEN_FOCUS, true)
             putExtra(EXTRA_TASK_ID, taskId)
         }
@@ -77,6 +80,28 @@ object NotificationHelper {
             .build()
         try {
             NotificationManagerCompat.from(context).notify(taskId.toInt(), notification)
+        } catch (_: SecurityException) {
+            // Permission revoked concurrently.
+        }
+    }
+
+    internal fun showFocusFinished(context: Context, hasTask: Boolean) {
+        if (!hasNotificationPermission(context)) return
+        val opening = PendingIntent.getActivity(
+            context,
+            FOCUS_FINISHED_ID,
+            focusActivityIntent(context),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        val notice = NotificationCompat.Builder(context, CHANNEL_ID)
+            .setSmallIcon(android.R.drawable.ic_dialog_info)
+            .setContentTitle("Sesi fokus selesai")
+            .setContentText(if (hasTask) "Buka Kadan untuk menandai tugas selesai" else "Aplikasi pilihan bisa dibuka lagi")
+            .setContentIntent(opening)
+            .setAutoCancel(true)
+            .build()
+        try {
+            NotificationManagerCompat.from(context).notify(FOCUS_FINISHED_ID, notice)
         } catch (_: SecurityException) {
             // Permission revoked concurrently.
         }

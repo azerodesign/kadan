@@ -1,0 +1,179 @@
+package com.azerostudio.kadan.focus
+
+import android.app.AlarmManager
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.pm.ApplicationInfo
+import com.azerostudio.kadan.MainActivity
+import com.azerostudio.kadan.notifications.NotificationHelper
+import com.azerostudio.kadan.notifications.ReminderScheduler
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+
+internal data class FocusSession(val taskId: Long?, val endsAtMillis: Long) {
+    fun secondsRemaining(now: Long = System.currentTimeMillis()): Int =
+        ((endsAtMillis - now).coerceAtLeast(0L) + 999L).div(1_000L).toInt()
+}
+
+internal val FocusDurations = listOf(10, 20, 30).map { it * 60 }
+
+internal fun durationLabel(seconds: Int): String =
+    if (seconds < 60) "$seconds detik" else "${seconds / 60} menit"
+
+internal fun countdownLabel(seconds: Int): String =
+    "%02d:%02d".format(seconds / 60, seconds % 60)
+
+internal class FocusSessions private constructor(private val context: Context) {
+    private val prefs = context.getSharedPreferences("kadan_focus", Context.MODE_PRIVATE)
+    private val alarms = context.getSystemService(AlarmManager::class.java)
+    private val notifications = context.getSystemService(NotificationManager::class.java)
+    private val _session = MutableStateFlow(
+        prefs.getLong("ends_at", 0L).takeIf { it > 0L }?.let { end ->
+            FocusSession(prefs.getLong("task_id", -1L).takeIf { it > 0L }, end)
+        }
+    )
+    val session = _session.asStateFlow()
+
+    private val _blocked = MutableStateFlow(prefs.getStringSet("blocked", emptySet()).orEmpty().toSet())
+    val blocked = _blocked.asStateFlow()
+
+    private val _quietMode = MutableStateFlow(prefs.getBoolean("quiet_mode", false))
+    val quietMode = _quietMode.asStateFlow()
+
+    val isDebuggable: Boolean
+        get() = (context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
+
+    val isQuietModeActive: Boolean
+        get() = prefs.contains("previous_dnd") &&
+            notifications.currentInterruptionFilter == NotificationManager.INTERRUPTION_FILTER_ALARMS
+
+    fun setBlocked(packageName: String, blocked: Boolean) {
+        if (packageName in protectedPackages(context)) return
+        val updated = if (blocked) _blocked.value + packageName else _blocked.value - packageName
+        prefs.edit().putStringSet("blocked", updated).apply()
+        _blocked.value = updated
+    }
+
+    fun setQuietMode(enabled: Boolean) {
+        prefs.edit().putBoolean("quiet_mode", enabled).apply()
+        _quietMode.value = enabled
+    }
+
+    fun start(taskId: Long?, seconds: Int) {
+        if (seconds !in FocusDurations && !(isDebuggable && seconds == 10)) return
+        if (_session.value?.secondsRemaining()?.let { it > 0 } == true) return
+        restoreQuietMode()
+        val newSession = FocusSession(taskId, System.currentTimeMillis() + seconds * 1_000L)
+        prefs.edit().putLong("ends_at", newSession.endsAtMillis).putLong("task_id", taskId ?: -1L).apply()
+        _session.value = newSession
+        notifications.cancel(NotificationHelper.FOCUS_FINISHED_ID)
+        applyQuietMode()
+        setEndAlarm(newSession)
+    }
+
+    fun clear(expected: FocusSession) {
+        if (_session.value != expected) return
+        alarms.cancel(endIntent(expected))
+        completeQuietMode(expected)
+        prefs.edit().remove("ends_at").remove("task_id").apply()
+        _session.value = null
+        notifications.cancel(NotificationHelper.FOCUS_FINISHED_ID)
+    }
+
+    fun completeQuietMode(expected: FocusSession) {
+        if (_session.value == expected) restoreQuietMode()
+    }
+
+    fun restoreEndAlarm() {
+        val current = _session.value ?: return
+        if (current.secondsRemaining() == 0) {
+            onEndAlarm(current.endsAtMillis)
+        } else {
+            setEndAlarm(current)
+        }
+    }
+
+    fun onEndAlarm(endsAtMillis: Long) {
+        val current = _session.value?.takeIf { it.endsAtMillis == endsAtMillis } ?: return
+        if (current.secondsRemaining() > 0) {
+            setEndAlarm(current)
+            return
+        }
+        completeQuietMode(current)
+        NotificationHelper.showFocusFinished(context, current.taskId != null)
+    }
+
+    private fun endIntent(session: FocusSession): PendingIntent =
+        PendingIntent.getBroadcast(
+            context,
+            0,
+            Intent(context, FocusEndReceiver::class.java).apply {
+                putExtra("ends_at", session.endsAtMillis)
+            },
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
+    private fun setEndAlarm(session: FocusSession) {
+        val alarm = endIntent(session)
+        if (ReminderScheduler.canScheduleExactAlarms(context)) {
+            try {
+                alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, session.endsAtMillis, alarm)
+                return
+            } catch (_: SecurityException) {
+                // The exact-alarm grant can change while this call is pending.
+            }
+        }
+        alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, session.endsAtMillis, alarm)
+    }
+
+    private fun applyQuietMode() {
+        if (!_quietMode.value || !notifications.isNotificationPolicyAccessGranted) return
+        val previous = notifications.currentInterruptionFilter
+        if (previous != NotificationManager.INTERRUPTION_FILTER_ALL) return
+        prefs.edit().putInt("previous_dnd", previous).apply()
+        try {
+            notifications.setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_ALARMS)
+        } catch (_: SecurityException) {
+            prefs.edit().remove("previous_dnd").apply()
+        }
+    }
+
+    private fun restoreQuietMode() {
+        if (!prefs.contains("previous_dnd")) return
+        val previous = prefs.getInt("previous_dnd", NotificationManager.INTERRUPTION_FILTER_ALL)
+        prefs.edit().remove("previous_dnd").apply()
+        if (!notifications.isNotificationPolicyAccessGranted ||
+            notifications.currentInterruptionFilter != NotificationManager.INTERRUPTION_FILTER_ALARMS
+        ) return
+        try {
+            notifications.setInterruptionFilter(previous)
+        } catch (_: SecurityException) {
+            // The user revoked notification policy access.
+        }
+    }
+
+    companion object {
+        @Volatile private var instance: FocusSessions? = null
+
+        fun get(context: Context): FocusSessions = instance ?: synchronized(this) {
+            instance ?: FocusSessions(context.applicationContext).also { instance = it }
+        }
+    }
+}
+
+internal const val ACTION_OPEN_SESSION = "com.azerostudio.kadan.OPEN_SESSION"
+
+internal fun focusActivityIntent(context: Context) =
+    Intent(context, MainActivity::class.java).apply {
+        action = ACTION_OPEN_SESSION
+        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+    }
+
+class FocusEndReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        FocusSessions.get(context).onEndAlarm(intent.getLongExtra("ends_at", 0L))
+    }
+}

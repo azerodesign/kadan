@@ -142,7 +142,7 @@ fun CaptureSheet(
                     }
                 } else {
                     TextButton(onClick = { showTimePicker = true }) {
-                        Text("Atur jam (opsional)")
+                        Text("Atur jam pengingat")
                     }
                 }
             }

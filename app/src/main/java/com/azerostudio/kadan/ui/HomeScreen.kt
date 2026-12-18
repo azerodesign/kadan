@@ -1,30 +1,24 @@
 package com.azerostudio.kadan.ui
 
+import android.app.Activity
+import android.content.ActivityNotFoundException
 import android.content.Intent
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
-import androidx.compose.foundation.horizontalScroll
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material3.BottomSheetDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Checkbox
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SnackbarHost
@@ -32,60 +26,38 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
-import com.azerostudio.kadan.data.Category
+import androidx.core.view.WindowCompat
 import com.azerostudio.kadan.data.Task
-import com.azerostudio.kadan.ui.theme.CyanFixedDim
-import com.azerostudio.kadan.ui.theme.HeroEnterTransition
-import com.azerostudio.kadan.ui.theme.KadanSpacing
+import com.azerostudio.kadan.focus.FocusDurations
+import com.azerostudio.kadan.focus.FocusSessions
+import com.azerostudio.kadan.focus.durationLabel
+import com.azerostudio.kadan.notifications.ReminderScheduler
 import com.azerostudio.kadan.ui.theme.ThemeMode
-import com.azerostudio.kadan.ui.theme.statEnterTransition
 import java.time.LocalDate
-import java.time.format.DateTimeFormatter
-import java.util.Locale
+import java.time.LocalDateTime
+import java.time.ZoneOffset
+import kotlinx.coroutines.delay
 
-/*
- * Home screen — "Hari Ini", v1.4 design lock.
- *
- * v1.3 was the visual break (solid ocean hero, separate stat cards,
- * solid FAB, theme in the footer). v1.4 is the Fotara lesson applied:
- * the look is now LOCKED to tokens, not per-screen taste — spacing
- * from KadanSpacing, top bar from KadanTopBar, motion from Motion.kt.
- * Nothing about reminders, data or capture changes — this file only
- * re-presents the same counts, through the same tokens, every time.
- *
- * Material 3 rules applied here (see the Kadan Material guide):
- *  - Scaffold slots only: TopAppBar, floatingActionButton, snackbarHost.
- *    The LazyColumn applies Scaffold's PaddingValues, so content never
- *    hides under the FAB or the navigation bar.
- *  - Colours only via MaterialTheme.colorScheme roles. No hex, no
- *    Color.White/Black anywhere in this file.
- *  - Typography only via MaterialTheme.typography roles: titleMedium for
- *    titles, bodySmall + onSurfaceVariant for time/category metadata.
- *  - Overdue is NEVER colour alone: the row uses errorContainer AND the
- *    word "Telat" in its supporting text, plus an error-coloured count.
- *  - Every interactive row is at least 48 dp tall: the Checkbox is 48 dp
- *    by default and the whole Card is clickable, so the row target is
- *    far larger than the checkbox alone.
- *  - Exactly one primary action: the ExtendedFloatingActionButton "Tambah".
- */
+internal enum class DashboardPage { Home, Tasks, Calendar }
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
@@ -93,6 +65,7 @@ fun HomeScreen(
     onOpenExactAlarmSettings: () -> Unit,
     exactAlarmGranted: Boolean,
     themeMode: ThemeMode,
+    darkTheme: Boolean,
     onThemeModeChange: (ThemeMode) -> Unit
 ) {
     val tasks by viewModel.tasks.collectAsState()
@@ -101,50 +74,83 @@ fun HomeScreen(
     val editingTask by viewModel.editingTask.collectAsState()
     val pendingDeleted by viewModel.pendingDeleted.collectAsState()
     val focusSessionTask by viewModel.focusSessionTask.collectAsState()
+    val focusScreenRequested by viewModel.focusScreenRequested.collectAsState()
     val context = LocalContext.current
-    val snackbarHostState = remember { SnackbarHostState() }
-
-    val today = LocalDate.now(KadanViewModel.ZONE)
-    val todayEpoch = today.toEpochDay()
-    val nowMinutes = java.time.LocalTime.now(KadanViewModel.ZONE).hour * 60 +
-        java.time.LocalTime.now(KadanViewModel.ZONE).minute
-
-    fun isOverdue(task: Task): Boolean {
-        if (task.isDone) return false
-        if (task.dueDate < todayEpoch) return true
-        if (task.dueDate == todayEpoch && task.dueTimeMinutes != null) {
-            return task.dueTimeMinutes < nowMinutes
+    val sessions = remember(context) { FocusSessions.get(context) }
+    val session by sessions.session.collectAsState()
+    val secondsRemaining by key(session) {
+        produceState(session?.secondsRemaining() ?: 0) {
+            val current = session ?: return@produceState
+            while (true) {
+                value = current.secondsRemaining()
+                if (value == 0) {
+                    sessions.completeQuietMode(current)
+                    break
+                }
+                delay(200L)
+            }
         }
-        return false
+    }
+    val view = LocalView.current
+    val snackbar = remember { SnackbarHostState() }
+    val dashboardState = rememberSaveableStateHolder()
+    val zone = KadanViewModel.ZONE
+
+    val now by produceState(LocalDateTime.now(zone)) {
+        while (true) {
+            value = LocalDateTime.now(zone)
+            delay((60 - value.second) * 1_000L)
+        }
+    }
+    val today = now.toLocalDate()
+    val todayEpoch = today.toEpochDay()
+    val nowMinutes = now.hour * 60 + now.minute
+    val overdue: (Task) -> Boolean = { task ->
+        !task.isDone && (task.dueDate < todayEpoch ||
+            (task.dueDate == todayEpoch && task.dueTimeMinutes?.let { it < nowMinutes } == true))
+    }
+    val nextTask = tasks.asSequence()
+        .filterNot { it.isDone }
+        .map { it to ReminderScheduler.dueReminderTime(it) }
+        .filter { (_, reminderTime) -> !reminderTime.isBefore(now.withSecond(0).withNano(0)) }
+        .minByOrNull { (_, reminderTime) -> reminderTime }
+        ?.first
+
+    var page by rememberSaveable { mutableStateOf(DashboardPage.Home) }
+    var calendarDay by rememberSaveable { mutableStateOf(todayEpoch) }
+    var showCalendar by rememberSaveable { mutableStateOf(false) }
+    var showSettings by rememberSaveable { mutableStateOf(false) }
+    var showFocus by rememberSaveable { mutableStateOf(session != null) }
+    var chooseDuration by rememberSaveable { mutableStateOf(false) }
+
+    val focusVisible = showFocus || focusScreenRequested || focusSessionTask != null
+    val persistedSession = session
+    val focusTask = if (persistedSession != null) {
+        tasks.firstOrNull { it.id == persistedSession.taskId }
+    } else {
+        focusSessionTask ?: nextTask ?: tasks.firstOrNull { !it.isDone }
+    }
+    fun closeFocus() {
+        showFocus = false
+        chooseDuration = false
+        viewModel.closeFocusSession()
     }
 
-    val dueTodayCount = tasks.count { !it.isDone && it.dueDate == todayEpoch }
-    val overdueCount = tasks.count { isOverdue(it) }
-    val unfinishedCount = tasks.count { !it.isDone }
-    // Progress for the hero card: only tasks actually due today count,
-    // so a future task never inflates today's bar.
-    val todayTasks = tasks.filter { it.dueDate == todayEpoch }
-    val doneTodayCount = todayTasks.count { it.isDone }
-    val todayTotalCount = todayTasks.size
-    val nextTask = tasks.filter { !it.isDone }
-        .sortedWith(compareBy({ it.dueDate }, { it.dueTimeMinutes ?: 480 }))
-        .firstOrNull()
-    val visibleTasks = tasks.filter { task ->
-        selectedCategory == null || task.category == selectedCategory
+    SideEffect {
+        val window = (context as? Activity)?.window
+        if (window != null) {
+            val controller = WindowCompat.getInsetsController(window, view)
+            controller.isAppearanceLightStatusBars = !darkTheme && !focusVisible
+            controller.isAppearanceLightNavigationBars = !darkTheme && !focusVisible
+        }
+    }
+    BackHandler(enabled = focusVisible || page != DashboardPage.Home) {
+        if (focusVisible) closeFocus() else page = DashboardPage.Home
     }
 
-    var showTaskListSheet by remember { mutableStateOf(false) }
-
-    // Active focus task: explicitly chosen, or top overdue/today task, or first unfinished task
-    val currentFocusTask = focusSessionTask
-        ?: tasks.firstOrNull { !it.isDone && (it.dueDate == todayEpoch || isOverdue(it)) }
-        ?: tasks.firstOrNull { !it.isDone }
-
-    // Delete -> Snackbar with Undo. ActionPerformed restores, Dismissed
-    // just clears the pending state (the delete stays deleted).
     LaunchedEffect(pendingDeleted) {
         val deleted = pendingDeleted ?: return@LaunchedEffect
-        val result = snackbarHostState.showSnackbar(
+        val result = snackbar.showSnackbar(
             message = "\"${deleted.title}\" dihapus",
             actionLabel = "Urungkan",
             withDismissAction = true
@@ -156,563 +162,177 @@ fun HomeScreen(
         }
     }
 
-    var entered by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) { entered = true }
-
-    // Root UI: FocusSessionScreen is the primary default experience
-    Box(modifier = Modifier.fillMaxSize()) {
-        FocusSessionScreen(
-            task = currentFocusTask,
-            tasksCount = unfinishedCount,
-            onOpenTaskList = { showTaskListSheet = true },
-            onOpenCapture = { viewModel.openCapture(Category.PR.label) },
-            onDismiss = {
-                viewModel.closeFocusSession()
-            },
-            onStartFocus = {
-                // Focus session active
-            },
-            onSnooze = { minutes ->
-                currentFocusTask?.let { task ->
-                    viewModel.snoozeTask(task, minutes)
-                }
-            },
-            onCompleteTask = { task ->
-                viewModel.toggleDone(task)
-                if (focusSessionTask != null) {
-                    viewModel.closeFocusSession()
-                }
-            },
-            onEmergencyCall = {
-                try {
-                    val dialIntent = Intent(Intent.ACTION_DIAL).apply {
-                        flags = Intent.FLAG_ACTIVITY_NEW_TASK
+    Box(Modifier.fillMaxSize()) {
+        if (focusVisible) {
+            key(focusTask?.id) {
+                FocusSessionScreen(
+                    task = focusTask,
+                    tasksCount = tasks.count { !it.isDone },
+                    remainingSeconds = secondsRemaining,
+                    sessionFinished = persistedSession != null && secondsRemaining == 0,
+                    quietModeActive = sessions.isQuietModeActive,
+                    onStartFocus = { chooseDuration = true },
+                    onEndFocus = {
+                        persistedSession?.let(sessions::clear)
+                        closeFocus()
+                    },
+                    onOpenTaskList = {
+                        closeFocus()
+                        page = DashboardPage.Tasks
+                    },
+                    onOpenCapture = { viewModel.openCapture() },
+                    onSnooze = { minutes ->
+                        focusTask?.let { viewModel.snoozeTask(it, minutes) }
+                        closeFocus()
+                    },
+                    onCompleteTask = { task ->
+                        if (persistedSession != null && secondsRemaining == 0) {
+                            viewModel.completeFocusedTask(task.id) {
+                                sessions.clear(persistedSession)
+                                closeFocus()
+                            }
+                        }
+                    },
+                    onEmergencyCall = {
+                        try {
+                            context.startActivity(Intent(Intent.ACTION_DIAL))
+                        } catch (_: ActivityNotFoundException) {
+                            // A dialer is not installed on this device.
+                        }
                     }
-                    context.startActivity(dialIntent)
-                } catch (_: Exception) {}
+                )
             }
-        )
+        } else {
+            val datedTasks = when (page) {
+                DashboardPage.Home -> tasks.filter { it.dueDate <= todayEpoch }
+                DashboardPage.Tasks -> tasks
+                DashboardPage.Calendar -> tasks.filter { it.dueDate == calendarDay }
+            }
+            dashboardState.SaveableStateProvider("dashboard") {
+                KadanDashboard(
+                    page = page,
+                    today = today,
+                    calendarDate = LocalDate.ofEpochDay(calendarDay),
+                    todayTasks = tasks.filter { it.dueDate == todayEpoch },
+                    nextTask = nextTask,
+                    visibleTasks = datedTasks.filter { selectedCategory == null || it.category == selectedCategory },
+                    isOverdue = overdue,
+                    selectedCategory = selectedCategory,
+                    exactAlarmGranted = exactAlarmGranted,
+                    darkTheme = darkTheme,
+                    onOpenExactAlarmSettings = onOpenExactAlarmSettings,
+                    onChooseCategory = viewModel::selectCategory,
+                    onChangePage = { destination ->
+                        page = destination
+                        if (destination == DashboardPage.Calendar) showCalendar = true
+                    },
+                    onChooseDate = { showCalendar = true },
+                    onOpenSettings = { showSettings = true },
+                    onAddTask = { viewModel.openCapture() },
+                    onOpenTask = viewModel::openEdit,
+                    onToggleTask = viewModel::toggleDone,
+                    onFocusTask = { task ->
+                        showFocus = true
+                        if (session == null) {
+                            viewModel.openFocusSessionForTask(task)
+                            chooseDuration = true
+                        }
+                    },
+                    onOpenFocus = { showFocus = true }
+                )
+            }
+        }
 
         SnackbarHost(
-            hostState = snackbarHostState,
+            hostState = snackbar,
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .padding(bottom = 76.dp)
+                .windowInsetsPadding(WindowInsets.safeDrawing)
+                .padding(bottom = if (focusVisible) 16.dp else 120.dp)
         )
     }
 
-    if (showTaskListSheet) {
-        ModalBottomSheet(
-            onDismissRequest = { showTaskListSheet = false },
-            containerColor = Color(0xFF181C24),
-            contentColor = Color(0xFFDFE2EE),
-            dragHandle = {
-                BottomSheetDefaults.DragHandle(
-                    color = Color(0xFF434655)
-                )
-            }
-        ) {
+    if (showSettings) {
+        ModalBottomSheet(onDismissRequest = { showSettings = false }) {
             Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = KadanSpacing.Screen)
-                    .padding(bottom = 32.dp)
+                modifier = Modifier.verticalScroll(rememberScrollState())
+                    .padding(start = 24.dp, end = 24.dp, bottom = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                // Sheet Header: Title, pending count, and Add button
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = 12.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column {
-                        Text(
-                            text = "Daftar Tugas",
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.Bold,
-                            color = Color(0xFFDFE2EE)
-                        )
-                        Text(
-                            text = "$unfinishedCount tugas belum selesai",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = Color(0xFF8D90A0)
-                        )
+                Text("Pengaturan", style = MaterialTheme.typography.headlineSmall)
+                Text("Tampilan", style = MaterialTheme.typography.titleMedium)
+                ThemeMode.entries.forEach { mode ->
+                    val label = when (mode) {
+                        ThemeMode.SYSTEM -> "Sistem"
+                        ThemeMode.LIGHT -> "Terang"
+                        ThemeMode.DARK -> "Gelap"
                     }
-                    TextButton(
-                        onClick = {
-                            viewModel.openCapture(Category.PR.label)
-                        }
-                    ) {
-                        Text(
-                            text = "+ Tugas",
-                            color = CyanFixedDim,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
+                    FilterChip(
+                        selected = themeMode == mode,
+                        onClick = { onThemeModeChange(mode) },
+                        label = { Text(label) }
+                    )
                 }
-
-                LazyColumn(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(KadanSpacing.Section)
-                ) {
-                    if (!exactAlarmGranted) {
-                        item {
-                            Card(
-                                colors = CardDefaults.cardColors(
-                                    containerColor = MaterialTheme.colorScheme.errorContainer,
-                                    contentColor = MaterialTheme.colorScheme.onErrorContainer
-                                )
-                            ) {
-                                Column(modifier = Modifier.padding(KadanSpacing.Card)) {
-                                    Text(
-                                        text = "Izin alarm tepat belum aktif",
-                                        style = MaterialTheme.typography.titleMedium
-                                    )
-                                    Text(
-                                        text = "Tanpa izin ini, pengingat bisa telat. Ketuk tombol di bawah untuk mengaktifkannya di Pengaturan.",
-                                        style = MaterialTheme.typography.bodyMedium
-                                    )
-                                    TextButton(onClick = onOpenExactAlarmSettings) {
-                                        Text("Buka Pengaturan Alarm")
-                                    }
-                                }
-                            }
-                        }
-                    }
-
-                    item {
-                        AnimatedVisibility(
-                            visible = entered,
-                            enter = HeroEnterTransition
-                        ) {
-                            HeroCard(
-                                dateText = today.format(
-                                    DateTimeFormatter.ofPattern("EEEE, d MMMM yyyy", Locale("id", "ID"))
-                                ),
-                                overdueCount = overdueCount,
-                                unfinishedCount = unfinishedCount,
-                                nextTaskTitle = nextTask?.title,
-                                doneTodayCount = doneTodayCount,
-                                todayTotalCount = todayTotalCount
-                            )
-                        }
-                    }
-
-                    item {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(KadanSpacing.Section)
-                        ) {
-                            AnimatedVisibility(
-                                visible = entered,
-                                enter = statEnterTransition(0),
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                StatCard(
-                                    number = dueTodayCount,
-                                    label = "Hari ini",
-                                    isAlert = false
-                                )
-                            }
-                            AnimatedVisibility(
-                                visible = entered,
-                                enter = statEnterTransition(80),
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                StatCard(
-                                    number = overdueCount,
-                                    label = "Telat",
-                                    isAlert = overdueCount > 0
-                                )
-                            }
-                            AnimatedVisibility(
-                                visible = entered,
-                                enter = statEnterTransition(160),
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                StatCard(
-                                    number = unfinishedCount,
-                                    label = "Belum selesai",
-                                    isAlert = false
-                                )
-                            }
-                        }
-                    }
-
-                    item {
-                        Row(
-                            modifier = Modifier.horizontalScroll(rememberScrollState()),
-                            horizontalArrangement = Arrangement.spacedBy(KadanSpacing.Gap)
-                        ) {
-                            FilterChip(
-                                selected = selectedCategory == null,
-                                onClick = { viewModel.selectCategory(null) },
-                                label = { Text("Semua") }
-                            )
-                            for (category in Category.entries) {
-                                FilterChip(
-                                    selected = selectedCategory == category.label,
-                                    onClick = { viewModel.selectCategory(category.label) },
-                                    label = { Text(category.label) }
-                                )
-                            }
-                        }
-                    }
-
-                    if (visibleTasks.isEmpty()) {
-                        item {
-                            Card(
-                                colors = CardDefaults.cardColors(
-                                    containerColor = MaterialTheme.colorScheme.surfaceContainer
-                                ),
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Column(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(KadanSpacing.Hero),
-                                    horizontalAlignment = Alignment.CenterHorizontally
-                                ) {
-                                    Text(
-                                        text = "Semua beres.",
-                                        style = MaterialTheme.typography.titleMedium,
-                                        textAlign = TextAlign.Center
-                                    )
-                                    Spacer(modifier = Modifier.height(KadanSpacing.Tiny))
-                                    Text(
-                                        text = "Ketuk + Tugas buat tugas pertama.",
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        textAlign = TextAlign.Center
-                                    )
-                                }
-                            }
-                        }
-                    }
-
-                    items(visibleTasks, key = { it.id }) { task ->
-                        TaskRow(
-                            task = task,
-                            overdue = isOverdue(task),
-                            onToggle = { viewModel.toggleDone(task) },
-                            onOpenEdit = { viewModel.openEdit(task) },
-                            onOpenFocus = {
-                                viewModel.openFocusSessionForTask(task)
-                                showTaskListSheet = false
-                            }
-                        )
-                    }
-
-                    item {
-                        ThemeCard(
-                            themeMode = themeMode,
-                            onThemeModeChange = onThemeModeChange
-                        )
-                    }
-
-                    item { Spacer(modifier = Modifier.height(16.dp)) }
-                }
+                FocusSettings(sessions, exactAlarmGranted, onOpenExactAlarmSettings)
             }
         }
     }
 
-    if (captureRequest != null) {
-        CaptureSheet(
-            initialCategoryLabel = captureRequest ?: Category.PR.label,
-            editingTask = editingTask,
-            onDismiss = { viewModel.closeCapture() },
-            onSave = { title, categoryLabel, notes, dueDate, dueTime, _ ->
-                viewModel.saveTask(
-                    title = title,
-                    categoryLabel = categoryLabel,
-                    notes = notes,
-                    dueDateEpochDay = dueDate,
-                    dueTimeMinutes = dueTime,
-                    existing = editingTask
-                )
+    if (chooseDuration && (persistedSession == null || secondsRemaining == 0)) {
+        AlertDialog(
+            onDismissRequest = { chooseDuration = false },
+            title = { Text("Pilih durasi fokus") },
+            text = {
+                Column {
+                    val durations = FocusDurations + if (sessions.isDebuggable) listOf(10) else emptyList()
+                    durations.forEach { seconds ->
+                        TextButton(onClick = {
+                            sessions.start(focusTask?.id, seconds)
+                            chooseDuration = false
+                        }) {
+                            Text(if (seconds == 10) "10 detik (uji)" else durationLabel(seconds))
+                        }
+                    }
+                }
             },
-            onDelete = {
-                editingTask?.let { viewModel.delete(it) }
+            confirmButton = {
+                TextButton(onClick = { chooseDuration = false }) { Text("Batal") }
             }
         )
     }
-}
 
-@Composable
-private fun HeroCard(
-    dateText: String,
-    overdueCount: Int,
-    unfinishedCount: Int,
-    nextTaskTitle: String?,
-    doneTodayCount: Int,
-    todayTotalCount: Int
-) {
-    val headline = when {
-        overdueCount > 0 -> "$overdueCount tugas telat."
-        unfinishedCount > 0 -> "$unfinishedCount tugas tersisa."
-        else -> "Hari ini bersih."
-    }
-    val sub = when {
-        nextTaskTitle != null -> "Berikutnya: $nextTaskTitle"
-        overdueCount > 0 -> "Kerjakan yang telat dulu."
-        else -> "Nggak ada tugas. Tambah satu, atau tunggu nudge PR 15:15."
-    }
-    Card(
-        shape = MaterialTheme.shapes.large,
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.primary,
-            contentColor = MaterialTheme.colorScheme.onPrimary
-        ),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(modifier = Modifier.padding(KadanSpacing.Hero)) {
-            Text(
-                text = dateText.uppercase(Locale("id", "ID")),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onPrimary
-            )
-            Spacer(modifier = Modifier.height(KadanSpacing.Small))
-            Text(
-                text = headline,
-                style = MaterialTheme.typography.headlineMedium,
-                color = MaterialTheme.colorScheme.onPrimary
-            )
-            Spacer(modifier = Modifier.height(KadanSpacing.Tiny))
-            Text(
-                text = sub,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onPrimary
-            )
-            Spacer(modifier = Modifier.height(KadanSpacing.Large))
-            if (todayTotalCount > 0) {
-                // Custom bar (no LinearProgressIndicator API gamble):
-                // track = primaryContainer, fill = onPrimary.
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(8.dp)
-                        .clip(MaterialTheme.shapes.small)
-                        .background(MaterialTheme.colorScheme.primaryContainer)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth(
-                                doneTodayCount.toFloat() / todayTotalCount.toFloat()
-                            )
-                            .height(8.dp)
-                            .clip(MaterialTheme.shapes.small)
-                            .background(MaterialTheme.colorScheme.onPrimary)
-                    )
-                }
-                Spacer(modifier = Modifier.height(KadanSpacing.Small))
-                Text(
-                    text = "$doneTodayCount dari $todayTotalCount tugas hari ini selesai",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onPrimary
-                )
-            } else {
-                Text(
-                    text = "Progress hari ini mulai begitu ada tugas.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onPrimary
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun StatCard(
-    number: Int,
-    label: String,
-    isAlert: Boolean = false,
-    modifier: Modifier = Modifier
-) {
-    Card(
-        colors = CardDefaults.cardColors(
-            containerColor = if (isAlert) {
-                MaterialTheme.colorScheme.errorContainer
-            } else {
-                MaterialTheme.colorScheme.surfaceContainerHigh
+    if (showCalendar) {
+        val picker = rememberDatePickerState(
+            initialSelectedDateMillis = LocalDate.ofEpochDay(calendarDay)
+                .atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
+        )
+        DatePickerDialog(
+            onDismissRequest = { showCalendar = false },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        picker.selectedDateMillis?.let { calendarDay = Math.floorDiv(it, 86_400_000L) }
+                        showCalendar = false
+                    }
+                ) { Text("Pilih") }
             },
-            contentColor = if (isAlert) {
-                MaterialTheme.colorScheme.onErrorContainer
-            } else {
-                MaterialTheme.colorScheme.onSurface
+            dismissButton = {
+                TextButton(onClick = { showCalendar = false }) { Text("Batal") }
             }
-        ),
-        modifier = modifier.fillMaxWidth()
-    ) {
-        Column(modifier = Modifier.padding(KadanSpacing.Compact)) {
-            Box(
-                modifier = Modifier
-                    .size(width = KadanSpacing.AccentWidth, height = KadanSpacing.AccentHeight)
-                    .clip(MaterialTheme.shapes.small)
-                    .background(
-                        if (isAlert) {
-                            MaterialTheme.colorScheme.error
-                        } else {
-                            MaterialTheme.colorScheme.primary
-                        }
-                    )
-            )
-            Spacer(modifier = Modifier.height(KadanSpacing.Small))
-            Text(
-                text = "$number",
-                style = MaterialTheme.typography.headlineMedium
-            )
-            Text(
-                text = label,
-                style = MaterialTheme.typography.bodySmall,
-                color = if (isAlert) {
-                    MaterialTheme.colorScheme.onErrorContainer
-                } else {
-                    MaterialTheme.colorScheme.onSurfaceVariant
-                }
-            )
-        }
-    }
-}
-
-@Composable
-private fun ThemeCard(
-    themeMode: ThemeMode,
-    onThemeModeChange: (ThemeMode) -> Unit
-) {
-    Card(
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-        ),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(modifier = Modifier.padding(KadanSpacing.Card)) {
-            Text(
-                text = "Tampilan",
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Spacer(modifier = Modifier.height(KadanSpacing.Small))
-            Row(horizontalArrangement = Arrangement.spacedBy(KadanSpacing.Gap)) {
-                FilterChip(
-                    selected = themeMode == ThemeMode.SYSTEM,
-                    onClick = { onThemeModeChange(ThemeMode.SYSTEM) },
-                    label = { Text("Sistem") }
-                )
-                FilterChip(
-                    selected = themeMode == ThemeMode.LIGHT,
-                    onClick = { onThemeModeChange(ThemeMode.LIGHT) },
-                    label = { Text("Terang") }
-                )
-                FilterChip(
-                    selected = themeMode == ThemeMode.DARK,
-                    onClick = { onThemeModeChange(ThemeMode.DARK) },
-                    label = { Text("Gelap") }
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun TaskRow(
-    task: Task,
-    overdue: Boolean,
-    onToggle: () -> Unit,
-    onOpenEdit: () -> Unit,
-    onOpenFocus: () -> Unit
-) {
-    val dueDate = LocalDate.ofEpochDay(task.dueDate)
-    val dateText = dueDate.format(
-        DateTimeFormatter.ofPattern("d MMM yyyy", Locale("id", "ID"))
-    )
-    val timeText = task.dueTimeMinutes?.let { minutes ->
-        "%02d:%02d".format(minutes / 60, minutes % 60)
-    }
-    val meta = buildString {
-        if (overdue) append("Telat · ")
-        append(task.category)
-        append(" · ")
-        append(dateText)
-        if (timeText != null) {
-            append(" · ")
-            append(timeText)
-        }
-        if (task.notes.isNotBlank()) {
-            append(" · ")
-            append(task.notes)
-        }
-    }
-
-    Card(
-        onClick = onOpenEdit,
-        colors = CardDefaults.cardColors(
-            containerColor = if (overdue) {
-                MaterialTheme.colorScheme.errorContainer
-            } else {
-                MaterialTheme.colorScheme.surfaceContainer
-            },
-            contentColor = if (overdue) {
-                MaterialTheme.colorScheme.onErrorContainer
-            } else {
-                MaterialTheme.colorScheme.onSurface
-            }
-        ),
-        border = if (overdue) {
-            null
-        } else {
-            BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-        },
-        modifier = Modifier
-            .fillMaxWidth()
-            .semantics { contentDescription = "Tugas: ${task.title}" }
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(KadanSpacing.Compact),
-            verticalAlignment = Alignment.CenterVertically
         ) {
-            Checkbox(
-                checked = task.isDone,
-                onCheckedChange = { onToggle() }
-            )
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = task.title,
-                    style = MaterialTheme.typography.titleMedium,
-                    textDecoration = if (task.isDone) {
-                        TextDecoration.LineThrough
-                    } else {
-                        TextDecoration.None
-                    },
-                    color = if (task.isDone) {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    } else {
-                        MaterialTheme.colorScheme.onSurface
-                    }
-                )
-                Text(
-                    text = meta,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = if (overdue) {
-                        MaterialTheme.colorScheme.onErrorContainer
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    }
-                )
-            }
-            if (!task.isDone) {
-                IconButton(
-                    onClick = onOpenFocus,
-                    modifier = Modifier.size(40.dp)
-                ) {
-                    FocusTimerGraphic(
-                        modifier = Modifier.size(20.dp),
-                        tint = if (overdue) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
-                    )
-                }
-            }
+            DatePicker(state = picker, showModeToggle = false)
         }
+    }
+
+    captureRequest?.let { category ->
+        CaptureSheet(
+            initialCategoryLabel = category,
+            editingTask = editingTask,
+            onDismiss = viewModel::closeCapture,
+            onSave = { title, categoryLabel, notes, dueDate, dueTime, _ ->
+                viewModel.saveTask(title, categoryLabel, notes, dueDate, dueTime, editingTask)
+            },
+            onDelete = { editingTask?.let(viewModel::delete) }
+        )
     }
 }

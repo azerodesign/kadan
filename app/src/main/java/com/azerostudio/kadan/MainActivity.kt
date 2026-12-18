@@ -7,6 +7,7 @@ import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -24,6 +25,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import com.azerostudio.kadan.data.KadanDatabase
 import com.azerostudio.kadan.data.TaskRepository
+import com.azerostudio.kadan.focus.ACTION_OPEN_SESSION
 import com.azerostudio.kadan.notifications.NotificationHelper
 import com.azerostudio.kadan.notifications.ReminderScheduler
 import com.azerostudio.kadan.ui.KadanViewModel
@@ -100,6 +102,7 @@ class MainActivity : ComponentActivity() {
         exactAlarmGranted = ReminderScheduler.canScheduleExactAlarms(this)
         handleIncomingIntent(intent)
 
+        enableEdgeToEdge()
         setContent {
             val themeMode by ThemePreferences.themeModeFlow(applicationContext)
                 .collectAsState(initial = ThemeMode.SYSTEM)
@@ -116,6 +119,7 @@ class MainActivity : ComponentActivity() {
                     },
                     exactAlarmGranted = exactAlarmGranted,
                     themeMode = themeMode,
+                    darkTheme = darkTheme,
                     onThemeModeChange = { mode ->
                         lifecycleScope.launch {
                             ThemePreferences.setThemeMode(applicationContext, mode)
@@ -142,6 +146,7 @@ class MainActivity : ComponentActivity() {
 
     private fun handleIncomingIntent(intent: Intent?) {
         if (intent == null) return
+        if (intent.action == ACTION_OPEN_SESSION) viewModel.requestFocusScreen()
         if (intent.getBooleanExtra(NotificationHelper.EXTRA_OPEN_CAPTURE, false)) {
             val category = intent.getStringExtra("kadan_capture_category") ?: "PR"
             viewModel.openCapture(category)

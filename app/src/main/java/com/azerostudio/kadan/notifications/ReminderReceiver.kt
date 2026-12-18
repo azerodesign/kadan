@@ -4,6 +4,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import com.azerostudio.kadan.data.KadanDatabase
+import com.azerostudio.kadan.focus.ReminderOverlayService
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -18,15 +19,14 @@ import kotlinx.coroutines.launch
 class ReminderReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val taskId = intent.getLongExtra("task_id", -1L)
-        val title = intent.getStringExtra("title") ?: return
-        val category = intent.getStringExtra("category") ?: ""
         if (taskId == -1L) return
         val pending = goAsync()
         CoroutineScope(Dispatchers.IO).launch {
             try {
                 val task = KadanDatabase.get(context).taskDao().getById(taskId)
                 if (task != null && !task.isDone) {
-                    NotificationHelper.showDueReminder(context, taskId, title, category)
+                    NotificationHelper.showDueReminder(context, taskId, task.title, task.category)
+                    ReminderOverlayService.show(context, task)
                 }
             } finally {
                 pending.finish()

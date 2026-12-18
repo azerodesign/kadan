@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Kadan</string>
+    <string name="kadan_focus_accessibility">Fokus Kadan</string>
+    <string name="kadan_focus_accessibility_description">Saat sesi fokus berjalan, Kadan mencocokkan nama paket aplikasi yang dibuka dengan daftar pilihanmu. Layanan ini tidak membaca isi layar.</string>
 </resources>

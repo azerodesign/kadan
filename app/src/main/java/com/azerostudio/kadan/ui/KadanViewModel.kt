@@ -51,6 +51,13 @@ class KadanViewModel(
     private val _focusSessionTask = MutableStateFlow<Task?>(null)
     val focusSessionTask: StateFlow<Task?> = _focusSessionTask.asStateFlow()
 
+    private val _focusScreenRequested = MutableStateFlow(false)
+    val focusScreenRequested = _focusScreenRequested.asStateFlow()
+
+    fun requestFocusScreen() {
+        _focusScreenRequested.value = true
+    }
+
     fun openFocusSession(taskId: Long) {
         viewModelScope.launch {
             val task = repository.getById(taskId) ?: tasks.value.firstOrNull { it.id == taskId }
@@ -65,6 +72,7 @@ class KadanViewModel(
     }
 
     fun closeFocusSession() {
+        _focusScreenRequested.value = false
         _focusSessionTask.value = null
     }
 
@@ -141,6 +149,17 @@ class KadanViewModel(
             } else {
                 onTaskSaved(updated)
             }
+        }
+    }
+
+    fun completeFocusedTask(taskId: Long, onComplete: () -> Unit) {
+        viewModelScope.launch {
+            val task = repository.getById(taskId)
+            if (task != null && !task.isDone) {
+                repository.update(task.copy(isDone = true))
+                onTaskRemoved(task.id)
+            }
+            onComplete()
         }
     }
 

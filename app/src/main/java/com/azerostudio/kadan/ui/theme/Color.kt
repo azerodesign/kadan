@@ -97,3 +97,39 @@ val DarkColorScheme = darkColorScheme(
     inversePrimary = Color(0xFF0369A1),
     scrim = Color(0xFF000000)
 )
+
+internal data class DashboardColors(
+    val background: Color,
+    val panel: Color,
+    val ink: Color,
+    val muted: Color,
+    val divider: Color,
+    val accent: Color,
+    val progressTrack: Color
+)
+
+internal val LightDashboardColors = DashboardColors(
+    background = Color(0xFFEAF4FC),
+    panel = Color(0xFFF7F9FD),
+    ink = Color(0xFF09182A),
+    muted = Color(0xFF516579),
+    divider = Color(0xFFD0DBE6),
+    accent = Color(0xFF006496),
+    progressTrack = Color(0xFFCFE2F3)
+)
+
+internal val DarkDashboardColors = DashboardColors(
+    background = Color(0xFF0C1825),
+    panel = Color(0xFF17283A),
+    ink = Color(0xFFEAF4FC),
+    muted = Color(0xFFA9BED0),
+    divider = Color(0xFF354B5F),
+    accent = Color(0xFF79CCF5),
+    progressTrack = Color(0xFF354B5F)
+)
+
+internal val DashboardOcean = Color(0xFF0877AB)
+internal val DashboardDeepOcean = Color(0xFF034574)
+internal val DashboardNav = Color(0xFF0B263B)
+internal val DashboardNavInk = Color(0xFF0A3558)
+internal val DashboardIce = Color(0xFFEAF6FF)

@@ -1,0 +1,659 @@
+package com.azerostudio.kadan.ui
+
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.azerostudio.kadan.R
+import com.azerostudio.kadan.data.Category
+import com.azerostudio.kadan.data.Task
+import com.azerostudio.kadan.notifications.ReminderScheduler
+import com.azerostudio.kadan.ui.theme.DarkDashboardColors
+import com.azerostudio.kadan.ui.theme.DashboardDeepOcean
+import com.azerostudio.kadan.ui.theme.DashboardIce
+import com.azerostudio.kadan.ui.theme.DashboardNav
+import com.azerostudio.kadan.ui.theme.DashboardNavInk
+import com.azerostudio.kadan.ui.theme.DashboardOcean
+import com.azerostudio.kadan.ui.theme.LightDashboardColors
+import java.time.LocalDate
+import java.time.LocalTime
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+
+private val DashboardPalette = staticCompositionLocalOf { LightDashboardColors }
+private val Jakarta = FontFamily(
+    Font(R.font.jakarta_medium, FontWeight.Medium),
+    Font(R.font.jakarta_bold, FontWeight.Bold),
+    Font(R.font.jakarta_extra_bold, FontWeight.ExtraBold)
+)
+private val Indonesian = Locale.forLanguageTag("id-ID")
+private val DashboardDate = DateTimeFormatter.ofPattern("EEEE, d MMMM", Indonesian)
+private val DashboardTime = DateTimeFormatter.ofPattern("HH.mm", Indonesian)
+private val PanelShape = RoundedCornerShape(12.dp)
+private val PanelTop = RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp)
+private val PanelBottom = RoundedCornerShape(bottomStart = 12.dp, bottomEnd = 12.dp)
+
+@Composable
+internal fun KadanDashboard(
+    page: DashboardPage,
+    today: LocalDate,
+    calendarDate: LocalDate,
+    todayTasks: List<Task>,
+    nextTask: Task?,
+    visibleTasks: List<Task>,
+    isOverdue: (Task) -> Boolean,
+    selectedCategory: String?,
+    exactAlarmGranted: Boolean,
+    darkTheme: Boolean,
+    onOpenExactAlarmSettings: () -> Unit,
+    onChooseCategory: (String?) -> Unit,
+    onChangePage: (DashboardPage) -> Unit,
+    onChooseDate: () -> Unit,
+    onOpenSettings: () -> Unit,
+    onAddTask: () -> Unit,
+    onOpenTask: (Task) -> Unit,
+    onToggleTask: (Task) -> Unit,
+    onFocusTask: (Task) -> Unit,
+    onOpenFocus: () -> Unit
+) {
+    val colors = if (darkTheme) DarkDashboardColors else LightDashboardColors
+    var showCompleted by rememberSaveable { mutableStateOf(false) }
+    val (completed, active) = visibleTasks.partition { it.isDone }
+
+    CompositionLocalProvider(DashboardPalette provides colors) {
+        Box(Modifier.fillMaxSize().background(colors.background).windowInsetsPadding(WindowInsets.safeDrawing)) {
+            Column(
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .widthIn(max = 560.dp)
+                    .fillMaxSize()
+            ) {
+                key(page) {
+                    LazyColumn(
+                        modifier = Modifier.weight(1f),
+                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 9.dp, bottom = 12.dp)
+                    ) {
+                        item {
+                            DashboardHeader(onOpenSettings)
+                        }
+                        when (page) {
+                            DashboardPage.Home -> {
+                                item {
+                                    TodaySummary(today, todayTasks.count { it.isDone }, todayTasks.size)
+                                }
+                                item {
+                                    ReminderCard(nextTask, today, onFocusTask)
+                                }
+                            }
+                            DashboardPage.Tasks -> Unit
+                            DashboardPage.Calendar -> {
+                                item {
+                                    TextButton(onClick = onChooseDate) {
+                                        DashboardText(calendarDate.format(DashboardDate), 16, FontWeight.Bold, colors.accent)
+                                        DashboardIcon(R.drawable.ic_dashboard_keyboard_arrow_down, colors.accent)
+                                    }
+                                }
+                            }
+                        }
+
+                        item {
+                            TaskSectionHeader(page, selectedCategory, onChooseCategory)
+                        }
+                        if (active.isEmpty()) {
+                            item {
+                                Surface(
+                                    shape = if (completed.isEmpty()) PanelShape else PanelTop,
+                                    color = colors.panel,
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    DashboardText(
+                                        text = "Tidak ada tugas aktif.",
+                                        size = 15,
+                                        color = colors.muted,
+                                        modifier = Modifier.padding(16.dp)
+                                    )
+                                }
+                            }
+                        }
+                        dashboardTaskRows(
+                            active, completed.isEmpty(), isOverdue, onOpenTask, onToggleTask,
+                            showDueDate = page == DashboardPage.Tasks,
+                            onFocusTask = onFocusTask.takeIf { page == DashboardPage.Tasks }
+                        )
+                        if (completed.isNotEmpty()) {
+                            item {
+                                CompletedToggle(completed.size, showCompleted) { showCompleted = !showCompleted }
+                            }
+                            if (showCompleted) {
+                                dashboardTaskRows(
+                                    completed, true, isOverdue, onOpenTask, onToggleTask,
+                                    startGroup = false,
+                                    showDueDate = page == DashboardPage.Tasks
+                                )
+                            }
+                        }
+                        if (!exactAlarmGranted) {
+                            item {
+                                Surface(
+                                    shape = PanelShape,
+                                    color = MaterialTheme.colorScheme.errorContainer,
+                                    contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                                    modifier = Modifier.fillMaxWidth().padding(top = 12.dp)
+                                ) {
+                                    Column(Modifier.padding(horizontal = 13.dp, vertical = 5.dp)) {
+                                        Text(
+                                            "Izin alarm tepat belum aktif",
+                                            style = MaterialTheme.typography.titleMedium
+                                        )
+                                        TextButton(onClick = onOpenExactAlarmSettings) { Text("Aktifkan alarm") }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                DashboardNavigation(page, onChangePage, onAddTask, onOpenFocus)
+            }
+        }
+    }
+}
+
+@Composable
+private fun DashboardHeader(onOpenSettings: () -> Unit) {
+    val colors = DashboardPalette.current
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(start = 3.dp, end = 1.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(Modifier.size(50.dp), contentAlignment = Alignment.Center) {
+            Mascot(Modifier.size(43.dp))
+        }
+        DashboardText("Kadan", 25, FontWeight.ExtraBold, modifier = Modifier.weight(1f))
+        IconButton(onClick = onOpenSettings) {
+            DashboardIcon(R.drawable.ic_dashboard_settings, colors.ink, "Pengaturan", Modifier.size(28.dp))
+        }
+    }
+}
+
+@Composable
+private fun TodaySummary(today: LocalDate, completed: Int, total: Int) {
+    val colors = DashboardPalette.current
+    val progress = if (total == 0) 0f else completed.toFloat() / total
+    Row(
+        Modifier.fillMaxWidth().padding(start = 6.dp, end = 7.dp, top = 6.dp, bottom = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(Modifier.weight(1.6f)) {
+            DashboardText("Hari ini", 35, FontWeight.ExtraBold)
+            DashboardText(today.format(DashboardDate), 15, color = colors.muted)
+        }
+        Column(Modifier.weight(1f), horizontalAlignment = Alignment.End) {
+            DashboardText("$completed/$total selesai", 16, FontWeight.Bold)
+            Box(
+                Modifier
+                    .padding(top = 8.dp)
+                    .fillMaxWidth()
+                    .height(8.dp)
+                    .clip(CircleShape)
+                    .background(colors.progressTrack)
+                    .semantics { progressBarRangeInfo = ProgressBarRangeInfo(progress, 0f..1f) }
+            ) {
+                if (progress > 0f) {
+                    Box(
+                        Modifier.fillMaxWidth(progress).height(8.dp).clip(CircleShape)
+                            .background(Brush.verticalGradient(listOf(DashboardOcean, DashboardDeepOcean)))
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ReminderCard(task: Task?, today: LocalDate, onFocusTask: (Task) -> Unit) {
+    Box(
+        Modifier.fillMaxWidth()
+            .heightIn(min = 146.dp)
+            .clip(RoundedCornerShape(19.dp))
+            .background(Brush.verticalGradient(listOf(DashboardOcean, DashboardDeepOcean)))
+    ) {
+        DashboardIcon(
+            R.drawable.ic_dashboard_schedule,
+            DashboardIce.copy(alpha = 0.16f),
+            modifier = Modifier.align(Alignment.BottomEnd).offset(x = 31.dp, y = 32.dp).size(126.dp)
+        )
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 17.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
+            DashboardText("Pengingat berikutnya", 15, FontWeight.ExtraBold, DashboardIce)
+            DashboardText(
+                task?.title ?: "Belum ada pengingat",
+                23,
+                FontWeight.ExtraBold,
+                DashboardIce,
+                maxLines = 2
+            )
+            if (task != null) {
+                val reminderTime = ReminderScheduler.dueReminderTime(task)
+                val reminderDetails = listOfNotNull(
+                    reminderTime.toLocalDate().takeUnless { it == today }?.format(DashboardDate),
+                    reminderTime.format(DashboardTime) + " WIB",
+                    task.category
+                ).joinToString(" · ")
+                DashboardText(reminderDetails, 15, color = DashboardIce)
+                Box(Modifier.padding(top = 7.dp).heightIn(min = 44.dp), contentAlignment = Alignment.CenterStart) {
+                    Surface(
+                        onClick = { onFocusTask(task) },
+                        color = DashboardIce,
+                        contentColor = DashboardNav,
+                        shape = RoundedCornerShape(8.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp),
+                            horizontalArrangement = Arrangement.spacedBy(9.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            DashboardIcon(R.drawable.ic_dashboard_play_arrow, DashboardNav)
+                            DashboardText("Mulai fokus", 15, FontWeight.ExtraBold, DashboardNav)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TaskSectionHeader(
+    page: DashboardPage,
+    selectedCategory: String?,
+    onChooseCategory: (String?) -> Unit
+) {
+    val colors = DashboardPalette.current
+    var menuOpen by remember { mutableStateOf(false) }
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(start = 2.dp, end = 3.dp, top = 10.dp, bottom = 5.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        DashboardText(
+            text = if (page == DashboardPage.Calendar) "Tugas terjadwal" else "Daftar tugas",
+            size = 23,
+            weight = FontWeight.ExtraBold,
+            modifier = Modifier.weight(1f)
+        )
+        Box(Modifier.widthIn(max = 156.dp)) {
+            Box(
+                Modifier
+                    .heightIn(min = 48.dp)
+                    .clip(RoundedCornerShape(9.dp))
+                    .clickable(role = Role.Button) { menuOpen = true },
+                contentAlignment = Alignment.Center
+            ) {
+                Row(
+                    Modifier.widthIn(min = 107.dp)
+                        .border(BorderStroke(1.dp, colors.divider), RoundedCornerShape(9.dp))
+                        .padding(horizontal = 12.dp, vertical = 5.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    DashboardText(selectedCategory ?: "Semua", 14, FontWeight.Bold, modifier = Modifier.weight(1f, fill = false), maxLines = 1)
+                    DashboardIcon(R.drawable.ic_dashboard_keyboard_arrow_down, colors.ink, modifier = Modifier.size(19.dp))
+                }
+            }
+            DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                (listOf(null) + Category.entries.map { it.label }).forEach { category ->
+                    DropdownMenuItem(
+                        text = { Text(category ?: "Semua") },
+                        onClick = {
+                            onChooseCategory(category)
+                            menuOpen = false
+                        }
+                    )
+                }
+            }
+        }
+    }
+}
+
+private fun LazyListScope.dashboardTaskRows(
+    tasks: List<Task>,
+    endGroup: Boolean,
+    isOverdue: (Task) -> Boolean,
+    onOpenTask: (Task) -> Unit,
+    onToggleTask: (Task) -> Unit,
+    startGroup: Boolean = true,
+    showDueDate: Boolean = false,
+    onFocusTask: ((Task) -> Unit)? = null
+) {
+    itemsIndexed(tasks, key = { _, task -> task.id }) { index, task ->
+        val first = startGroup && index == 0
+        val last = endGroup && index == tasks.lastIndex
+        val shape = when {
+            first && last -> PanelShape
+            first -> PanelTop
+            last -> PanelBottom
+            else -> RoundedCornerShape(0.dp)
+        }
+        val colors = DashboardPalette.current
+        Column(Modifier.fillMaxWidth().clip(shape).background(colors.panel)) {
+            DashboardTask(
+                task,
+                isOverdue(task),
+                showDueDate,
+                onOpen = { onOpenTask(task) },
+                onToggle = { onToggleTask(task) },
+                onFocus = onFocusTask?.let { focus -> { focus(task) } }
+            )
+            if (!last) HorizontalDivider(Modifier.padding(horizontal = 11.dp), color = colors.divider)
+        }
+    }
+}
+
+@Composable
+private fun DashboardTask(
+    task: Task,
+    overdue: Boolean,
+    showDueDate: Boolean,
+    onOpen: () -> Unit,
+    onToggle: () -> Unit,
+    onFocus: (() -> Unit)?
+) {
+    val colors = DashboardPalette.current
+    val metadata = buildAnnotatedString {
+        if (overdue) {
+            withStyle(SpanStyle(color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Bold)) {
+                append("Telat")
+            }
+            append(" · ")
+            append(if (showDueDate) taskDetails(task, includeDate = true) else task.category)
+        } else {
+            append(taskDetails(task, includeDate = showDueDate))
+        }
+    }
+
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(start = 2.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            Modifier.size(48.dp)
+                .clip(CircleShape)
+                .toggleable(value = task.isDone, role = Role.Checkbox, onValueChange = { onToggle() })
+                .semantics { contentDescription = "Status tugas ${task.title}" },
+            contentAlignment = Alignment.Center
+        ) {
+            Box(
+                Modifier.size(22.dp)
+                    .border(1.6.dp, if (task.isDone) colors.accent else colors.muted, CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                if (task.isDone) DashboardIcon(R.drawable.ic_dashboard_check, colors.accent, modifier = Modifier.size(16.dp))
+            }
+        }
+        Row(
+            Modifier.weight(1f).heightIn(min = 56.dp).clickable(role = Role.Button, onClick = onOpen)
+                .padding(start = 5.dp, end = 12.dp, top = 5.dp, bottom = 5.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(Modifier.weight(1f)) {
+                DashboardText(task.title, 16, FontWeight.ExtraBold, maxLines = 2)
+                Text(
+                    text = metadata,
+                    style = TextStyle(fontFamily = Jakarta, fontWeight = FontWeight.Medium, fontSize = 14.sp, lineHeight = 19.sp),
+                    color = colors.muted,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            DashboardIcon(R.drawable.ic_dashboard_chevron_right, colors.muted, modifier = Modifier.size(19.dp))
+        }
+        if (onFocus != null) {
+            IconButton(onClick = onFocus) {
+                DashboardIcon(R.drawable.ic_dashboard_timer, colors.accent, "Fokus pada ${task.title}")
+            }
+        }
+    }
+}
+
+@Composable
+private fun CompletedToggle(count: Int, expanded: Boolean, onToggle: () -> Unit) {
+    val colors = DashboardPalette.current
+    Surface(
+        onClick = onToggle,
+        color = colors.panel,
+        shape = if (expanded) RoundedCornerShape(0.dp) else PanelBottom,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(
+            Modifier.heightIn(min = 44.dp).padding(horizontal = 14.dp, vertical = 7.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(7.dp)
+        ) {
+            val label = if (expanded) "Sembunyikan tugas selesai" else "Lihat $count tugas selesai"
+            DashboardText(label, 14, FontWeight.ExtraBold, colors.accent)
+            DashboardIcon(
+                R.drawable.ic_dashboard_keyboard_arrow_down,
+                colors.accent,
+                modifier = Modifier.size(20.dp).rotate(if (expanded) 180f else 0f)
+            )
+        }
+    }
+}
+
+@Composable
+private fun DashboardNavigation(
+    page: DashboardPage,
+    onChangePage: (DashboardPage) -> Unit,
+    onAddTask: () -> Unit,
+    onOpenFocus: () -> Unit
+) {
+    Box(Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, top = 21.dp, bottom = 19.dp)
+                .shadow(12.dp, CircleShape)
+                .clip(CircleShape)
+                .background(DashboardNav)
+                .heightIn(min = 69.dp)
+                .selectableGroup()
+                .padding(horizontal = 10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            NavigationItem(
+                R.drawable.ic_dashboard_home, "Home", page == DashboardPage.Home,
+                Modifier.weight(1.6f), showLabel = true
+            ) { onChangePage(DashboardPage.Home) }
+            NavigationItem(
+                R.drawable.ic_dashboard_select_check_box, "Semua tugas", page == DashboardPage.Tasks, Modifier.weight(0.8f)
+            ) { onChangePage(DashboardPage.Tasks) }
+
+            Box(Modifier.weight(1.2f))
+
+            NavigationItem(
+                R.drawable.ic_dashboard_calendar_today, "Kalender", page == DashboardPage.Calendar, Modifier.weight(1.2f)
+            ) { onChangePage(DashboardPage.Calendar) }
+            NavigationItem(
+                R.drawable.ic_dashboard_timer, "Sesi fokus", false, Modifier.weight(1.2f), onClick = onOpenFocus
+            )
+        }
+        AddTaskAction(onAddTask, Modifier.align(Alignment.TopCenter))
+    }
+}
+
+@Composable
+private fun NavigationItem(
+    @DrawableRes icon: Int,
+    label: String,
+    selected: Boolean,
+    modifier: Modifier,
+    showLabel: Boolean = false,
+    onClick: () -> Unit
+) {
+    Box(modifier, contentAlignment = Alignment.Center) {
+        Row(
+            Modifier
+                .heightIn(min = 48.dp)
+                .clip(CircleShape)
+                .selectable(selected = selected, role = Role.Tab, onClick = onClick)
+                .semantics { if (!showLabel || !selected) contentDescription = label }
+                .padding(vertical = 4.dp)
+                .clip(CircleShape)
+                .background(if (selected) DashboardIce else Color.Transparent)
+                .padding(horizontal = if (showLabel && selected) 10.dp else 9.dp, vertical = 6.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            val tint = if (selected) DashboardNavInk else DashboardIce
+            DashboardIcon(icon, tint, modifier = Modifier.size(if (showLabel && selected) 23.dp else 27.dp))
+            if (showLabel && selected) DashboardText(label, 11, FontWeight.ExtraBold, tint, maxLines = 1)
+        }
+    }
+}
+
+@Composable
+private fun AddTaskAction(onAddTask: () -> Unit, modifier: Modifier = Modifier) {
+    Box(
+        modifier.height(84.dp).widthIn(min = 65.dp)
+            .clip(RoundedCornerShape(8.dp))
+            .clickable(role = Role.Button, onClick = onAddTask)
+            .semantics { contentDescription = "Tambah tugas" },
+        contentAlignment = Alignment.TopCenter
+    ) {
+        Box(
+            Modifier.size(62.dp).shadow(6.dp, CircleShape).clip(CircleShape)
+                .background(Brush.verticalGradient(listOf(DashboardOcean, DashboardDeepOcean))),
+            contentAlignment = Alignment.Center
+        ) {
+            Mascot(Modifier.size(41.dp))
+        }
+        DashboardText(
+            "Tambah",
+            11,
+            FontWeight.ExtraBold,
+            DashboardIce,
+            Modifier.align(Alignment.BottomCenter)
+        )
+        Box(
+            Modifier.align(Alignment.TopEnd).size(21.dp).shadow(2.dp, CircleShape)
+                .background(DashboardIce, CircleShape),
+            contentAlignment = Alignment.Center
+        ) {
+            DashboardIcon(R.drawable.ic_dashboard_add, DashboardNavInk, modifier = Modifier.size(17.dp))
+        }
+    }
+}
+
+@Composable
+private fun Mascot(modifier: Modifier) {
+    Image(painterResource(R.drawable.kadan_mascot), contentDescription = null, modifier = modifier)
+}
+
+@Composable
+private fun DashboardIcon(
+    @DrawableRes icon: Int,
+    tint: Color,
+    description: String? = null,
+    modifier: Modifier = Modifier.size(24.dp)
+) {
+    Icon(painterResource(icon), contentDescription = description, tint = tint, modifier = modifier)
+}
+
+@Composable
+private fun DashboardText(
+    text: String,
+    size: Int,
+    weight: FontWeight = FontWeight.Medium,
+    color: Color = DashboardPalette.current.ink,
+    modifier: Modifier = Modifier,
+    maxLines: Int = Int.MAX_VALUE
+) {
+    Text(
+        text = text,
+        modifier = modifier,
+        color = color,
+        style = TextStyle(
+            fontFamily = Jakarta,
+            fontWeight = weight,
+            fontSize = size.sp,
+            lineHeight = (size + if (size >= 30) 5 else 6).sp
+        ),
+        maxLines = maxLines,
+        overflow = TextOverflow.Ellipsis
+    )
+}
+
+private fun taskDetails(task: Task, includeDate: Boolean): String = listOfNotNull(
+    if (includeDate) LocalDate.ofEpochDay(task.dueDate).format(DashboardDate) else null,
+    task.dueTimeMinutes?.let { LocalTime.of(it / 60, it % 60).format(DashboardTime) + " WIB" },
+    task.category
+).joinToString(" · ")

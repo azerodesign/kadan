@@ -56,8 +56,6 @@ object ReminderScheduler {
     private const val ACTION_DUE = "com.azerostudio.kadan.ACTION_DUE"
     private const val ACTION_PR_NUDGE = "com.azerostudio.kadan.ACTION_PR_NUDGE"
     private const val EXTRA_TASK_ID = "task_id"
-    private const val EXTRA_TITLE = "title"
-    private const val EXTRA_CATEGORY = "category"
 
     private val ZONE: ZoneId = ZoneId.of("Asia/Jakarta")
 
@@ -84,8 +82,6 @@ object ReminderScheduler {
         val intent = Intent(context, ReminderReceiver::class.java).apply {
             action = ACTION_DUE
             putExtra(EXTRA_TASK_ID, task.id)
-            putExtra(EXTRA_TITLE, task.title)
-            putExtra(EXTRA_CATEGORY, task.category)
         }
         return PendingIntent.getBroadcast(
             context,
@@ -107,6 +103,13 @@ object ReminderScheduler {
         )
     }
 
+    internal fun dueReminderTime(task: Task): LocalDateTime {
+        // A date-only task is announced at 08:00 WIB.
+        val time = task.dueTimeMinutes?.let { LocalTime.of(it / 60, it % 60) }
+            ?: LocalTime.of(8, 0)
+        return LocalDateTime.of(LocalDate.ofEpochDay(task.dueDate), time)
+    }
+
     /**
      * Schedules the due reminder for [task].
      * @return true if an exact alarm was set, false if it fell back to
@@ -116,28 +119,9 @@ object ReminderScheduler {
      */
     fun scheduleDue(context: Context, task: Task): Boolean {
         if (task.isDone) return false
-        val dueDate = LocalDate.ofEpochDay(task.dueDate)
-        // No time set = due that day: fire at 08:00 WIB that morning, so
-        // the user hears about it before the day is over, not at midnight.
-        val time = task.dueTimeMinutes?.let { LocalTime.of(it / 60, it % 60) }
-            ?: LocalTime.of(8, 0)
-        val trigger = ZonedDateTime.of(LocalDateTime.of(dueDate, time), ZONE)
+        val trigger = dueReminderTime(task).atZone(ZONE)
         if (trigger.isBefore(ZonedDateTime.now(ZONE))) return false
-        val exact = canScheduleExactAlarms(context)
-        if (exact) {
-            alarmManager(context).setExactAndAllowWhileIdle(
-                AlarmManager.RTC_WAKEUP,
-                trigger.toInstant().toEpochMilli(),
-                dueIntent(context, task)
-            )
-        } else {
-            alarmManager(context).setAndAllowWhileIdle(
-                AlarmManager.RTC_WAKEUP,
-                trigger.toInstant().toEpochMilli(),
-                dueIntent(context, task)
-            )
-        }
-        return exact
+        return scheduleAlarm(context, trigger, dueIntent(context, task))
     }
 
     fun cancelDue(context: Context, taskId: Long) {
@@ -160,21 +144,7 @@ object ReminderScheduler {
     fun snooze(context: Context, task: Task, minutes: Int = 10): Boolean {
         if (task.isDone) return false
         val trigger = ZonedDateTime.now(ZONE).plusMinutes(minutes.toLong())
-        val exact = canScheduleExactAlarms(context)
-        if (exact) {
-            alarmManager(context).setExactAndAllowWhileIdle(
-                AlarmManager.RTC_WAKEUP,
-                trigger.toInstant().toEpochMilli(),
-                dueIntent(context, task)
-            )
-        } else {
-            alarmManager(context).setAndAllowWhileIdle(
-                AlarmManager.RTC_WAKEUP,
-                trigger.toInstant().toEpochMilli(),
-                dueIntent(context, task)
-            )
-        }
-        return exact
+        return scheduleAlarm(context, trigger, dueIntent(context, task))
     }
 
     /**
@@ -192,19 +162,21 @@ object ReminderScheduler {
             date = date.plusDays(1)
             candidate = ZonedDateTime.of(date, LocalTime.of(15, 15), ZONE)
         }
-        val exact = canScheduleExactAlarms(context)
-        if (exact) {
-            alarmManager(context).setExactAndAllowWhileIdle(
-                AlarmManager.RTC_WAKEUP,
-                candidate.toInstant().toEpochMilli(),
-                prNudgeIntent(context)
-            )
-        } else {
-            alarmManager(context).setAndAllowWhileIdle(
-                AlarmManager.RTC_WAKEUP,
-                candidate.toInstant().toEpochMilli(),
-                prNudgeIntent(context)
-            )
+        scheduleAlarm(context, candidate, prNudgeIntent(context))
+    }
+
+    private fun scheduleAlarm(context: Context, trigger: ZonedDateTime, action: PendingIntent): Boolean {
+        val manager = alarmManager(context)
+        val millis = trigger.toInstant().toEpochMilli()
+        if (canScheduleExactAlarms(context)) {
+            try {
+                manager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, millis, action)
+                return true
+            } catch (_: SecurityException) {
+                // The grant can change after the capability check.
+            }
         }
+        manager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, millis, action)
+        return false
     }
 }

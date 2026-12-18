@@ -37,12 +37,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -68,11 +64,11 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.azerostudio.kadan.data.Task
+import com.azerostudio.kadan.focus.countdownLabel
 import com.azerostudio.kadan.ui.theme.CyanFixedDim
 import com.azerostudio.kadan.ui.theme.KadanBlue
 import com.azerostudio.kadan.ui.theme.KadanFocusDarkBackground
 import com.azerostudio.kadan.ui.theme.KadanTheme
-import kotlinx.coroutines.delay
 
 /*
  * FocusSessionScreen — Screen Utama Sesi Fokus Kadan.
@@ -93,23 +89,23 @@ fun FocusSessionScreen(
     tasksCount: Int = 0,
     onOpenTaskList: () -> Unit = {},
     onOpenCapture: () -> Unit = {},
-    onDismiss: () -> Unit = {},
+    remainingSeconds: Int = 0,
+    sessionFinished: Boolean = false,
+    quietModeActive: Boolean = false,
     onStartFocus: () -> Unit = {},
+    onEndFocus: () -> Unit = {},
     onSnooze: (minutes: Int) -> Unit = {},
     onEmergencyCall: () -> Unit = {},
     onCompleteTask: (Task) -> Unit = {}
 ) {
-    var isSessionActive by remember { mutableStateOf(false) }
-    var remainingSeconds by remember { mutableIntStateOf(90 * 60) }
-
-    LaunchedEffect(isSessionActive) {
-        if (isSessionActive) {
-            while (remainingSeconds > 0) {
-                delay(1000L)
-                remainingSeconds--
-            }
-        }
+    val isSessionActive = remainingSeconds > 0
+    val actionLabel = when {
+        isSessionActive -> "Akhiri sesi"
+        sessionFinished && task != null && !task.isDone -> "Tandai tugas selesai"
+        sessionFinished -> "Tutup sesi"
+        else -> "Mulai sesi fokus"
     }
+    val canSnooze = !isSessionActive && !sessionFinished && task != null && !task.isDone
 
     val infiniteTransition = rememberInfiniteTransition(label = "pulse")
     val pulseAlpha by infiniteTransition.animateFloat(
@@ -206,22 +202,24 @@ fun FocusSessionScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                        modifier = Modifier
-                            .alpha(0.7f)
-                            .padding(end = 4.dp)
-                    ) {
-                        SilentDndIcon(
-                            modifier = Modifier.size(14.dp),
-                            tint = Color(0xFFC3C6D7)
-                        )
-                        Text(
-                            text = "Silent",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = Color(0xFFC3C6D7)
-                        )
+                    if (quietModeActive) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            modifier = Modifier
+                                .alpha(0.7f)
+                                .padding(end = 4.dp)
+                        ) {
+                            SilentDndIcon(
+                                modifier = Modifier.size(14.dp),
+                                tint = Color(0xFFC3C6D7)
+                            )
+                            Text(
+                                text = "Jangan Ganggu",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = Color(0xFFC3C6D7)
+                            )
+                        }
                     }
 
                     // Button to open all tasks sheet
@@ -305,7 +303,7 @@ fun FocusSessionScreen(
                 }
 
                 // Category & Urgency Pill Badge
-                val categoryName = task?.category ?: "Kerja"
+                val categoryName = task?.category ?: "Fokus mandiri"
                 Surface(
                     shape = RoundedCornerShape(percent = 50),
                     color = Color(0xFF262A33),
@@ -332,33 +330,17 @@ fun FocusSessionScreen(
                             color = Color(0xFFDFE2EE)
                         )
 
-                        Text(
-                            text = "•",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = Color(0xFF434655)
-                        )
 
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(2.dp)
-                        ) {
-                            PriorityHighIcon(
-                                modifier = Modifier.size(12.dp),
-                                tint = Color(0xFFFFB4AB)
-                            )
-                            Text(
-                                text = "Mendesak",
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.SemiBold,
-                                color = Color(0xFFFFB4AB)
-                            )
-                        }
                     }
                 }
 
                 // Headline Title
                 Text(
-                    text = if (isSessionActive) "Sesi Fokus Berjalan" else "Waktunya Fokus",
+                    text = when {
+                        isSessionActive -> "Sesi Fokus Berjalan"
+                        sessionFinished -> "Sesi Fokus Selesai"
+                        else -> "Waktunya Fokus"
+                    },
                     style = MaterialTheme.typography.headlineLarge,
                     color = Color.White,
                     fontWeight = FontWeight.Bold,
@@ -370,7 +352,7 @@ fun FocusSessionScreen(
 
                 // Task Title / Body
                 val taskTitle = task?.title?.ifBlank { null }
-                    ?: "Review draft kontrak klien baru"
+                    ?: "Sesi tanpa tugas"
                 Text(
                     text = taskTitle,
                     style = MaterialTheme.typography.bodyLarge,
@@ -388,19 +370,10 @@ fun FocusSessionScreen(
                 )
 
                 // Time / Schedule Pill Badge
-                val timeRangeText = if (isSessionActive) {
-                    val m = remainingSeconds / 60
-                    val s = remainingSeconds % 60
-                    "%02d:%02d tersisa • Mode Aktif".format(m, s)
-                } else if (task?.dueTimeMinutes != null) {
-                    val startH = task.dueTimeMinutes / 60
-                    val startM = task.dueTimeMinutes % 60
-                    val endTotal = task.dueTimeMinutes + 90
-                    val endH = (endTotal / 60) % 24
-                    val endM = endTotal % 60
-                    "%02d:%02d - %02d:%02d WIB • 90 Menit".format(startH, startM, endH, endM)
-                } else {
-                    "09:00 - 10:30 WIB • 90 Menit"
+                val timeRangeText = when {
+                    isSessionActive -> "${countdownLabel(remainingSeconds)} tersisa"
+                    sessionFinished -> "Aplikasi pilihan bisa dibuka lagi"
+                    else -> "Pilih 10, 20, atau 30 menit"
                 }
 
                 Surface(
@@ -513,34 +486,28 @@ fun FocusSessionScreen(
                                 interactionSource = startInteraction,
                                 indication = null,
                                 onClick = {
-                                    if (!isSessionActive) {
-                                        isSessionActive = true
-                                        onStartFocus()
-                                    } else {
-                                        if (task != null) {
-                                            onCompleteTask(task)
-                                        } else {
-                                            isSessionActive = false
-                                        }
+                                    when {
+                                        isSessionActive -> onEndFocus()
+                                        sessionFinished && task != null && !task.isDone -> onCompleteTask(task)
+                                        sessionFinished -> onEndFocus()
+                                        else -> onStartFocus()
                                     }
                                 }
                             )
-                            .semantics {
-                                contentDescription = if (!isSessionActive) "Mulai Sesi Fokus" else "Selesaikan Tugas"
-                            },
+                            .semantics { contentDescription = actionLabel },
                         contentAlignment = Alignment.Center
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            if (!isSessionActive) {
+                            if (!isSessionActive && !sessionFinished) {
                                 PlayIcon(
                                     modifier = Modifier.size(22.dp),
                                     tint = Color(0xFF0A0E16)
                                 )
                                 Text(
-                                    text = "Mulai Sesi Fokus",
+                                    text = actionLabel,
                                     style = MaterialTheme.typography.labelMedium,
                                     fontSize = 14.sp,
                                     fontWeight = FontWeight.Bold,
@@ -553,52 +520,56 @@ fun FocusSessionScreen(
                                     tint = Color.White
                                 )
                                 Text(
-                                    text = "Selesaikan Tugas",
+                                    text = actionLabel,
                                     style = MaterialTheme.typography.labelMedium,
                                     fontSize = 14.sp,
                                     fontWeight = FontWeight.Bold,
-                                    color = Color.White
+                                    color = if (isSessionActive) Color.White else Color(0xFF0A0E16)
                                 )
                             }
                         }
                     }
 
                     // Right: Snooze Button ("10m Tunda")
-                    Box(
-                        modifier = Modifier
-                            .size(48.dp)
-                            .scale(snoozeScale)
-                            .clip(CircleShape)
-                            .background(Color(0xFF262A33).copy(alpha = 0.65f))
-                            .border(1.dp, Color.White.copy(alpha = 0.12f), CircleShape)
-                            .clickable(
-                                interactionSource = snoozeInteraction,
-                                indication = null,
-                                onClick = { onSnooze(10) }
-                            )
-                            .semantics { contentDescription = "Tunda 10 Menit" },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.Center
+                    if (canSnooze) {
+                        Box(
+                            modifier = Modifier
+                                .size(48.dp)
+                                .scale(snoozeScale)
+                                .clip(CircleShape)
+                                .background(Color(0xFF262A33).copy(alpha = 0.65f))
+                                .border(1.dp, Color.White.copy(alpha = 0.12f), CircleShape)
+                                .clickable(
+                                    interactionSource = snoozeInteraction,
+                                    indication = null,
+                                    onClick = { onSnooze(10) }
+                                )
+                                .semantics { contentDescription = "Tunda 10 Menit" },
+                            contentAlignment = Alignment.Center
                         ) {
-                            Text(
-                                text = "10m",
-                                style = MaterialTheme.typography.labelMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = Color(0xFFDFE2EE),
-                                lineHeight = 13.sp
-                            )
-                            Text(
-                                text = "TUNDA",
-                                style = MaterialTheme.typography.labelSmall,
-                                fontSize = 8.sp,
-                                fontWeight = FontWeight.Medium,
-                                color = Color(0xFF8D90A0),
-                                lineHeight = 9.sp
-                            )
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.Center
+                            ) {
+                                Text(
+                                    text = "10m",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color(0xFFDFE2EE),
+                                    lineHeight = 13.sp
+                                )
+                                Text(
+                                    text = "TUNDA",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontSize = 8.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    color = Color(0xFF8D90A0),
+                                    lineHeight = 9.sp
+                                )
+                            }
                         }
+                    } else {
+                        Box(Modifier.size(48.dp))
                     }
                 }
 
