@@ -143,6 +143,9 @@ class MainActivity : ComponentActivity() {
                             startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
                         },
                         onAccessibility = { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) },
+                        onOpenAppInfo = {
+                            startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
+                        },
                         onContinue = {
                             if (allRequiredAccessGranted) {
                                 getSharedPreferences("kadan_access_setup", MODE_PRIVATE).edit()

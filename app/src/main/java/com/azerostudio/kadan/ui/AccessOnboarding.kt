@@ -33,6 +33,7 @@ internal fun AccessOnboarding(
     onExactAlarm: () -> Unit,
     onOverlay: () -> Unit,
     onAccessibility: () -> Unit,
+    onOpenAppInfo: () -> Unit,
     onContinue: () -> Unit
 ) {
     val allGranted = notificationsGranted && exactAlarmGranted && overlayGranted && accessibilityGranted
@@ -54,6 +55,21 @@ internal fun AccessOnboarding(
     AccessStep("Alarm & pengingat", "Menjadwalkan pengingat tugas dan akhir sesi tepat waktu.", exactAlarmGranted, onExactAlarm)
     AccessStep("Tampil di atas aplikasi lain", "Menutupi aplikasi yang kamu pilih saat sesi fokus.", overlayGranted, onOverlay)
     AccessStep("Aksesibilitas Kadan", "Mengenali nama paket aplikasi yang sedang dibuka. Kadan tidak membaca isi layar.", accessibilityGranted, onAccessibility)
+            if (!accessibilityGranted) {
+                Card(
+                    modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)
+                ) {
+                    Column(Modifier.padding(16.dp)) {
+                        Text(
+                            "Xiaomi/HyperOS dapat membatasi aksesibilitas untuk APK yang dipasang dari luar Play Store. Jika muncul ‘Aplikasi ditolak aksesnya’ atau ‘Dikontrol oleh Setelan Terbatas’, buka Info aplikasi Kadan, tekan ⋮, lalu pilih Izinkan setelan terbatas. Setelah itu, coba aktifkan Fokus Kadan lagi.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSecondaryContainer
+                        )
+                        TextButton(onClick = onOpenAppInfo) { Text("Buka Info aplikasi Kadan") }
+                    }
+                }
+            }
             Spacer(Modifier.height(20.dp))
             Button(onClick = onContinue, enabled = allGranted, modifier = Modifier.fillMaxWidth()) {
                 Text(if (allGranted) "Masuk ke Kadan" else "Aktifkan semua akses untuk lanjut")
