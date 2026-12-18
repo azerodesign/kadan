@@ -1,0 +1,21 @@
+name: Publish debug APK
+on:
+  push:
+    branches:
+      - release/v1.4.6-debug
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Create prerelease and upload APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v1.4.6-debug app-debug.apk \
+            --title "Kadan v1.4.6 Debug" \
+            --notes "Development build. Adds Xiaomi/HyperOS guidance for allowing restricted Accessibility settings." \
+            --prerelease \
+            --target "$GITHUB_SHA"
