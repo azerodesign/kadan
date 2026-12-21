@@ -19,7 +19,7 @@ import androidx.compose.ui.unit.sp
 val KadanTypography = Typography(
     headlineLarge = TextStyle(
         fontWeight = FontWeight.Bold,
-        fontSize = 30.sp,
+        fontSize = 32.sp,
         lineHeight = 38.sp,
         letterSpacing = (-0.5).sp
     ),
@@ -75,9 +75,9 @@ val KadanTypography = Typography(
         letterSpacing = 0.25.sp
     ),
     labelSmall = TextStyle(
-        fontWeight = FontWeight.Medium,
+        fontWeight = FontWeight.SemiBold,
         fontSize = 11.sp,
         lineHeight = 16.sp,
-        letterSpacing = 0.4.sp
+        letterSpacing = 1.2.sp
     )
 )
