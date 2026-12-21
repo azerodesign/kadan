@@ -453,7 +453,7 @@ fun FocusSessionScreen(
                                         .padding(horizontal = 40.dp)
                                 ) {
                                     Image(
-                                        painter = painterResource(R.drawable.icon_cat_3d),
+                                        painter = painterResource(R.drawable.kadan_cat_launcher),
                                         contentDescription = null,
                                         modifier = Modifier
                                             .padding(bottom = 4.dp)

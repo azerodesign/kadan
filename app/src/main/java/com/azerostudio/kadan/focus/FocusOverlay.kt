@@ -138,7 +138,7 @@ internal class FocusOverlay(private val context: Context, private val windowType
         // Kucing Kadan yang nemenin, bukan perisai yang ngancam.
         content.addView(
             ImageView(context).apply {
-                setImageResource(R.drawable.icon_cat_3d)
+                setImageResource(R.drawable.kadan_cat_launcher)
                 scaleType = ImageView.ScaleType.FIT_CENTER
                 contentDescription = "Kucing Kadan menemani sesi fokusmu"
             },

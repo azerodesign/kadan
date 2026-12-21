@@ -17,6 +17,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -26,7 +27,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
-import androidx.compose.foundation.Image
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -54,7 +54,7 @@ internal fun DeviceInfoScreen(onBack: () -> Unit) {
                     IconButton(onClick = onBack) {
                         Text("‹", style = MaterialTheme.typography.headlineLarge, color = MaterialTheme.colorScheme.primary)
                     }
-                    Image(painterResource(R.drawable.icon_stats_3d), null, Modifier.size(54.dp))
+                    Icon(painterResource(R.drawable.ic_kadan_smartphone), null, Modifier.size(36.dp), tint = MaterialTheme.colorScheme.primary)
                     Column(Modifier.padding(start = 8.dp)) {
                         Text("Info device", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold)
                         Text("Spesifikasi perangkat", color = MaterialTheme.colorScheme.onSurfaceVariant)

@@ -237,10 +237,11 @@ private fun DashboardHeader(onOpenSettings: () -> Unit) {
         }
         DashboardText("Kadan", 25, FontWeight.ExtraBold, modifier = Modifier.weight(1f))
         IconButton(onClick = onOpenSettings) {
-            Image(
-                painter = painterResource(R.drawable.icon_settings_3d),
-                contentDescription = "Pengaturan",
-                modifier = Modifier.size(34.dp)
+            DashboardIcon(
+                R.drawable.ic_dashboard_settings,
+                DashboardPalette.current.ink,
+                "Pengaturan",
+                Modifier.size(26.dp)
             )
         }
     }
@@ -533,20 +534,20 @@ private fun DashboardNavigation(
             verticalAlignment = Alignment.CenterVertically
         ) {
             NavigationItem(
-                R.drawable.icon_cat_3d, "Home", page == DashboardPage.Home,
-                Modifier.weight(1.6f), showLabel = true
+                R.drawable.kadan_cat_launcher, "Home", page == DashboardPage.Home,
+                Modifier.weight(1.6f), showLabel = true, isMascot = true
             ) { onChangePage(DashboardPage.Home) }
             NavigationItem(
-                R.drawable.icon_tasks_3d, "Semua tugas", page == DashboardPage.Tasks, Modifier.weight(0.8f)
+                R.drawable.ic_kadan_checklist, "Semua tugas", page == DashboardPage.Tasks, Modifier.weight(0.8f)
             ) { onChangePage(DashboardPage.Tasks) }
 
             Box(Modifier.weight(1.2f))
 
             NavigationItem(
-                R.drawable.icon_calendar_3d, "Kalender", page == DashboardPage.Calendar, Modifier.weight(1.2f)
+                R.drawable.ic_dashboard_calendar_today, "Kalender", page == DashboardPage.Calendar, Modifier.weight(1.2f)
             ) { onChangePage(DashboardPage.Calendar) }
             NavigationItem(
-                R.drawable.icon_timer_3d, "Sesi fokus", false, Modifier.weight(1.2f), onClick = onOpenFocus
+                R.drawable.ic_dashboard_timer, "Sesi fokus", false, Modifier.weight(1.2f), onClick = onOpenFocus
             )
         }
         AddTaskAction(onAddTask, Modifier.align(Alignment.TopCenter))
@@ -560,6 +561,7 @@ private fun NavigationItem(
     selected: Boolean,
     modifier: Modifier,
     showLabel: Boolean = false,
+    isMascot: Boolean = false,
     onClick: () -> Unit
 ) {
     Box(modifier, contentAlignment = Alignment.Center) {
@@ -576,11 +578,21 @@ private fun NavigationItem(
             horizontalArrangement = Arrangement.spacedBy(4.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Image(
-                painter = painterResource(icon),
-                contentDescription = if (!showLabel || !selected) label else null,
-                modifier = Modifier.size(if (showLabel && selected) 27.dp else 31.dp)
-            )
+            if (isMascot) {
+                // Logo kucing transparan (tanpa latar biru kotak).
+                Image(
+                    painter = painterResource(icon),
+                    contentDescription = if (!showLabel || !selected) label else null,
+                    modifier = Modifier.size(if (showLabel && selected) 30.dp else 34.dp)
+                )
+            } else {
+                DashboardIcon(
+                    icon,
+                    if (selected) DashboardNavInk else DashboardIce,
+                    if (!showLabel || !selected) label else null,
+                    Modifier.size(26.dp)
+                )
+            }
             if (showLabel && selected) DashboardText(label, 11, FontWeight.ExtraBold, DashboardNavInk, maxLines = 1)
         }
     }
@@ -600,10 +612,10 @@ private fun AddTaskAction(onAddTask: () -> Unit, modifier: Modifier = Modifier) 
                 .background(Brush.verticalGradient(listOf(DashboardOcean, DashboardDeepOcean))),
             contentAlignment = Alignment.Center
         ) {
-            Image(
-                painter = painterResource(R.drawable.icon_tasks_3d),
-                contentDescription = null,
-                modifier = Modifier.size(42.dp)
+            DashboardIcon(
+                R.drawable.ic_dashboard_add,
+                DashboardIce,
+                modifier = Modifier.size(34.dp)
             )
         }
         DashboardText(
@@ -625,7 +637,8 @@ private fun AddTaskAction(onAddTask: () -> Unit, modifier: Modifier = Modifier) 
 
 @Composable
 private fun Mascot(modifier: Modifier) {
-    Image(painterResource(R.drawable.icon_cat_3d), contentDescription = null, modifier = modifier)
+    // kadan_cat_launcher = kucing yang sama, latar transparan (bukan PNG kotak biru).
+    Image(painterResource(R.drawable.kadan_cat_launcher), contentDescription = null, modifier = modifier)
 }
 
 @Composable

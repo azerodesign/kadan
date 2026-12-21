@@ -1,4 +1,4 @@
-# Kadan — v1.5.3
+# Kadan — v1.5.5
 
 Kadan adalah aplikasi pengingat pribadi, full Kotlin, untuk satu masalah
 spesifik: Wildan sering lupa apa yang harus dikerjakan hari itu. Bukan
@@ -14,6 +14,18 @@ aplikasi yang nyamperin lewat notifikasi.
 - **Data:** Room, lokal saja. Tanpa login, tanpa sync, tanpa iklan.
 - **Ringan:** tanpa backend, tanpa gambar berat, target HP mid-range
   dengan storage terbatas.
+
+## Baru di v1.5.5 — Ikon bersih: kucing transparan, sisanya vector
+
+Logo kucing di header, bottom nav, Pengaturan, sesi fokus, dan overlay
+sekarang pakai `kadan_cat_launcher` — kucing yang sama dengan latar
+transparan, bukan PNG kotak biru `icon_cat_3d`. Semua ikon PNG 3D kotak
+lainnya (settings, tugas, kalender, timer, notifikasi, mode gelap, fokus,
+akses, info device, tombol Tambah) diganti vector Material Symbols
+Rounded (`ic_kadan_*` + `ic_dashboard_*` yang sudah ada), ditint konsisten
+mengikuti tema. Tidak ada lagi referensi `icon_*_3d` di kode UI; file PNG
+lamanya masih di repo tapi tidak dipakai. Logika pengingat/notifikasi
+tidak berubah.
 
 ## Baru di v1.5.3 — Layar sesi fokus & layar kunci dibetulkan
 
