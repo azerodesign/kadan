@@ -19,18 +19,16 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.Button
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import com.azerostudio.kadan.update.UpdateChecker
 import com.azerostudio.kadan.update.UpdateInfo
-import com.azerostudio.kadan.update.UpdateManager
-import kotlinx.coroutines.Dispatchers
+import com.azerostudio.kadan.update.UpdateResult
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -131,8 +129,6 @@ internal fun KadanSettingsSheet(
                 }
             }
 
-            UpdateSection()
-
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(20.dp),
@@ -143,60 +139,47 @@ internal fun KadanSettingsSheet(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Image(painterResource(R.drawable.icon_cat_3d), null, Modifier.size(40.dp))
-                    Column(Modifier.padding(start = 12.dp)) {
+                    Column(Modifier.weight(1f).padding(start = 12.dp)) {
                         Text("Kadan", fontWeight = FontWeight.Bold)
                         Text("Versi ${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                }
-            }
-        }
-    }
-}
-
-
-@Composable
-private fun UpdateSection() {
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    var status by remember { mutableStateOf("Cek versi terbaru dari GitHub") }
-    var info by remember { mutableStateOf<UpdateInfo?>(null) }
-    var progress by remember { mutableStateOf<Int?>(null) }
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
-    ) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("Update aplikasi", fontWeight = FontWeight.Bold)
-            Text(status, style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
-            progress?.let { LinearProgressIndicator(progress = { it / 100f }, Modifier.fillMaxWidth()) }
-            Button(onClick = {
-                val current = info
-                if (current == null) {
-                    status = "Mengecek…"
-                    scope.launch {
-                        val found = withContext(Dispatchers.IO) {
-                            runCatching { UpdateManager.check() }.getOrNull()
+                        val context = LocalContext.current
+                        val scope = rememberCoroutineScope()
+                        var status by remember { mutableStateOf<String?>(null) }
+                        var available by remember { mutableStateOf<UpdateInfo?>(null) }
+                        var busy by remember { mutableStateOf(false) }
+                        if (status != null) {
+                            Text(status!!, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 6.dp))
                         }
-                        info = found
-                        status = if (found != null) "Versi ${found.version} tersedia"
-                            else "Sudah versi terbaru (${BuildConfig.VERSION_NAME})"
-                    }
-                } else {
-                    status = "Mengunduh versi ${current.version}…"; progress = 0
-                    scope.launch {
-                        runCatching {
-                            val apk = withContext(Dispatchers.IO) {
-                                UpdateManager.download(context, current) { progress = it }
+                        Button(
+                            enabled = !busy,
+                            modifier = Modifier.padding(top = 10.dp),
+                            onClick = {
+                                val info = available
+                                busy = true
+                                scope.launch {
+                                    if (info != null) {
+                                        status = "Download v${info.version}…"
+                                        val err = UpdateChecker.downloadAndInstall(context, info)
+                                        status = err ?: "Installer dibuka, ikuti langkahnya"
+                                    } else {
+                                        status = "Cek update…"
+                                        when (val r = UpdateChecker.check()) {
+                                            is UpdateResult.Available -> {
+                                                available = r.info
+                                                status = "Ada v${r.info.version}, tekan lagi buat download + install"
+                                            }
+                                            UpdateResult.UpToDate -> status = "Sudah versi terbaru"
+                                            is UpdateResult.Failed -> status = "Gagal cek: ${r.message}"
+                                        }
+                                    }
+                                    busy = false
+                                }
                             }
-                            progress = null; status = "Membuka installer…"
-                            UpdateManager.install(context, apk)
-                        }.onFailure { progress = null; status = "Gagal unduh, coba lagi ya" }
+                        ) {
+                            Text(if (available != null) "Update ke v${available!!.version}" else "Cek update")
+                        }
                     }
                 }
-            }, modifier = Modifier.fillMaxWidth()) {
-                Text(if (info == null) "Cek update" else "Unduh & pasang")
             }
         }
     }
