@@ -79,6 +79,7 @@ fun HomeScreen(
     val context = LocalContext.current
     val sessions = remember(context) { FocusSessions.get(context) }
     val session by sessions.session.collectAsState()
+    val blockedApps by sessions.blocked.collectAsState()
     val secondsRemaining by key(session) {
         produceState(session?.secondsRemaining() ?: 0) {
             val current = session ?: return@produceState
@@ -172,8 +173,14 @@ fun HomeScreen(
                     tasksCount = tasks.count { !it.isDone },
                     remainingSeconds = secondsRemaining,
                     sessionFinished = persistedSession != null && secondsRemaining == 0,
+                    sessionPaused = persistedSession?.isPaused == true,
+                    totalSeconds = persistedSession?.totalSeconds ?: 0,
+                    endsAtMillis = persistedSession?.endsAtMillis ?: 0L,
+                    blockedPackages = blockedApps,
                     quietModeActive = sessions.isQuietModeActive,
                     onStartFocus = { chooseDuration = true },
+                    onPauseFocus = { sessions.pause() },
+                    onResumeFocus = { sessions.resume() },
                     onEndFocus = {
                         persistedSession?.let(sessions::clear)
                         closeFocus()

@@ -13,32 +13,42 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -50,42 +60,55 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.graphics.drawable.toBitmap
 import com.azerostudio.kadan.R
 import com.azerostudio.kadan.data.Task
 import com.azerostudio.kadan.focus.countdownLabel
 import com.azerostudio.kadan.ui.theme.DashboardDeepOcean
 import com.azerostudio.kadan.ui.theme.DashboardIce
-import com.azerostudio.kadan.ui.theme.DashboardNav
 import com.azerostudio.kadan.ui.theme.DashboardOcean
-import com.azerostudio.kadan.ui.theme.LightDashboardColors
+import com.azerostudio.kadan.ui.theme.DashboardOceanButton
 import com.azerostudio.kadan.ui.theme.KadanTheme
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 
 /*
  * FocusSessionScreen — Screen Utama Sesi Fokus Kadan.
  *
- *  - Pale blue dashboard background and glossy lightning focus mark
- *  - Status mimic bar with pulsing cyan dot and "KADAN SESSION", Silent indicator,
- *    and quick actions for Task List and Add Task
- *  - Central squircle timer module with exact vector stopwatch illustration
- *  - Category and urgency pills
- *  - Interactive Command Hub with Emergency dialer, gradient Start/Finish button,
- *    and 10m Snooze trigger
- *  - Minimalist gesture bar that opens the Task List sheet on tap/swipe
+ * Bahasa desain aslinya dipertahankan (biru laut/putih, kucing Kadan,
+ * Plus Jakarta Sans); yang dibetulkan strukturnya:
+ *  - Ring timer jadi hero: sisa waktu gede tabular di tengah ring,
+ *    label state + "berakhir pukul …" di bawahnya.
+ *  - State lengkap dan terbaca sekilas: belum mulai / berlangsung /
+ *    dijeda / selesai. Tombol utama kontekstual Mulai -> Jeda ->
+ *    Lanjutkan; "Akhiri sesi" terpisah di bawahnya dan minta konfirmasi,
+ *    jadi tidak ada lagi satu tombol yang diam-diam berarti membatalkan.
+ *  - Aplikasi terkunci ditampilkan sebagai ikon asli + nama, bukan teks.
+ *  - Layar bisa di-scroll, jadi font scaling besar tetap usable.
  */
+private enum class FocusUiState { NotStarted, Running, Paused, Finished }
+
+private data class LockedApp(val packageName: String, val label: String, val icon: ImageBitmap?)
+
 @Composable
 fun FocusSessionScreen(
     task: Task?,
@@ -94,8 +117,14 @@ fun FocusSessionScreen(
     onOpenCapture: () -> Unit = {},
     remainingSeconds: Int = 0,
     sessionFinished: Boolean = false,
+    sessionPaused: Boolean = false,
+    totalSeconds: Int = 0,
+    endsAtMillis: Long = 0L,
+    blockedPackages: Set<String> = emptySet(),
     quietModeActive: Boolean = false,
     onStartFocus: () -> Unit = {},
+    onPauseFocus: () -> Unit = {},
+    onResumeFocus: () -> Unit = {},
     onEndFocus: () -> Unit = {},
     onSnooze: (minutes: Int) -> Unit = {},
     onCompleteTask: (Task) -> Unit = {}
@@ -116,15 +145,29 @@ fun FocusSessionScreen(
     )
     val ink = focusColors.ink
     val muted = focusColors.muted
-    val accent = focusColors.accent
-    val isSessionActive = remainingSeconds > 0
-    val actionLabel = when {
-        isSessionActive -> "Akhiri sesi"
-        sessionFinished && task != null && !task.isDone -> "Tandai tugas selesai"
-        sessionFinished -> "Tutup sesi"
-        else -> "Mulai sesi fokus"
+
+    val state = when {
+        sessionFinished -> FocusUiState.Finished
+        remainingSeconds > 0 && sessionPaused -> FocusUiState.Paused
+        remainingSeconds > 0 -> FocusUiState.Running
+        else -> FocusUiState.NotStarted
     }
-    val canSnooze = !isSessionActive && !sessionFinished && task != null && !task.isDone
+    val canSnooze = state == FocusUiState.NotStarted && task != null && !task.isDone
+    var showEndConfirm by remember { mutableStateOf(false) }
+
+    // Ikon + nama asli aplikasi terkunci. Paket yang sudah ter-uninstall
+    // jatuh ke nama paketnya saja, tanpa ikon — bukan crash.
+    val context = LocalContext.current
+    val lockedApps = remember(blockedPackages) {
+        val pm = context.packageManager
+        blockedPackages.map { pkg ->
+            val label = runCatching {
+                pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString()
+            }.getOrDefault(pkg)
+            val icon = runCatching { pm.getApplicationIcon(pkg).toBitmap().asImageBitmap() }.getOrNull()
+            LockedApp(pkg, label, icon)
+        }.sortedBy { it.label.lowercase() }
+    }
 
     val infiniteTransition = rememberInfiniteTransition(label = "pulse")
     val pulseAlpha by infiniteTransition.animateFloat(
@@ -145,364 +188,522 @@ fun FocusSessionScreen(
     val isSnoozePressed by snoozeInteraction.collectIsPressedAsState()
     val snoozeScale by animateFloatAsState(if (isSnoozePressed) 0.92f else 1f, label = "snoozeScale")
 
+    // Ring menunjukkan sisa: penuh saat mulai, menyusut sampai kosong.
+    val effectiveTotal = if (totalSeconds > 0) totalSeconds else remainingSeconds
+    val targetFraction = when (state) {
+        FocusUiState.NotStarted -> 1f
+        FocusUiState.Finished -> 0f
+        else -> if (effectiveTotal > 0) {
+            (remainingSeconds.toFloat() / effectiveTotal).coerceIn(0f, 1f)
+        } else {
+            1f
+        }
+    }
+    val ringFraction by animateFloatAsState(
+        targetValue = targetFraction,
+        animationSpec = tween(600, easing = FastOutSlowInEasing),
+        label = "ringFraction"
+    )
+
+    val stateLabel = when (state) {
+        FocusUiState.NotStarted -> "Belum mulai"
+        FocusUiState.Running -> "Fokus berlangsung"
+        FocusUiState.Paused -> "Sesi dijeda"
+        FocusUiState.Finished -> "Sesi selesai"
+    }
+    val stateDetail = when (state) {
+        FocusUiState.NotStarted -> "Pilih durasi untuk memulai"
+        FocusUiState.Running -> if (endsAtMillis > 0L) {
+            val endTime = Instant.ofEpochMilli(endsAtMillis)
+                .atZone(ZoneId.systemDefault())
+                .format(DateTimeFormatter.ofPattern("HH.mm"))
+            "berakhir pukul $endTime"
+        } else {
+            "Aplikasi pilihan terkunci"
+        }
+        FocusUiState.Paused -> "Aplikasi dibuka sementara"
+        FocusUiState.Finished -> "Aplikasi bisa dibuka lagi"
+    }
+    val primaryLabel = when (state) {
+        FocusUiState.NotStarted -> "Mulai sesi fokus"
+        FocusUiState.Running -> "Jeda"
+        FocusUiState.Paused -> "Lanjutkan"
+        FocusUiState.Finished ->
+            if (task != null && !task.isDone) "Tandai tugas selesai" else "Tutup sesi"
+    }
+
     Box(
         modifier = Modifier
             .fillMaxSize()
             .background(Brush.verticalGradient(listOf(MaterialTheme.colorScheme.background, focusColors.background, MaterialTheme.colorScheme.background)))
             .windowInsetsPadding(WindowInsets.safeDrawing)
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 24.dp, vertical = 14.dp),
-            verticalArrangement = Arrangement.SpaceBetween,
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            // Subtle Top System Status Bar Mimic
-            Row(
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            val viewportHeight = maxHeight
+            Column(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 4.dp, bottom = 8.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 24.dp, vertical = 14.dp)
             ) {
-                // Left: Pulsing cyan dot + "KADAN SESSION"
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = (viewportHeight - 28.dp).coerceAtLeast(0.dp)),
+                    verticalArrangement = Arrangement.SpaceBetween,
+                    horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Box(
+                    // Top bar: status sesi + aksi cepat
+                    Row(
                         modifier = Modifier
-                            .size(8.dp)
-                            .clip(CircleShape)
-                            .background(DashboardOcean.copy(alpha = pulseAlpha))
-                    )
-                    Text(
-                        text = "KADAN SESSION",
-                        style = MaterialTheme.typography.titleSmall.copy(fontFamily = focusFont),
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 1.sp,
-                        color = ink
-                    )
-                }
-
-                // Right: Silent status + Task List button + Add Task button
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    if (quietModeActive) {
+                            .fillMaxWidth()
+                            .padding(top = 4.dp, bottom = 8.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp),
-                            modifier = Modifier
-                                .alpha(0.7f)
-                                .padding(end = 4.dp)
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
-                            SilentDndIcon(
-                                modifier = Modifier.size(14.dp),
+                            Box(
+                                modifier = Modifier
+                                    .size(8.dp)
+                                    .clip(CircleShape)
+                                    .background(
+                                        DashboardOcean.copy(
+                                            alpha = if (state == FocusUiState.Running) pulseAlpha else 0.4f
+                                        )
+                                    )
+                            )
+                            Text(
+                                text = "KADAN SESSION",
+                                style = MaterialTheme.typography.titleSmall.copy(fontFamily = focusFont),
+                                fontWeight = FontWeight.Bold,
+                                letterSpacing = 1.sp,
+                                color = ink
+                            )
+                        }
+
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
+                            if (quietModeActive) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                    modifier = Modifier
+                                        .alpha(0.85f)
+                                        .padding(end = 4.dp)
+                                ) {
+                                    SilentDndIcon(
+                                        modifier = Modifier.size(14.dp),
+                                        tint = muted
+                                    )
+                                    Text(
+                                        text = "Jangan Ganggu",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = muted
+                                    )
+                                }
+                            }
+
+                            IconButton(
+                                onClick = onOpenTaskList,
+                                modifier = Modifier.size(48.dp)
+                            ) {
+                                BadgedBox(
+                                    badge = {
+                                        if (tasksCount > 0) {
+                                            Badge(
+                                                containerColor = DashboardDeepOcean,
+                                                contentColor = DashboardIce
+                                            ) {
+                                                Text("$tasksCount", fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                            }
+                                        }
+                                    }
+                                ) {
+                                    TaskListIcon(
+                                        modifier = Modifier.size(22.dp),
+                                        tint = muted
+                                    )
+                                }
+                            }
+
+                            IconButton(
+                                onClick = onOpenCapture,
+                                modifier = Modifier.size(48.dp)
+                            ) {
+                                AddPlusIcon(
+                                    modifier = Modifier.size(22.dp),
+                                    tint = DashboardOcean
+                                )
+                            }
+                        }
+                    }
+
+                    // Konten utama
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 12.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        // Category pill
+                        val categoryName = task?.category ?: "Fokus mandiri"
+                        Surface(
+                            shape = RoundedCornerShape(percent = 50),
+                            color = focusColors.panel.copy(alpha = 0.94f),
+                            border = BorderStroke(1.dp, focusColors.divider),
+                            modifier = Modifier.padding(bottom = 10.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(6.dp)
+                                        .clip(CircleShape)
+                                        .background(DashboardOcean)
+                                )
+                                Text(
+                                    text = categoryName,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = ink
+                                )
+                            }
+                        }
+
+                        // Task title
+                        val taskTitle = task?.title?.ifBlank { null } ?: "Sesi tanpa tugas"
+                        Text(
+                            text = taskTitle,
+                            style = MaterialTheme.typography.headlineMedium.copy(fontFamily = focusFont),
+                            color = ink,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 26.sp,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier
+                                .fillMaxWidth(0.9f)
+                                .padding(bottom = 20.dp)
+                                .clickable(
+                                    interactionSource = remember { MutableInteractionSource() },
+                                    indication = null,
+                                    onClick = onOpenTaskList
+                                )
+                        )
+
+                        // Ring timer hero
+                        BoxWithConstraints(
+                            modifier = Modifier.fillMaxWidth(),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            val ringSize = minOf(maxWidth * 0.8f, 272.dp)
+                            Box(
+                                modifier = Modifier.size(ringSize),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Canvas(Modifier.fillMaxSize()) {
+                                    val strokeWidth = 14.dp.toPx()
+                                    val inset = strokeWidth / 2f
+                                    val arcSize = Size(size.width - strokeWidth, size.height - strokeWidth)
+                                    drawArc(
+                                        color = focusColors.progressTrack,
+                                        startAngle = -90f,
+                                        sweepAngle = 360f,
+                                        useCenter = false,
+                                        topLeft = Offset(inset, inset),
+                                        size = arcSize,
+                                        style = Stroke(width = strokeWidth, cap = StrokeCap.Round)
+                                    )
+                                    if (ringFraction > 0f) {
+                                        if (state == FocusUiState.Paused) {
+                                            drawArc(
+                                                color = muted.copy(alpha = 0.55f),
+                                                startAngle = -90f,
+                                                sweepAngle = 360f * ringFraction,
+                                                useCenter = false,
+                                                topLeft = Offset(inset, inset),
+                                                size = arcSize,
+                                                style = Stroke(width = strokeWidth, cap = StrokeCap.Round)
+                                            )
+                                        } else {
+                                            drawArc(
+                                                brush = Brush.sweepGradient(
+                                                    listOf(DashboardOcean, DashboardDeepOcean, DashboardOcean)
+                                                ),
+                                                startAngle = -90f,
+                                                sweepAngle = 360f * ringFraction,
+                                                useCenter = false,
+                                                topLeft = Offset(inset, inset),
+                                                size = arcSize,
+                                                style = Stroke(width = strokeWidth, cap = StrokeCap.Round)
+                                            )
+                                        }
+                                    }
+                                }
+                                Column(
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 40.dp)
+                                ) {
+                                    Image(
+                                        painter = painterResource(R.drawable.icon_cat_3d),
+                                        contentDescription = null,
+                                        modifier = Modifier
+                                            .padding(bottom = 4.dp)
+                                            .size(46.dp)
+                                    )
+                                    Text(
+                                        text = stateLabel,
+                                        style = MaterialTheme.typography.titleSmall.copy(fontFamily = focusFont),
+                                        fontWeight = FontWeight.Bold,
+                                        letterSpacing = 0.6.sp,
+                                        color = muted,
+                                        textAlign = TextAlign.Center
+                                    )
+                                    Text(
+                                        text = if (state == FocusUiState.NotStarted) {
+                                            "--:--"
+                                        } else {
+                                            countdownLabel(remainingSeconds)
+                                        },
+                                        style = MaterialTheme.typography.displayMedium.copy(
+                                            fontFamily = focusFont,
+                                            fontFeatureSettings = "tnum"
+                                        ),
+                                        fontWeight = FontWeight.ExtraBold,
+                                        fontSize = 46.sp,
+                                        color = if (state == FocusUiState.Paused) ink.copy(alpha = 0.75f) else ink,
+                                        textAlign = TextAlign.Center,
+                                        maxLines = 1
+                                    )
+                                    Text(
+                                        text = stateDetail,
+                                        style = MaterialTheme.typography.bodyMedium.copy(fontFamily = focusFont),
+                                        color = muted,
+                                        textAlign = TextAlign.Center
+                                    )
+                                }
+                            }
+                        }
+
+                        Spacer(Modifier.height(22.dp))
+
+                        // Aplikasi terkunci: ikon asli + nama
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.padding(bottom = 10.dp)
+                        ) {
+                            LockIcon(
+                                modifier = Modifier.size(16.dp),
                                 tint = muted
                             )
                             Text(
-                                text = "Jangan Ganggu",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = muted
+                                text = when (state) {
+                                    FocusUiState.NotStarted -> "Akan terkunci saat sesi mulai"
+                                    FocusUiState.Running -> "Terkunci selama sesi"
+                                    FocusUiState.Paused -> "Dibuka sementara selama jeda"
+                                    FocusUiState.Finished -> "Sudah bisa dibuka lagi"
+                                },
+                                style = MaterialTheme.typography.titleSmall.copy(fontFamily = focusFont),
+                                fontWeight = FontWeight.Bold,
+                                color = ink
                             )
                         }
-                    }
-
-                    // Button to open all tasks sheet
-                    IconButton(
-                        onClick = onOpenTaskList,
-                        modifier = Modifier.size(36.dp)
-                    ) {
-                        BadgedBox(
-                            badge = {
-                                if (tasksCount > 0) {
-                                    Badge(
-                                        containerColor = DashboardOcean,
-                                        contentColor = ink
+                        if (lockedApps.isEmpty()) {
+                            Text(
+                                text = "Belum ada aplikasi dipilih. Atur di Pengaturan, bagian Sesi fokus.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = muted,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier
+                                    .fillMaxWidth(0.9f)
+                                    .padding(bottom = 4.dp)
+                            )
+                        } else {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .horizontalScroll(rememberScrollState())
+                                    .padding(bottom = 4.dp),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                lockedApps.forEach { app ->
+                                    Surface(
+                                        shape = RoundedCornerShape(percent = 50),
+                                        color = focusColors.panel.copy(alpha = 0.94f),
+                                        border = BorderStroke(1.dp, focusColors.divider)
                                     ) {
-                                        Text("$tasksCount", fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                        Row(
+                                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                        ) {
+                                            if (app.icon != null) {
+                                                Image(
+                                                    bitmap = app.icon,
+                                                    contentDescription = null,
+                                                    modifier = Modifier
+                                                        .size(28.dp)
+                                                        .clip(RoundedCornerShape(8.dp))
+                                                )
+                                            }
+                                            Text(
+                                                text = app.label,
+                                                style = MaterialTheme.typography.labelMedium.copy(fontFamily = focusFont),
+                                                fontWeight = FontWeight.SemiBold,
+                                                color = ink,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                                modifier = Modifier.widthIn(max = 140.dp)
+                                            )
+                                        }
                                     }
                                 }
                             }
-                        ) {
-                            TaskListIcon(
-                                modifier = Modifier.size(20.dp),
-                                tint = muted
-                            )
                         }
                     }
 
-                    // Button to quick-add task
-                    IconButton(
-                        onClick = onOpenCapture,
-                        modifier = Modifier.size(36.dp)
-                    ) {
-                        AddPlusIcon(
-                            modifier = Modifier.size(20.dp),
-                            tint = DashboardOcean
-                        )
-                    }
-                }
-            }
-
-            // Main focus content
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f)
-                    .padding(vertical = 12.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center
-            ) {
-                Image(
-                    painter = painterResource(R.drawable.icon_focus_3d),
-                    contentDescription = "Ikon sesi fokus",
-                    modifier = Modifier.padding(bottom = 18.dp).size(128.dp)
-                )
-
-                // Category & Urgency Pill Badge
-                val categoryName = task?.category ?: "Fokus mandiri"
-                Surface(
-                    shape = RoundedCornerShape(percent = 50),
-                    color = focusColors.panel.copy(alpha = 0.94f),
-                    border = BorderStroke(1.dp, DashboardIce.copy(alpha = 0.08f)),
-                    modifier = Modifier.padding(bottom = 12.dp)
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        // Cyan glowing dot
-                        Box(
-                            modifier = Modifier
-                                .size(6.dp)
-                                .clip(CircleShape)
-                                .background(DashboardOcean)
-                        )
-
-                        Text(
-                            text = categoryName,
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.SemiBold,
-                            color = ink
-                        )
-
-
-                    }
-                }
-
-                // Task Title / Body
-                val taskTitle = task?.title?.ifBlank { null }
-                    ?: "Sesi tanpa tugas"
-                Text(
-                    text = taskTitle,
-                    style = MaterialTheme.typography.headlineMedium.copy(fontFamily = focusFont),
-                    color = ink,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 28.sp,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier
-                        .fillMaxWidth(0.85f)
-                        .padding(bottom = 22.dp)
-                        .clickable(
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = null,
-                            onClick = onOpenTaskList
-                        )
-                )
-
-                // State label: explicit session state, readable at a glance (v1.5.3)
-                Text(
-                    text = when {
-                        isSessionActive -> "FOKUS BERLANGSUNG"
-                        sessionFinished -> "SESI SELESAI"
-                        else -> "SIAP FOKUS"
-                    },
-                    style = MaterialTheme.typography.labelMedium.copy(fontFamily = focusFont),
-                    fontWeight = FontWeight.Bold,
-                    color = DashboardOcean,
-                    letterSpacing = 2.sp,
-                    modifier = Modifier.padding(bottom = 10.dp)
-                )
-
-                // Time / Schedule Pill Badge
-                val timeRangeText = when {
-                    isSessionActive -> "${countdownLabel(remainingSeconds)} tersisa"
-                    sessionFinished -> "Aplikasi bisa dibuka lagi"
-                    else -> "Pilih durasi fokus"
-                }
-
-                Surface(
-                    shape = RoundedCornerShape(percent = 50),
-                    color = DashboardNav,
-                    shadowElevation = 12.dp,
-                    modifier = Modifier
-                        .fillMaxWidth(0.88f)
-                        .widthIn(max = 330.dp)
-                        .padding(bottom = 14.dp)
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 24.dp, vertical = 18.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(16.dp)
-                    ) {
-                        ScheduleIcon(
-                            modifier = Modifier.size(30.dp),
-                            tint = DashboardOcean
-                        )
-                        Text(
-                            text = timeRangeText,
-                            style = MaterialTheme.typography.titleLarge.copy(fontFamily = focusFont, fontFeatureSettings = "tnum"),
-                            fontSize = if (isSessionActive) 44.sp else 20.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = DashboardIce,
-                            maxLines = 1
-                        )
-                    }
-                }
-
-                // Mode Status Pill Badge
-                Surface(
-                    shape = RoundedCornerShape(percent = 50),
-                    color = DashboardOcean.copy(alpha = 0.11f),
-                    modifier = Modifier.padding(top = 6.dp)
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 18.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        LockIcon(
-                            modifier = Modifier.size(18.dp),
-                            tint = ink
-                        )
-                        Text(
-                            text = if (quietModeActive) "Jangan Ganggu aktif" else "Aplikasi pilihan dijeda selama sesi",
-                            style = MaterialTheme.typography.titleSmall.copy(fontFamily = focusFont),
-                            fontWeight = FontWeight.Bold,
-                            color = ink
-                        )
-                    }
-                }
-            }
-
-            // Primary session action
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 8.dp, bottom = 4.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .widthIn(max = 342.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Box(
+                    // Aksi: utama kontekstual, akhiri terpisah + konfirmasi
+                    Column(
                         modifier = Modifier
-                            .weight(1f)
-                            .height(48.dp)
-                            .scale(startScale)
-                            .shadow(
-                                elevation = 12.dp,
-                                shape = RoundedCornerShape(percent = 50),
-                                ambientColor = DashboardOcean,
-                                spotColor = DashboardOcean
-                            )
-                            .clip(RoundedCornerShape(percent = 50))
-                            .background(
-                                brush = Brush.linearGradient(listOf(DashboardOcean, DashboardDeepOcean))
-                            )
-                            .clickable(
-                                interactionSource = startInteraction,
-                                indication = null,
-                                onClick = {
-                                    when {
-                                        isSessionActive -> onEndFocus()
-                                        sessionFinished && task != null && !task.isDone -> onCompleteTask(task)
-                                        sessionFinished -> onEndFocus()
-                                        else -> onStartFocus()
-                                    }
-                                }
-                            )
-                            .semantics { contentDescription = actionLabel },
-                        contentAlignment = Alignment.Center
+                            .fillMaxWidth()
+                            .padding(top = 8.dp, bottom = 4.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .widthIn(max = 360.dp),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            if (!isSessionActive && !sessionFinished) {
-                                PlayIcon(
-                                    modifier = Modifier.size(22.dp),
-                                    tint = DashboardIce
-                                )
-                                Text(
-                                    text = actionLabel,
-                                    style = MaterialTheme.typography.labelMedium,
-                                    fontSize = 14.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    letterSpacing = (-0.2).sp,
-                                    color = DashboardIce
-                                )
-                            } else {
-                                CheckIcon(
-                                    modifier = Modifier.size(20.dp),
-                                    tint = DashboardIce
-                                )
-                                Text(
-                                    text = actionLabel,
-                                    style = MaterialTheme.typography.labelMedium,
-                                    fontSize = 14.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = if (isSessionActive) DashboardIce else DashboardIce
-                                )
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(56.dp)
+                                    .scale(startScale)
+                                    .shadow(
+                                        elevation = 12.dp,
+                                        shape = RoundedCornerShape(percent = 50),
+                                        ambientColor = DashboardOcean,
+                                        spotColor = DashboardOcean
+                                    )
+                                    .clip(RoundedCornerShape(percent = 50))
+                                    .background(
+                                        brush = Brush.linearGradient(
+                                            listOf(DashboardOceanButton, DashboardDeepOcean)
+                                        )
+                                    )
+                                    .clickable(
+                                        interactionSource = startInteraction,
+                                        indication = null,
+                                        onClick = {
+                                            when (state) {
+                                                FocusUiState.NotStarted -> onStartFocus()
+                                                FocusUiState.Running -> onPauseFocus()
+                                                FocusUiState.Paused -> onResumeFocus()
+                                                FocusUiState.Finished ->
+                                                    if (task != null && !task.isDone) {
+                                                        onCompleteTask(task)
+                                                    } else {
+                                                        onEndFocus()
+                                                    }
+                                            }
+                                        }
+                                    )
+                                    .semantics { contentDescription = primaryLabel },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    when (state) {
+                                        FocusUiState.Running -> PauseIcon(
+                                            modifier = Modifier.size(20.dp),
+                                            tint = DashboardIce
+                                        )
+                                        FocusUiState.Finished -> CheckIcon(
+                                            modifier = Modifier.size(20.dp),
+                                            tint = DashboardIce
+                                        )
+                                        else -> PlayIcon(
+                                            modifier = Modifier.size(22.dp),
+                                            tint = DashboardIce
+                                        )
+                                    }
+                                    Text(
+                                        text = primaryLabel,
+                                        style = MaterialTheme.typography.labelLarge.copy(fontFamily = focusFont),
+                                        fontSize = 16.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = DashboardIce,
+                                        maxLines = 1
+                                    )
+                                }
+                            }
+
+                            if (canSnooze) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(56.dp)
+                                        .scale(snoozeScale)
+                                        .clip(CircleShape)
+                                        .background(focusColors.panel.copy(alpha = 0.65f))
+                                        .border(1.dp, focusColors.divider, CircleShape)
+                                        .clickable(
+                                            interactionSource = snoozeInteraction,
+                                            indication = null,
+                                            onClick = { onSnooze(10) }
+                                        )
+                                        .semantics { contentDescription = "Tunda 10 Menit" },
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Column(
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                        verticalArrangement = Arrangement.Center
+                                    ) {
+                                        Text(
+                                            text = "10m",
+                                            style = MaterialTheme.typography.labelMedium,
+                                            fontWeight = FontWeight.Bold,
+                                            color = ink,
+                                            lineHeight = 13.sp
+                                        )
+                                        Text(
+                                            text = "TUNDA",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            fontSize = 8.sp,
+                                            fontWeight = FontWeight.Medium,
+                                            color = muted,
+                                            lineHeight = 9.sp
+                                        )
+                                    }
+                                }
                             }
                         }
-                    }
 
-                    // Right: Snooze Button ("10m Tunda")
-                    if (canSnooze) {
-                        Box(
-                            modifier = Modifier
-                                .size(48.dp)
-                                .scale(snoozeScale)
-                                .clip(CircleShape)
-                                .background(focusColors.panel.copy(alpha = 0.65f))
-                                .border(1.dp, DashboardIce.copy(alpha = 0.12f), CircleShape)
-                                .clickable(
-                                    interactionSource = snoozeInteraction,
-                                    indication = null,
-                                    onClick = { onSnooze(10) }
-                                )
-                                .semantics { contentDescription = "Tunda 10 Menit" },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Column(
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.Center
+                        if (state == FocusUiState.Running || state == FocusUiState.Paused) {
+                            TextButton(
+                                onClick = { showEndConfirm = true },
+                                modifier = Modifier
+                                    .padding(top = 6.dp)
+                                    .heightIn(min = 48.dp)
                             ) {
                                 Text(
-                                    text = "10m",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    fontWeight = FontWeight.Bold,
-                                    color = ink,
-                                    lineHeight = 13.sp
-                                )
-                                Text(
-                                    text = "TUNDA",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    fontSize = 8.sp,
-                                    fontWeight = FontWeight.Medium,
-                                    color = muted,
-                                    lineHeight = 9.sp
+                                    text = "Akhiri sesi",
+                                    style = MaterialTheme.typography.labelLarge.copy(fontFamily = focusFont),
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = muted
                                 )
                             }
                         }
@@ -510,6 +711,57 @@ fun FocusSessionScreen(
                 }
             }
         }
+    }
+
+    if (showEndConfirm) {
+        AlertDialog(
+            onDismissRequest = { showEndConfirm = false },
+            title = { Text("Akhiri sesi sekarang?") },
+            text = {
+                Text(
+                    "Sisa waktu ${countdownLabel(remainingSeconds)} akan hangus dan " +
+                        "aplikasi yang terkunci bisa dibuka lagi."
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showEndConfirm = false
+                        onEndFocus()
+                    }
+                ) {
+                    Text("Akhiri sesi", color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showEndConfirm = false }) {
+                    Text("Tetap fokus")
+                }
+            }
+        )
+    }
+}
+
+@Composable
+fun PauseIcon(
+    modifier: Modifier = Modifier,
+    tint: Color
+) {
+    Canvas(modifier = modifier) {
+        val s = size.minDimension / 24f
+        val barWidth = 4.4f * s
+        drawRoundRect(
+            color = tint,
+            topLeft = Offset(6.4f * s, 5f * s),
+            size = Size(barWidth, 14f * s),
+            cornerRadius = CornerRadius(1.6f * s, 1.6f * s)
+        )
+        drawRoundRect(
+            color = tint,
+            topLeft = Offset(13.2f * s, 5f * s),
+            size = Size(barWidth, 14f * s),
+            cornerRadius = CornerRadius(1.6f * s, 1.6f * s)
+        )
     }
 }
 
@@ -699,6 +951,25 @@ fun FocusSessionPreview() {
                 dueDate = 20000,
                 dueTimeMinutes = 9 * 60
             )
+        )
+    }
+}
+
+@Preview
+@Composable
+fun FocusSessionRunningPreview() {
+    KadanTheme(darkTheme = true) {
+        FocusSessionScreen(
+            task = Task(
+                id = 1,
+                title = "Review draft kontrak klien baru",
+                category = "Kerja",
+                dueDate = 20000,
+                dueTimeMinutes = 9 * 60
+            ),
+            remainingSeconds = 754,
+            totalSeconds = 1800,
+            endsAtMillis = System.currentTimeMillis() + 754_000L
         )
     }
 }

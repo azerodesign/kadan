@@ -1,4 +1,4 @@
-# Kadan — v1.5.2
+# Kadan — v1.5.3
 
 Kadan adalah aplikasi pengingat pribadi, full Kotlin, untuk satu masalah
 spesifik: Wildan sering lupa apa yang harus dikerjakan hari itu. Bukan
@@ -14,6 +14,26 @@ aplikasi yang nyamperin lewat notifikasi.
 - **Data:** Room, lokal saja. Tanpa login, tanpa sync, tanpa iklan.
 - **Ringan:** tanpa backend, tanpa gambar berat, target HP mid-range
   dengan storage terbatas.
+
+## Baru di v1.5.3 — Layar sesi fokus & layar kunci dibetulkan
+
+Bahasa desainnya tetap (biru laut/putih, kucing Kadan), strukturnya yang
+dirapikan. Layar sesi sekarang punya ring timer sebagai hero: sisa waktu
+gede di tengah ring, label "Fokus berlangsung" dan "berakhir pukul …" di
+bawahnya. State-nya lengkap dan terbaca sekilas — belum mulai, berlangsung,
+dijeda, selesai — dengan tombol utama kontekstual Mulai → Jeda → Lanjutkan.
+Jeda itu beneran: hitungan membeku, layar kunci turun, dan Jangan Ganggu
+diserahkan kembali selama jeda. "Akhiri sesi" sekarang terpisah di bawah
+tombol utama dan minta konfirmasi, bukan lagi tombol yang sama dengan
+tombol mulai. Aplikasi terkunci ditampilkan sebagai ikon asli + nama.
+
+Layar kunci saat aplikasi terblokir dibuka juga dirombak hierarkinya:
+kucing Kadan di atas, "Waktunya belum selesai", lalu ikon + "[Nama app]
+terkunci X menit lagi", CTA primer "Kembali ke sesi", dan aksi keluar kecil
+"Ke layar utama" terpisah di bawahnya. Kontras teksnya dihitung ulang
+(semua ≥ 4.5:1; gradient tombol lama cuma 1.78:1 di ujung terangnya),
+target sentuh ≥ 48dp, masuk dengan fade/slide singkat tapi CTA langsung
+bisa ditekan, dan kontennya bisa di-scroll supaya font besar tetap usable.
 
 ## Baru di v1.5.2 — Ikon notifikasi Kadan beneran
 

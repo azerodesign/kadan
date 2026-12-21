@@ -13,9 +13,21 @@ import com.azerostudio.kadan.notifications.ReminderScheduler
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-internal data class FocusSession(val taskId: Long?, val endsAtMillis: Long) {
+internal data class FocusSession(
+    val taskId: Long?,
+    val endsAtMillis: Long,
+    // Total planned length, for the progress ring. 0 = unknown (session
+    // started by an older build that did not persist it).
+    val totalSeconds: Int = 0,
+    // Non-null while paused: the frozen remainder. endsAtMillis is stale
+    // then and must not be read until resume() recomputes it.
+    val pausedRemainingSeconds: Int? = null
+) {
+    val isPaused: Boolean get() = pausedRemainingSeconds != null
+
     fun secondsRemaining(now: Long = System.currentTimeMillis()): Int =
-        ((endsAtMillis - now).coerceAtLeast(0L) + 999L).div(1_000L).toInt()
+        pausedRemainingSeconds
+            ?: ((endsAtMillis - now).coerceAtLeast(0L) + 999L).div(1_000L).toInt()
 }
 
 internal val FocusDurations = listOf(10, 20, 30).map { it * 60 }
@@ -32,7 +44,12 @@ internal class FocusSessions private constructor(private val context: Context) {
     private val notifications = context.getSystemService(NotificationManager::class.java)
     private val _session = MutableStateFlow(
         prefs.getLong("ends_at", 0L).takeIf { it > 0L }?.let { end ->
-            FocusSession(prefs.getLong("task_id", -1L).takeIf { it > 0L }, end)
+            FocusSession(
+                taskId = prefs.getLong("task_id", -1L).takeIf { it > 0L },
+                endsAtMillis = end,
+                totalSeconds = prefs.getInt("total_seconds", 0),
+                pausedRemainingSeconds = prefs.getInt("paused_remaining", -1).takeIf { it >= 0 }
+            )
         }
     )
     val session = _session.asStateFlow()
@@ -66,8 +83,17 @@ internal class FocusSessions private constructor(private val context: Context) {
         if (seconds !in FocusDurations && !(isDebuggable && seconds == 10)) return
         if (_session.value?.secondsRemaining()?.let { it > 0 } == true) return
         restoreQuietMode()
-        val newSession = FocusSession(taskId, System.currentTimeMillis() + seconds * 1_000L)
-        prefs.edit().putLong("ends_at", newSession.endsAtMillis).putLong("task_id", taskId ?: -1L).apply()
+        val newSession = FocusSession(
+            taskId = taskId,
+            endsAtMillis = System.currentTimeMillis() + seconds * 1_000L,
+            totalSeconds = seconds
+        )
+        prefs.edit()
+            .putLong("ends_at", newSession.endsAtMillis)
+            .putLong("task_id", taskId ?: -1L)
+            .putInt("total_seconds", seconds)
+            .remove("paused_remaining")
+            .apply()
         _session.value = newSession
         notifications.cancel(NotificationHelper.FOCUS_FINISHED_ID)
         applyQuietMode()
@@ -78,9 +104,46 @@ internal class FocusSessions private constructor(private val context: Context) {
         if (_session.value != expected) return
         alarms.cancel(endIntent(expected))
         completeQuietMode(expected)
-        prefs.edit().remove("ends_at").remove("task_id").apply()
+        prefs.edit()
+            .remove("ends_at")
+            .remove("task_id")
+            .remove("total_seconds")
+            .remove("paused_remaining")
+            .apply()
         _session.value = null
         notifications.cancel(NotificationHelper.FOCUS_FINISHED_ID)
+    }
+
+    /**
+     * Freeze the countdown. While paused the block overlay stays down and
+     * Jangan Ganggu is handed back — a pause that still locks everything
+     * would be a button that does nothing the user can feel.
+     */
+    fun pause() {
+        val current = _session.value ?: return
+        if (current.isPaused) return
+        val remaining = current.secondsRemaining()
+        if (remaining == 0) return
+        alarms.cancel(endIntent(current))
+        restoreQuietMode()
+        prefs.edit().putInt("paused_remaining", remaining).apply()
+        _session.value = current.copy(pausedRemainingSeconds = remaining)
+    }
+
+    fun resume() {
+        val current = _session.value ?: return
+        val remaining = current.pausedRemainingSeconds ?: return
+        val resumed = current.copy(
+            endsAtMillis = System.currentTimeMillis() + remaining * 1_000L,
+            pausedRemainingSeconds = null
+        )
+        prefs.edit()
+            .putLong("ends_at", resumed.endsAtMillis)
+            .remove("paused_remaining")
+            .apply()
+        _session.value = resumed
+        applyQuietMode()
+        setEndAlarm(resumed)
     }
 
     fun completeQuietMode(expected: FocusSession) {
@@ -89,6 +152,7 @@ internal class FocusSessions private constructor(private val context: Context) {
 
     fun restoreEndAlarm() {
         val current = _session.value ?: return
+        if (current.isPaused) return
         if (current.secondsRemaining() == 0) {
             onEndAlarm(current.endsAtMillis)
         } else {
@@ -98,6 +162,7 @@ internal class FocusSessions private constructor(private val context: Context) {
 
     fun onEndAlarm(endsAtMillis: Long) {
         val current = _session.value?.takeIf { it.endsAtMillis == endsAtMillis } ?: return
+        if (current.isPaused) return
         if (current.secondsRemaining() > 0) {
             setEndAlarm(current)
             return

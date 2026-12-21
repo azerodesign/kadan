@@ -133,3 +133,7 @@ internal val DashboardDeepOcean = Color(0xFF0021FC)
 internal val DashboardNav = Color(0xFF000416)
 internal val DashboardNavInk = Color(0xFF001A72)
 internal val DashboardIce = Color(0xFFF5F6FC)
+// Ujung terang gradient tombol utama. DashboardOcean (#087FFA) vs teks ice
+// cuma 3.59:1 — di bawah 4.5:1 untuk teks tombol. #0057D9 = 5.79:1,
+// dan ujung dalamnya DashboardDeepOcean = 7.42:1.
+internal val DashboardOceanButton = Color(0xFF0057D9)

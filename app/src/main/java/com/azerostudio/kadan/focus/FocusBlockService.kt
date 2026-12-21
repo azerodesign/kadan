@@ -37,6 +37,8 @@ class FocusBlockService : AccessibilityService() {
     private val overlay by lazy { FocusOverlay(this, WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY) }
     private var foregroundPackage: String? = null
     private var remainingView: TextView? = null
+    private var overlayAppLabel: String? = null
+    private val labelCache = mutableMapOf<String, String>()
     private var observer: Job? = null
     private var excludedPackages: Set<String> = emptySet()
 
@@ -48,15 +50,27 @@ class FocusBlockService : AccessibilityService() {
                 refreshOverlay()
                 if (session == null) return@collectLatest
                 while (true) {
-                    val remaining = session.secondsRemaining()
+                    // Session object identity changes on pause/resume and
+                    // collectLatest restarts this loop with the new one;
+                    // reading the live value also covers a pause that
+                    // lands between ticks.
+                    val live = sessions.session.value
+                    if (live == null || live.isPaused) {
+                        dismissOverlay()
+                        delay(500L)
+                        continue
+                    }
+                    val remaining = live.secondsRemaining()
                     if (remaining == 0) {
-                        sessions.completeQuietMode(session)
+                        sessions.completeQuietMode(live)
                         foregroundPackage = null
                         dismissOverlay()
                         break
                     }
-                    remainingView?.text = "${countdownLabel(remaining)} lagi"
-                    delay((session.endsAtMillis - System.currentTimeMillis()).coerceIn(1L, 250L))
+                    overlayAppLabel?.let { label ->
+                        remainingView?.text = lockedDetail(label, remaining)
+                    }
+                    delay((live.endsAtMillis - System.currentTimeMillis()).coerceIn(1L, 250L))
                 }
             }
         }
@@ -66,7 +80,12 @@ class FocusBlockService : AccessibilityService() {
         if (event.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED &&
             event.eventType != AccessibilityEvent.TYPE_WINDOWS_CHANGED
         ) return
-        if ((sessions.session.value?.secondsRemaining() ?: 0) == 0) return
+        val live = sessions.session.value
+        if (live == null || live.isPaused || live.secondsRemaining() == 0) {
+            // Paused = aplikasi dibuka sementara; layar kunci turun.
+            if (live?.isPaused == true) dismissOverlay()
+            return
+        }
         val packageName = event.packageName?.toString() ?: return
         // Showing our accessibility overlay can itself produce a windows-changed
         // event attributed to Kadan. Keep tracking the app that caused the block.
@@ -79,27 +98,65 @@ class FocusBlockService : AccessibilityService() {
         val active = sessions.session.value
         val seconds = active?.secondsRemaining() ?: 0
         val packageName = foregroundPackage
-        if (seconds == 0 || packageName == null ||
+        if (active == null || active.isPaused || seconds == 0 || packageName == null ||
             packageName in excludedPackages || packageName !in sessions.blocked.value
         ) {
             dismissOverlay()
             return
         }
         if (remainingView != null) return
+        val label = appLabel(packageName)
+        overlayAppLabel = label
         remainingView = overlay.show(
-            heading = "Sesi fokus masih berjalan",
-            detail = "${countdownLabel(seconds)} lagi",
+            heading = "Waktunya belum selesai",
+            detail = lockedDetail(label, seconds),
             fullScreen = true,
-            actions = listOf("Kembali ke sesi" to {
-                startActivity(focusActivityIntent(this))
-                dismissOverlay()
-            })
+            blockedAppPackage = packageName,
+            actions = listOf(
+                "Kembali ke sesi" to {
+                    startActivity(focusActivityIntent(this))
+                    dismissOverlay()
+                },
+                // Jalan keluar kecil yang jujur: ke beranda, bukan
+                // diam-diam membuka aplikasi yang terkunci. Membuka
+                // aplikasi itu lagi tetap memunculkan layar kunci.
+                "Ke layar utama" to {
+                    foregroundPackage = null
+                    dismissOverlay()
+                    startActivity(
+                        Intent(Intent.ACTION_MAIN)
+                            .addCategory(Intent.CATEGORY_HOME)
+                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    )
+                }
+            )
         )
+        if (remainingView == null) overlayAppLabel = null
+    }
+
+    private fun appLabel(packageName: String): String =
+        labelCache.getOrPut(packageName) {
+            runCatching {
+                packageManager.getApplicationLabel(
+                    packageManager.getApplicationInfo(packageName, 0)
+                ).toString()
+            }.getOrDefault(packageName)
+        }
+
+    private fun lockedDetail(label: String, seconds: Int): String {
+        val wait = if (seconds >= 60) {
+            val minutes = (seconds + 59) / 60
+            "$minutes menit lagi"
+        } else {
+            "$seconds detik lagi"
+        }
+        return "$label terkunci $wait"
     }
 
     private fun dismissOverlay() {
         overlay.hide()
         remainingView = null
+        overlayAppLabel = null
     }
 
     override fun onInterrupt() {

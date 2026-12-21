@@ -3,24 +3,44 @@ package com.azerostudio.kadan.focus
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
-import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.PixelFormat
 import android.graphics.RadialGradient
 import android.graphics.Typeface
 import android.graphics.Shader
-import android.graphics.Path
 import android.graphics.drawable.GradientDrawable
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
+import android.view.animation.DecelerateInterpolator
 import android.widget.FrameLayout
 import android.view.WindowManager
 import android.widget.Button
+import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.TextView
+import com.azerostudio.kadan.R
 import kotlin.math.roundToInt
 
+/*
+ * Overlay Kadan, dua wajah:
+ *  - focusBlockScreen (fullScreen): layar kunci saat aplikasi terblokir
+ *    dibuka di tengah sesi. Hierarkinya: kucing Kadan -> "Waktunya belum
+ *    selesai" -> ikon + "[Nama app] terkunci X menit lagi" -> CTA primer
+ *    "Kembali ke sesi", dengan aksi keluar kecil terpisah di bawahnya.
+ *    Masuk dengan fade/slide singkat; CTA bisa ditekan sejak frame
+ *    pertama. Konten di dalam ScrollView supaya font scaling besar
+ *    tetap usable, dan semua target sentuh >= 48dp.
+ *  - reminderScreen: banner pengingat di atas, bukan layar kunci.
+ *
+ * Kontras (dihitung dari warna literal di file ini, latar terterang
+ * gradasi rgb(4,31,74)): heading #F5F6FC = 14.98:1, detail #DCE7F5 =
+ * 12.92:1, teks pendukung/aksi keluar #B9C8E5 = 9.58:1, teks CTA
+ * #F4FBFF di atas ujung terang gradient tombol rgb(0,87,217) = 5.79:1.
+ * Semua di atas 4.5:1. Gradient tombol lama mulai di rgb(0,207,220)
+ * yang cuma 1.78:1 — itu yang dibetulkan, bukan identitas warnanya.
+ */
 internal class FocusOverlay(private val context: Context, private val windowType: Int) {
     private val windows = context.getSystemService(WindowManager::class.java)
     private var window: View? = null
@@ -29,11 +49,12 @@ internal class FocusOverlay(private val context: Context, private val windowType
         heading: String,
         detail: String,
         fullScreen: Boolean,
-        actions: List<Pair<String, () -> Unit>>
+        actions: List<Pair<String, () -> Unit>>,
+        blockedAppPackage: String? = null
     ): TextView? {
         hide()
         val (content, detailView) = if (fullScreen) {
-            focusBlockScreen(heading, detail, actions)
+            focusBlockScreen(heading, detail, actions, blockedAppPackage)
         } else {
             reminderScreen(heading, detail, actions)
         }
@@ -78,8 +99,13 @@ internal class FocusOverlay(private val context: Context, private val windowType
             setPadding(0, dp(10), 0, dp(14))
         }
         content.addView(detailView)
-        actions.forEach { (label, click) ->
-            content.addView(actionButton(label, click))
+        actions.forEachIndexed { index, (label, click) ->
+            content.addView(
+                actionButton(label, click),
+                LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                    topMargin = if (index == 0) 0 else dp(10)
+                }
+            )
         }
         return content to detailView
     }
@@ -87,7 +113,8 @@ internal class FocusOverlay(private val context: Context, private val windowType
     private fun focusBlockScreen(
         heading: String,
         detail: String,
-        actions: List<Pair<String, () -> Unit>>
+        actions: List<Pair<String, () -> Unit>>,
+        blockedAppPackage: String?
     ): Pair<View, TextView> {
         val root = FrameLayout(context).apply {
             background = GradientDrawable(
@@ -104,44 +131,128 @@ internal class FocusOverlay(private val context: Context, private val windowType
         val content = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
-            setPadding(dp(24), dp(28), dp(24), dp(28))
+            setPadding(dp(28), dp(32), dp(28), dp(32))
             isClickable = true
         }
+
+        // Kucing Kadan yang nemenin, bukan perisai yang ngancam.
         content.addView(
-            FocusShieldIconView(context),
-            LinearLayout.LayoutParams(dp(112), dp(132)).apply { bottomMargin = dp(28) }
+            ImageView(context).apply {
+                setImageResource(R.drawable.icon_cat_3d)
+                scaleType = ImageView.ScaleType.FIT_CENTER
+                contentDescription = "Kucing Kadan menemani sesi fokusmu"
+            },
+            LinearLayout.LayoutParams(dp(140), dp(140)).apply { bottomMargin = dp(20) }
         )
-        content.addView(text(heading, 29f, bold = true))
-        val detailView = text(detail, 19f).apply {
-            setPadding(0, dp(14), 0, dp(30))
+
+        content.addView(text(heading, 28f, bold = true, color = Color.rgb(245, 246, 252)))
+        content.addView(
+            text(
+                "Sebentar lagi selesai. Kamu bisa, pelan-pelan saja.",
+                16f,
+                color = Color.rgb(185, 200, 229)
+            ).apply { setPadding(0, dp(10), 0, 0) }
+        )
+
+        // Ikon asli + "[Nama app] terkunci X menit lagi" sebagai satu baris.
+        // detailView dikembalikan ke pemanggil untuk di-update tiap detik.
+        val detailView = text(detail, 19f, bold = true, color = Color.rgb(220, 231, 245))
+        val appIcon = blockedAppPackage?.let { pkg ->
+            runCatching { context.packageManager.getApplicationIcon(pkg) }.getOrNull()
         }
-        content.addView(detailView)
+        val appRow = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            setPadding(0, dp(28), 0, dp(32))
+        }
+        if (appIcon != null) {
+            appRow.addView(
+                ImageView(context).apply {
+                    setImageDrawable(appIcon)
+                    scaleType = ImageView.ScaleType.FIT_CENTER
+                    contentDescription = null
+                },
+                LinearLayout.LayoutParams(dp(42), dp(42)).apply { marginEnd = dp(12) }
+            )
+            detailView.gravity = Gravity.START or Gravity.CENTER_VERTICAL
+            detailView.maxWidth =
+                context.resources.displayMetrics.widthPixels - dp(56 + 54)
+        }
+        appRow.addView(detailView)
+        content.addView(appRow)
+
+        // Aksi pertama = CTA primer; sisanya aksi kecil terpisah di bawah.
         actions.forEachIndexed { index, (label, click) ->
-            val button = actionButton(label, click)
-            content.addView(
-                button,
-                LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(66)).apply {
-                    topMargin = if (index == 0) 0 else dp(12)
-                }
+            if (index == 0) {
+                content.addView(
+                    actionButton(label, click),
+                    LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(64))
+                )
+            } else {
+                content.addView(
+                    secondaryButton(label, click),
+                    LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                        topMargin = dp(10)
+                        gravity = Gravity.CENTER_HORIZONTAL
+                    }
+                )
+            }
+        }
+
+        val scroll = ScrollView(context).apply {
+            isFillViewport = true
+            addView(
+                content,
+                ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
             )
         }
         root.addView(
-            content,
-            FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT, Gravity.CENTER)
+            scroll,
+            FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
         )
+
+        // Masuk fade + slide singkat. Latar tetap diam (aplikasi terblokir
+        // tidak pernah kelihatan), dan animasi tidak menonaktifkan sentuhan:
+        // CTA bisa ditekan sejak frame pertama.
+        content.alpha = 0f
+        content.translationY = dp(24).toFloat()
+        content.post {
+            content.animate()
+                .alpha(1f)
+                .translationY(0f)
+                .setDuration(280L)
+                .setInterpolator(DecelerateInterpolator())
+                .start()
+        }
         return root to detailView
     }
 
     private fun actionButton(label: String, click: () -> Unit) = Button(context).apply {
         text = label
         isAllCaps = false
-        textSize = 19f
+        textSize = 18f
+        minimumHeight = dp(56)
+        setPadding(dp(20), dp(12), dp(20), dp(12))
         setTextColor(Color.rgb(244, 251, 255))
         typeface = Typeface.create("sans-serif", Typeface.BOLD)
         background = GradientDrawable(
             GradientDrawable.Orientation.LEFT_RIGHT,
-            intArrayOf(Color.rgb(0, 207, 220), Color.rgb(0, 111, 222))
+            intArrayOf(Color.rgb(0, 87, 217), Color.rgb(0, 33, 252))
         ).apply { cornerRadius = dp(19).toFloat() }
+        stateListAnimator = null
+        setOnClickListener { click() }
+    }
+
+    private fun secondaryButton(label: String, click: () -> Unit) = Button(context).apply {
+        text = label
+        isAllCaps = false
+        textSize = 16f
+        minimumHeight = dp(52)
+        minimumWidth = dp(48)
+        setPadding(dp(20), dp(10), dp(20), dp(10))
+        setTextColor(Color.rgb(185, 200, 229))
+        typeface = Typeface.create("sans-serif", Typeface.NORMAL)
+        background = null
         stateListAnimator = null
         setOnClickListener { click() }
     }
@@ -156,14 +267,18 @@ internal class FocusOverlay(private val context: Context, private val windowType
         }
     }
 
-    private fun text(value: String, size: Float, bold: Boolean = false) =
-        TextView(context).apply {
-            text = value
-            textSize = size
-            gravity = Gravity.CENTER
-            setTextColor(Color.rgb(234, 246, 255))
-            if (bold) setTypeface(typeface, Typeface.BOLD)
-        }
+    private fun text(
+        value: String,
+        size: Float,
+        bold: Boolean = false,
+        color: Int = Color.rgb(234, 246, 255)
+    ) = TextView(context).apply {
+        text = value
+        textSize = size
+        gravity = Gravity.CENTER
+        setTextColor(color)
+        if (bold) setTypeface(typeface, Typeface.BOLD)
+    }
 
     private fun dp(value: Int): Int = (value * context.resources.displayMetrics.density).roundToInt()
 }
@@ -193,82 +308,5 @@ private class FocusGlowView(context: Context) : View(context) {
         )
         canvas.drawCircle(width * 0.96f, height * 0.90f, radius * 0.85f, paint)
         paint.shader = null
-    }
-}
-
-private class FocusShieldIconView(context: Context) : View(context) {
-    private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-
-    init {
-        setLayerType(LAYER_TYPE_SOFTWARE, null)
-        contentDescription = "Perisai fokus"
-    }
-
-    override fun onDraw(canvas: Canvas) {
-        super.onDraw(canvas)
-        val s = minOf(width / 100f, height / 130f)
-        val ox = (width - 100f * s) / 2f
-        val oy = (height - 130f * s) / 2f
-        fun x(v: Float) = ox + v * s
-        fun y(v: Float) = oy + v * s
-
-        val shield = Path().apply {
-            moveTo(x(50f), y(5f))
-            lineTo(x(86f), y(18f))
-            quadTo(x(94f), y(21f), x(92f), y(33f))
-            lineTo(x(82f), y(75f))
-            quadTo(x(76f), y(105f), x(50f), y(124f))
-            quadTo(x(24f), y(105f), x(18f), y(75f))
-            lineTo(x(8f), y(33f))
-            quadTo(x(6f), y(21f), x(14f), y(18f))
-            close()
-        }
-        paint.style = Paint.Style.FILL
-        paint.color = Color.rgb(4, 16, 55)
-        paint.setShadowLayer(12f * s, 0f, 8f * s, Color.argb(160, 0, 8, 28))
-        canvas.drawPath(shield, paint)
-        paint.clearShadowLayer()
-
-        val face = Path().apply {
-            moveTo(x(50f), y(13f))
-            lineTo(x(82f), y(24f))
-            lineTo(x(73f), y(72f))
-            quadTo(x(68f), y(96f), x(50f), y(111f))
-            quadTo(x(32f), y(96f), x(27f), y(72f))
-            lineTo(x(18f), y(24f))
-            close()
-        }
-        paint.shader = LinearGradient(0f, y(12f), 0f, y(112f), Color.rgb(27, 237, 248), Color.rgb(0, 103, 222), Shader.TileMode.CLAMP)
-        canvas.drawPath(face, paint)
-        paint.shader = null
-
-        val bolt = Path().apply {
-            moveTo(x(52f), y(35f))
-            lineTo(x(37f), y(67f))
-            lineTo(x(49f), y(68f))
-            lineTo(x(43f), y(93f))
-            lineTo(x(68f), y(62f))
-            lineTo(x(55f), y(61f))
-            lineTo(x(64f), y(37f))
-            close()
-        }
-        paint.color = Color.rgb(2, 31, 95)
-        paint.setShadowLayer(4f * s, 0f, 3f * s, Color.argb(180, 0, 10, 45))
-        canvas.drawPath(bolt, paint)
-        paint.clearShadowLayer()
-        paint.shader = LinearGradient(x(44f), y(38f), x(65f), y(94f), Color.rgb(33, 244, 255), Color.rgb(0, 177, 239), Shader.TileMode.CLAMP)
-        canvas.drawPath(bolt, paint)
-        paint.shader = null
-
-        val shine = Path().apply {
-            moveTo(x(24f), y(30f))
-            quadTo(x(36f), y(17f), x(47f), y(19f))
-        }
-        paint.style = Paint.Style.STROKE
-        paint.strokeWidth = 4f * s
-        paint.strokeCap = Paint.Cap.ROUND
-        paint.color = Color.argb(230, 224, 255, 255)
-        canvas.drawPath(shine, paint)
-        paint.style = Paint.Style.FILL
     }
 }
