@@ -64,7 +64,16 @@ jobs:
         with:
           gradle-version: "8.7"
 
+      - name: Decode stable signing keystore
+        env:
+          KADAN_KEYSTORE_B64: ${{ secrets.KADAN_KEYSTORE_B64 }}
+        run: |
+          echo "$KADAN_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/kadan.p12"
+          echo "KADAN_KEYSTORE_PATH=$RUNNER_TEMP/kadan.p12" >> "$GITHUB_ENV"
+
       - name: Build debug APK
+        env:
+          KADAN_KEYSTORE_PASSWORD: ${{ secrets.KADAN_KEYSTORE_PASSWORD }}
         run: gradle assembleDebug --stacktrace
 
       - name: Upload debug APK
