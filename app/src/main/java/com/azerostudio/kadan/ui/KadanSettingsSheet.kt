@@ -15,6 +15,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
@@ -60,10 +61,11 @@ internal fun KadanSettingsSheet(
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Image(
+                Icon(
                     painter = painterResource(R.drawable.ic_dashboard_settings),
                     contentDescription = null,
-                    modifier = Modifier.size(68.dp)
+                    modifier = Modifier.size(40.dp),
+                    tint = MaterialTheme.colorScheme.primary
                 )
                 Column(Modifier.padding(start = 12.dp)) {
                     Text("Pengaturan", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold)
@@ -78,10 +80,11 @@ internal fun KadanSettingsSheet(
             ) {
                 Column(Modifier.padding(18.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Image(
-                            painter = painterResource(R.drawable.ic_kadan_night),
+                        Icon(
+                            painter = painterResource(R.drawable.ic_kadan_dark_mode),
                             contentDescription = null,
-                            modifier = Modifier.size(54.dp)
+                            modifier = Modifier.size(34.dp),
+                            tint = MaterialTheme.colorScheme.primary
                         )
                         Column(Modifier.padding(start = 12.dp)) {
                             Text("Tampilan", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
@@ -120,7 +123,7 @@ internal fun KadanSettingsSheet(
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
             ) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Image(painterResource(R.drawable.ic_kadan_stats), null, Modifier.size(46.dp))
+                    Icon(painterResource(R.drawable.ic_kadan_smartphone), null, Modifier.size(30.dp), tint = MaterialTheme.colorScheme.primary)
                     Column(Modifier.weight(1f).padding(start = 12.dp)) {
                         Text("Info device", fontWeight = FontWeight.Bold)
                         Text("Lihat spesifikasi perangkat ini", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -138,7 +141,7 @@ internal fun KadanSettingsSheet(
                     Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Image(painterResource(R.drawable.icon_cat_3d), null, Modifier.size(40.dp))
+                    Image(painterResource(R.drawable.kadan_cat_launcher), null, Modifier.size(44.dp))
                     Column(Modifier.weight(1f).padding(start = 12.dp)) {
                         Text("Kadan", fontWeight = FontWeight.Bold)
                         Text("Versi ${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
