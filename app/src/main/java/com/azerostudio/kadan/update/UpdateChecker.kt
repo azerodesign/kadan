@@ -20,10 +20,10 @@ import org.json.JSONObject
  * when a newer APK asset exists, downloads it and hands it to the
  * system installer. No silent installs — Android always asks the user.
  */
-data class UpdateInfo(val version: String, val apkUrl: String, val notes: String)
+data class AvailableUpdate(val version: String, val apkUrl: String, val notes: String)
 
 sealed interface UpdateResult {
-    data class Available(val info: UpdateInfo) : UpdateResult
+    data class Available(val info: AvailableUpdate) : UpdateResult
     data object UpToDate : UpdateResult
     data class Failed(val message: String) : UpdateResult
 }
@@ -60,7 +60,7 @@ object UpdateChecker {
                 tag.isBlank() || apkUrl.isBlank() ->
                     UpdateResult.Failed("Release terbaru belum ada APK-nya")
                 isNewer(tag, BuildConfig.VERSION_NAME) ->
-                    UpdateResult.Available(UpdateInfo(tag, apkUrl, json.optString("body")))
+                    UpdateResult.Available(AvailableUpdate(tag, apkUrl, json.optString("body")))
                 else -> UpdateResult.UpToDate
             }
         } catch (e: Exception) {
@@ -80,7 +80,7 @@ object UpdateChecker {
         return false
     }
 
-    suspend fun downloadAndInstall(context: Context, info: UpdateInfo): String? =
+    suspend fun downloadAndInstall(context: Context, info: AvailableUpdate): String? =
         withContext(Dispatchers.IO) {
             try {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&

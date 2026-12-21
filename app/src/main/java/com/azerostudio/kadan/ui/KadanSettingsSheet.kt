@@ -26,7 +26,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import com.azerostudio.kadan.update.UpdateChecker
-import com.azerostudio.kadan.update.UpdateInfo
+import com.azerostudio.kadan.update.AvailableUpdate
 import com.azerostudio.kadan.update.UpdateResult
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.Composable
@@ -145,7 +145,7 @@ internal fun KadanSettingsSheet(
                         val context = LocalContext.current
                         val scope = rememberCoroutineScope()
                         var status by remember { mutableStateOf<String?>(null) }
-                        var available by remember { mutableStateOf<UpdateInfo?>(null) }
+                        var available by remember { mutableStateOf<AvailableUpdate?>(null) }
                         var busy by remember { mutableStateOf(false) }
                         if (status != null) {
                             Text(status!!, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 6.dp))
