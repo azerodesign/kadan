@@ -27,7 +27,7 @@ class ReminderOverlayService : Service() {
         val manager = getSystemService(NotificationManager::class.java)
         manager.createNotificationChannel(NotificationChannel(CHANNEL, "Overlay pengingat Kadan", NotificationManager.IMPORTANCE_LOW))
         val notice = NotificationCompat.Builder(this, CHANNEL)
-            .setSmallIcon(android.R.drawable.ic_dialog_info)
+            .setSmallIcon(com.azerostudio.kadan.R.drawable.ic_stat_kadan)
             .setContentTitle("Pengingat Kadan")
             .setContentText(title)
             .build()

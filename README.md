@@ -1,4 +1,4 @@
-# Kadan — v1.4.1
+# Kadan — v1.5.2
 
 Kadan adalah aplikasi pengingat pribadi, full Kotlin, untuk satu masalah
 spesifik: Wildan sering lupa apa yang harus dikerjakan hari itu. Bukan
@@ -14,6 +14,15 @@ aplikasi yang nyamperin lewat notifikasi.
 - **Data:** Room, lokal saja. Tanpa login, tanpa sync, tanpa iklan.
 - **Ringan:** tanpa backend, tanpa gambar berat, target HP mid-range
   dengan storage terbatas.
+
+## Baru di v1.5.2 — Ikon notifikasi Kadan beneran
+
+Semua notifikasi (pengingat jatuh tempo, nudge PR, sesi fokus selesai,
+overlay pengingat) sekarang pakai ikon kecil `ic_stat_kadan` — huruf K
+yang sama dengan ikon launcher, digambar ulang di grid status bar 24dp
+sebagai alpha mask putih. Placeholder ikon info sistem yang dipakai
+sejak v1 resmi pensiun: notifikasi Kadan sekarang kelihatan Kadan,
+bukan notifikasi generik yang gampang ke-dismiss.
 
 ## Baru di v1.4.1 — Run baru, tersangka utama dicopot
 

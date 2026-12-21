@@ -23,10 +23,8 @@ import com.azerostudio.kadan.focus.focusActivityIntent
  * Importance HIGH is deliberate: a due reminder that arrives silently in
  * the notification shade has already failed at its one job.
  *
- * Small icon: the platform info icon is used in v1 because Kadan has no
- * launcher icon asset yet. Replace setSmallIcon with the Kadan icon the
- * moment an icon asset exists — a notification without a recognisable icon
- * is easy to dismiss by accident.
+ * Small icon: ic_stat_kadan (v1.5.2), the K mark as a status-bar alpha
+ * mask — recognisable at a glance, unlike the old platform info icon.
  */
 object NotificationHelper {
     const val CHANNEL_ID = "kadan_reminders"
@@ -90,7 +88,7 @@ object NotificationHelper {
             android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE
         )
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
-            .setSmallIcon(android.R.drawable.ic_dialog_info)
+            .setSmallIcon(com.azerostudio.kadan.R.drawable.ic_stat_kadan)
             .setContentTitle(title)
             .setContentText("Jatuh tempo hari ini · $categoryLabel")
             .setContentIntent(pendingIntent)
@@ -113,7 +111,7 @@ object NotificationHelper {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         val builder = NotificationCompat.Builder(context, FOCUS_FINISHED_CHANNEL_ID)
-            .setSmallIcon(android.R.drawable.ic_dialog_info)
+            .setSmallIcon(com.azerostudio.kadan.R.drawable.ic_stat_kadan)
             .setContentTitle("Sesi fokus selesai")
             .setContentText(
                 if (taskId != null) "Tugas selesai sesi. Tandai jika sudah beres."
@@ -154,7 +152,7 @@ object NotificationHelper {
             android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE
         )
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
-            .setSmallIcon(android.R.drawable.ic_dialog_info)
+            .setSmallIcon(com.azerostudio.kadan.R.drawable.ic_stat_kadan)
             .setContentTitle("Hari ini ada PR apa?")
             .setContentText("Catat PR hari ini sebelum keburu lupa — cuma butuh 10 detik.")
             .setContentIntent(pendingIntent)
