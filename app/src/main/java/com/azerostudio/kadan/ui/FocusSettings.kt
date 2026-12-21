@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.toggleable
@@ -22,7 +23,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -89,7 +89,7 @@ internal fun FocusSettings(
     Text("Pilih aplikasi yang ingin dijeda dan kelola akses Kadan.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     Card(onClick = { chooseApps = true }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
         Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(painterResource(R.drawable.ic_kadan_focus), null, Modifier.size(36.dp), tint = MaterialTheme.colorScheme.primary)
+            Image(painterResource(R.drawable.ic_kadan_focus), null, Modifier.size(52.dp))
             Column(Modifier.weight(1f).padding(start = 12.dp)) {
                 Text("Aplikasi yang dijeda", style = MaterialTheme.typography.titleMedium)
                 Text(if (blocked.isEmpty()) "Belum ada aplikasi dipilih" else "${blocked.size} aplikasi dipilih", style = MaterialTheme.typography.bodySmall)
@@ -99,14 +99,14 @@ internal fun FocusSettings(
     }
     Text("AKSES APLIKASI", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
     PermissionCard("Notifikasi", NotificationManagerCompat.from(context).areNotificationsEnabled(), R.drawable.ic_kadan_notifications, onOpenNotificationSettings)
-    PermissionCard("Tampil di atas aplikasi lain", overlayGranted, R.drawable.ic_kadan_layers) {
+    PermissionCard("Tampil di atas aplikasi lain", overlayGranted, R.drawable.ic_kadan_focus) {
         context.startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${context.packageName}")))
     }
-    PermissionCard("Aksesibilitas Kadan", accessibilityGranted, R.drawable.ic_kadan_accessibility) {
+    PermissionCard("Aksesibilitas Kadan", accessibilityGranted, R.drawable.ic_kadan_focus) {
         context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
     }
-    if (android.os.Build.VERSION.SDK_INT >= 31) PermissionCard("Alarm & pengingat", exactAlarmGranted, R.drawable.ic_kadan_alarm, onOpenExactAlarmSettings)
-    PermissionCard("Akses Jangan Ganggu", quietGranted, R.drawable.ic_kadan_dark_mode) {
+    if (android.os.Build.VERSION.SDK_INT >= 31) PermissionCard("Alarm & pengingat", exactAlarmGranted, R.drawable.ic_dashboard_timer, onOpenExactAlarmSettings)
+    PermissionCard("Akses Jangan Ganggu", quietGranted, R.drawable.ic_kadan_night) {
         context.startActivity(Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS))
     }
     Text("Kadan hanya mendeteksi nama paket aplikasi untuk menjalankan blokir fokus.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -129,7 +129,7 @@ internal fun FocusSettings(
 private fun PermissionCard(label: String, granted: Boolean, icon: Int, onClick: () -> Unit) {
     Card(onClick = onClick, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
         Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(painterResource(icon), null, Modifier.size(28.dp), tint = MaterialTheme.colorScheme.primary)
+            Image(painterResource(icon), null, Modifier.size(44.dp))
             Column(Modifier.weight(1f).padding(start = 10.dp)) {
                 Text(label, style = MaterialTheme.typography.titleSmall)
                 Text(if (granted) "Aktif" else "Ketuk untuk mengatur", style = MaterialTheme.typography.bodySmall, color = if (granted) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
