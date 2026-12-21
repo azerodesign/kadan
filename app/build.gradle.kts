@@ -13,20 +13,26 @@ android {
         applicationId = "com.azerostudio.kadan"
         minSdk = 26
         targetSdk = 34
-        versionCode = 17
-        versionName = "1.5.5"
+        versionCode = 18
+        versionName = "1.5.6"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+
     signingConfigs {
-        getByName("debug") {
-            // Keystore debug TETAP di repo: tanda tangan sama di semua build,
-            // update APK tidak bentrok lagi. Ini kunci debug, bukan release.
-            storeFile = file("kadan-debug.keystore")
-            storePassword = "android"
-            keyAlias = "androiddebugkey"
-            keyPassword = "android"
+        create("stable") {
+            // Tanda tangan permanen (fix 2026-12-22): keystore dari GitHub
+            // Secrets, sama di semua build CI -> update in-app tidak bentrok
+            // tanda tangan lagi. Tanpa env (build lokal), fallback debug biasa.
+            val ksPath = System.getenv("KADAN_KEYSTORE_PATH")
+            if (ksPath != null) {
+                storeFile = file(ksPath)
+                storePassword = System.getenv("KADAN_KEYSTORE_PASSWORD")
+                keyAlias = "kadan"
+                keyPassword = System.getenv("KADAN_KEYSTORE_PASSWORD")
+                storeType = "PKCS12"
+            }
         }
     }
 
@@ -41,6 +47,9 @@ android {
         debug {
             // Debug APK is the v1 test artefact: no minification, fast install.
             isMinifyEnabled = false
+            if (System.getenv("KADAN_KEYSTORE_PATH") != null) {
+                signingConfig = signingConfigs.getByName("stable")
+            }
         }
     }
 
