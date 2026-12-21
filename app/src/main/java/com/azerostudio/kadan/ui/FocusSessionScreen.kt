@@ -315,6 +315,20 @@ fun FocusSessionScreen(
                         )
                 )
 
+                // State label: explicit session state, readable at a glance (v1.5.3)
+                Text(
+                    text = when {
+                        isSessionActive -> "FOKUS BERLANGSUNG"
+                        sessionFinished -> "SESI SELESAI"
+                        else -> "SIAP FOKUS"
+                    },
+                    style = MaterialTheme.typography.labelMedium.copy(fontFamily = focusFont),
+                    fontWeight = FontWeight.Bold,
+                    color = DashboardOcean,
+                    letterSpacing = 2.sp,
+                    modifier = Modifier.padding(bottom = 10.dp)
+                )
+
                 // Time / Schedule Pill Badge
                 val timeRangeText = when {
                     isSessionActive -> "${countdownLabel(remainingSeconds)} tersisa"
@@ -332,7 +346,7 @@ fun FocusSessionScreen(
                         .padding(bottom = 14.dp)
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 24.dp, vertical = 13.dp),
+                        modifier = Modifier.padding(horizontal = 24.dp, vertical = 18.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
@@ -342,8 +356,8 @@ fun FocusSessionScreen(
                         )
                         Text(
                             text = timeRangeText,
-                            style = MaterialTheme.typography.titleLarge.copy(fontFamily = focusFont),
-                            fontSize = if (isSessionActive) 27.sp else 18.sp,
+                            style = MaterialTheme.typography.titleLarge.copy(fontFamily = focusFont, fontFeatureSettings = "tnum"),
+                            fontSize = if (isSessionActive) 44.sp else 20.sp,
                             fontWeight = FontWeight.Bold,
                             color = DashboardIce,
                             maxLines = 1

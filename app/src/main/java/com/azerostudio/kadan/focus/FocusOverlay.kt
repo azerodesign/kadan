@@ -111,9 +111,9 @@ internal class FocusOverlay(private val context: Context, private val windowType
             FocusShieldIconView(context),
             LinearLayout.LayoutParams(dp(112), dp(132)).apply { bottomMargin = dp(28) }
         )
-        content.addView(text(heading, 25f, bold = true))
-        val detailView = text(detail, 21f, bold = true).apply {
-            setPadding(0, dp(16), 0, dp(26))
+        content.addView(text(heading, 29f, bold = true))
+        val detailView = text(detail, 19f).apply {
+            setPadding(0, dp(14), 0, dp(30))
         }
         content.addView(detailView)
         actions.forEachIndexed { index, (label, click) ->
