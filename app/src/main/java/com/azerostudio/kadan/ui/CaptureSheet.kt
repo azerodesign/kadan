@@ -1,6 +1,7 @@
 package com.azerostudio.kadan.ui
 
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,7 +22,6 @@ import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
@@ -112,7 +112,7 @@ fun CaptureSheet(
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(painterResource(R.drawable.ic_kadan_checklist), null, Modifier.size(40.dp), tint = MaterialTheme.colorScheme.primary)
+                Image(painterResource(R.drawable.ic_dashboard_select_check_box), null, Modifier.size(64.dp))
                 Column(Modifier.padding(start = 12.dp)) {
                     Text(if (editingTask != null) "Ubah tugas" else "Tambah tugas", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold)
                     Text("Atur rencana kecilmu hari ini", color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -146,7 +146,7 @@ fun CaptureSheet(
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Card(onClick = { showDatePicker = true }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
                     Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(painterResource(R.drawable.ic_dashboard_calendar_today), null, Modifier.size(28.dp), tint = MaterialTheme.colorScheme.primary)
+                        Image(painterResource(R.drawable.ic_dashboard_calendar_today), null, Modifier.size(42.dp))
                         Column(Modifier.padding(start = 8.dp)) {
                             Text("Tanggal", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             Text(LocalDate.ofEpochDay(dueDateEpochDay).format(DateTimeFormatter.ofPattern("d MMM yyyy", Locale("id", "ID"))), fontWeight = FontWeight.Bold)
@@ -155,7 +155,7 @@ fun CaptureSheet(
                 }
                 Card(onClick = { showTimePicker = true }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
                     Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(painterResource(R.drawable.ic_dashboard_timer), null, Modifier.size(28.dp), tint = MaterialTheme.colorScheme.primary)
+                        Image(painterResource(R.drawable.ic_dashboard_timer), null, Modifier.size(42.dp))
                         Column(Modifier.padding(start = 8.dp)) {
                             Text("Pengingat", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             Text(if (dueTimeMinutes >= 0) "%02d:%02d".format(dueTimeMinutes / 60, dueTimeMinutes % 60) else "Tambah jam", fontWeight = FontWeight.Bold)
