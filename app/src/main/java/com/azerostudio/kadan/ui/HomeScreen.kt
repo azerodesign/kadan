@@ -123,6 +123,8 @@ fun HomeScreen(
     var showCalendar by rememberSaveable { mutableStateOf(false) }
     var showSettings by rememberSaveable { mutableStateOf(false) }
     var showDeviceInfo by rememberSaveable { mutableStateOf(false) }
+    var showNotes by rememberSaveable { mutableStateOf(false) }
+    var showData by rememberSaveable { mutableStateOf(false) }
     var showFocus by rememberSaveable { mutableStateOf(session != null) }
     var chooseDuration by rememberSaveable { mutableStateOf(false) }
 
@@ -266,12 +268,28 @@ fun HomeScreen(
                 showSettings = false
                 showDeviceInfo = true
             },
+            onOpenNotes = {
+                showSettings = false
+                showNotes = true
+            },
+            onOpenData = {
+                showSettings = false
+                showData = true
+            },
             onDismiss = { showSettings = false }
         )
     }
 
     if (showDeviceInfo) {
         DeviceInfoScreen(onBack = { showDeviceInfo = false })
+    }
+
+    if (showNotes) {
+        NotesScreen(onBack = { showNotes = false })
+    }
+
+    if (showData) {
+        DataStructureScreen(onBack = { showData = false })
     }
 
     if (chooseDuration && (persistedSession == null || secondsRemaining == 0)) {
