@@ -725,9 +725,6 @@ private fun applyToolbarAction(value: TextFieldValue, action: ToolbarAction): Te
     val selection = value.selection
     val selected = if (selection.collapsed) "" else text.substring(selection.min, selection.max)
 
-    fun wrap(marker: String, placeholder: String): TextFieldValue =
-        wrapPair(marker, marker, placeholder)
-
     fun wrapPair(open: String, close: String, placeholder: String): TextFieldValue {
         val inner = selected.ifEmpty { placeholder }
         val replacement = "$open$inner$close"
@@ -739,6 +736,9 @@ private fun applyToolbarAction(value: TextFieldValue, action: ToolbarAction): Te
         }
         return TextFieldValue(newText, TextRange(cursor))
     }
+
+    fun wrap(marker: String, placeholder: String): TextFieldValue =
+        wrapPair(marker, marker, placeholder)
 
     fun linePrefix(prefix: String, placeholder: String): TextFieldValue {
         val lineStart = text.lastIndexOf('\n', (selection.min - 1).coerceAtLeast(0)) + 1
