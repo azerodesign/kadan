@@ -76,8 +76,8 @@ internal fun FocusSettings(
     }
 
     val overlayGranted = remember(refresh) { Settings.canDrawOverlays(context) }
-    val accessibilityGranted = remember(refresh) {
-        com.azerostudio.kadan.focus.isFocusAccessibilityEnabled(context)
+    val accessibilityStatus = remember(refresh) {
+        com.azerostudio.kadan.focus.focusAccessibilityStatus(context)
     }
     val quietGranted = remember(refresh) {
         context.getSystemService(NotificationManager::class.java).isNotificationPolicyAccessGranted
@@ -100,8 +100,60 @@ internal fun FocusSettings(
     PermissionCard("Tampil di atas aplikasi lain", overlayGranted, R.drawable.ic_kadan_layers) {
         context.startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${context.packageName}")))
     }
-    PermissionCard("Aksesibilitas Kadan", accessibilityGranted, R.drawable.ic_kadan_accessibility) {
+    // Status jujur 3 keadaan: berjalan / toggle nyala tapi tidak berjalan
+    // ("Layanan ini tidak berfungsi" di HyperOS) / mati. Jangan pernah
+    // bilang "Aktif" hanya karena toggle-nya nyala.
+    PermissionCard(
+        "Aksesibilitas Kadan",
+        accessibilityStatus == com.azerostudio.kadan.focus.FocusAccessibilityStatus.RUNNING,
+        R.drawable.ic_kadan_accessibility,
+        statusText = when (accessibilityStatus) {
+            com.azerostudio.kadan.focus.FocusAccessibilityStatus.RUNNING ->
+                "Aktif & berjalan"
+            com.azerostudio.kadan.focus.FocusAccessibilityStatus.ENABLED_NOT_RUNNING ->
+                "Toggle nyala, tapi layanan tidak berjalan — matikan lalu nyalakan lagi"
+            com.azerostudio.kadan.focus.FocusAccessibilityStatus.OFF ->
+                "Ketuk untuk mengatur"
+        }
+    ) {
         context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+    }
+    if (accessibilityStatus == com.azerostudio.kadan.focus.FocusAccessibilityStatus.ENABLED_NOT_RUNNING) {
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(18.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)
+        ) {
+            Column(Modifier.padding(14.dp)) {
+                Text(
+                    "Fokus Kadan tidak berfungsi?",
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onErrorContainer
+                )
+                Text(
+                    "Di HyperOS ini sering terjadi setelah update APK: toggle masih nyala, " +
+                        "tapi layanan lama sudah tidak terikat. Perbaikannya: buka Aksesibilitas " +
+                        "> Fokus Kadan, matikan toggle-nya, tunggu sebentar, lalu nyalakan lagi. " +
+                        "Kalau muncul penolakan setelan terbatas, buka Info aplikasi Kadan, tekan " +
+                        "⋮, pilih Izinkan setelan terbatas, lalu ulangi toggle-nya.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onErrorContainer
+                )
+                Row {
+                    TextButton(onClick = {
+                        context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+                    }) { Text("Buka Aksesibilitas") }
+                    TextButton(onClick = {
+                        context.startActivity(
+                            Intent(
+                                Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                Uri.parse("package:${context.packageName}")
+                            )
+                        )
+                    }) { Text("Info aplikasi") }
+                }
+            }
+        }
     }
     if (android.os.Build.VERSION.SDK_INT >= 31) PermissionCard("Alarm & pengingat", exactAlarmGranted, R.drawable.ic_kadan_alarm, onOpenExactAlarmSettings)
     PermissionCard("Akses Jangan Ganggu", quietGranted, R.drawable.ic_kadan_dark_mode) {
@@ -124,13 +176,19 @@ internal fun FocusSettings(
 }
 
 @Composable
-private fun PermissionCard(label: String, granted: Boolean, icon: Int, onClick: () -> Unit) {
+private fun PermissionCard(
+    label: String,
+    granted: Boolean,
+    icon: Int,
+    statusText: String? = null,
+    onClick: () -> Unit
+) {
     Card(onClick = onClick, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
         Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(painterResource(icon), null, Modifier.size(28.dp), tint = MaterialTheme.colorScheme.primary)
             Column(Modifier.weight(1f).padding(start = 10.dp)) {
                 Text(label, style = MaterialTheme.typography.titleSmall)
-                Text(if (granted) "Aktif" else "Belum aktif", style = MaterialTheme.typography.bodySmall, color = if (granted) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(statusText ?: (if (granted) "Aktif" else "Belum aktif"), style = MaterialTheme.typography.bodySmall, color = if (granted) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Text(if (granted) "✓" else "Atur", color = MaterialTheme.colorScheme.primary, style = if (granted) MaterialTheme.typography.titleLarge else MaterialTheme.typography.labelLarge)
         }
