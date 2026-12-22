@@ -71,8 +71,8 @@ internal fun AccessOnboarding(
                 }
             }
             Spacer(Modifier.height(20.dp))
-            Button(onClick = onContinue, enabled = allGranted, modifier = Modifier.fillMaxWidth()) {
-                Text(if (allGranted) "Masuk ke Kadan" else "Aktifkan semua akses untuk lanjut")
+            Button(onClick = onContinue, modifier = Modifier.fillMaxWidth()) {
+                Text(if (allGranted) "Masuk ke Kadan" else "Lewati untuk sekarang — atur nanti di Pengaturan")
             }
         }
     }
