@@ -101,8 +101,8 @@ internal fun DataStructureScreen(onBack: () -> Unit) {
         Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             Column(
                 modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())
-                    .padding(horizontal = 20.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                     IconButton(onClick = onBack, modifier = Modifier.size(48.dp)) {
@@ -146,7 +146,7 @@ internal fun DataStructureScreen(onBack: () -> Unit) {
                                 contentColor = MaterialTheme.colorScheme.onErrorContainer
                             )
                         ) {
-                            Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 Text("Gagal membaca database", fontWeight = FontWeight.ExtraBold)
                                 Text(error ?: "Kesalahan tidak diketahui")
                                 Button(onClick = { refreshTick++ }) { Text("Coba lagi") }
@@ -228,7 +228,7 @@ internal fun DataStructureScreen(onBack: () -> Unit) {
 @Composable
 private fun DataIconChip(icon: Int, description: String?) {
     Box(
-        Modifier.size(42.dp).clip(RoundedCornerShape(14.dp))
+        Modifier.size(38.dp).clip(RoundedCornerShape(12.dp))
             .background(MaterialTheme.colorScheme.primaryContainer),
         contentAlignment = Alignment.Center
     ) {
@@ -271,7 +271,7 @@ private fun DataDiagramCard(snap: DatabaseSnapshot) {
         )
     ) {
         Column(
-            Modifier.fillMaxWidth().padding(18.dp),
+            Modifier.fillMaxWidth().padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(0.dp)
         ) {
             Text(
@@ -360,7 +360,7 @@ private fun DataDiagramCard(snap: DatabaseSnapshot) {
             Spacer(Modifier.height(14.dp))
             RelationRow(
                 dashed = false,
-                text = "notes.body  [[Judul]]  →  notes.title",
+                text = "notes.body  [[Judul]]  ke  notes.title",
                 detail = "Wikilink Knote: knote menaut ke knote lain lewat judul " +
                     "(tanpa foreign key, dicocokkan tanpa peduli huruf besar/kecil)"
             )
@@ -529,10 +529,10 @@ private fun DatabaseSummaryCard(snap: DatabaseSnapshot) {
             contentColor = MaterialTheme.colorScheme.onPrimaryContainer
         )
     ) {
-        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
-                    Modifier.size(54.dp).clip(CircleShape)
+                    Modifier.size(44.dp).clip(CircleShape)
                         .background(MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.14f)),
                     contentAlignment = Alignment.Center
                 ) {
@@ -629,8 +629,8 @@ private fun TableCard(table: TableInfo, expanded: Boolean, onToggle: () -> Unit)
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.fillMaxWidth()
                     .clickable { onToggle() }
-                    .heightIn(min = 60.dp)
-                    .padding(horizontal = 16.dp, vertical = 12.dp)
+                    .heightIn(min = 52.dp)
+                    .padding(horizontal = 14.dp, vertical = 10.dp)
             ) {
                 DataIconChip(R.drawable.ic_kadan_layers, null)
                 Column(Modifier.weight(1f).padding(start = 12.dp)) {
