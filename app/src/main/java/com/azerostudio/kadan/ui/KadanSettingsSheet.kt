@@ -21,6 +21,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.Button
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -30,6 +35,12 @@ import androidx.compose.ui.platform.LocalContext
 import com.azerostudio.kadan.update.UpdateChecker
 import com.azerostudio.kadan.update.AvailableUpdate
 import com.azerostudio.kadan.update.UpdateResult
+import com.azerostudio.kadan.update.DownloadOutcome
+import com.azerostudio.kadan.update.DownloadPhase
+import com.azerostudio.kadan.update.DownloadProgress
+import java.io.File
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -147,45 +158,238 @@ internal fun KadanSettingsSheet(
                     Column(Modifier.weight(1f).padding(start = 12.dp)) {
                         Text("Kadan", fontWeight = FontWeight.Bold)
                         Text("Versi ${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        val context = LocalContext.current
-                        val scope = rememberCoroutineScope()
-                        var status by remember { mutableStateOf<String?>(null) }
-                        var available by remember { mutableStateOf<AvailableUpdate?>(null) }
-                        var busy by remember { mutableStateOf(false) }
-                        if (status != null) {
-                            Text(status!!, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 6.dp))
-                        }
-                        Button(
-                            enabled = !busy,
-                            modifier = Modifier.padding(top = 10.dp),
-                            onClick = {
-                                val info = available
-                                busy = true
-                                scope.launch {
-                                    if (info != null) {
-                                        status = "Download v${info.version}…"
-                                        val err = UpdateChecker.downloadAndInstall(context, info)
-                                        status = err ?: "Installer dibuka, ikuti langkahnya"
-                                    } else {
-                                        status = "Cek update…"
-                                        when (val r = UpdateChecker.check()) {
-                                            is UpdateResult.Available -> {
-                                                available = r.info
-                                                status = "Ada v${r.info.version}, tekan lagi buat download + install"
-                                            }
-                                            UpdateResult.UpToDate -> status = "Sudah versi terbaru"
-                                            is UpdateResult.Failed -> status = "Gagal cek: ${r.message}"
-                                        }
-                                    }
-                                    busy = false
-                                }
-                            }
-                        ) {
-                            Text(if (available != null) "Update ke v${available!!.version}" else "Cek update")
-                        }
+                        UpdateSection()
                     }
                 }
             }
         }
     }
+}
+
+
+private enum class UpdateUiPhase { IDLE, CHECKING, DOWNLOADING, VERIFYING, READY, FAILED }
+
+/**
+ * Kartu update (v1.5.9): prosesnya selalu kelihatan — memeriksa,
+ * mengunduh (bar + persen + MB + kecepatan + sisa waktu), memverifikasi,
+ * siap install, atau gagal dengan tombol coba lagi. Tombol tidak pernah
+ * abu-abu diam tanpa penjelasan; saat download tombolnya jadi Batalkan.
+ */
+@Composable
+private fun UpdateSection() {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var available by remember { mutableStateOf<AvailableUpdate?>(null) }
+    var phase by remember { mutableStateOf(UpdateUiPhase.IDLE) }
+    var progress by remember { mutableStateOf<DownloadProgress?>(null) }
+    var status by remember { mutableStateOf<String?>(null) }
+    var readyApk by remember { mutableStateOf<File?>(null) }
+    var job by remember { mutableStateOf<Job?>(null) }
+
+    fun startCheck() {
+        phase = UpdateUiPhase.CHECKING
+        status = null
+        job = scope.launch {
+            try {
+                when (val r = UpdateChecker.check()) {
+                    is UpdateResult.Available -> {
+                        available = r.info
+                        phase = UpdateUiPhase.IDLE
+                        val size = if (r.info.sizeBytes > 0) {
+                            " (${formatMb(r.info.sizeBytes)} MB)"
+                        } else ""
+                        status = "Ada v${r.info.version}$size, tekan Update buat download"
+                    }
+                    UpdateResult.UpToDate -> {
+                        phase = UpdateUiPhase.IDLE
+                        status = "Sudah versi terbaru"
+                    }
+                    is UpdateResult.Failed -> {
+                        phase = UpdateUiPhase.FAILED
+                        status = "Gagal cek update: ${r.message}"
+                    }
+                }
+            } catch (e: CancellationException) {
+                phase = UpdateUiPhase.IDLE
+                status = "Pemeriksaan dibatalkan"
+            }
+        }
+    }
+
+    fun startDownload(info: AvailableUpdate) {
+        phase = UpdateUiPhase.DOWNLOADING
+        progress = null
+        status = null
+        readyApk = null
+        job = scope.launch {
+            try {
+                when (val outcome = UpdateChecker.downloadAndInstall(context, info) { p ->
+                    progress = p
+                    phase = when (p.phase) {
+                        DownloadPhase.DOWNLOADING -> UpdateUiPhase.DOWNLOADING
+                        DownloadPhase.VERIFYING -> UpdateUiPhase.VERIFYING
+                        DownloadPhase.READY -> UpdateUiPhase.READY
+                    }
+                }) {
+                    is DownloadOutcome.Ready -> {
+                        readyApk = outcome.apk
+                        phase = UpdateUiPhase.READY
+                    }
+                    is DownloadOutcome.Failed -> {
+                        phase = UpdateUiPhase.FAILED
+                        status = "Gagal download v${info.version}: ${outcome.message}"
+                    }
+                }
+            } catch (e: CancellationException) {
+                phase = UpdateUiPhase.IDLE
+                progress = null
+                status = "Unduhan dibatalkan"
+            }
+        }
+    }
+
+    val headline: String? = when (phase) {
+        UpdateUiPhase.CHECKING -> "Memeriksa update…"
+        UpdateUiPhase.DOWNLOADING -> {
+            val info = available
+            val p = progress
+            when {
+                info == null -> "Mengunduh update…"
+                p?.percent != null ->
+                    "Mengunduh v${info.version} — ${p.percent}% " +
+                        "(${formatMb(p.downloadedBytes)} dari ${formatMb(p.totalBytes)} MB)"
+                p != null ->
+                    "Mengunduh v${info.version} — ${formatMb(p.downloadedBytes)} MB terunduh"
+                else -> "Menghubungkan ke server…"
+            }
+        }
+        UpdateUiPhase.VERIFYING -> "Memverifikasi file update…"
+        UpdateUiPhase.READY -> "Siap install — installer dibuka, ikuti langkahnya"
+        UpdateUiPhase.FAILED, UpdateUiPhase.IDLE -> status
+    }
+    if (headline != null) {
+        Text(
+            headline,
+            style = MaterialTheme.typography.bodySmall,
+            fontWeight = FontWeight.Bold,
+            color = if (phase == UpdateUiPhase.FAILED) {
+                MaterialTheme.colorScheme.error
+            } else {
+                MaterialTheme.colorScheme.primary
+            },
+            modifier = Modifier.padding(top = 6.dp)
+        )
+    }
+
+    // Baris kedua: kecepatan + estimasi sisa, biar kelihatan hidup.
+    val p = progress
+    if (phase == UpdateUiPhase.DOWNLOADING && p != null && p.speedBytesPerSec > 0) {
+        val eta = p.etaSeconds?.let { " · sisa ±${formatEta(it)}" } ?: ""
+        Text(
+            "${formatSpeed(p.speedBytesPerSec)}$eta",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+
+    val showBar = phase == UpdateUiPhase.CHECKING ||
+        phase == UpdateUiPhase.DOWNLOADING ||
+        phase == UpdateUiPhase.VERIFYING ||
+        phase == UpdateUiPhase.READY
+    if (showBar) {
+        val target = when (phase) {
+            UpdateUiPhase.READY, UpdateUiPhase.VERIFYING -> 1f
+            else -> p?.fraction
+        }
+        if (target != null) {
+            val animated by animateFloatAsState(
+                targetValue = target,
+                animationSpec = tween(durationMillis = 250),
+                label = "updateProgress"
+            )
+            LinearProgressIndicator(
+                progress = { animated },
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp).height(8.dp),
+                color = MaterialTheme.colorScheme.primary,
+                trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                strokeCap = StrokeCap.Round
+            )
+        } else {
+            // Total tidak diketahui: indeterminate + MB berjalan di headline.
+            LinearProgressIndicator(
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp).height(8.dp),
+                color = MaterialTheme.colorScheme.primary,
+                trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                strokeCap = StrokeCap.Round
+            )
+        }
+    }
+
+    when (phase) {
+        UpdateUiPhase.DOWNLOADING, UpdateUiPhase.VERIFYING -> {
+            OutlinedButton(
+                onClick = { job?.cancel() },
+                modifier = Modifier.padding(top = 10.dp)
+            ) {
+                Text("Batalkan unduhan")
+            }
+        }
+        UpdateUiPhase.CHECKING -> {
+            OutlinedButton(
+                onClick = { job?.cancel() },
+                modifier = Modifier.padding(top = 10.dp)
+            ) {
+                Text("Batalkan pemeriksaan")
+            }
+        }
+        UpdateUiPhase.READY -> {
+            Button(
+                onClick = { readyApk?.let { UpdateChecker.install(context, it) } },
+                modifier = Modifier.padding(top = 10.dp)
+            ) {
+                Text("Buka installer lagi")
+            }
+        }
+        UpdateUiPhase.FAILED -> {
+            Button(
+                onClick = {
+                    val info = available
+                    if (info != null) startDownload(info) else startCheck()
+                },
+                modifier = Modifier.padding(top = 10.dp)
+            ) {
+                Text("Coba lagi")
+            }
+        }
+        UpdateUiPhase.IDLE -> {
+            Button(
+                onClick = {
+                    val info = available
+                    if (info != null) startDownload(info) else startCheck()
+                },
+                modifier = Modifier.padding(top = 10.dp)
+            ) {
+                Text(
+                    if (available != null) "Update ke v${available!!.version}"
+                    else "Cek update"
+                )
+            }
+        }
+    }
+}
+
+/** "5,1" — MB satu desimal, koma ala Indonesia. */
+private fun formatMb(bytes: Long): String {
+    val mb = bytes / 1_000_000.0
+    return String.format(java.util.Locale("id", "ID"), "%.1f", mb)
+}
+
+private fun formatSpeed(bytesPerSec: Long): String =
+    if (bytesPerSec >= 1_000_000) "${formatMb(bytesPerSec)} MB/d"
+    else "${bytesPerSec / 1_000} KB/d"
+
+private fun formatEta(seconds: Long): String = when {
+    seconds < 60 -> "$seconds dtk"
+    seconds < 3600 -> "${seconds / 60} mnt ${seconds % 60} dtk"
+    else -> "${seconds / 3600} jam ${(seconds % 3600) / 60} mnt"
 }

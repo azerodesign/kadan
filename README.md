@@ -1,4 +1,4 @@
-# Kadan — v1.5.8
+# Kadan — v1.5.9
 
 Kadan adalah aplikasi pengingat pribadi, full Kotlin, untuk satu masalah
 spesifik: Wildan sering lupa apa yang harus dikerjakan hari itu. Bukan
@@ -14,6 +14,26 @@ aplikasi yang nyamperin lewat notifikasi.
 - **Data:** Room, lokal saja. Tanpa login, tanpa sync, tanpa iklan.
 - **Ringan:** tanpa backend, tanpa gambar berat, target HP mid-range
   dengan storage terbatas.
+
+## Baru di v1.5.9 — Download update kelihatan prosesnya
+
+Sebelumnya pas download update in-app tombolnya cuma abu-abu dan layarnya
+diam — tidak ketahuan lagi jalan atau macet. Sekarang prosesnya nyata dan
+selalu kelihatan: state jelas memeriksa → mengunduh → memverifikasi →
+siap install / gagal. Saat mengunduh ada progress bar determinate yang
+bergerak halus (tween) plus teks "Mengunduh vX.Y.Z — 42% (5,1 dari
+12,2 MB)", kecepatan unduh (KB/d atau MB/d), dan estimasi sisa waktu.
+Total ukuran dibaca dari Content-Length respons (fallback ukuran asset
+dari API GitHub); kalau dua-duanya tidak ada, bar-nya indeterminate tapi
+MB terunduh tetap berjalan. Update UI di-throttle (~150 ms / tiap persen
+berubah) biar tidak jank. Selama download tombol jadi **Batalkan
+unduhan** (file parsial dibuang); jaringan putus di tengah dilaporkan
+jujur dengan tombol **Coba lagi**. Sebelum installer dibuka, file
+diverifikasi: ukuran harus pas dan isinya beneran APK Kadan. Catatan
+jujur: progress ini baru terasa saat update ke versi *sesudah* v1.5.9,
+karena yang mengunduh v1.5.9 adalah versi lama yang belum punya
+progress. Identitas visual, logika pengingat, sesi fokus, dan tanda
+tangan APK tidak berubah.
 
 ## Baru di v1.5.8 — Info device jadi ringkasan hidup
 

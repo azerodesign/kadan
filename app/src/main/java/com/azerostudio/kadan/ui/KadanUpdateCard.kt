@@ -41,14 +41,14 @@ internal fun KadanUpdateCard(onDismiss: () -> Unit) {
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
-                    "Info device sekarang jadi ringkasan yang hidup, bukan daftar spek polos.",
+                    "Update sekarang kelihatan prosesnya, tidak diam lagi pas download.",
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Spacer(Modifier.height(2.dp))
-                UpdateRow("Ringkasan device", "Model, Android, chipset, RAM, dan storage dalam satu kartu hero")
-                UpdateRow("Bar pemakaian", "RAM dan penyimpanan terpakai kelihatan persennya, dibaca langsung dari sistem")
-                UpdateRow("Salin spesifikasi", "Satu ketuk buat menyalin semua spesifikasi perangkat")
-                UpdateRow("Data lebih lengkap", "Baterai detail, waktu nyala, zona waktu, bahasa, dan refresh rate")
+                UpdateRow("Progress download", "Bar persen, MB terunduh, kecepatan, dan estimasi sisa waktu")
+                UpdateRow("State jelas", "Memeriksa, mengunduh, memverifikasi, siap install — selalu ada statusnya")
+                UpdateRow("Bisa dibatalkan", "Tombol batal saat download, tombol coba lagi kalau gagal")
+                UpdateRow("Verifikasi file", "Ukuran dan isi APK dicek dulu sebelum installer dibuka")
             }
         },
         confirmButton = {
