@@ -49,6 +49,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
@@ -1475,14 +1477,14 @@ private fun KnoteCard(
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Icon(
-                                        painterResource(R.drawable.ic_kadan_note),
+                                        painterResource(R.drawable.ic_kadan_graph),
                                         contentDescription = null,
                                         tint = MaterialTheme.colorScheme.primary,
                                         modifier = Modifier.size(13.dp)
                                     )
                                     Spacer(Modifier.width(3.dp))
                                     Text(
-                                        "$linkCount",
+                                        "$linkCount tautan",
                                         style = MaterialTheme.typography.bodySmall,
                                         fontWeight = FontWeight.ExtraBold,
                                         color = MaterialTheme.colorScheme.primary
@@ -1685,7 +1687,11 @@ private fun NoteEditor(
     }
     var editingId by remember { mutableStateOf(noteId) }
     var title by remember { mutableStateOf(existing?.title ?: initialTitle) }
-    var bodyValue by remember { mutableStateOf(TextFieldValue(existing?.body ?: initialBody)) }
+    var bodyValue by remember {
+        val initial = existing?.body ?: initialBody
+        mutableStateOf(TextFieldValue(initial, TextRange(initial.length)))
+    }
+    val bodyFocus = remember { FocusRequester() }
     var preview by remember { mutableStateOf(startInPreview && existing != null) }
     var savedOnce by remember { mutableStateOf(false) }
     var confirmPermanentDelete by remember { mutableStateOf(false) }
@@ -1823,6 +1829,14 @@ private fun NoteEditor(
 
     BackHandler { leave(onBackToList) }
 
+    // Buka langsung nulis: masuk mode Edit = fokus ke isi, kursor di akhir.
+    LaunchedEffect(preview) {
+        if (!preview) {
+            delay(120)
+            runCatching { bodyFocus.requestFocus() }
+        }
+    }
+
     Column(
         modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -1835,7 +1849,7 @@ private fun NoteEditor(
                 existing?.archived == true -> "Diarsipkan"
                 preview && existing != null ->
                     "Diubah ${relativeTimeLabel(existing.updatedAt, System.currentTimeMillis())}"
-                else -> "Markdown · tersimpan otomatis"
+                else -> "Tersimpan otomatis"
             },
             onBack = { leave(onBackToList) }
         ) {
@@ -2132,6 +2146,33 @@ private fun NoteEditor(
                         icon = R.drawable.ic_kadan_visibility
                     ) { imagePicker.launch("image/*") }
                 }
+                // Metadata rapi (v2.0.7): dibuat/diubah/kata/tautan.
+                HorizontalDivider(
+                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
+                )
+                val metaNote = notes.firstOrNull { it.id == editingId }
+                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    if (metaNote != null) {
+                        EditorMetaItem(
+                            R.drawable.ic_dashboard_calendar_today,
+                            "Dibuat ${noteDateLabel(metaNote.createdAt)}"
+                        )
+                        EditorMetaItem(
+                            R.drawable.ic_kadan_edit,
+                            "Diubah ${noteDateLabel(metaNote.updatedAt)}"
+                        )
+                        EditorMetaItem(
+                            R.drawable.ic_kadan_graph,
+                            "Tautan keluar ${outgoingLinksOf(linkNotes, metaNote).size}" +
+                                " · Backlinks ${backlinksOf(linkNotes, metaNote).size}"
+                        )
+                    }
+                    EditorMetaItem(
+                        R.drawable.ic_kadan_text,
+                        "$liveWords kata · ~${readingMinutes(liveWords)} mnt baca" +
+                            if (totalChecks > 0) " · Checklist $doneChecks/$totalChecks" else ""
+                    )
+                }
             }
         }
 
@@ -2274,6 +2315,12 @@ private fun NoteEditor(
             if (liveTags.isNotEmpty()) {
                 EditorMetaItem(R.drawable.ic_kadan_flag, "${liveTags.size} #tag")
             }
+            if (existing != null) {
+                EditorMetaItem(
+                    R.drawable.ic_dashboard_calendar_today,
+                    "Diubah ${relativeTimeLabel(existing.updatedAt, System.currentTimeMillis())}"
+                )
+            }
             EditorMetaItem(
                 iconRes = when {
                     duplicateTitle -> R.drawable.ic_kadan_flag
@@ -2283,7 +2330,7 @@ private fun NoteEditor(
                 label = when {
                     duplicateTitle -> "Judul duplikat"
                     saving -> "Menyimpan…"
-                    dirty -> "Belum disimpan"
+                    dirty -> "Menyimpan…"
                     savedOnce || existing != null -> "Tersimpan otomatis"
                     else -> "Knote baru"
                 },
@@ -2366,16 +2413,19 @@ private fun NoteEditor(
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        modifier = Modifier.padding(vertical = 6.dp)
+                        modifier = Modifier.fillMaxWidth()
+                            .clip(RoundedCornerShape(10.dp))
+                            .clickable { preview = false }
+                            .padding(vertical = 10.dp, horizontal = 4.dp)
                     ) {
                         Icon(
-                            painterResource(R.drawable.ic_kadan_note),
+                            painterResource(R.drawable.ic_kadan_edit),
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(18.dp)
                         )
                         Text(
-                            "Knote ini masih kosong. Pindah ke mode Tulis buat menulis.",
+                            "Knote ini masih kosong — ketuk buat mulai menulis.",
                             style = MaterialTheme.typography.bodyMedium,
                             fontStyle = FontStyle.Italic,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -2468,86 +2518,51 @@ private fun NoteEditor(
                 shape = RoundedCornerShape(14.dp)
             )
 
-            MarkdownToolbar { action ->
-                bodyValue = applyToolbarAction(bodyValue, action)
-            }
-
             OutlinedTextField(
                 value = bodyValue,
                 onValueChange = { bodyValue = it },
-                modifier = Modifier.fillMaxWidth().weight(1f),
+                modifier = Modifier.fillMaxWidth().weight(1f)
+                    .focusRequester(bodyFocus),
                 placeholder = {
                     Text(
-                        "Tulis markdown di sini…\n\n# Judul\n**tebal** *miring*\n" +
-                            "- [ ] tugas\n> kutipan\nHubungkan: [[Judul Knote Lain]]\n" +
-                            "Mode Baca menyembunyikan simbolnya."
+                        "Mulai menulis…\n\nFormat pakai toolbar di bawah — " +
+                            "mode Baca menampilkan hasilnya rapi tanpa simbol."
                     )
                 },
                 textStyle = MaterialTheme.typography.bodyLarge,
                 shape = RoundedCornerShape(14.dp)
             )
+
+            // Toolbar format nempel bawah (v2.0.7), di atas keyboard
+            // karena window adjustResize — jempol tidak perlu naik.
+            MarkdownToolbar { action ->
+                bodyValue = applyToolbarAction(bodyValue, action)
+            }
         }
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            if (existing != null && existing.trashedAt != 0L) {
+        // v2.0.7: tidak ada tombol Simpan — autosave yang kerja.
+        // Baris bawah hanya muncul untuk knote di sampah.
+        if (existing != null && existing.trashedAt != 0L) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 OutlinedButton(
                     onClick = {
                         onUpdateNote(existing.copy(trashedAt = 0))
                         onBackToList()
                     },
-                    modifier = Modifier.heightIn(min = 46.dp),
+                    modifier = Modifier.weight(1f).heightIn(min = 46.dp),
                     shape = RoundedCornerShape(16.dp)
                 ) { Text("Pulihkan") }
                 OutlinedButton(
                     onClick = { confirmPermanentDelete = true },
-                    modifier = Modifier.heightIn(min = 46.dp),
+                    modifier = Modifier.weight(1f).heightIn(min = 46.dp),
                     shape = RoundedCornerShape(16.dp)
                 ) {
                     Text("Hapus permanen", color = MaterialTheme.colorScheme.error)
                 }
-            } else if (existing != null) {
-                OutlinedButton(
-                    onClick = {
-                        onUpdateNote(
-                            existing.copy(
-                                trashedAt = System.currentTimeMillis(),
-                                pinned = false, reminderAt = 0
-                            )
-                        )
-                        onBackToList()
-                    },
-                    modifier = Modifier.heightIn(min = 46.dp),
-                    shape = RoundedCornerShape(16.dp)
-                ) {
-                    Icon(
-                        painterResource(R.drawable.ic_kadan_delete),
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.error,
-                        modifier = Modifier.size(19.dp)
-                    )
-                    Spacer(Modifier.width(6.dp))
-                    Text("Sampah", color = MaterialTheme.colorScheme.error)
-                }
-            }
-            Button(
-                onClick = { save() },
-                enabled = titleValid && dirty,
-                modifier = Modifier.weight(1f).heightIn(min = 46.dp),
-                shape = RoundedCornerShape(16.dp)
-            ) {
-                Text(
-                    when {
-                        saving -> "Menyimpan…"
-                        dirty -> "Simpan sekarang"
-                        else -> "Tersimpan"
-                    },
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
-                )
             }
         }
     }
@@ -2734,52 +2749,63 @@ private fun LinkRow(label: String, subtitle: String, exists: Boolean, onClick: (
     }
 }
 
-private enum class ToolbarAction { BOLD, ITALIC, HEADING, BULLET, CHECKBOX, WIKILINK, TAG, CODE, QUOTE }
+private enum class ToolbarAction {
+    BOLD, ITALIC, STRIKETHROUGH, HEADING, BULLET, CHECKBOX, WIKILINK, TAG, CODE, QUOTE
+}
 
 @Composable
 private fun MarkdownToolbar(onAction: (ToolbarAction) -> Unit) {
     val items = listOf(
         "B" to ToolbarAction.BOLD,
         "I" to ToolbarAction.ITALIC,
-        "H2" to ToolbarAction.HEADING,
-        "• List" to ToolbarAction.BULLET,
-        "- [ ]" to ToolbarAction.CHECKBOX,
-        "[[Link]]" to ToolbarAction.WIKILINK,
-        "#tag" to ToolbarAction.TAG,
-        "`kode`" to ToolbarAction.CODE,
-        "> Quote" to ToolbarAction.QUOTE
+        "Coret" to ToolbarAction.STRIKETHROUGH,
+        "Judul" to ToolbarAction.HEADING,
+        "Daftar" to ToolbarAction.BULLET,
+        "Checklist" to ToolbarAction.CHECKBOX,
+        "Tautan" to ToolbarAction.WIKILINK,
+        "#Tag" to ToolbarAction.TAG,
+        "Kode" to ToolbarAction.CODE,
+        "Kutipan" to ToolbarAction.QUOTE
     )
+    // Bar nempel bawah: tanpa animasi spring per chip (HP kentang
+    // tidak perlu kerja ekstra buat toolbar).
     Row(
-        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
+        modifier = Modifier.fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .background(MaterialTheme.colorScheme.surfaceContainerLow)
+            .horizontalScroll(rememberScrollState())
+            .padding(horizontal = 6.dp, vertical = 5.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp)
     ) {
         items.forEach { (label, action) ->
             key(action) {
-                val chipInteraction = remember { MutableInteractionSource() }
-                val chipPressed by chipInteraction.collectIsPressedAsState()
-                val chipScale by animateFloatAsState(
-                    targetValue = if (chipPressed) 0.92f else 1f,
-                    animationSpec = spring(
-                        dampingRatio = 0.55f, stiffness = Spring.StiffnessMedium
-                    ),
-                    label = "toolbarChipScale"
-                )
                 Surface(
                     onClick = { onAction(action) },
-                    interactionSource = chipInteraction,
-                    shape = RoundedCornerShape(12.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainerLow,
-                    modifier = Modifier.heightIn(min = 38.dp)
-                        .graphicsLayer { scaleX = chipScale; scaleY = chipScale }
+                    shape = RoundedCornerShape(10.dp),
+                    color = Color.Transparent,
+                    modifier = Modifier.heightIn(min = 40.dp)
                 ) {
                     Box(
-                        Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+                        Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
                             label,
                             style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.ExtraBold,
+                            fontWeight = when (action) {
+                                ToolbarAction.BOLD -> FontWeight.ExtraBold
+                                else -> FontWeight.Bold
+                            },
+                            fontStyle = if (action == ToolbarAction.ITALIC) {
+                                FontStyle.Italic
+                            } else {
+                                null
+                            },
+                            textDecoration = if (action == ToolbarAction.STRIKETHROUGH) {
+                                TextDecoration.LineThrough
+                            } else {
+                                null
+                            },
                             color = MaterialTheme.colorScheme.primary
                         )
                     }
@@ -2825,6 +2851,7 @@ private fun applyToolbarAction(value: TextFieldValue, action: ToolbarAction): Te
     return when (action) {
         ToolbarAction.BOLD -> wrap("**", "tebal")
         ToolbarAction.ITALIC -> wrap("*", "miring")
+        ToolbarAction.STRIKETHROUGH -> wrap("~~", "coret")
         ToolbarAction.CODE -> wrap("`", "kode")
         ToolbarAction.WIKILINK -> wrapPair("[[", "]]", "Judul Knote")
         ToolbarAction.TAG -> {
@@ -2908,7 +2935,8 @@ private fun MarkdownBody(
                         style = when (block.level) {
                             1 -> MaterialTheme.typography.headlineMedium
                             2 -> MaterialTheme.typography.headlineSmall
-                            else -> MaterialTheme.typography.titleMedium
+                            3 -> MaterialTheme.typography.titleMedium
+                            else -> MaterialTheme.typography.titleSmall
                         },
                         fontWeight = FontWeight.ExtraBold,
                         color = if (block.level == 2) {
@@ -3139,6 +3167,8 @@ private fun InlineMarkdown(
     val primary = MaterialTheme.colorScheme.primary
     val unresolvedColor = MaterialTheme.colorScheme.onSurfaceVariant
     val codeBackground = MaterialTheme.colorScheme.surfaceContainer
+    val highlightBackground = MaterialTheme.colorScheme.primaryContainer
+    val context = LocalContext.current
     val annotated: AnnotatedString = remember(text, notes, primary, unresolvedColor, strikethrough) {
         buildAnnotatedString {
             val wrap: () -> Unit = {
@@ -3154,6 +3184,23 @@ private fun InlineMarkdown(
                         is MdSegment.Code -> withStyle(
                             SpanStyle(fontFamily = FontFamily.Monospace, background = codeBackground)
                         ) { append(segment.text) }
+                        is MdSegment.Strikethrough -> withStyle(
+                            SpanStyle(textDecoration = TextDecoration.LineThrough)
+                        ) { append(segment.text) }
+                        is MdSegment.Highlight -> withStyle(
+                            SpanStyle(background = highlightBackground, fontWeight = FontWeight.Bold)
+                        ) { append(segment.text) }
+                        is MdSegment.Link -> {
+                            pushStringAnnotation("url", segment.url)
+                            withStyle(
+                                SpanStyle(
+                                    color = primary,
+                                    fontWeight = FontWeight.Bold,
+                                    textDecoration = TextDecoration.Underline
+                                )
+                            ) { append(segment.label) }
+                            pop()
+                        }
                         is MdSegment.WikiLink -> {
                             val exists = resolveWikiLink(notes, segment.target) != null
                             pushStringAnnotation("wikilink", segment.target)
@@ -3193,8 +3240,25 @@ private fun InlineMarkdown(
             detectTapGestures { position ->
                 val result = layout ?: return@detectTapGestures
                 val offset = result.getOffsetForPosition(position)
-                annotated.getStringAnnotations("wikilink", offset, offset)
-                    .firstOrNull()?.let { onWikiLink(it.item) }
+                val wiki = annotated.getStringAnnotations("wikilink", offset, offset)
+                    .firstOrNull()
+                if (wiki != null) {
+                    onWikiLink(wiki.item)
+                } else {
+                    annotated.getStringAnnotations("url", offset, offset)
+                        .firstOrNull()?.let { annotation ->
+                            val url = annotation.item
+                            if (url.startsWith("http://") || url.startsWith("https://") ||
+                                url.startsWith("mailto:")
+                            ) {
+                                runCatching {
+                                    context.startActivity(
+                                        Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url))
+                                    )
+                                }
+                            }
+                        }
+                }
             }
         }
     )

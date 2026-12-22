@@ -6,9 +6,13 @@ import com.azerostudio.kadan.data.Note
  * Markdown + wikilink engine for Kadan notes (v1.6.0), Obsidian-style.
  *
  * Deliberately a small, honest subset — not a full CommonMark parser:
- *  Blocks : # / ## / ### heading, paragraph, - bullet, 1. numbered,
- *           - [ ] / - [x] checkbox, > quote, ``` code fence, --- divider
- *  Inline : **bold**, *italic*, `code`, [[Wikilink]], [[Target|label]]
+ *  Blocks : #..###### heading, paragraph, - bullet, 1. numbered,
+ *           - [ ] / - [x] checkbox, > quote (bersarang ok), tabel |..|,
+ *           ``` code fence, --- divider
+ *  Inline : **bold**, *italic*, ~~coret~~, ==sorot==, `code`,
+ *           [[Wikilink]], [[Target|label]], [label](url), ![alt](url)
+ * Mode Baca tidak boleh membocorkan simbol mentah (#, >, |, ~~,
+ * []( ) dst) — v2.0.7 menutup celah heading 4-6/tabel/link/HTML.
  *
  * Everything in this file is pure Kotlin (no Android/Compose imports)
  * so the parsing rules can be reasoned about — and unit-tested — alone.
@@ -30,16 +34,23 @@ sealed interface MdSegment {
     data class Bold(val text: String) : MdSegment
     data class Italic(val text: String) : MdSegment
     data class Code(val text: String) : MdSegment
+    data class Strikethrough(val text: String) : MdSegment
+    data class Highlight(val text: String) : MdSegment
+
+    /** [label](url) — mode Baca menampilkan label saja. */
+    data class Link(val label: String, val url: String) : MdSegment
 
     /** [[target]] or [[target|label]] — label defaults to target. */
     data class WikiLink(val target: String, val label: String) : MdSegment
 }
 
-private val HEADING = Regex("""^(#{1,3})\s+(.*)$""")
+private val HEADING = Regex("""^(#{1,6})\s+(.*)$""")
 private val CHECKBOX = Regex("""^\s*[-*]\s+\[( |x|X)\]\s+(.*)$""")
 private val BULLET = Regex("""^\s*[-*]\s+(.*)$""")
 private val NUMBERED = Regex("""^\s*(\d+)[.)]\s+(.*)$""")
-private val QUOTE = Regex("""^>\s?(.*)$""")
+private val QUOTE = Regex("""^(?:>\s?)+(.*)$""")
+private val TABLE_ROW = Regex("""^\|.*\|$""")
+private val TABLE_SEPARATOR = Regex("""^\|[\s:|-]+\|$""")
 private val DIVIDER = Regex("""^\s*(-{3,}|\*{3,}|_{3,})\s*$""")
 
 fun parseMarkdown(body: String): List<MdBlock> {
@@ -71,7 +82,10 @@ fun parseMarkdown(body: String): List<MdBlock> {
 
             HEADING.matches(trimmed) -> {
                 val match = HEADING.matchEntire(trimmed)!!
-                blocks += MdBlock.Heading(match.groupValues[1].length, match.groupValues[2].trim())
+                blocks += MdBlock.Heading(
+                    match.groupValues[1].length,
+                    match.groupValues[2].trim().replace(Regex("\s+#+$"), "")
+                )
                 i++
             }
 
@@ -96,6 +110,19 @@ fun parseMarkdown(body: String): List<MdBlock> {
                     number = match.groupValues[1].toIntOrNull() ?: 1,
                     text = match.groupValues[2].trim()
                 )
+                i++
+            }
+
+            TABLE_SEPARATOR.matches(trimmed) -> i++ // garis pemisah tabel: sembunyikan
+
+            TABLE_ROW.matches(trimmed) -> {
+                // Baris tabel -> paragraf sel dipisah titik tengah,
+                // pipa mentah tidak tampil di mode Baca.
+                val cells = trimmed.trim('|').split('|')
+                    .map { it.trim() }.filter { it.isNotEmpty() }
+                if (cells.isNotEmpty()) {
+                    blocks += MdBlock.Paragraph(cells.joinToString("  ·  "))
+                }
                 i++
             }
 
@@ -136,6 +163,7 @@ private fun isBlockStart(line: String, trimmed: String): Boolean =
         CHECKBOX.matches(line) ||
         BULLET.matches(line) ||
         NUMBERED.matches(line) ||
+        TABLE_ROW.matches(trimmed) ||
         QUOTE.matches(trimmed)
 
 /*
@@ -175,6 +203,64 @@ fun parseInline(text: String): List<MdSegment> {
                 plain.append(text[i]); i++
             }
 
+            text[i] == '\\' && i + 1 < text.length &&
+                !text[i + 1].isLetterOrDigit() && !text[i + 1].isWhitespace() -> {
+                plain.append(text[i + 1]); i += 2
+            }
+
+            text.startsWith("![", i) || text[i] == '[' -> {
+                // [label](url) / ![alt](url): tampilkan label/alt saja.
+                val image = text.startsWith("![", i)
+                val labelStart = i + if (image) 2 else 1
+                val labelEnd = text.indexOf(']', labelStart)
+                val urlEnd = if (labelEnd >= labelStart &&
+                    labelEnd + 1 < text.length && text[labelEnd + 1] == '('
+                ) text.indexOf(')', labelEnd + 2) else -1
+                if (urlEnd > labelEnd + 1) {
+                    val label = text.substring(labelStart, labelEnd).trim()
+                    val url = text.substring(labelEnd + 2, urlEnd)
+                        .trim().substringBefore(' ').trim('<', '>')
+                    flush()
+                    if (image) {
+                        if (label.isNotEmpty()) segments += MdSegment.Text(label)
+                    } else if (label.isNotEmpty()) {
+                        segments += MdSegment.Link(label, url)
+                    }
+                    i = urlEnd + 1
+                } else {
+                    plain.append(text[i]); i++
+                }
+            }
+
+            text[i] == '<' -> {
+                // Tag HTML (<br>, <b>, ...) tidak tampil mentah.
+                val close = text.indexOf('>', i + 1)
+                val inner = if (close > i + 1) text.substring(i + 1, close) else ""
+                if (inner.matches(Regex("/?[A-Za-z][A-Za-z0-9]*(\s[^>]*)?/?"))) {
+                    if (inner.trim().lowercase().startsWith("br")) plain.append(' ')
+                    i = close + 1
+                } else {
+                    plain.append(text[i]); i++
+                }
+            }
+
+            text.startsWith("~~", i) || text.startsWith("==", i) -> {
+                val marker = text.substring(i, i + 2)
+                val close = text.indexOf(marker, i + 2)
+                if (close > i + 2) {
+                    flush()
+                    val inner = text.substring(i + 2, close)
+                    segments += if (marker == "~~") {
+                        MdSegment.Strikethrough(inner)
+                    } else {
+                        MdSegment.Highlight(inner)
+                    }
+                    i = close + 2
+                } else {
+                    plain.append(text[i]); i++
+                }
+            }
+
             text[i] == '`' -> {
                 val close = text.indexOf('`', i + 1)
                 if (close > i + 1) {
@@ -186,8 +272,9 @@ fun parseInline(text: String): List<MdSegment> {
                 }
             }
 
-            text.startsWith("**", i) -> {
-                val close = text.indexOf("**", i + 2)
+            text.startsWith("**", i) || text.startsWith("__", i) -> {
+                val marker = text.substring(i, i + 2)
+                val close = text.indexOf(marker, i + 2)
                 if (close > i + 2) {
                     flush()
                     segments += MdSegment.Bold(text.substring(i + 2, close))
@@ -197,7 +284,8 @@ fun parseInline(text: String): List<MdSegment> {
                 }
             }
 
-            text[i] == '*' || text[i] == '_' -> {
+            text[i] == '*' || (text[i] == '_' &&
+                (i == 0 || !text[i - 1].isLetterOrDigit())) -> {
                 val marker = text[i]
                 val close = text.indexOf(marker, i + 1)
                 if (close > i + 1) {
@@ -275,11 +363,18 @@ fun graphEdges(notes: List<Note>): List<Pair<Long, Long>> {
 fun notePreview(body: String, maxChars: Int = 140): String {
     val plain = body
         .replace(WIKILINK) { it.groupValues[1].trim() }
+        .replace(Regex("""!\[([^]]*)]\([^)]*\)"""), "$1")
+        .replace(Regex("""\[([^]]+)]\([^)]*\)"""), "$1")
         .replace(Regex("""(?m)^\s{0,3}#{1,6}\s+"""), "")
-        .replace(Regex("""(?m)^\s*[-*]\s+\[( |x|X)]\s+"""), "")
-        .replace(Regex("""(?m)^\s*[-*]\s+"""), "")
-        .replace("**", "")
-        .replace("`", "")
+        .replace(Regex("""(?m)^\s*(?:>\s?)+"""), "")
+        .replace(Regex("""(?m)^\|[\s:|-]+\|$"""), "")
+        .replace(Regex("""(?m)^\s*[-*+]\s+\[( |x|X)]\s+"""), "")
+        .replace(Regex("""(?m)^\s*[-*+]\s+"""), "")
+        .replace(Regex("""(?m)^\s*\d+[.)]\s+"""), "")
+        .replace("**", "").replace("__", "")
+        .replace("~~", "").replace("==", "")
+        .replace("`", "").replace("|", " · ")
+        .replace(Regex("""</?[A-Za-z][^>]*>"""), " ")
         .replace(Regex("""\s+"""), " ")
         .trim()
     return if (plain.length > maxChars) plain.take(maxChars).trimEnd() + "…" else plain
@@ -298,7 +393,8 @@ fun extractTags(body: String): List<String> =
 
 /** Jumlah kata kasar buat kartu/editor: token non-spasi di body. */
 fun wordCount(body: String): Int =
-    body.split(Regex("""\s+""")).count { it.isNotBlank() }
+    body.split(Regex("""\s+"""))
+        .count { token -> token.any { it.isLetterOrDigit() } }
 
 private val CHECKBOX_LINE = Regex("""(?m)^\s*[-*]\s+\[( |x|X)]""")
 

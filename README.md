@@ -1,4 +1,4 @@
-# Kadan — v2.0.7
+# Kadan — v2.0.8
 
 <p align="center"><img src="kadan-logo.png" alt="Logo Kadan" width="160"></p>
 
@@ -16,6 +16,23 @@ aplikasi yang nyamperin lewat notifikasi.
 - **Data:** Room, lokal saja. Tanpa login, tanpa sync, tanpa iklan.
 - **Ringan:** tanpa backend, tanpa gambar berat, target HP mid-range
   dengan storage terbatas.
+
+## Baru di v2.0.8 — Knote kerasa app catatan beneran
+
+- Ikon mode mata/pensil/info dari v2.0.7 dipertahankan; status
+  autosave di meta editor sekarang jujur "Menyimpan…" saat kotor.
+- Tidak ada tombol Simpan: autosave penuh. Toolbar format nempel
+  di bawah (di atas keyboard), label ramah (Judul/Daftar/Checklist/
+  Tautan/Kutipan) + aksi Coret baru, tanpa animasi spring per chip.
+- Buka Edit langsung fokus nulis (kursor di akhir); knote kosong di
+  mode Baca bisa diketuk buat mulai menulis.
+- Mode Baca bebas simbol mentah: heading ####-######, ~~coret~~,
+  ==sorot==, [label](url) tampil label saja (ketuk membuka tautan),
+  gambar markdown, baris tabel, tag HTML, kutipan bersarang — semua
+  terformat, bukan simbol mentah. Preview kartu ikut bersih.
+- Metadata rapi: dibuat/diubah/kata/tautan keluar/backlinks di
+  panel Properti; chip kartu jadi "N tautan" berikon graph.
+- Data catatan lama tidak berubah — tanpa migrasi DB.
 
 ## Baru di v2.0.7 — mode Knote jadi ikon saja
 
