@@ -1,4 +1,4 @@
-# Kadan — v2.0.6
+# Kadan — v2.0.7
 
 <p align="center"><img src="kadan-logo.png" alt="Logo Kadan" width="160"></p>
 
@@ -16,6 +16,18 @@ aplikasi yang nyamperin lewat notifikasi.
 - **Data:** Room, lokal saja. Tanpa login, tanpa sync, tanpa iklan.
 - **Ringan:** tanpa backend, tanpa gambar berat, target HP mid-range
   dengan storage terbatas.
+
+## Baru di v2.0.7 — mode Knote jadi ikon saja
+
+- Kotak segmented **Baca | Tulis | Properti** di editor Knote
+  dihilangkan. Sekarang tiga tombol ikon ringkas (mata = Baca,
+  pensil = Tulis, info = Properti) dalam pill kecil sejajar
+  header, di samping pin dan menu — tidak lagi makan satu baris
+  penuh di atas isi note.
+- Mode aktif tetap jelas: lingkaran royal blue di belakang ikon.
+  Label tetap ada untuk aksesibilitas (contentDescription
+  "Mode Baca" / "Mode Tulis" / "Properti knote" + status
+  selected), fungsi tiap mode tidak berubah.
 
 ## Baru di v2.0.6 — layar Knote lebih rapih
 

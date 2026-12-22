@@ -101,6 +101,11 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLayoutResult
@@ -534,7 +539,9 @@ private fun NotesHeader(
             Text(
                 subtitle,
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
         }
         actions()
@@ -1832,6 +1839,32 @@ private fun NoteEditor(
             },
             onBack = { leave(onBackToList) }
         ) {
+            // Mode Baca/Tulis/Properti (v2.0.7): ikon saja, pill ringkas
+            // sejajar header — tanpa kotak segmented selebar layar.
+            Row(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(999.dp))
+                    .background(MaterialTheme.colorScheme.surfaceContainerLow)
+                    .padding(2.dp),
+                horizontalArrangement = Arrangement.spacedBy(2.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                KnoteModeIcon(
+                    description = "Mode Baca",
+                    iconRes = R.drawable.ic_kadan_visibility,
+                    selected = preview
+                ) { preview = true }
+                KnoteModeIcon(
+                    description = "Mode Tulis",
+                    iconRes = R.drawable.ic_kadan_edit,
+                    selected = !preview
+                ) { preview = false }
+                KnoteModeIcon(
+                    description = "Properti knote",
+                    iconRes = R.drawable.ic_kadan_info,
+                    selected = showProperties
+                ) { showProperties = !showProperties }
+            }
             if (existing != null) {
                 IconButton(onClick = { onTogglePinned(existing) }, modifier = Modifier.size(44.dp)) {
                     Icon(
@@ -1941,36 +1974,6 @@ private fun NoteEditor(
                     }
                 }
             }
-        }
-
-        // Mode Baca / Tulis / Properti (v2.0.6): segmented ramping,
-        // tiga segmen sama lebar, ikon kecil + label seimbang.
-        // Tinggi total ±42dp — tap target tetap layak, tidak makan layar.
-        Row(
-            modifier = Modifier.fillMaxWidth()
-                .clip(RoundedCornerShape(12.dp))
-                .background(MaterialTheme.colorScheme.surfaceContainerLow)
-                .padding(3.dp),
-            horizontalArrangement = Arrangement.spacedBy(3.dp)
-        ) {
-            KnoteSegment(
-                label = "Baca",
-                iconRes = R.drawable.ic_kadan_visibility,
-                selected = preview,
-                modifier = Modifier.weight(1f)
-            ) { preview = true }
-            KnoteSegment(
-                label = "Tulis",
-                iconRes = R.drawable.ic_kadan_text,
-                selected = !preview,
-                modifier = Modifier.weight(1f)
-            ) { preview = false }
-            KnoteSegment(
-                label = "Properti",
-                iconRes = R.drawable.ic_kadan_layers,
-                selected = showProperties,
-                modifier = Modifier.weight(1f)
-            ) { showProperties = !showProperties }
         }
 
         if (showProperties) {
@@ -2572,13 +2575,14 @@ private fun NoteEditor(
     }
 }
 
-/** Satu segmen Baca/Tulis/Properti: ikon kecil + label, royal saat aktif. */
+/** Tombol ikon mode Baca/Tulis/Properti (v2.0.7): ikon saja di pill
+ * header; aktif = lingkaran royal, label tetap lewat contentDescription
+ * + semantics selected supaya pembaca layar tetap jelas. */
 @Composable
-private fun KnoteSegment(
-    label: String,
+private fun KnoteModeIcon(
+    description: String,
     iconRes: Int,
     selected: Boolean,
-    modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
     val content = if (selected) {
@@ -2588,28 +2592,20 @@ private fun KnoteSegment(
     }
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(9.dp),
+        shape = CircleShape,
         color = if (selected) MaterialTheme.colorScheme.primary else Color.Transparent,
-        modifier = modifier.heightIn(min = 36.dp)
+        modifier = Modifier.size(36.dp).semantics {
+            role = Role.Tab
+            this.selected = selected
+            contentDescription = description
+        }
     ) {
-        Row(
-            Modifier.padding(horizontal = 6.dp, vertical = 6.dp),
-            horizontalArrangement = Arrangement.Center,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
+        Box(contentAlignment = Alignment.Center) {
             Icon(
                 painterResource(iconRes),
                 contentDescription = null,
                 tint = content,
-                modifier = Modifier.size(15.dp)
-            )
-            Spacer(Modifier.width(5.dp))
-            Text(
-                label,
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.ExtraBold,
-                color = content,
-                maxLines = 1
+                modifier = Modifier.size(19.dp)
             )
         }
     }
