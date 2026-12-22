@@ -180,16 +180,23 @@ object UpdateChecker {
                 var speedWindowBytes = 0L
                 var speed = 0L
 
-                fun emit(phase: DownloadPhase, force: Boolean = false) {
+                // Progress SELALU dikirim di Main thread (v1.6.1): callback
+                // ini menulis state Compose, dan menulisnya dari thread IO
+                // bikin update gampang ter-coalesce/kehilangan frame —
+                // bar-nya kelihatan diam padahal download jalan. Di Main,
+                // tiap emit pasti jadi recompose di frame berikutnya.
+                suspend fun emit(phase: DownloadPhase, force: Boolean = false) {
                     val now = System.currentTimeMillis()
                     val percent = if (total > 0) (downloaded * 100 / total).toInt() else -1
-                    if (!force && now - lastEmitAt < 150 && percent == lastEmitPercent) return
+                    if (!force && now - lastEmitAt < 90) return
+                    if (!force && percent == lastEmitPercent && now - lastEmitAt < 400) return
                     lastEmitAt = now
                     lastEmitPercent = percent
                     val eta = if (total > downloaded && speed > 0) {
                         (total - downloaded) / speed
                     } else null
-                    onProgress(DownloadProgress(phase, downloaded, total, speed, eta))
+                    val progress = DownloadProgress(phase, downloaded, total, speed, eta)
+                    withContext(Dispatchers.Main) { onProgress(progress) }
                 }
 
                 emit(DownloadPhase.DOWNLOADING, force = true)
@@ -222,9 +229,11 @@ object UpdateChecker {
                 emit(DownloadPhase.DOWNLOADING, force = true)
 
                 // --- Verifikasi: ukuran pas + file beneran APK versi itu ---
-                onProgress(
-                    DownloadProgress(DownloadPhase.VERIFYING, downloaded, total, speed, null)
-                )
+                withContext(Dispatchers.Main) {
+                    onProgress(
+                        DownloadProgress(DownloadPhase.VERIFYING, downloaded, total, speed, null)
+                    )
+                }
                 currentCoroutineContext().ensureActive()
                 if (downloaded <= 0L) {
                     partial.delete()
@@ -259,9 +268,11 @@ object UpdateChecker {
                     partial.copyTo(apk, overwrite = true)
                     partial.delete()
                 }
-                onProgress(
-                    DownloadProgress(DownloadPhase.READY, downloaded, total, speed, 0L)
-                )
+                withContext(Dispatchers.Main) {
+                    onProgress(
+                        DownloadProgress(DownloadPhase.READY, downloaded, total, speed, 0L)
+                    )
+                }
                 install(context, apk)
                 DownloadOutcome.Ready(apk)
             } finally {
