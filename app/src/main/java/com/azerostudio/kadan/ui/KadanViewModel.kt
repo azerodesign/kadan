@@ -41,7 +41,7 @@ class KadanViewModel(
     val notes: StateFlow<List<Note>> = noteRepository.observeAll()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
-    // Widget "Note" button / deep link asks HomeScreen to open notes.
+    // Widget "Knote" button / deep link asks HomeScreen to open notes.
     private val _notesRequested = MutableStateFlow(false)
     val notesRequested = _notesRequested.asStateFlow()
 
