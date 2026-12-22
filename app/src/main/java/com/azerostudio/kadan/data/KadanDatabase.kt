@@ -15,6 +15,12 @@ import androidx.sqlite.db.SupportSQLiteDatabase
  * real migration, NOT fallbackToDestructiveMigration: existing tasks
  * must survive the update untouched. MIGRATION_1_2 only CREATEs the new
  * table; it never alters or drops `tasks`.
+ * v3 (v1.7.0): + tasks.priority (INTEGER NOT NULL DEFAULT 1),
+ * tasks.recurrence (TEXT NOT NULL DEFAULT ''), dan tabel
+ * custom_categories. MIGRATION_2_3 hanya ADD COLUMN ber-default +
+ * CREATE TABLE baru; baris tugas/knote lama tidak disentuh. Tugas lama
+ * kategori Rutinitas (isRecurring=1) di-backfill recurrence='harian'
+ * supaya auto-roll langsung jalan untuk rutinitas yang sudah ada.
  *
  * The CREATE TABLE below must match the Note entity exactly (column
  * names, types, NOT NULL, primary key) or Room's post-migration schema
@@ -22,15 +28,17 @@ import androidx.sqlite.db.SupportSQLiteDatabase
  * Long -> INTEGER, String -> TEXT, @PrimaryKey(autoGenerate) ->
  * INTEGER PRIMARY KEY AUTOINCREMENT.
  */
-@Database(entities = [Task::class, Note::class], version = 2, exportSchema = false)
+@Database(entities = [Task::class, Note::class, CustomCategory::class], version = 3, exportSchema = false)
 abstract class KadanDatabase : RoomDatabase() {
     abstract fun taskDao(): TaskDao
 
     abstract fun noteDao(): NoteDao
 
+    abstract fun customCategoryDao(): CustomCategoryDao
+
     companion object {
         const val DATABASE_NAME = "kadan.db"
-        const val DATABASE_VERSION = 2
+        const val DATABASE_VERSION = 3
 
         val MIGRATION_1_2 = object : Migration(1, 2) {
             override fun migrate(db: SupportSQLiteDatabase) {
@@ -46,6 +54,28 @@ abstract class KadanDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "ALTER TABLE `tasks` ADD COLUMN `priority` INTEGER NOT NULL DEFAULT 1"
+                )
+                db.execSQL(
+                    "ALTER TABLE `tasks` ADD COLUMN `recurrence` TEXT NOT NULL DEFAULT ''"
+                )
+                // Rutinitas lama (flag isRecurring) jadi harian.
+                db.execSQL(
+                    "UPDATE `tasks` SET `recurrence` = 'harian' WHERE `isRecurring` = 1"
+                )
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `custom_categories` (" +
+                        "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                        "`label` TEXT NOT NULL, " +
+                        "`icon` TEXT NOT NULL, " +
+                        "`createdAt` INTEGER NOT NULL)"
+                )
+            }
+        }
+
         @Volatile
         private var instance: KadanDatabase? = null
 
@@ -55,7 +85,7 @@ abstract class KadanDatabase : RoomDatabase() {
                     context.applicationContext,
                     KadanDatabase::class.java,
                     DATABASE_NAME
-                ).addMigrations(MIGRATION_1_2)
+                ).addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                     .build().also { instance = it }
             }
         }

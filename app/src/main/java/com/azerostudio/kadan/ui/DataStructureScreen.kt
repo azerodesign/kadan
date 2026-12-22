@@ -258,7 +258,9 @@ private fun DataIconChip(icon: Int, description: String?) {
 private fun DataDiagramCard(snap: DatabaseSnapshot) {
     val tasks = snap.tables.firstOrNull { it.name == "tasks" }
     val notesTable = snap.tables.firstOrNull { it.name == "notes" }
-    val systemTables = snap.tables.filter { it.name != "tasks" && it.name != "notes" }
+    val systemTables = snap.tables.filter {
+        it.name != "tasks" && it.name != "notes" && it.name != "custom_categories"
+    }
     val lineColor = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.55f)
 
     Card(
@@ -366,7 +368,8 @@ private fun DataDiagramCard(snap: DatabaseSnapshot) {
                 dashed = false,
                 text = "tasks.category  =  teks label",
                 detail = "Kategori (PR, Pekerjaan Sekolah, Pekerjaan Bisnis, Plan, " +
-                    "Rutinitas) disimpan sebagai teks di kolom ini — bukan tabel terpisah"
+                    "Rutinitas, plus kategori custom dari tabel custom_categories) " +
+                    "disimpan sebagai teks label di kolom ini"
             )
             RelationRow(
                 dashed = true,

@@ -73,6 +73,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.azerostudio.kadan.R
 import com.azerostudio.kadan.data.Category
+import com.azerostudio.kadan.data.CustomCategory
 import com.azerostudio.kadan.data.Note
 import com.azerostudio.kadan.data.Task
 import com.azerostudio.kadan.notifications.ReminderScheduler
@@ -122,6 +123,9 @@ internal fun KadanDashboard(
     notes: List<Note>,
     onCreateNote: () -> Unit,
     onAddTask: () -> Unit,
+    customCategories: List<CustomCategory> = emptyList(),
+    totalTaskCount: Int = visibleTasks.size,
+    onOpenNoteLink: (String) -> Unit = {},
     onOpenTask: (Task) -> Unit,
     onToggleTask: (Task) -> Unit,
     onFocusTask: (Task) -> Unit,
@@ -153,7 +157,7 @@ internal fun KadanDashboard(
                                     TodaySummary(today, todayTasks.count { it.isDone }, todayTasks.size)
                                 }
                                 item {
-                                    ReminderCard(nextTask, today, onFocusTask)
+                                    ReminderCard(nextTask, today, onFocusTask, onAddTask)
                                 }
                                 item {
                                     KnoteCard(notes, onOpenNotes, onCreateNote)
@@ -171,28 +175,26 @@ internal fun KadanDashboard(
                         }
 
                         item {
-                            TaskSectionHeader(page, selectedCategory, onChooseCategory)
+                            TaskSectionHeader(page, selectedCategory, customCategories, onChooseCategory)
                         }
                         if (active.isEmpty()) {
                             item {
-                                Surface(
+                                EmptyTasksCard(
+                                    // Home benar-benar kosong (belum pernah
+                                    // ada tugas): ilustrasi kucing + CTA
+                                    // "Tambah tugas pertama" di tengah.
+                                    firstTask = page == DashboardPage.Home &&
+                                        totalTaskCount == 0,
                                     shape = if (completed.isEmpty()) PanelShape else PanelTop,
-                                    color = colors.panel,
-                                    modifier = Modifier.fillMaxWidth()
-                                ) {
-                                    DashboardText(
-                                        text = "Tidak ada tugas aktif.",
-                                        size = 15,
-                                        color = colors.muted,
-                                        modifier = Modifier.padding(16.dp)
-                                    )
-                                }
+                                    onAddTask = onAddTask
+                                )
                             }
                         }
                         dashboardTaskRows(
                             active, completed.isEmpty(), isOverdue, onOpenTask, onToggleTask,
                             showDueDate = page == DashboardPage.Tasks,
-                            onFocusTask = onFocusTask.takeIf { page == DashboardPage.Tasks }
+                            onFocusTask = onFocusTask.takeIf { page == DashboardPage.Tasks },
+                            onOpenNoteLink = onOpenNoteLink
                         )
                         if (completed.isNotEmpty()) {
                             item {
@@ -202,7 +204,8 @@ internal fun KadanDashboard(
                                 dashboardTaskRows(
                                     completed, true, isOverdue, onOpenTask, onToggleTask,
                                     startGroup = false,
-                                    showDueDate = page == DashboardPage.Tasks
+                                    showDueDate = page == DashboardPage.Tasks,
+                                    onOpenNoteLink = onOpenNoteLink
                                 )
                             }
                         }
@@ -420,7 +423,7 @@ private fun TodaySummary(today: LocalDate, completed: Int, total: Int) {
 }
 
 @Composable
-private fun ReminderCard(task: Task?, today: LocalDate, onFocusTask: (Task) -> Unit) {
+private fun ReminderCard(task: Task?, today: LocalDate, onFocusTask: (Task) -> Unit, onAddTask: () -> Unit) {
     Box(
         Modifier.fillMaxWidth()
             .heightIn(min = 146.dp)
@@ -469,6 +472,77 @@ private fun ReminderCard(task: Task?, today: LocalDate, onFocusTask: (Task) -> U
                         }
                     }
                 }
+            } else {
+                // Empty state pengingat (v1.7.0): tombol cepat langsung
+                // di kartunya, tidak perlu cari FAB.
+                Box(Modifier.padding(top = 9.dp).heightIn(min = 44.dp), contentAlignment = Alignment.CenterStart) {
+                    Surface(
+                        onClick = onAddTask,
+                        color = DashboardIce,
+                        contentColor = DashboardNav,
+                        shape = RoundedCornerShape(8.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp),
+                            horizontalArrangement = Arrangement.spacedBy(7.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            DashboardIcon(R.drawable.ic_dashboard_add, DashboardNav, modifier = Modifier.size(19.dp))
+                            DashboardText("Tambah pengingat", 15, FontWeight.ExtraBold, DashboardNav)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/*
+ * Empty state daftar tugas (v1.7.0). Home yang benar-benar kosong dapat
+ * ilustrasi kucing Kadan + tombol "Tambah tugas pertama" di tengah;
+ * keadaan kosong lain (filter/kalender/hari ini sudah beres) cukup teks
+ * + tombol tambah kecil.
+ */
+@Composable
+private fun EmptyTasksCard(firstTask: Boolean, shape: RoundedCornerShape, onAddTask: () -> Unit) {
+    val colors = DashboardPalette.current
+    Surface(shape = shape, color = colors.panel, modifier = Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 22.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Image(
+                painter = painterResource(R.drawable.kadan_cat_launcher),
+                contentDescription = null,
+                modifier = Modifier.size(if (firstTask) 110.dp else 64.dp)
+            )
+            DashboardText(
+                if (firstTask) "Belum ada tugas" else "Tidak ada tugas aktif.",
+                if (firstTask) 19 else 16,
+                FontWeight.ExtraBold
+            )
+            if (firstTask) {
+                DashboardText(
+                    "Tambah tugas pertamamu, Kadan yang ingatkan.",
+                    14, color = colors.muted
+                )
+            }
+            Box(
+                Modifier.padding(top = 6.dp).heightIn(min = 48.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(Brush.verticalGradient(listOf(DashboardOcean, DashboardDeepOcean)))
+                    .clickable(role = Role.Button, onClick = onAddTask)
+                    .padding(horizontal = 18.dp, vertical = 12.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                    DashboardIcon(R.drawable.ic_dashboard_add, DashboardIce, modifier = Modifier.size(19.dp))
+                    DashboardText(
+                        if (firstTask) "Tambah tugas pertama" else "Tambah pengingat",
+                        15, FontWeight.ExtraBold, DashboardIce
+                    )
+                }
             }
         }
     }
@@ -478,6 +552,7 @@ private fun ReminderCard(task: Task?, today: LocalDate, onFocusTask: (Task) -> U
 private fun TaskSectionHeader(
     page: DashboardPage,
     selectedCategory: String?,
+    customCategories: List<CustomCategory>,
     onChooseCategory: (String?) -> Unit
 ) {
     val colors = DashboardPalette.current
@@ -513,7 +588,7 @@ private fun TaskSectionHeader(
                 }
             }
             DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                (listOf(null) + Category.entries.map { it.label }).forEach { category ->
+                (listOf(null) + Category.entries.map { it.label } + customCategories.map { it.label }).forEach { category ->
                     DropdownMenuItem(
                         text = { Text(category ?: "Semua") },
                         onClick = {
@@ -535,7 +610,8 @@ private fun LazyListScope.dashboardTaskRows(
     onToggleTask: (Task) -> Unit,
     startGroup: Boolean = true,
     showDueDate: Boolean = false,
-    onFocusTask: ((Task) -> Unit)? = null
+    onFocusTask: ((Task) -> Unit)? = null,
+    onOpenNoteLink: (String) -> Unit = {}
 ) {
     itemsIndexed(tasks, key = { _, task -> task.id }) { index, task ->
         val first = startGroup && index == 0
@@ -554,7 +630,8 @@ private fun LazyListScope.dashboardTaskRows(
                 showDueDate,
                 onOpen = { onOpenTask(task) },
                 onToggle = { onToggleTask(task) },
-                onFocus = onFocusTask?.let { focus -> { focus(task) } }
+                onFocus = onFocusTask?.let { focus -> { focus(task) } },
+                onOpenNoteLink = onOpenNoteLink
             )
             if (!last) HorizontalDivider(Modifier.padding(horizontal = 11.dp), color = colors.divider)
         }
@@ -568,7 +645,8 @@ private fun DashboardTask(
     showDueDate: Boolean,
     onOpen: () -> Unit,
     onToggle: () -> Unit,
-    onFocus: (() -> Unit)?
+    onFocus: (() -> Unit)?,
+    onOpenNoteLink: (String) -> Unit = {}
 ) {
     val colors = DashboardPalette.current
     val metadata = buildAnnotatedString {
@@ -608,7 +686,28 @@ private fun DashboardTask(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(Modifier.weight(1f)) {
-                DashboardText(task.title, 16, FontWeight.ExtraBold, maxLines = 2)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                    DashboardText(task.title, 16, FontWeight.ExtraBold, maxLines = 2, modifier = Modifier.weight(1f, fill = false))
+                    // Badge prioritas (v1.7.0): Tinggi menonjol, Rendah
+                    // redup, Sedang (default) tanpa badge biar tidak ramai.
+                    if (task.priority == Task.PRIORITY_TINGGI || task.priority == Task.PRIORITY_RENDAH) {
+                        val high = task.priority == Task.PRIORITY_TINGGI
+                        Surface(
+                            shape = CircleShape,
+                            color = if (high) MaterialTheme.colorScheme.errorContainer
+                            else MaterialTheme.colorScheme.surfaceContainerHighest,
+                            contentColor = if (high) MaterialTheme.colorScheme.onErrorContainer
+                            else MaterialTheme.colorScheme.onSurfaceVariant
+                        ) {
+                            DashboardText(
+                                Task.priorityLabel(task.priority), 11, FontWeight.ExtraBold,
+                                if (high) MaterialTheme.colorScheme.onErrorContainer
+                                else MaterialTheme.colorScheme.onSurfaceVariant,
+                                Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                            )
+                        }
+                    }
+                }
                 Text(
                     text = metadata,
                     style = TextStyle(fontFamily = Jakarta, fontWeight = FontWeight.Medium, fontSize = 14.sp, lineHeight = 19.sp),
@@ -616,6 +715,40 @@ private fun DashboardTask(
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
+                // [[Judul]] di catatan tugas -> chip link ke Knote.
+                val noteLinks = remember(task.notes) { extractNoteLinks(task.notes) }
+                if (noteLinks.isNotEmpty()) {
+                    Row(
+                        Modifier.padding(top = 5.dp),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        noteLinks.take(2).forEach { linkTitle ->
+                            Surface(
+                                onClick = { onOpenNoteLink(linkTitle) },
+                                shape = CircleShape,
+                                color = MaterialTheme.colorScheme.primaryContainer,
+                                contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                            ) {
+                                Row(
+                                    Modifier.padding(horizontal = 9.dp, vertical = 3.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    DashboardIcon(
+                                        R.drawable.ic_kadan_note,
+                                        MaterialTheme.colorScheme.onPrimaryContainer,
+                                        modifier = Modifier.size(13.dp)
+                                    )
+                                    DashboardText(
+                                        linkTitle, 12, FontWeight.Bold,
+                                        MaterialTheme.colorScheme.onPrimaryContainer,
+                                        maxLines = 1
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
             }
             DashboardIcon(R.drawable.ic_dashboard_chevron_right, colors.muted, modifier = Modifier.size(19.dp))
         }
@@ -671,24 +804,27 @@ private fun DashboardNavigation(
                 .padding(horizontal = 10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
+            // Bobot diatur ulang (v1.7.0): pill aktif "Home" dapat ruang
+            // lebih lebar (dulu label kepotong "Ho..."), dan spacer tengah
+            // dilebarkan supaya FAB + tidak nabrak ikon kalender.
             NavigationItem(
                 R.drawable.kadan_cat_launcher, "Home", page == DashboardPage.Home,
-                Modifier.weight(1.6f), showLabel = true, isMascot = true
+                Modifier.weight(1.9f), showLabel = true, isMascot = true
             ) { onChangePage(DashboardPage.Home) }
             NavigationItem(
-                R.drawable.ic_kadan_checklist, "Semua tugas", page == DashboardPage.Tasks, Modifier.weight(0.8f)
+                R.drawable.ic_kadan_checklist, "Semua tugas", page == DashboardPage.Tasks, Modifier.weight(0.75f)
             ) { onChangePage(DashboardPage.Tasks) }
 
-            Box(Modifier.weight(1.2f))
+            Box(Modifier.weight(1.3f))
 
             NavigationItem(
-                R.drawable.ic_dashboard_calendar_today, "Kalender", page == DashboardPage.Calendar, Modifier.weight(1.0f)
+                R.drawable.ic_dashboard_calendar_today, "Kalender", page == DashboardPage.Calendar, Modifier.weight(0.85f)
             ) { onChangePage(DashboardPage.Calendar) }
             NavigationItem(
-                R.drawable.ic_kadan_note, "Knote", false, Modifier.weight(1.2f), showLabel = true, onClick = onOpenNotes
+                R.drawable.ic_kadan_note, "Knote", false, Modifier.weight(0.85f), showLabel = true, onClick = onOpenNotes
             )
             NavigationItem(
-                R.drawable.ic_dashboard_timer, "Sesi fokus", false, Modifier.weight(1.0f), onClick = onOpenFocus
+                R.drawable.ic_dashboard_timer, "Sesi fokus", false, Modifier.weight(0.85f), onClick = onOpenFocus
             )
         }
         AddTaskAction(onAddTask, Modifier.align(Alignment.TopCenter))
@@ -724,17 +860,17 @@ private fun NavigationItem(
                 Image(
                     painter = painterResource(icon),
                     contentDescription = if (!showLabel || !selected) label else null,
-                    modifier = Modifier.size(if (showLabel && selected) 30.dp else 34.dp)
+                    modifier = Modifier.size(if (showLabel && selected) 25.dp else 32.dp)
                 )
             } else {
                 DashboardIcon(
                     icon,
                     if (selected) DashboardNavInk else DashboardIce,
                     if (!showLabel || !selected) label else null,
-                    Modifier.size(26.dp)
+                    Modifier.size(24.dp)
                 )
             }
-            if (showLabel && selected) DashboardText(label, 11, FontWeight.ExtraBold, DashboardNavInk, maxLines = 1)
+            if (showLabel && selected) DashboardText(label, 12, FontWeight.ExtraBold, DashboardNavInk, maxLines = 1)
         }
     }
 }
@@ -749,7 +885,7 @@ private fun AddTaskAction(onAddTask: () -> Unit, modifier: Modifier = Modifier) 
         contentAlignment = Alignment.TopCenter
     ) {
         Box(
-            Modifier.size(62.dp).shadow(6.dp, CircleShape).clip(CircleShape)
+            Modifier.size(58.dp).shadow(6.dp, CircleShape).clip(CircleShape)
                 .background(Brush.verticalGradient(listOf(DashboardOcean, DashboardDeepOcean))),
             contentAlignment = Alignment.Center
         ) {
@@ -812,12 +948,27 @@ private fun DashboardText(
             lineHeight = (size + if (size >= 30) 5 else 6).sp
         ),
         maxLines = maxLines,
+        softWrap = maxLines > 1,
         overflow = TextOverflow.Ellipsis
     )
 }
 
+/** [[Judul]] / [[Judul|alias]] di catatan tugas -> daftar judul knote. */
+private fun extractNoteLinks(notes: String): List<String> =
+    Regex("\\[\\[([^\\]|]+)(?:\\|[^\\]]*)?\\]\\]")
+        .findAll(notes)
+        .map { it.groupValues[1].trim() }
+        .filter { it.isNotEmpty() }
+        .distinct()
+        .toList()
+
 private fun taskDetails(task: Task, includeDate: Boolean): String = listOfNotNull(
     if (includeDate) LocalDate.ofEpochDay(task.dueDate).format(DashboardDate) else null,
     task.dueTimeMinutes?.let { LocalTime.of(it / 60, it % 60).format(DashboardTime) + " WIB" },
-    task.category
+    task.category,
+    when (task.recurrence) {
+        Task.RECURRENCE_HARIAN -> "Ulangi harian"
+        Task.RECURRENCE_MINGGUAN -> "Ulangi mingguan"
+        else -> null
+    }
 ).joinToString(" · ")

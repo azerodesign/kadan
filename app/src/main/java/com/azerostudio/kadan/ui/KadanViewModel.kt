@@ -3,6 +3,8 @@ package com.azerostudio.kadan.ui
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.azerostudio.kadan.data.Category
+import com.azerostudio.kadan.data.CustomCategory
+import com.azerostudio.kadan.data.CustomCategoryRepository
 import com.azerostudio.kadan.data.Note
 import com.azerostudio.kadan.data.NoteRepository
 import com.azerostudio.kadan.data.Task
@@ -28,6 +30,7 @@ import kotlinx.coroutines.launch
 class KadanViewModel(
     private val repository: TaskRepository,
     private val noteRepository: NoteRepository,
+    private val customCategoryRepository: CustomCategoryRepository,
     private val onTaskSaved: (Task) -> Unit = {},
     private val onTaskRemoved: (Long) -> Unit = {},
     private val onTaskSnoozed: (Task, Int) -> Unit = { _, _ -> }
@@ -40,6 +43,36 @@ class KadanViewModel(
     // edited — the ordering is in NoteDao, this just exposes the flow.
     val notes: StateFlow<List<Note>> = noteRepository.observeAll()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    // v1.7.0 kategori custom buatan user (label + ikon pilihan).
+    val customCategories: StateFlow<List<CustomCategory>> =
+        customCategoryRepository.observeAll()
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    /** Tambah kategori custom; label duplikat (bawaan/custom) ditolak diam-diam. */
+    fun addCustomCategory(label: String, icon: String) {
+        val clean = label.trim()
+        if (clean.isEmpty()) return
+        val taken = Category.entries.map { it.label } +
+            customCategories.value.map { it.label }
+        if (taken.any { it.equals(clean, ignoreCase = true) }) return
+        viewModelScope.launch {
+            customCategoryRepository.add(CustomCategory(label = clean, icon = icon))
+        }
+    }
+
+    // v1.7.0: [[Judul]] di catatan tugas diketuk -> HomeScreen membuka
+    // Knote langsung ke knote itu (kalau ada).
+    private val _noteTitleRequest = MutableStateFlow<String?>(null)
+    val noteTitleRequest = _noteTitleRequest.asStateFlow()
+
+    fun requestNoteByTitle(title: String) {
+        _noteTitleRequest.value = title
+    }
+
+    fun consumeNoteTitleRequest() {
+        _noteTitleRequest.value = null
+    }
 
     // Widget "Knote" button / deep link asks HomeScreen to open notes.
     private val _notesRequested = MutableStateFlow(false)
@@ -161,6 +194,8 @@ class KadanViewModel(
         notes: String,
         dueDateEpochDay: Long,
         dueTimeMinutes: Int?,
+        priority: Int = Task.PRIORITY_SEDANG,
+        recurrence: String = Task.RECURRENCE_NONE,
         existing: Task? = null
     ) {
         viewModelScope.launch {
@@ -171,7 +206,9 @@ class KadanViewModel(
                     notes = notes,
                     dueDate = dueDateEpochDay,
                     dueTimeMinutes = dueTimeMinutes,
-                    isRecurring = categoryLabel == Category.RUTINITAS.label
+                    isRecurring = recurrence.isNotEmpty(),
+                    priority = priority,
+                    recurrence = recurrence
                 )
             } else {
                 Task(
@@ -180,7 +217,9 @@ class KadanViewModel(
                     notes = notes,
                     dueDate = dueDateEpochDay,
                     dueTimeMinutes = dueTimeMinutes,
-                    isRecurring = categoryLabel == Category.RUTINITAS.label
+                    isRecurring = recurrence.isNotEmpty(),
+                    priority = priority,
+                    recurrence = recurrence
                 )
             }
             val id = if (existing != null) {
@@ -201,10 +240,16 @@ class KadanViewModel(
             repository.update(updated)
             if (updated.isDone) {
                 onTaskRemoved(task.id)
+                rollNextOccurrence(task)
             } else {
                 onTaskSaved(updated)
             }
         }
+    }
+
+    // Auto-roll v1.7.0 (logika bersama di data/TaskRepository.kt).
+    private suspend fun rollNextOccurrence(completed: Task) {
+        repository.rollNext(completed, todayEpochDay(), onTaskSaved)
     }
 
     fun completeFocusedTask(taskId: Long, onComplete: () -> Unit) {
@@ -213,6 +258,7 @@ class KadanViewModel(
             if (task != null && !task.isDone) {
                 repository.update(task.copy(isDone = true))
                 onTaskRemoved(task.id)
+                rollNextOccurrence(task)
             }
             onComplete()
         }

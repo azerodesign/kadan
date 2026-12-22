@@ -4,6 +4,9 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import com.azerostudio.kadan.data.KadanDatabase
+import com.azerostudio.kadan.data.rollNextOccurrence
+import com.azerostudio.kadan.ui.KadanViewModel
+import java.time.LocalDate
 import com.azerostudio.kadan.widget.KadanWidgetProvider
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -21,6 +24,10 @@ class FocusTaskCompleteReceiver : BroadcastReceiver() {
                 if (task != null && !task.isDone) {
                     dao.update(task.copy(isDone = true))
                     ReminderScheduler.cancelDue(context, taskId)
+                    // Auto-roll v1.7.0 untuk tugas berulang.
+                    rollNextOccurrence(
+                        dao, task, LocalDate.now(KadanViewModel.ZONE).toEpochDay()
+                    ) { next -> ReminderScheduler.scheduleDue(context, next) }
                     KadanWidgetProvider.requestUpdate(context)
                 }
                 context.getSystemService(android.app.NotificationManager::class.java)

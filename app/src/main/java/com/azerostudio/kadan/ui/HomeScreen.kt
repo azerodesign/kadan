@@ -79,6 +79,8 @@ fun HomeScreen(
     val focusScreenRequested by viewModel.focusScreenRequested.collectAsState()
     val notes by viewModel.notes.collectAsState()
     val notesRequested by viewModel.notesRequested.collectAsState()
+    val customCategories by viewModel.customCategories.collectAsState()
+    val noteTitleRequest by viewModel.noteTitleRequest.collectAsState()
     val context = LocalContext.current
     val sessions = remember(context) { FocusSessions.get(context) }
     val session by sessions.session.collectAsState()
@@ -128,6 +130,7 @@ fun HomeScreen(
     var showDeviceInfo by rememberSaveable { mutableStateOf(false) }
     var showNotes by rememberSaveable { mutableStateOf(false) }
     var notesStartNew by rememberSaveable { mutableStateOf(false) }
+    var notesOpenTitle by rememberSaveable { mutableStateOf<String?>(null) }
     var showDataStructure by rememberSaveable { mutableStateOf(false) }
     var showFocus by rememberSaveable { mutableStateOf(session != null) }
     var chooseDuration by rememberSaveable { mutableStateOf(false) }
@@ -161,9 +164,19 @@ fun HomeScreen(
     LaunchedEffect(notesRequested) {
         if (notesRequested) {
             notesStartNew = false
+            notesOpenTitle = null
             showNotes = true
             viewModel.consumeNotesRequest()
         }
+    }
+
+    // [[Judul]] di catatan tugas: buka Knote langsung ke knote itu.
+    LaunchedEffect(noteTitleRequest) {
+        val title = noteTitleRequest ?: return@LaunchedEffect
+        notesStartNew = false
+        notesOpenTitle = title
+        showNotes = true
+        viewModel.consumeNoteTitleRequest()
     }
 
     LaunchedEffect(pendingDeleted) {
@@ -247,14 +260,19 @@ fun HomeScreen(
                     onOpenSettings = { showSettings = true },
                     onOpenNotes = {
                         notesStartNew = false
+                        notesOpenTitle = null
                         showNotes = true
                     },
                     notes = notes,
                     onCreateNote = {
                         notesStartNew = true
+                        notesOpenTitle = null
                         showNotes = true
                     },
                     onAddTask = { viewModel.openCapture() },
+                    customCategories = customCategories,
+                    totalTaskCount = tasks.size,
+                    onOpenNoteLink = viewModel::requestNoteByTitle,
                     onOpenTask = viewModel::openEdit,
                     onToggleTask = viewModel::toggleDone,
                     onFocusTask = { task ->
@@ -317,8 +335,10 @@ fun HomeScreen(
             onBack = {
                 showNotes = false
                 notesStartNew = false
+                notesOpenTitle = null
             },
-            startWithNewNote = notesStartNew
+            startWithNewNote = notesStartNew,
+            openNoteTitle = notesOpenTitle
         )
     }
 
@@ -376,9 +396,14 @@ fun HomeScreen(
         CaptureSheet(
             initialCategoryLabel = category,
             editingTask = editingTask,
+            customCategories = customCategories,
+            onAddCategory = viewModel::addCustomCategory,
             onDismiss = viewModel::closeCapture,
-            onSave = { title, categoryLabel, notes, dueDate, dueTime, _ ->
-                viewModel.saveTask(title, categoryLabel, notes, dueDate, dueTime, editingTask)
+            onSave = { title, categoryLabel, notes, dueDate, dueTime, priority, recurrence ->
+                viewModel.saveTask(
+                    title, categoryLabel, notes, dueDate, dueTime,
+                    priority, recurrence, editingTask
+                )
             },
             onDelete = { editingTask?.let(viewModel::delete) }
         )

@@ -9,10 +9,10 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface TaskDao {
-    @Query("SELECT * FROM tasks ORDER BY dueDate ASC, dueTimeMinutes ASC, createdAt ASC")
+    @Query("SELECT * FROM tasks ORDER BY dueDate ASC, priority DESC, dueTimeMinutes ASC, createdAt ASC")
     fun observeAll(): Flow<List<Task>>
 
-    @Query("SELECT * FROM tasks ORDER BY dueDate ASC, dueTimeMinutes ASC, createdAt ASC")
+    @Query("SELECT * FROM tasks ORDER BY dueDate ASC, priority DESC, dueTimeMinutes ASC, createdAt ASC")
     suspend fun getAll(): List<Task>
 
     @Query("SELECT * FROM tasks WHERE id = :id LIMIT 1")

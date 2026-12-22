@@ -2,6 +2,7 @@ package com.azerostudio.kadan.ui.notes
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -111,14 +112,6 @@ private val NoteZone: ZoneId = ZoneId.of("Asia/Jakarta")
 private fun noteDateLabel(epochMillis: Long): String =
     Instant.ofEpochMilli(epochMillis).atZone(NoteZone).format(NoteDateFormat)
 
-private fun uniqueNewNoteTitle(notes: List<Note>): String {
-    val taken = notes.map { noteTitleKey(it.title) }.toSet()
-    if (noteTitleKey("Knote baru") !in taken) return "Knote baru"
-    var n = 2
-    while (noteTitleKey("Knote baru $n") in taken) n++
-    return "Knote baru $n"
-}
-
 @Composable
 internal fun NotesScreen(
     notes: List<Note>,
@@ -127,18 +120,9 @@ internal fun NotesScreen(
     onTogglePinned: (Note) -> Unit,
     onDeleteNote: (Note) -> Unit,
     onBack: () -> Unit,
-    startWithNewNote: Boolean = false
+    startWithNewNote: Boolean = false,
+    openNoteTitle: String? = null
 ) {
-    // Kartu Knote di halaman depan bisa langsung masuk editor knote baru.
-    var destination by remember {
-        mutableStateOf<NotesDestination>(
-            if (startWithNewNote) {
-                NotesDestination.Editor(null, uniqueNewNoteTitle(notes), false)
-            } else {
-                NotesDestination.List
-            }
-        )
-    }
 
     fun openNote(note: Note) {
         destination = NotesDestination.Editor(note.id, note.title, startInPreview = true)
@@ -150,7 +134,31 @@ internal fun NotesScreen(
         }
     }
 
-    fun uniqueNewTitle(): String = uniqueNewNoteTitle(notes)
+    fun uniqueNewTitle(): String {
+        val taken = notes.map { noteTitleKey(it.title) }.toSet()
+        if (noteTitleKey("Knote baru") !in taken) return "Knote baru"
+        var n = 2
+        while (noteTitleKey("Knote baru $n") in taken) n++
+        return "Knote baru $n"
+    }
+
+    // Kartu Knote di halaman depan bisa langsung masuk editor knote baru;
+    // [[Judul]] dari catatan tugas langsung membuka knote itu kalau ada
+    // (tidak ada -> daftar, sama seperti wikilink tak terpecahkan).
+    var destination by remember {
+        val linked = openNoteTitle?.let { title ->
+            notes.firstOrNull { it.title.equals(title.trim(), ignoreCase = true) }
+        }
+        mutableStateOf<NotesDestination>(
+            when {
+                linked != null ->
+                    NotesDestination.Editor(linked.id, linked.title, startInPreview = true)
+                startWithNewNote ->
+                    NotesDestination.Editor(null, uniqueNewTitle(), false)
+                else -> NotesDestination.List
+            }
+        )
+    }
 
     BackHandler {
         when (destination) {
@@ -310,13 +318,35 @@ private fun NotesList(
                     containerColor = MaterialTheme.colorScheme.surfaceContainerLow
                 )
             ) {
-                Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("Belum ada knote", fontWeight = FontWeight.ExtraBold)
+                Column(
+                    Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Image(
+                        painter = painterResource(R.drawable.kadan_cat_launcher),
+                        contentDescription = null,
+                        modifier = Modifier.size(104.dp)
+                    )
+                    Text(
+                        "Belum ada knote",
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.ExtraBold
+                    )
                     Text(
                         "Tulis markdown, lalu hubungkan knote pakai [[Judul Knote]] " +
                             "seperti Obsidian. Ketuk wikilink buat pindah knote.",
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
+                    Button(
+                        onClick = onNewNote,
+                        modifier = Modifier.padding(top = 6.dp).heightIn(min = 50.dp),
+                        shape = RoundedCornerShape(14.dp)
+                    ) {
+                        Icon(painterResource(R.drawable.ic_dashboard_add), null, Modifier.size(20.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text("Buat knote pertama", fontWeight = FontWeight.Bold)
+                    }
                 }
             }
         } else if (visible.isEmpty()) {
@@ -737,6 +767,9 @@ private fun applyToolbarAction(value: TextFieldValue, action: ToolbarAction): Te
     val selection = value.selection
     val selected = if (selection.collapsed) "" else text.substring(selection.min, selection.max)
 
+    fun wrap(marker: String, placeholder: String): TextFieldValue =
+        wrapPair(marker, marker, placeholder)
+
     fun wrapPair(open: String, close: String, placeholder: String): TextFieldValue {
         val inner = selected.ifEmpty { placeholder }
         val replacement = "$open$inner$close"
@@ -748,9 +781,6 @@ private fun applyToolbarAction(value: TextFieldValue, action: ToolbarAction): Te
         }
         return TextFieldValue(newText, TextRange(cursor))
     }
-
-    fun wrap(marker: String, placeholder: String): TextFieldValue =
-        wrapPair(marker, marker, placeholder)
 
     fun linePrefix(prefix: String, placeholder: String): TextFieldValue {
         val lineStart = text.lastIndexOf('\n', (selection.min - 1).coerceAtLeast(0)) + 1

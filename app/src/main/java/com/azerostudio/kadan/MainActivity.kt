@@ -28,6 +28,7 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import com.azerostudio.kadan.data.KadanDatabase
+import com.azerostudio.kadan.data.CustomCategoryRepository
 import com.azerostudio.kadan.data.NoteRepository
 import com.azerostudio.kadan.data.TaskRepository
 import com.azerostudio.kadan.focus.ACTION_OPEN_SESSION
@@ -76,6 +77,7 @@ class MainActivity : ComponentActivity() {
                 return KadanViewModel(
                     repository = repository,
                     noteRepository = NoteRepository(database.noteDao()),
+                    customCategoryRepository = CustomCategoryRepository(database.customCategoryDao()),
                     onTaskSaved = { task ->
                         ReminderScheduler.scheduleDue(applicationContext, task)
                         KadanWidgetProvider.requestUpdate(applicationContext)

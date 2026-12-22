@@ -50,15 +50,18 @@ internal fun KadanUpdateCard(onDismiss: () -> Unit) {
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
-                    "Perbaikan dari feedback: Knote di halaman depan, ikon ikut " +
-                        "palet tema, diagram struktur data, dan animasi download update.",
+                    "Update besar dari ROADMAP: chip jam cepat, prioritas, " +
+                        "ulangi otomatis, kategori custom, dan catatan tugas " +
+                        "yang nyambung ke Knote.",
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Spacer(Modifier.height(2.dp))
-                UpdateRow("Knote di halaman depan", "Knote markdown + wikilink [[Judul]] sekarang kartu utama di Home, lengkap tombol Knote baru")
-                UpdateRow("Ikon ikut tema", "Ikon Knote dan fitur baru di chip biru tema, tidak lagi pucat kebiruan sendiri")
-                UpdateRow("Diagram struktur data", "Entitas tasks dan notes plus relasinya digambar visual, selain daftar tabel yang sudah ada")
-                UpdateRow("Download update kelihatan", "Bar tebal ber-shimmer, persen besar bergerak, dan titik berdenyut selama mengunduh")
+                UpdateRow("Chip jam cepat", "\"1 jam lagi\", \"Nanti malam\", \"Besok pagi\" di JADWAL — tanpa buka picker")
+                UpdateRow("Prioritas", "Rendah/Sedang/Tinggi; yang tinggi nongol duluan + badge warna beda")
+                UpdateRow("Ulangi otomatis", "Harian/mingguan: selesai dicentang, kemunculan berikutnya dibuat sendiri")
+                UpdateRow("Kategori custom", "Bikin kategori sendiri + pilih ikon, tidak terkunci lima kategori bawaan")
+                UpdateRow("Catatan nyambung Knote", "Tulis [[Judul Knote]] di catatan tugas, ketuk chip-nya buat buka knote itu")
+                UpdateRow("Empty state + nav", "Kucing Kadan + tombol tambah di layar kosong; pill Home tidak kepotong, FAB tidak nabrak kalender")
             }
         },
         confirmButton = {

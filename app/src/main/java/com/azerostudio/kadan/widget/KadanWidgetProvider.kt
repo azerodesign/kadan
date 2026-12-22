@@ -15,6 +15,7 @@ import com.azerostudio.kadan.R
 // .widget subpackage, not the app root package.
 import com.azerostudio.kadan.data.KadanDatabase
 import com.azerostudio.kadan.data.Task
+import com.azerostudio.kadan.data.rollNextOccurrence
 import com.azerostudio.kadan.notifications.NotificationHelper
 import com.azerostudio.kadan.notifications.ReminderScheduler
 import com.azerostudio.kadan.ui.KadanViewModel
@@ -82,6 +83,10 @@ class KadanWidgetProvider : AppWidgetProvider() {
                     if (task != null && !task.isDone) {
                         dao.update(task.copy(isDone = true))
                         ReminderScheduler.cancelDue(context, taskId)
+                        // Auto-roll v1.7.0 untuk tugas berulang.
+                        rollNextOccurrence(
+                            dao, task, LocalDate.now(KadanViewModel.ZONE).toEpochDay()
+                        ) { next -> ReminderScheduler.scheduleDue(context, next) }
                     }
                     refreshAll(context)
                 } finally {

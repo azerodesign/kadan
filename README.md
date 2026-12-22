@@ -1,4 +1,4 @@
-# Kadan — v1.6.1
+# Kadan — v1.7.0
 
 Kadan adalah aplikasi pengingat pribadi, full Kotlin, untuk satu masalah
 spesifik: Wildan sering lupa apa yang harus dikerjakan hari itu. Bukan
@@ -14,6 +14,41 @@ aplikasi yang nyamperin lewat notifikasi.
 - **Data:** Room, lokal saja. Tanpa login, tanpa sync, tanpa iklan.
 - **Ringan:** tanpa backend, tanpa gambar berat, target HP mid-range
   dengan storage terbatas.
+
+## Baru di v1.7.0 — update besar dari ROADMAP
+
+Semua isi ROADMAP (disimpan 2026-12-22) dikerjakan:
+
+- **Quick chip jam** — di JADWAL sheet Tambah tugas: "1 jam lagi",
+  "Nanti malam" (19.00, besok malam kalau sudah lewat), "Besok pagi"
+  (07.00). Sekali ketuk langsung set tanggal+jam, tanpa picker.
+- **Prioritas** — chip Rendah/Sedang/Tinggi, tersimpan di
+  `tasks.priority`. Tinggi diurutkan duluan dalam hari yang sama dan
+  dapat badge merah; Rendah badge redup; Sedang tanpa badge.
+- **Ulangi harian/mingguan (auto-roll)** — chip Ulangi
+  Sekali/Harian/Mingguan (`tasks.recurrence`). Tugas berulang yang
+  diselesaikan (centang atau selesai sesi fokus) langsung melahirkan
+  kemunculan berikutnya + alarmnya. Basis tanggal
+  max(jatuh tempo, hari ini) supaya yang telat tidak melahirkan yang
+  telat juga. Rutinitas lama (`isRecurring`) di-backfill jadi harian.
+- **Kategori custom** — tombol "+ Kategori" di sheet: nama + pilih ikon
+  dari drawable yang sudah ada, tersimpan di tabel `custom_categories`
+  (label + kunci ikon). Muncul sebagai chip di sheet dan pilihan filter
+  daftar tugas. Label duplikat ditolak.
+- **Catatan tugas nyambung Knote** — `[[Judul Knote]]` di catatan tugas
+  tampil sebagai chip link di baris tugas; diketuk membuka Knote
+  langsung ke knote itu kalau ada.
+- **Empty state** — kartu "Belum ada pengingat" dapat tombol
+  "+ Tambah pengingat"; Home yang benar-benar kosong menampilkan
+  ilustrasi kucing Kadan + tombol "Tambah tugas pertama" di tengah;
+  Knote kosong juga dapat ilustrasi kucing + "Buat knote pertama".
+- **Tombol Simpan** — hint kecil "isi judul dulu" saat masih abu-abu.
+- **Bottom nav/FAB** — pill aktif "Home" dilebarkan (bobot + ikon lebih
+  kecil, label tidak kepotong lagi), spacer tengah dilebarkan dan FAB
+  sedikit dikecilkan supaya tidak nabrak ikon kalender.
+- **Database v3** — migrasi asli 2→3 (`MIGRATION_2_3`): ADD COLUMN
+  `priority`/`recurrence` ber-default + CREATE `custom_categories`.
+  Bukan destructive; tugas dan knote lama utuh.
 
 ## Baru di v1.6.1 — Knote di depan, ikon ikut tema, diagram, animasi download
 

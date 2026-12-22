@@ -10,17 +10,20 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -44,8 +47,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.azerostudio.kadan.R
 import com.azerostudio.kadan.data.Category
+import com.azerostudio.kadan.data.CustomCategory
 import com.azerostudio.kadan.data.Task
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
@@ -56,6 +61,12 @@ import java.util.Locale
  * default, or the category passed by the PR nudge), the date defaults to
  * today, and time is optional — a user who only sets a date still gets a
  * morning reminder for that day (see ReminderScheduler).
+ *
+ * v1.7.0 (ROADMAP): quick chip jam di JADWAL ("1 jam lagi", "Nanti
+ * malam", "Besok pagi") supaya tidak usah buka picker; chip prioritas
+ * Rendah/Sedang/Tinggi; chip Ulangi Sekali/Harian/Mingguan (auto-roll
+ * saat selesai); kategori custom + pilih ikon; hint "isi judul dulu"
+ * saat Simpan masih abu-abu; catatan bisa link Knote pakai [[Judul]].
  *
  * Material 3 notes:
  *  - ModalBottomSheet (not a persistent sheet, not a dialog) for capture.
@@ -76,6 +87,8 @@ import java.util.Locale
 fun CaptureSheet(
     initialCategoryLabel: String,
     editingTask: Task?,
+    customCategories: List<CustomCategory> = emptyList(),
+    onAddCategory: (label: String, icon: String) -> Unit = { _, _ -> },
     onDismiss: () -> Unit,
     onSave: (
         title: String,
@@ -83,7 +96,8 @@ fun CaptureSheet(
         notes: String,
         dueDateEpochDay: Long,
         dueTimeMinutes: Int?,
-        isRecurring: Boolean
+        priority: Int,
+        recurrence: String
     ) -> Unit,
     onDelete: () -> Unit
 ) {
@@ -95,8 +109,20 @@ fun CaptureSheet(
         mutableStateOf(editingTask?.dueDate ?: LocalDate.now(zone).toEpochDay())
     }
     var dueTimeMinutes by remember { mutableIntStateOf(editingTask?.dueTimeMinutes ?: -1) }
+    var priority by remember { mutableIntStateOf(editingTask?.priority ?: Task.PRIORITY_SEDANG) }
+    var recurrence by remember {
+        mutableStateOf(
+            editingTask?.recurrence
+                ?: if (initialCategoryLabel == Category.RUTINITAS.label) {
+                    Task.RECURRENCE_HARIAN
+                } else {
+                    Task.RECURRENCE_NONE
+                }
+        )
+    }
     var showDatePicker by remember { mutableStateOf(false) }
     var showTimePicker by remember { mutableStateOf(false) }
+    var showAddCategory by remember { mutableStateOf(false) }
 
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
@@ -136,13 +162,83 @@ fun CaptureSheet(
                 for (category in Category.entries) {
                     FilterChip(
                         selected = categoryLabel == category.label,
-                        onClick = { categoryLabel = category.label },
+                        onClick = {
+                            categoryLabel = category.label
+                            if (category == Category.RUTINITAS &&
+                                recurrence == Task.RECURRENCE_NONE
+                            ) {
+                                recurrence = Task.RECURRENCE_HARIAN
+                            }
+                        },
                         label = { Text(category.label) }
                     )
                 }
+                for (custom in customCategories) {
+                    FilterChip(
+                        selected = categoryLabel == custom.label,
+                        onClick = { categoryLabel = custom.label },
+                        label = { Text(custom.label) },
+                        leadingIcon = {
+                            Icon(
+                                painterResource(categoryIconRes(custom.icon)),
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                    )
+                }
+                AssistChip(
+                    onClick = { showAddCategory = true },
+                    label = { Text("+ Kategori") },
+                    leadingIcon = {
+                        Icon(
+                            painterResource(R.drawable.ic_dashboard_add),
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                )
+            }
+
+            Text("PRIORITAS", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                PriorityChip("Rendah", Task.PRIORITY_RENDAH, priority) { priority = it }
+                PriorityChip("Sedang", Task.PRIORITY_SEDANG, priority) { priority = it }
+                PriorityChip("Tinggi", Task.PRIORITY_TINGGI, priority) { priority = it }
             }
 
             Text("JADWAL", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+            // Quick chip jam: set tanggal+jam sekali ketuk, tanpa picker.
+            Row(
+                modifier = Modifier.horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                AssistChip(
+                    onClick = {
+                        val target = LocalDateTime.now(zone).plusHours(1)
+                        dueDateEpochDay = target.toLocalDate().toEpochDay()
+                        dueTimeMinutes = target.hour * 60 + target.minute
+                    },
+                    label = { Text("1 jam lagi") }
+                )
+                AssistChip(
+                    onClick = {
+                        val now = LocalDateTime.now(zone)
+                        // Nanti malam = 19.00; kalau sudah lewat, besok malam.
+                        val target = if (now.hour < 19) now.toLocalDate() else now.toLocalDate().plusDays(1)
+                        dueDateEpochDay = target.toEpochDay()
+                        dueTimeMinutes = 19 * 60
+                    },
+                    label = { Text("Nanti malam") }
+                )
+                AssistChip(
+                    onClick = {
+                        dueDateEpochDay = LocalDate.now(zone).plusDays(1).toEpochDay()
+                        dueTimeMinutes = 7 * 60
+                    },
+                    label = { Text("Besok pagi") }
+                )
+            }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Card(onClick = { showDatePicker = true }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
                     Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -165,10 +261,37 @@ fun CaptureSheet(
             }
             if (dueTimeMinutes >= 0) TextButton(onClick = { dueTimeMinutes = -1 }) { Text("Hapus jam pengingat") }
 
+            Text("ULANGI", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(
+                    selected = recurrence == Task.RECURRENCE_NONE,
+                    onClick = { recurrence = Task.RECURRENCE_NONE },
+                    label = { Text("Sekali") }
+                )
+                FilterChip(
+                    selected = recurrence == Task.RECURRENCE_HARIAN,
+                    onClick = { recurrence = Task.RECURRENCE_HARIAN },
+                    label = { Text("Harian") }
+                )
+                FilterChip(
+                    selected = recurrence == Task.RECURRENCE_MINGGUAN,
+                    onClick = { recurrence = Task.RECURRENCE_MINGGUAN },
+                    label = { Text("Mingguan") }
+                )
+            }
+            if (recurrence.isNotEmpty()) {
+                Text(
+                    "Selesai dicentang, kemunculan berikutnya dibuat otomatis.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+
             OutlinedTextField(
                 value = notes,
                 onValueChange = { notes = it },
                 label = { Text("Catatan (opsional)") },
+                supportingText = { Text("Link ke Knote pakai [[Judul Knote]]") },
                 modifier = Modifier.fillMaxWidth(),
                 minLines = 2,
                 shape = RoundedCornerShape(18.dp)
@@ -176,7 +299,8 @@ fun CaptureSheet(
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 if (editingTask != null) {
                     TextButton(
@@ -192,25 +316,47 @@ fun CaptureSheet(
                         Text("Batal")
                     }
                 }
-                Button(
-                    enabled = title.isNotBlank(),
-                    onClick = {
-                        onSave(
-                            title.trim(),
-                            categoryLabel,
-                            notes.trim(),
-                            dueDateEpochDay,
-                            if (dueTimeMinutes >= 0) dueTimeMinutes else null,
-                            categoryLabel == Category.RUTINITAS.label
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (title.isBlank()) {
+                        Text(
+                            "isi judul dulu",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
+                        Spacer(Modifier.width(10.dp))
                     }
-                ) {
-                    Text("Simpan")
+                    Button(
+                        enabled = title.isNotBlank(),
+                        onClick = {
+                            onSave(
+                                title.trim(),
+                                categoryLabel,
+                                notes.trim(),
+                                dueDateEpochDay,
+                                if (dueTimeMinutes >= 0) dueTimeMinutes else null,
+                                priority,
+                                recurrence
+                            )
+                        }
+                    ) {
+                        Text("Simpan")
+                    }
                 }
             }
 
             Spacer(modifier = Modifier.height(16.dp))
         }
+    }
+
+    if (showAddCategory) {
+        AddCategoryDialog(
+            onDismiss = { showAddCategory = false },
+            onConfirm = { label, icon ->
+                onAddCategory(label, icon)
+                categoryLabel = label
+                showAddCategory = false
+            }
+        )
     }
 
     if (showDatePicker) {
@@ -262,4 +408,114 @@ fun CaptureSheet(
             }
         )
     }
+}
+
+/*
+ * Chip prioritas dengan warna beda per level (role tema saja, tidak ada
+ * literal warna di luar ui/theme/Color.kt): Tinggi = errorContainer,
+ * Sedang = primaryContainer, Rendah = surfaceContainerHighest.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun PriorityChip(label: String, value: Int, selected: Int, onSelect: (Int) -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    val (container, content) = when (value) {
+        Task.PRIORITY_TINGGI -> scheme.errorContainer to scheme.onErrorContainer
+        Task.PRIORITY_RENDAH -> scheme.surfaceContainerHighest to scheme.onSurfaceVariant
+        else -> scheme.primaryContainer to scheme.onPrimaryContainer
+    }
+    FilterChip(
+        selected = selected == value,
+        onClick = { onSelect(value) },
+        label = { Text(label) },
+        colors = FilterChipDefaults.filterChipColors(
+            selectedContainerColor = container,
+            selectedLabelColor = content
+        )
+    )
+}
+
+/* Dialog kategori custom: nama + pilih ikon dari drawable yang sudah ada. */
+@Composable
+private fun AddCategoryDialog(
+    onDismiss: () -> Unit,
+    onConfirm: (label: String, icon: String) -> Unit
+) {
+    var label by remember { mutableStateOf("") }
+    var icon by remember { mutableStateOf(CategoryIconOptions.first().key) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Kategori baru") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                OutlinedTextField(
+                    value = label,
+                    onValueChange = { label = it },
+                    label = { Text("Nama kategori") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(16.dp)
+                )
+                Text(
+                    "Pilih ikon",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.primary,
+                    fontWeight = FontWeight.Bold
+                )
+                // Grid sederhana 5 kolom dari daftar ikon yang ada.
+                CategoryIconOptions.chunked(5).forEach { rowOptions ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        rowOptions.forEach { option ->
+                            val isSelected = icon == option.key
+                            Card(
+                                onClick = { icon = option.key },
+                                shape = RoundedCornerShape(14.dp),
+                                colors = CardDefaults.cardColors(
+                                    containerColor = if (isSelected) {
+                                        MaterialTheme.colorScheme.primaryContainer
+                                    } else {
+                                        MaterialTheme.colorScheme.surfaceContainerLow
+                                    }
+                                )
+                            ) {
+                                Box(
+                                    Modifier.size(48.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        painterResource(option.res),
+                                        contentDescription = option.label,
+                                        modifier = Modifier.size(26.dp),
+                                        tint = if (isSelected) {
+                                            MaterialTheme.colorScheme.onPrimaryContainer
+                                        } else {
+                                            MaterialTheme.colorScheme.onSurfaceVariant
+                                        }
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            Column(horizontalAlignment = Alignment.End) {
+                if (label.isBlank()) {
+                    Text(
+                        "isi nama dulu",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                TextButton(
+                    enabled = label.isNotBlank(),
+                    onClick = { onConfirm(label.trim(), icon) }
+                ) { Text("Tambah") }
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Batal") }
+        }
+    )
 }
