@@ -35,9 +35,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -1815,8 +1817,8 @@ private fun NoteEditor(
     BackHandler { leave(onBackToList) }
 
     Column(
-        modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 10.dp),
-        verticalArrangement = Arrangement.spacedBy(9.dp)
+        modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         NotesHeader(
             title = if (preview) "Knote" else "Edit knote",
@@ -1825,10 +1827,8 @@ private fun NoteEditor(
                 existing?.trashedAt?.let { it != 0L } == true -> "Di sampah"
                 existing?.archived == true -> "Diarsipkan"
                 preview && existing != null ->
-                    "Diubah ${relativeTimeLabel(existing.updatedAt, System.currentTimeMillis())}" +
-                        " · $liveWords kata · ~${readingMinutes(liveWords)} mnt baca"
-                else -> "$liveWords kata · ${bodyValue.text.length} karakter" +
-                    " · ~${readingMinutes(liveWords)} mnt baca"
+                    "Diubah ${relativeTimeLabel(existing.updatedAt, System.currentTimeMillis())}"
+                else -> "Markdown · tersimpan otomatis"
             },
             onBack = { leave(onBackToList) }
         ) {
@@ -1943,73 +1943,34 @@ private fun NoteEditor(
             }
         }
 
-        // Mode Baca (WYSIWYG-lite) vs Tulis (markdown mentah).
+        // Mode Baca / Tulis / Properti (v2.0.6): segmented ramping,
+        // tiga segmen sama lebar, ikon kecil + label seimbang.
+        // Tinggi total ±42dp — tap target tetap layak, tidak makan layar.
         Row(
             modifier = Modifier.fillMaxWidth()
-                .clip(RoundedCornerShape(14.dp))
+                .clip(RoundedCornerShape(12.dp))
                 .background(MaterialTheme.colorScheme.surfaceContainerLow)
-                .padding(4.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                .padding(3.dp),
+            horizontalArrangement = Arrangement.spacedBy(3.dp)
         ) {
-            listOf(true to "Baca", false to "Tulis").forEach { (isPreview, text) ->
-                val selected = preview == isPreview
-                Surface(
-                    onClick = { preview = isPreview },
-                    shape = RoundedCornerShape(11.dp),
-                    color = if (selected) MaterialTheme.colorScheme.primary
-                    else Color.Transparent,
-                    modifier = Modifier.weight(1f).heightIn(min = 38.dp)
-                ) {
-                    Row(
-                        Modifier.padding(vertical = 8.dp),
-                        horizontalArrangement = Arrangement.Center,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(
-                            painterResource(
-                                if (isPreview) R.drawable.ic_kadan_visibility
-                                else R.drawable.ic_kadan_note
-                            ),
-                            contentDescription = null,
-                            tint = if (selected) MaterialTheme.colorScheme.onPrimary
-                            else MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(17.dp)
-                        )
-                        Spacer(Modifier.width(6.dp))
-                        Text(
-                            text,
-                            fontWeight = FontWeight.ExtraBold,
-                            color = if (selected) MaterialTheme.colorScheme.onPrimary
-                            else MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-            }
-            Surface(
-                onClick = { showProperties = !showProperties },
-                shape = RoundedCornerShape(11.dp),
-                color = if (showProperties) MaterialTheme.colorScheme.primaryContainer
-                else Color.Transparent,
-                modifier = Modifier.heightIn(min = 38.dp)
-            ) {
-                Row(
-                    Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(
-                        painterResource(R.drawable.ic_kadan_layers),
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                        modifier = Modifier.size(17.dp)
-                    )
-                    Spacer(Modifier.width(5.dp))
-                    Text(
-                        "Properti",
-                        fontWeight = FontWeight.ExtraBold,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer
-                    )
-                }
-            }
+            KnoteSegment(
+                label = "Baca",
+                iconRes = R.drawable.ic_kadan_visibility,
+                selected = preview,
+                modifier = Modifier.weight(1f)
+            ) { preview = true }
+            KnoteSegment(
+                label = "Tulis",
+                iconRes = R.drawable.ic_kadan_text,
+                selected = !preview,
+                modifier = Modifier.weight(1f)
+            ) { preview = false }
+            KnoteSegment(
+                label = "Properti",
+                iconRes = R.drawable.ic_kadan_layers,
+                selected = showProperties,
+                modifier = Modifier.weight(1f)
+            ) { showProperties = !showProperties }
         }
 
         if (showProperties) {
@@ -2018,7 +1979,7 @@ private fun NoteEditor(
                     .clip(RoundedCornerShape(16.dp))
                     .background(MaterialTheme.colorScheme.surfaceContainerLow)
                     .padding(12.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Text(
                     "Warna knote",
@@ -2029,7 +1990,7 @@ private fun NoteEditor(
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     // Otomatis (hash judul/tag)
                     Box(
-                        Modifier.size(38.dp).clip(CircleShape)
+                        Modifier.size(34.dp).clip(CircleShape)
                             .background(MaterialTheme.colorScheme.surfaceContainerHighest)
                             .border(
                                 if (colorIndex == -1) 2.5.dp else 1.dp,
@@ -2048,7 +2009,7 @@ private fun NoteEditor(
                     }
                     KnoteAccents.forEachIndexed { index, pair ->
                         Box(
-                            Modifier.size(38.dp).clip(CircleShape)
+                            Modifier.size(34.dp).clip(CircleShape)
                                 .background(
                                     Brush.linearGradient(listOf(pair.first, pair.second))
                                 )
@@ -2084,7 +2045,7 @@ private fun NoteEditor(
                     KnoteIconKeys.forEach { (key, _) ->
                         val selected = icon == key
                         Box(
-                            Modifier.size(40.dp).clip(RoundedCornerShape(12.dp))
+                            Modifier.size(36.dp).clip(RoundedCornerShape(11.dp))
                                 .background(
                                     if (selected) MaterialTheme.colorScheme.primaryContainer
                                     else MaterialTheme.colorScheme.surfaceContainerHighest
@@ -2092,7 +2053,7 @@ private fun NoteEditor(
                                 .border(
                                     if (selected) 2.dp else 0.dp,
                                     MaterialTheme.colorScheme.primary,
-                                    RoundedCornerShape(12.dp)
+                                    RoundedCornerShape(11.dp)
                                 )
                                 .clickable { icon = key },
                             contentAlignment = Alignment.Center
@@ -2101,7 +2062,7 @@ private fun NoteEditor(
                                 painterResource(knoteIconRes(key)),
                                 contentDescription = key.ifBlank { "knote" },
                                 tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                modifier = Modifier.size(21.dp)
+                                modifier = Modifier.size(19.dp)
                             )
                         }
                     }
@@ -2171,58 +2132,109 @@ private fun NoteEditor(
             }
         }
 
-        // Cover header gradien + ikon (+ gambar lampiran di bawahnya).
+        // Banner judul (v2.0.6): wash gradasi aksen sangat tipis,
+        // lingkaran dekoratif samar, icon well gradien kecil, judul +
+        // meta rapih. Bukan blok warna polos besar; hemat tinggi.
         Box(
             Modifier.fillMaxWidth()
-                .clip(RoundedCornerShape(18.dp))
-                .background(Brush.linearGradient(listOf(accent.first, accent.second)))
-                .padding(horizontal = 14.dp, vertical = 11.dp)
+                .clip(RoundedCornerShape(16.dp))
+                .background(
+                    Brush.horizontalGradient(
+                        listOf(
+                            accent.first.copy(alpha = 0.16f),
+                            accent.second.copy(alpha = 0.06f)
+                        )
+                    )
+                )
+                .border(
+                    1.dp,
+                    accent.first.copy(alpha = 0.22f),
+                    RoundedCornerShape(16.dp)
+                )
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                Modifier.align(Alignment.TopEnd)
+                    .offset(x = 26.dp, y = (-34).dp)
+                    .size(92.dp).clip(CircleShape)
+                    .background(accent.first.copy(alpha = 0.10f))
+            )
+            Box(
+                Modifier.align(Alignment.TopEnd)
+                    .offset(x = (-40).dp, y = 24.dp)
+                    .size(44.dp).clip(CircleShape)
+                    .background(accent.second.copy(alpha = 0.08f))
+            )
+            Row(
+                Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 Box(
-                    Modifier.size(42.dp).clip(RoundedCornerShape(13.dp))
-                        .background(DashboardIce.copy(alpha = 0.20f)),
+                    Modifier.size(38.dp).clip(RoundedCornerShape(12.dp))
+                        .background(
+                            Brush.linearGradient(listOf(accent.first, accent.second))
+                        ),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         painterResource(knoteIconRes(icon)),
                         contentDescription = null,
                         tint = DashboardIce,
-                        modifier = Modifier.size(24.dp)
+                        modifier = Modifier.size(21.dp)
                     )
                 }
                 Spacer(Modifier.width(10.dp))
-                Column(Modifier.weight(1f)) {
+                Column(
+                    Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
                     Text(
                         title.ifBlank { "(tanpa judul)" },
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.ExtraBold,
-                        color = DashboardIce,
-                        maxLines = 1,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
-                    Text(
-                        buildString {
-                            if (label.isNotBlank()) append(label)
-                            if (label.isNotBlank() && reminderAt > System.currentTimeMillis()) {
-                                append(" · ")
-                            }
-                            if (reminderAt > System.currentTimeMillis()) {
-                                append("Pengingat ${noteDateLabel(reminderAt)}")
-                            }
-                            if (isEmpty()) append("Knote")
-                        },
-                        style = MaterialTheme.typography.bodySmall,
-                        color = DashboardIce.copy(alpha = 0.88f),
-                        maxLines = 1
-                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Icon(
+                            painterResource(
+                                if (label.isNotBlank()) R.drawable.ic_kadan_layers
+                                else R.drawable.ic_kadan_note
+                            ),
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(12.dp)
+                        )
+                        Text(
+                            buildString {
+                                if (label.isNotBlank()) append(label)
+                                if (label.isNotBlank() &&
+                                    reminderAt > System.currentTimeMillis()
+                                ) {
+                                    append(" · ")
+                                }
+                                if (reminderAt > System.currentTimeMillis()) {
+                                    append("Pengingat ${noteDateLabel(reminderAt)}")
+                                }
+                                if (isEmpty()) append("Knote")
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
                 }
                 if (existing?.pinned == true) {
+                    Spacer(Modifier.width(6.dp))
                     Icon(
                         painterResource(R.drawable.ic_kadan_pin),
                         contentDescription = "Disematkan",
-                        tint = DashboardIce,
-                        modifier = Modifier.size(19.dp)
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(17.dp)
                     )
                 }
             }
@@ -2232,27 +2244,50 @@ private fun NoteEditor(
                 bitmap = bitmap,
                 contentDescription = "Gambar lampiran knote",
                 contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxWidth().height(168.dp)
-                    .clip(RoundedCornerShape(16.dp))
+                modifier = Modifier.fillMaxWidth().height(150.dp)
+                    .clip(RoundedCornerShape(14.dp))
             )
         }
 
-        // Statistik ringkas: kata, waktu baca, checklist, tag.
+        // Meta ringkas (v2.0.6): satu baris ikon+teks kecil, tanpa kotak.
         Row(
-            modifier = Modifier.horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+            modifier = Modifier.fillMaxWidth()
+                .horizontalScroll(rememberScrollState())
+                .padding(horizontal = 2.dp),
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            KnoteStatChip("$liveWords kata")
-            KnoteStatChip("~${readingMinutes(liveWords)} mnt baca")
-            if (totalChecks > 0) KnoteStatChip("Checklist $doneChecks/$totalChecks")
-            if (liveTags.isNotEmpty()) KnoteStatChip("${liveTags.size} #tag")
-            KnoteStatChip(
-                when {
+            EditorMetaItem(R.drawable.ic_kadan_text, "$liveWords kata")
+            EditorMetaItem(
+                R.drawable.ic_dashboard_timer,
+                "~${readingMinutes(liveWords)} mnt baca"
+            )
+            if (totalChecks > 0) {
+                EditorMetaItem(
+                    R.drawable.ic_kadan_checklist,
+                    "Checklist $doneChecks/$totalChecks"
+                )
+            }
+            if (liveTags.isNotEmpty()) {
+                EditorMetaItem(R.drawable.ic_kadan_flag, "${liveTags.size} #tag")
+            }
+            EditorMetaItem(
+                iconRes = when {
+                    duplicateTitle -> R.drawable.ic_kadan_flag
+                    saving || dirty -> R.drawable.ic_dashboard_timer
+                    else -> R.drawable.ic_dashboard_check
+                },
+                label = when {
                     duplicateTitle -> "Judul duplikat"
                     saving -> "Menyimpan…"
                     dirty -> "Belum disimpan"
                     savedOnce || existing != null -> "Tersimpan otomatis"
                     else -> "Knote baru"
+                },
+                tint = when {
+                    duplicateTitle -> MaterialTheme.colorScheme.error
+                    saving || dirty -> MaterialTheme.colorScheme.onSurfaceVariant
+                    else -> MaterialTheme.colorScheme.primary
                 }
             )
         }
@@ -2262,11 +2297,6 @@ private fun NoteEditor(
                 modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Text(
-                    title.ifBlank { "(tanpa judul)" },
-                    style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.ExtraBold
-                )
                 if (liveTags.isNotEmpty() || label.isNotBlank()) {
                     Row(
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -2277,13 +2307,24 @@ private fun NoteEditor(
                                 shape = RoundedCornerShape(999.dp),
                                 color = MaterialTheme.colorScheme.secondaryContainer
                             ) {
-                                Text(
-                                    label,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onSecondaryContainer,
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
-                                )
+                                Row(
+                                    Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    Icon(
+                                        painterResource(R.drawable.ic_kadan_layers),
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                                        modifier = Modifier.size(12.dp)
+                                    )
+                                    Text(
+                                        label,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.onSecondaryContainer
+                                    )
+                                }
                             }
                         }
                         liveTags.take(5).forEach { tag ->
@@ -2296,7 +2337,7 @@ private fun NoteEditor(
                                     style = MaterialTheme.typography.bodySmall,
                                     fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.onPrimaryContainer,
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                                 )
                             }
                         }
@@ -2306,7 +2347,7 @@ private fun NoteEditor(
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         LinearProgressIndicator(
                             progress = { doneChecks.toFloat() / totalChecks },
-                            modifier = Modifier.fillMaxWidth().height(7.dp)
+                            modifier = Modifier.fillMaxWidth().height(5.dp)
                                 .clip(RoundedCornerShape(999.dp)),
                             color = MaterialTheme.colorScheme.primary,
                             trackColor = MaterialTheme.colorScheme.surfaceContainerHighest
@@ -2319,10 +2360,24 @@ private fun NoteEditor(
                     }
                 }
                 if (bodyValue.text.isBlank()) {
-                    Text(
-                        "Knote ini masih kosong. Pindah ke mode Tulis buat menulis.",
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.padding(vertical = 6.dp)
+                    ) {
+                        Icon(
+                            painterResource(R.drawable.ic_kadan_note),
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Text(
+                            "Knote ini masih kosong. Pindah ke mode Tulis buat menulis.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontStyle = FontStyle.Italic,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                 } else {
                     MarkdownBody(
                         body = bodyValue.text,
@@ -2352,12 +2407,13 @@ private fun NoteEditor(
                     val outgoing = outgoingLinksOf(linkNotes, current)
                     val unresolved = unresolvedLinksOf(linkNotes, current)
                     val backlinks = backlinksOf(linkNotes, current)
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    Text(
-                        "Backlinks (${backlinks.size}) — knote yang menaut ke sini",
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = MaterialTheme.colorScheme.primary
+                    HorizontalDivider(
+                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
+                    )
+                    KnoteLinkSectionHeader(
+                        iconRes = R.drawable.ic_kadan_graph,
+                        title = "Backlinks",
+                        count = backlinks.size
                     )
                     if (backlinks.isEmpty()) {
                         Text(
@@ -2368,25 +2424,24 @@ private fun NoteEditor(
                         )
                     } else {
                         backlinks.forEach { linked ->
-                            LinkRow(linked.title, exists = true) {
+                            LinkRow(linked.title, "Knote yang menaut ke sini", exists = true) {
                                 leave { onOpenNote(linked) }
                             }
                         }
                     }
                     if (outgoing.isNotEmpty() || unresolved.isNotEmpty()) {
-                        Text(
-                            "Tautan keluar (${outgoing.size + unresolved.size})",
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.ExtraBold,
-                            color = MaterialTheme.colorScheme.primary
+                        KnoteLinkSectionHeader(
+                            iconRes = R.drawable.ic_kadan_arrow_forward,
+                            title = "Tautan keluar",
+                            count = outgoing.size + unresolved.size
                         )
                         outgoing.forEach { linked ->
-                            LinkRow(linked.title, exists = true) {
+                            LinkRow(linked.title, "Knote terkait", exists = true) {
                                 leave { onOpenNote(linked) }
                             }
                         }
                         unresolved.forEach { target ->
-                            LinkRow("$target (belum ada — ketuk buat bikin)", exists = false) {
+                            LinkRow(target, "Belum ada — ketuk buat bikin", exists = false) {
                                 leave { onCreateAndOpen(target) }
                             }
                         }
@@ -2407,7 +2462,7 @@ private fun NoteEditor(
                 } else {
                     null
                 },
-                shape = RoundedCornerShape(16.dp)
+                shape = RoundedCornerShape(14.dp)
             )
 
             MarkdownToolbar { action ->
@@ -2425,7 +2480,8 @@ private fun NoteEditor(
                             "Mode Baca menyembunyikan simbolnya."
                     )
                 },
-                shape = RoundedCornerShape(16.dp)
+                textStyle = MaterialTheme.typography.bodyLarge,
+                shape = RoundedCornerShape(14.dp)
             )
         }
 
@@ -2440,12 +2496,12 @@ private fun NoteEditor(
                         onUpdateNote(existing.copy(trashedAt = 0))
                         onBackToList()
                     },
-                    modifier = Modifier.heightIn(min = 50.dp),
+                    modifier = Modifier.heightIn(min = 46.dp),
                     shape = RoundedCornerShape(16.dp)
                 ) { Text("Pulihkan") }
                 OutlinedButton(
                     onClick = { confirmPermanentDelete = true },
-                    modifier = Modifier.heightIn(min = 50.dp),
+                    modifier = Modifier.heightIn(min = 46.dp),
                     shape = RoundedCornerShape(16.dp)
                 ) {
                     Text("Hapus permanen", color = MaterialTheme.colorScheme.error)
@@ -2461,7 +2517,7 @@ private fun NoteEditor(
                         )
                         onBackToList()
                     },
-                    modifier = Modifier.heightIn(min = 50.dp),
+                    modifier = Modifier.heightIn(min = 46.dp),
                     shape = RoundedCornerShape(16.dp)
                 ) {
                     Icon(
@@ -2477,7 +2533,7 @@ private fun NoteEditor(
             Button(
                 onClick = { save() },
                 enabled = titleValid && dirty,
-                modifier = Modifier.weight(1f).heightIn(min = 50.dp),
+                modifier = Modifier.weight(1f).heightIn(min = 46.dp),
                 shape = RoundedCornerShape(16.dp)
             ) {
                 Text(
@@ -2516,17 +2572,130 @@ private fun NoteEditor(
     }
 }
 
+/** Satu segmen Baca/Tulis/Properti: ikon kecil + label, royal saat aktif. */
 @Composable
-private fun LinkRow(label: String, exists: Boolean, onClick: () -> Unit) {
+private fun KnoteSegment(
+    label: String,
+    iconRes: Int,
+    selected: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    val content = if (selected) {
+        MaterialTheme.colorScheme.onPrimary
+    } else {
+        MaterialTheme.colorScheme.onSurfaceVariant
+    }
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(12.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        modifier = Modifier.fillMaxWidth()
+        shape = RoundedCornerShape(9.dp),
+        color = if (selected) MaterialTheme.colorScheme.primary else Color.Transparent,
+        modifier = modifier.heightIn(min = 36.dp)
     ) {
         Row(
-            Modifier.padding(horizontal = 14.dp, vertical = 11.dp),
+            Modifier.padding(horizontal = 6.dp, vertical = 6.dp),
+            horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                painterResource(iconRes),
+                contentDescription = null,
+                tint = content,
+                modifier = Modifier.size(15.dp)
+            )
+            Spacer(Modifier.width(5.dp))
+            Text(
+                label,
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.ExtraBold,
+                color = content,
+                maxLines = 1
+            )
+        }
+    }
+}
+
+/** Item meta editor: ikon 14dp + teks kecil, tanpa kotak/chip. */
+@Composable
+private fun EditorMetaItem(iconRes: Int, label: String, tint: Color = Color.Unspecified) {
+    val color = if (tint == Color.Unspecified) {
+        MaterialTheme.colorScheme.onSurfaceVariant
+    } else {
+        tint
+    }
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        Icon(
+            painterResource(iconRes),
+            contentDescription = null,
+            tint = color,
+            modifier = Modifier.size(14.dp)
+        )
+        Text(
+            label,
+            style = MaterialTheme.typography.bodySmall,
+            fontWeight = FontWeight.Bold,
+            color = color,
+            maxLines = 1
+        )
+    }
+}
+
+/** Kepala seksi tautan: ikon + judul + pil jumlah kecil. */
+@Composable
+private fun KnoteLinkSectionHeader(iconRes: Int, title: String, count: Int) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        modifier = Modifier.fillMaxWidth().padding(top = 2.dp)
+    ) {
+        Icon(
+            painterResource(iconRes),
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(15.dp)
+        )
+        Text(
+            title,
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.ExtraBold,
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.weight(1f)
+        )
+        Surface(
+            shape = RoundedCornerShape(999.dp),
+            color = MaterialTheme.colorScheme.surfaceContainerLow
+        ) {
+            Text(
+                "$count",
+                style = MaterialTheme.typography.bodySmall,
+                fontWeight = FontWeight.ExtraBold,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+            )
+        }
+    }
+}
+
+/** Baris tautan ringkas: icon well kecil + judul/subjudul + chevron, tanpa kotak. */
+@Composable
+private fun LinkRow(label: String, subtitle: String, exists: Boolean, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth()
+            .clip(RoundedCornerShape(10.dp))
+            .clickable { onClick() }
+            .padding(horizontal = 2.dp, vertical = 7.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            Modifier.size(30.dp).clip(RoundedCornerShape(9.dp))
+                .background(
+                    if (exists) MaterialTheme.colorScheme.primaryContainer
+                    else MaterialTheme.colorScheme.surfaceContainerLow
+                ),
+            contentAlignment = Alignment.Center
         ) {
             Icon(
                 painterResource(R.drawable.ic_kadan_note),
@@ -2536,19 +2705,36 @@ private fun LinkRow(label: String, exists: Boolean, onClick: () -> Unit) {
                 } else {
                     MaterialTheme.colorScheme.onSurfaceVariant
                 },
-                modifier = Modifier.size(20.dp)
+                modifier = Modifier.size(16.dp)
             )
-            Spacer(Modifier.width(10.dp))
+        }
+        Spacer(Modifier.width(10.dp))
+        Column(Modifier.weight(1f)) {
             Text(
                 label,
+                style = MaterialTheme.typography.bodyMedium,
                 fontWeight = FontWeight.Bold,
                 color = if (exists) {
                     MaterialTheme.colorScheme.onSurface
                 } else {
                     MaterialTheme.colorScheme.onSurfaceVariant
-                }
+                },
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1
             )
         }
+        Icon(
+            painterResource(R.drawable.ic_dashboard_chevron_right),
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(16.dp)
+        )
     }
 }
 
@@ -2587,15 +2773,16 @@ private fun MarkdownToolbar(onAction: (ToolbarAction) -> Unit) {
                     interactionSource = chipInteraction,
                     shape = RoundedCornerShape(12.dp),
                     color = MaterialTheme.colorScheme.surfaceContainerLow,
-                    modifier = Modifier.heightIn(min = 44.dp)
+                    modifier = Modifier.heightIn(min = 38.dp)
                         .graphicsLayer { scaleX = chipScale; scaleY = chipScale }
                 ) {
                     Box(
-                        Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                        Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
                             label,
+                            style = MaterialTheme.typography.labelLarge,
                             fontWeight = FontWeight.ExtraBold,
                             color = MaterialTheme.colorScheme.primary
                         )
@@ -2674,6 +2861,24 @@ private fun toggleCheckboxAt(body: String, index: Int): String {
     }
 }
 
+private val CALLOUT = Regex("""^\[!(\w+)]\s*(.*)$""", RegexOption.IGNORE_CASE)
+
+private fun calloutLabel(kind: String): String = when (kind.lowercase()) {
+    "note", "info" -> "Catatan"
+    "tip", "hint" -> "Tips"
+    "warning", "caution" -> "Peringatan"
+    "important" -> "Penting"
+    "example" -> "Contoh"
+    "quote" -> "Kutipan"
+    "todo", "task" -> "Tugas"
+    else -> kind.replaceFirstChar { it.uppercase() }
+}
+
+/**
+ * Render mode Baca ala dokumen (v2.0.6): hierarki heading jelas,
+ * paragraf lega, kutipan/callout hanya aksen garis kiri tipis +
+ * teks (tanpa kotak berwarna berat), kode berlatar sangat tipis.
+ */
 @Composable
 private fun MarkdownBody(
     body: String,
@@ -2690,20 +2895,43 @@ private fun MarkdownBody(
             if (block is MdBlock.Bullet && block.checked != null) next++ else -1
         }
     }
-    Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         blocks.forEachIndexed { blockIndex, block ->
             when (block) {
-                is MdBlock.Heading -> InlineMarkdown(
-                    text = block.text,
-                    style = when (block.level) {
-                        1 -> MaterialTheme.typography.headlineSmall
-                        2 -> MaterialTheme.typography.titleLarge
-                        else -> MaterialTheme.typography.titleMedium
-                    },
-                    fontWeight = FontWeight.ExtraBold,
-                    notes = notes,
-                    onWikiLink = onWikiLink
-                )
+                is MdBlock.Heading -> Column(
+                    Modifier.padding(
+                        top = if (blockIndex == 0) 0.dp else when (block.level) {
+                            1 -> 12.dp
+                            2 -> 10.dp
+                            else -> 8.dp
+                        }
+                    )
+                ) {
+                    InlineMarkdown(
+                        text = block.text,
+                        style = when (block.level) {
+                            1 -> MaterialTheme.typography.headlineMedium
+                            2 -> MaterialTheme.typography.headlineSmall
+                            else -> MaterialTheme.typography.titleMedium
+                        },
+                        fontWeight = FontWeight.ExtraBold,
+                        color = if (block.level == 2) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            MaterialTheme.colorScheme.onSurface
+                        },
+                        notes = notes,
+                        onWikiLink = onWikiLink
+                    )
+                    if (block.level == 1) {
+                        Spacer(Modifier.height(5.dp))
+                        Box(
+                            Modifier.width(30.dp).height(3.dp)
+                                .clip(RoundedCornerShape(999.dp))
+                                .background(MaterialTheme.colorScheme.primary)
+                        )
+                    }
+                }
 
                 is MdBlock.Paragraph -> InlineMarkdown(
                     text = block.text,
@@ -2718,12 +2946,12 @@ private fun MarkdownBody(
                         Row(
                             verticalAlignment = Alignment.Top,
                             modifier = Modifier.fillMaxWidth()
-                                .clip(RoundedCornerShape(10.dp))
+                                .clip(RoundedCornerShape(8.dp))
                                 .clickable { onToggleCheckbox(index) }
-                                .padding(vertical = 4.dp)
+                                .padding(vertical = 3.dp)
                         ) {
                             Box(
-                                Modifier.size(22.dp)
+                                Modifier.size(20.dp)
                                     .border(
                                         1.6.dp,
                                         if (block.checked) {
@@ -2748,7 +2976,7 @@ private fun MarkdownBody(
                                         painterResource(R.drawable.ic_dashboard_check),
                                         contentDescription = "Selesai",
                                         tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                        modifier = Modifier.size(16.dp)
+                                        modifier = Modifier.size(14.dp)
                                     )
                                 }
                             }
@@ -2757,6 +2985,11 @@ private fun MarkdownBody(
                                 text = block.text,
                                 style = MaterialTheme.typography.bodyLarge,
                                 strikethrough = block.checked,
+                                color = if (block.checked) {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                } else {
+                                    Color.Unspecified
+                                },
                                 notes = notes,
                                 onWikiLink = onWikiLink,
                                 modifier = Modifier.weight(1f)
@@ -2764,13 +2997,15 @@ private fun MarkdownBody(
                         }
                     } else {
                         Row(verticalAlignment = Alignment.Top, modifier = Modifier.fillMaxWidth()) {
-                            Text(
-                                "•",
-                                style = MaterialTheme.typography.bodyLarge,
-                                color = MaterialTheme.colorScheme.primary,
-                                fontWeight = FontWeight.ExtraBold,
-                                modifier = Modifier.width(22.dp)
-                            )
+                            Box(
+                                Modifier.width(20.dp).padding(top = 9.dp),
+                                contentAlignment = Alignment.TopCenter
+                            ) {
+                                Box(
+                                    Modifier.size(5.dp).clip(CircleShape)
+                                        .background(MaterialTheme.colorScheme.primary)
+                                )
+                            }
                             InlineMarkdown(
                                 text = block.text,
                                 style = MaterialTheme.typography.bodyLarge,
@@ -2791,7 +3026,7 @@ private fun MarkdownBody(
                         style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.primary,
                         fontWeight = FontWeight.ExtraBold,
-                        modifier = Modifier.width(28.dp)
+                        modifier = Modifier.width(26.dp)
                     )
                     InlineMarkdown(
                         text = block.text,
@@ -2802,43 +3037,91 @@ private fun MarkdownBody(
                     )
                 }
 
-                is MdBlock.Quote -> Row(
-                    modifier = Modifier.fillMaxWidth()
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(MaterialTheme.colorScheme.surfaceContainerLow)
-                        .padding(horizontal = 12.dp, vertical = 10.dp)
-                ) {
-                    Box(
-                        Modifier.width(3.dp).heightIn(min = 24.dp)
-                            .background(MaterialTheme.colorScheme.primary, RoundedCornerShape(2.dp))
-                    )
-                    Spacer(Modifier.width(10.dp))
-                    InlineMarkdown(
-                        text = block.text,
-                        style = MaterialTheme.typography.bodyLarge,
-                        fontStyle = FontStyle.Italic,
-                        notes = notes,
-                        onWikiLink = onWikiLink,
-                        modifier = Modifier.weight(1f)
-                    )
+                is MdBlock.Quote -> {
+                    val lines = block.text.split("\n")
+                    val callout = CALLOUT.matchEntire(lines.firstOrNull()?.trim().orEmpty())
+                    val quoteBody = if (callout != null) {
+                        (listOf(callout.groupValues[2]) + lines.drop(1))
+                            .joinToString("\n").trim()
+                    } else {
+                        block.text
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth()
+                            .height(IntrinsicSize.Min)
+                            .padding(vertical = 2.dp)
+                    ) {
+                        Box(
+                            Modifier.width(3.dp).fillMaxHeight()
+                                .clip(RoundedCornerShape(999.dp))
+                                .background(
+                                    MaterialTheme.colorScheme.primary.copy(alpha = 0.75f)
+                                )
+                        )
+                        Spacer(Modifier.width(12.dp))
+                        Column(
+                            Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(3.dp)
+                        ) {
+                            if (callout != null) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                ) {
+                                    Icon(
+                                        painterResource(R.drawable.ic_kadan_flag),
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.size(14.dp)
+                                    )
+                                    Text(
+                                        calloutLabel(callout.groupValues[1]),
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
+                                }
+                            }
+                            if (quoteBody.isNotBlank()) {
+                                InlineMarkdown(
+                                    text = quoteBody,
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    fontStyle = if (callout == null) {
+                                        FontStyle.Italic
+                                    } else {
+                                        null
+                                    },
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    notes = notes,
+                                    onWikiLink = onWikiLink
+                                )
+                            }
+                        }
+                    }
                 }
 
                 is MdBlock.Code -> Surface(
                     shape = RoundedCornerShape(12.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainerHighest,
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
                     modifier = Modifier.fillMaxWidth()
+                        .border(
+                            1.dp,
+                            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f),
+                            RoundedCornerShape(12.dp)
+                        )
                 ) {
                     Text(
                         block.text,
                         fontFamily = FontFamily.Monospace,
                         style = MaterialTheme.typography.bodyMedium,
-                        modifier = Modifier.padding(14.dp)
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)
                     )
                 }
 
                 MdBlock.Divider -> HorizontalDivider(
-                    color = MaterialTheme.colorScheme.outlineVariant,
-                    modifier = Modifier.padding(vertical = 4.dp)
+                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
+                    modifier = Modifier.padding(vertical = 6.dp)
                 )
             }
         }
@@ -2854,11 +3137,12 @@ private fun InlineMarkdown(
     modifier: Modifier = Modifier,
     fontWeight: FontWeight? = null,
     fontStyle: FontStyle? = null,
-    strikethrough: Boolean = false
+    strikethrough: Boolean = false,
+    color: Color = Color.Unspecified
 ) {
     val primary = MaterialTheme.colorScheme.primary
     val unresolvedColor = MaterialTheme.colorScheme.onSurfaceVariant
-    val codeBackground = MaterialTheme.colorScheme.surfaceContainerHighest
+    val codeBackground = MaterialTheme.colorScheme.surfaceContainer
     val annotated: AnnotatedString = remember(text, notes, primary, unresolvedColor, strikethrough) {
         buildAnnotatedString {
             val wrap: () -> Unit = {
@@ -2881,7 +3165,11 @@ private fun InlineMarkdown(
                                 SpanStyle(
                                     color = if (exists) primary else unresolvedColor,
                                     fontWeight = FontWeight.Bold,
-                                    textDecoration = TextDecoration.Underline
+                                    textDecoration = if (exists) {
+                                        null
+                                    } else {
+                                        TextDecoration.Underline
+                                    }
                                 )
                             ) { append(segment.label) }
                             pop()
@@ -2901,6 +3189,7 @@ private fun InlineMarkdown(
     Text(
         text = annotated,
         style = style,
+        color = color,
         fontWeight = fontWeight,
         fontStyle = fontStyle,
         onTextLayout = { layout = it },

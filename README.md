@@ -1,4 +1,4 @@
-# Kadan — v2.0.5
+# Kadan — v2.0.6
 
 <p align="center"><img src="kadan-logo.png" alt="Logo Kadan" width="160"></p>
 
@@ -16,6 +16,25 @@ aplikasi yang nyamperin lewat notifikasi.
 - **Data:** Room, lokal saja. Tanpa login, tanpa sync, tanpa iklan.
 - **Ringan:** tanpa backend, tanpa gambar berat, target HP mid-range
   dengan storage terbatas.
+
+## Baru di v2.0.6 — layar Knote lebih rapih
+
+- Segmented **Baca | Tulis | Properti** lebih ramping: tiga segmen
+  sama lebar, ikon kecil + label, tinggi total ±42dp.
+- Banner judul knote bukan lagi blok warna polos besar: wash gradasi
+  aksen sangat tipis + lingkaran dekoratif samar + icon well gradien
+  kecil, judul (maks 2 baris) dan meta label/pengingat rapih.
+- Mode **Baca** ala dokumen: hierarki heading jelas (H1 bergaris
+  aksen royal, H2 royal), paragraf lega, kutipan/callout
+  (`> [!note]` dst) hanya aksen garis kiri tipis + label berikon —
+  bukan kotak berwarna berat. Kode berlatar sangat tipis, wikilink
+  royal tebal tanpa garis bawah (yang belum ada tetap bergaris).
+- Meta editor satu baris ikon+teks kecil (kata, waktu baca,
+  checklist, #tag, status simpan); chip label/#tag lebih kecil;
+  backlinks & tautan keluar baris ringkas berikon + chevron dan
+  kepala seksi berikon dengan pil jumlah.
+- Mode Tulis & Properti ikut dirapikan (toolbar/field/panel lebih
+  ramping). Data dan format note tidak berubah.
 
 ## Baru di v2.0.5 — kalender tidak kebuka sendiri
 
