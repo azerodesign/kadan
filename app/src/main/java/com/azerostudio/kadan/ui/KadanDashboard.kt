@@ -332,7 +332,9 @@ private fun DashboardHeader(onOpenSettings: () -> Unit, onOpenNotes: () -> Unit)
  * judul knote terakhir (urutan DAO: disematkan dulu, lalu terbaru).
  */
 @Composable
-private fun KnoteCard(notes: List<Note>, onOpenNotes: () -> Unit, onCreateNote: () -> Unit) {
+private fun KnoteCard(allNotes: List<Note>, onOpenNotes: () -> Unit, onCreateNote: () -> Unit) {
+    // v2.0.0: arsip & sampah tidak tampil di kartu depan.
+    val notes = allNotes.filter { !it.archived && it.trashedAt == 0L }
     val colors = DashboardPalette.current
     Surface(
         shape = RoundedCornerShape(19.dp),

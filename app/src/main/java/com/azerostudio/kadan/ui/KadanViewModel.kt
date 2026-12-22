@@ -33,7 +33,10 @@ class KadanViewModel(
     private val customCategoryRepository: CustomCategoryRepository,
     private val onTaskSaved: (Task) -> Unit = {},
     private val onTaskRemoved: (Long) -> Unit = {},
-    private val onTaskSnoozed: (Task, Int) -> Unit = { _, _ -> }
+    private val onTaskSnoozed: (Task, Int) -> Unit = { _, _ -> },
+    // v2.0.0: pengingat knote dijadwalkan/dibatalkan di MainActivity
+    // (butuh Context), ViewModel tetap tanpa Android Context.
+    private val onNoteReminderChanged: (Note) -> Unit = {}
 ) : ViewModel() {
 
     val tasks: StateFlow<List<Task>> = repository.observeAll()
@@ -118,6 +121,34 @@ class KadanViewModel(
     fun deleteNote(note: Note) {
         viewModelScope.launch {
             noteRepository.delete(note)
+            onNoteReminderChanged(note.copy(reminderAt = 0))
+        }
+    }
+
+    /** v2.0.0: update generik knote (warna/label/cover/arsip/sampah/
+     *  pengingat/gambar/pin). updatedAt TIDAK dibump di sini kecuali
+     *  pemanggil mengisinya — arsip/sampah bukan edit isi. */
+    fun updateNote(note: Note) {
+        viewModelScope.launch {
+            noteRepository.update(note)
+            onNoteReminderChanged(note)
+        }
+    }
+
+    /** v2.0.0: duplikat knote dengan judul unik dari UI; salinan
+     *  mulai bersih (tidak disematkan/diarsip/disampah, tanpa
+     *  pengingat), warna/label/ikon/gambar ikut tersalin. */
+    fun duplicateNote(note: Note, newTitle: String, onCreated: (Long) -> Unit = {}) {
+        viewModelScope.launch {
+            val now = System.currentTimeMillis()
+            val id = noteRepository.add(
+                note.copy(
+                    id = 0, title = newTitle.trim(), pinned = false,
+                    createdAt = now, updatedAt = now,
+                    archived = false, trashedAt = 0, reminderAt = 0
+                )
+            )
+            onCreated(id)
         }
     }
 

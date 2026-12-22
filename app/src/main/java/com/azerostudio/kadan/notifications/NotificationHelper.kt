@@ -142,6 +142,37 @@ object NotificationHelper {
         }
     }
 
+    /** v2.0.0: notifikasi pengingat knote; tap membuka daftar Knote. */
+    fun showNoteReminder(context: Context, noteId: Long, title: String, preview: String) {
+        if (!hasNotificationPermission(context)) return
+        val intent = Intent(context, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                Intent.FLAG_ACTIVITY_SINGLE_TOP
+            putExtra(EXTRA_OPEN_NOTES, true)
+        }
+        val pendingIntent = PendingIntent.getActivity(
+            context,
+            700_000 + (noteId % 100_000).toInt(),
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        val builder = NotificationCompat.Builder(context, CHANNEL_ID)
+            .setSmallIcon(com.azerostudio.kadan.R.drawable.ic_stat_kadan)
+            .setColor(ROYAL_BLUE)
+            .setContentTitle(title)
+            .setContentText(preview.ifBlank { "Pengingat knote" })
+            .setStyle(NotificationCompat.BigTextStyle().bigText(preview))
+            .setContentIntent(pendingIntent)
+            .setAutoCancel(true)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+        try {
+            NotificationManagerCompat.from(context)
+                .notify(700_000 + (noteId % 100_000).toInt(), builder.build())
+        } catch (_: SecurityException) {
+            // Permission revoked concurrently.
+        }
+    }
+
     internal fun showFocusFinished(context: Context, taskId: Long?) {
         if (!hasNotificationPermission(context)) return
         val opening = PendingIntent.getActivity(

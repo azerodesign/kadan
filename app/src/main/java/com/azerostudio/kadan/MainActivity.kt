@@ -94,6 +94,9 @@ class MainActivity : ComponentActivity() {
                     },
                     onTaskSnoozed = { task, minutes ->
                         ReminderScheduler.snooze(applicationContext, task, minutes)
+                    },
+                    onNoteReminderChanged = { note ->
+                        ReminderScheduler.scheduleNoteReminder(applicationContext, note)
                     }
                 ) as T
             }

@@ -33,6 +33,10 @@ class BootReceiver : BroadcastReceiver() {
                 for (task in tasks) {
                     ReminderScheduler.scheduleDue(context, task)
                 }
+                // v2.0.0: pengingat knote juga hidup lagi habis reboot.
+                for (note in KadanDatabase.get(context).noteDao().getAll()) {
+                    ReminderScheduler.scheduleNoteReminder(context, note)
+                }
                 ReminderScheduler.schedulePrNudge(context)
                 KadanWidgetProvider.requestUpdate(context)
             } finally {

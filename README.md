@@ -1,4 +1,4 @@
-# Kadan — v1.9.12
+# Kadan — v2.0.0
 
 <p align="center"><img src="kadan-logo.png" alt="Logo Kadan" width="160"></p>
 
@@ -16,6 +16,26 @@ aplikasi yang nyamperin lewat notifikasi.
 - **Data:** Room, lokal saja. Tanpa login, tanpa sync, tanpa iklan.
 - **Ringan:** tanpa backend, tanpa gambar berat, target HP mid-range
   dengan storage terbatas.
+
+## Baru di v2.0.0 — Knote jauh lebih kaya
+
+- **Editor Baca/Tulis**: mode Baca (WYSIWYG-lite) menyembunyikan simbol
+  markdown — heading, tebal/miring, kutipan, kode, checkbox tampil
+  terformat; mode Tulis tetap markdown + toolbar. Pin, wikilink,
+  backlinks, graph, dan autosave tetap.
+- **Warna, cover, label per knote**: palet keluarga royal blue,
+  cover header gradien + ikon pilihan, label/folder dengan filter,
+  plus filter #tag, seksi Disematkan + Terbaru, urut
+  terbaru/terlama/judul, toggle grid/daftar, dan sorot pencarian.
+- **Arsip & sampah**: arsipkan knote, pindah ke sampah, pulihkan,
+  atau hapus permanen. **Pengingat per knote** (notifikasi, hidup
+  lagi habis reboot), **duplikat**, **bagikan/ekspor .md & .txt**,
+  salin isi, statistik kata/waktu baca, progres checklist, dan
+  panel backlinks yang selalu tampil.
+- **Template**: Rapat, Jurnal, Ide, PR, Belanja. **Lampiran gambar**
+  dari galeri disimpan lokal di aplikasi dan tampil di kartu + editor.
+- Migrasi database 5 ke 6 hanya menambah kolom Knote ber-default;
+  knote dan tugas lama aman.
 
 ## Baru di v1.9.12 — kategori & ulangi lebih variatif, alarm suara
 

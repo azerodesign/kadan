@@ -24,5 +24,19 @@ data class Note(
     val body: String = "",
     val pinned: Boolean = false,
     val createdAt: Long = System.currentTimeMillis(),
-    val updatedAt: Long = System.currentTimeMillis()
+    val updatedAt: Long = System.currentTimeMillis(),
+    // v2.0.0 Knote richer (MIGRATION_5_6, semua ber-default):
+    // colorIndex -1 = otomatis dari hash, 0..5 palet royal KnoteAccents.
+    val colorIndex: Int = -1,
+    // label = folder/koleksi tunggal per knote ("" = tanpa label).
+    val label: String = "",
+    // icon = kunci ikon cover ("" = note); lihat NotesScreen.
+    val icon: String = "",
+    val archived: Boolean = false,
+    // trashedAt 0 = tidak di sampah; >0 = epoch masuk sampah.
+    val trashedAt: Long = 0,
+    // reminderAt 0 = tanpa pengingat; >0 = epoch notifikasi.
+    val reminderAt: Long = 0,
+    // imagePath = nama file gambar di filesDir/knote_images ("" = tidak ada).
+    val imagePath: String = ""
 )

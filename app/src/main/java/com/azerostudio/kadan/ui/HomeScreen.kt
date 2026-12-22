@@ -373,6 +373,8 @@ fun HomeScreen(
             onSaveNote = viewModel::saveNote,
             onTogglePinned = viewModel::toggleNotePinned,
             onDeleteNote = viewModel::deleteNote,
+            onUpdateNote = viewModel::updateNote,
+            onDuplicateNote = viewModel::duplicateNote,
             onBack = {
                 showNotes = false
                 notesStartNew = false

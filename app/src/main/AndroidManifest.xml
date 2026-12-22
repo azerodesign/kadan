@@ -116,6 +116,10 @@
         <receiver
             android:name=".notifications.ReminderReceiver"
             android:exported="false" />
+        <!-- v2.0.0: pengingat knote (AlarmManager -> notifikasi). -->
+        <receiver
+            android:name=".notifications.NoteReminderReceiver"
+            android:exported="false" />
         <!-- Fires the weekday 15:15 PR capture nudge and chains the next one. -->
         <receiver
             android:name=".notifications.PrNudgeReceiver"

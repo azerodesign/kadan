@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.provider.Settings
+import com.azerostudio.kadan.data.Note
 import com.azerostudio.kadan.data.Task
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -56,6 +57,10 @@ object ReminderScheduler {
     private const val ACTION_DUE = "com.azerostudio.kadan.ACTION_DUE"
     private const val ACTION_PR_NUDGE = "com.azerostudio.kadan.ACTION_PR_NUDGE"
     private const val EXTRA_TASK_ID = "task_id"
+    const val ACTION_NOTE = "com.azerostudio.kadan.ACTION_NOTE_REMINDER"
+    const val EXTRA_NOTE_ID = "note_id"
+    // Request code knote jauh dari id tugas & PR nudge (900001).
+    private const val NOTE_REQUEST_BASE = 700_000
 
     private val ZONE: ZoneId = ZoneId.of("Asia/Jakarta")
 
@@ -163,6 +168,37 @@ object ReminderScheduler {
             candidate = ZonedDateTime.of(date, LocalTime.of(15, 15), ZONE)
         }
         scheduleAlarm(context, candidate, prNudgeIntent(context))
+    }
+
+    private fun noteIntent(context: Context, noteId: Long): PendingIntent {
+        val intent = Intent(context, NoteReminderReceiver::class.java).apply {
+            action = ACTION_NOTE
+            putExtra(EXTRA_NOTE_ID, noteId)
+        }
+        return PendingIntent.getBroadcast(
+            context,
+            NOTE_REQUEST_BASE + (noteId % 100_000).toInt(),
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+    }
+
+    /** v2.0.0 pengingat knote: jadwalkan ulang dari reminderAt, atau
+     *  batalkan kalau 0/lewat/diarsip/disampah. Dipanggil tiap update. */
+    fun scheduleNoteReminder(context: Context, note: Note): Boolean {
+        val pending = noteIntent(context, note.id)
+        if (note.reminderAt <= System.currentTimeMillis() ||
+            note.archived || note.trashedAt != 0L
+        ) {
+            alarmManager(context).cancel(pending)
+            return false
+        }
+        val trigger = java.time.Instant.ofEpochMilli(note.reminderAt).atZone(ZONE)
+        return scheduleAlarm(context, trigger, pending)
+    }
+
+    fun cancelNoteReminder(context: Context, noteId: Long) {
+        alarmManager(context).cancel(noteIntent(context, noteId))
     }
 
     private fun scheduleAlarm(context: Context, trigger: ZonedDateTime, action: PendingIntent): Boolean {

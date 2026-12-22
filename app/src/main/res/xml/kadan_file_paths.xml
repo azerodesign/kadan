@@ -1,4 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <paths>
     <cache-path name="updates" path="updates/" />
+    <!-- v2.0.0: ekspor knote .md/.txt dibagikan lewat FileProvider. -->
+    <cache-path name="knote_export" path="knote_export/" />
+    <files-path name="knote_images" path="knote_images/" />
 </paths>

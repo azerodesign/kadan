@@ -28,7 +28,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
  * Long -> INTEGER, String -> TEXT, @PrimaryKey(autoGenerate) ->
  * INTEGER PRIMARY KEY AUTOINCREMENT.
  */
-@Database(entities = [Task::class, Note::class, CustomCategory::class], version = 5, exportSchema = false)
+@Database(entities = [Task::class, Note::class, CustomCategory::class], version = 6, exportSchema = false)
 abstract class KadanDatabase : RoomDatabase() {
     abstract fun taskDao(): TaskDao
 
@@ -38,7 +38,7 @@ abstract class KadanDatabase : RoomDatabase() {
 
     companion object {
         const val DATABASE_NAME = "kadan.db"
-        const val DATABASE_VERSION = 5
+        const val DATABASE_VERSION = 6
 
         val MIGRATION_1_2 = object : Migration(1, 2) {
             override fun migrate(db: SupportSQLiteDatabase) {
@@ -94,13 +94,29 @@ abstract class KadanDatabase : RoomDatabase() {
             }
         }
 
+        // v6 (v2.0.0 Knote richer): kolom baru notes saja, semua
+        // ADD COLUMN ber-default. Knote lama: warna otomatis, tanpa
+        // label/arsip/sampah/pengingat/gambar. Tidak ada DROP/ALTER
+        // destruktif; tugas tidak disentuh sama sekali.
+        val MIGRATION_5_6 = object : Migration(5, 6) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE notes ADD COLUMN colorIndex INTEGER NOT NULL DEFAULT -1")
+                db.execSQL("ALTER TABLE notes ADD COLUMN label TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE notes ADD COLUMN icon TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE notes ADD COLUMN archived INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE notes ADD COLUMN trashedAt INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE notes ADD COLUMN reminderAt INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE notes ADD COLUMN imagePath TEXT NOT NULL DEFAULT ''")
+            }
+        }
+
         fun get(context: Context): KadanDatabase {
             return instance ?: synchronized(this) {
                 instance ?: Room.databaseBuilder(
                     context.applicationContext,
                     KadanDatabase::class.java,
                     DATABASE_NAME
-                ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+                ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
                     .build().also { instance = it }
             }
         }
