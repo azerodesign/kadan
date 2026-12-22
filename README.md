@@ -1,4 +1,4 @@
-# Kadan — v2.0.1
+# Kadan — v2.0.2
 
 <p align="center"><img src="kadan-logo.png" alt="Logo Kadan" width="160"></p>
 
@@ -16,6 +16,19 @@ aplikasi yang nyamperin lewat notifikasi.
 - **Data:** Room, lokal saja. Tanpa login, tanpa sync, tanpa iklan.
 - **Ringan:** tanpa backend, tanpa gambar berat, target HP mid-range
   dengan storage terbatas.
+
+## Baru di v2.0.2 — anti-lag
+
+- APK yang diinstal sekarang build setara release: R8 (minify +
+  shrink resources) aktif dan tidak debuggable. Sebelumnya artefak
+  CI adalah build debug murni — penyebab utama Kadan terasa lag
+  (Compose + ART jalan mode debug). Tanda tangan tetap sama,
+  update in-app tetap jalan.
+- Gambar cover Knote di-decode di background (dulu sinkron di main
+  thread tiap kartu masuk layar — jank scroll grid Knote).
+- Selama sesi fokus: pemindaian jendela aksesibilitas 250→500 ms,
+  query UsageStats penjaga cadangan jendelanya 15→4 detik, dan
+  countdown overlay hanya digambar ulang saat detik berubah.
 
 ## Baru di v2.0.1 — fix glitch layar kunci sesi fokus
 
