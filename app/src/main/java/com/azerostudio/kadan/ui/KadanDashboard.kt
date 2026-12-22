@@ -159,9 +159,6 @@ internal fun KadanDashboard(
                                 item {
                                     ReminderCard(nextTask, today, onFocusTask, onAddTask)
                                 }
-                                item {
-                                    KnoteCard(notes, onOpenNotes, onCreateNote)
-                                }
                             }
                             DashboardPage.Tasks -> Unit
                             DashboardPage.Calendar -> {
