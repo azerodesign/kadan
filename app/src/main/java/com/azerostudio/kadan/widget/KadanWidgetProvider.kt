@@ -62,7 +62,8 @@ class KadanWidgetProvider : AppWidgetProvider() {
                     .firstOrNull()
                 val views = RemoteViews(context.packageName, R.layout.widget_kadan)
                 views.setTextViewText(R.id.widget_title, "Kadan — Hari Ini")
-                views.setTextViewText(R.id.widget_counts, "$dueToday hari ini · $overdue telat · $unfinished belum selesai")
+                val noteCount = try { KadanDatabase.get(context).noteDao().count() } catch (_: Exception) { 0 }
+                views.setTextViewText(R.id.widget_counts, "$dueToday hari ini · $overdue telat · $unfinished belum · $noteCount note")
                 views.setTextViewText(
                     R.id.widget_next,
                     if (next != null) "Berikutnya: ${next.title}" else "Tidak ada tugas berikutnya"
@@ -79,6 +80,14 @@ class KadanWidgetProvider : AppWidgetProvider() {
                     PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
                 )
                 views.setOnClickPendingIntent(R.id.widget_add, pendingIntent)
+                val openApp = PendingIntent.getActivity(
+                    context, 1,
+                    Intent(context, MainActivity::class.java).apply {
+                        flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+                    },
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                )
+                views.setOnClickPendingIntent(R.id.widget_open, openApp)
                 for (id in appWidgetIds) {
                     appWidgetManager.updateAppWidget(id, views)
                 }
