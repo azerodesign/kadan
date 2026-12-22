@@ -10,4 +10,5 @@
     <style name="Theme.Kadan" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowLightStatusBar">true</item>
     </style>
+    <string name="widget_description">Tugas hari ini, yang telat, tugas berikutnya, dan jumlah note Kadan</string>
 </resources>
