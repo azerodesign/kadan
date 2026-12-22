@@ -97,9 +97,9 @@ internal fun FocusSettings(
     }
     Text("AKSES APLIKASI", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
     PermissionCard("Notifikasi", NotificationManagerCompat.from(context).areNotificationsEnabled(), R.drawable.ic_kadan_notifications, onOpenNotificationSettings)
-    PermissionCard("Tampil di atas aplikasi lain", overlayGranted, R.drawable.ic_kadan_layers) {
+    PermissionCard("Tampil di atas aplikasi lain", overlayGranted, R.drawable.ic_kadan_layers, onClick = {
         context.startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${context.packageName}")))
-    }
+    })
     // Status jujur 3 keadaan: berjalan / toggle nyala tapi tidak berjalan
     // ("Layanan ini tidak berfungsi" di HyperOS) / mati. Jangan pernah
     // bilang "Aktif" hanya karena toggle-nya nyala.
@@ -156,9 +156,9 @@ internal fun FocusSettings(
         }
     }
     if (android.os.Build.VERSION.SDK_INT >= 31) PermissionCard("Alarm & pengingat", exactAlarmGranted, R.drawable.ic_kadan_alarm, onOpenExactAlarmSettings)
-    PermissionCard("Akses Jangan Ganggu", quietGranted, R.drawable.ic_kadan_dark_mode) {
+    PermissionCard("Akses Jangan Ganggu", quietGranted, R.drawable.ic_kadan_dark_mode, onClick = {
         context.startActivity(Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS))
-    }
+    })
     Text("Kadan hanya mendeteksi nama paket aplikasi untuk menjalankan blokir fokus.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     Row(
         Modifier.fillMaxWidth().toggleable(value = quiet, role = Role.Switch, enabled = quietGranted) {
