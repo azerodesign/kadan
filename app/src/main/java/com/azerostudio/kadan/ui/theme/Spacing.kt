@@ -22,17 +22,17 @@ import androidx.compose.ui.unit.dp
  *  - Accent: the small strip on top of a stat card.
  */
 object KadanSpacing {
-    val Screen = 20.dp
-    val Section = 16.dp
+    val Screen = 16.dp
+    val Section = 12.dp
     val Gap = 8.dp
-    val Card = 16.dp
-    val Compact = 12.dp
-    val Hero = 20.dp
+    val Card = 12.dp
+    val Compact = 10.dp
+    val Hero = 16.dp
     val Tiny = 4.dp
     val Small = 8.dp
-    val Large = 16.dp
+    val Large = 12.dp
     val AccentWidth = 28.dp
     val AccentHeight = 4.dp
     // Bottom clearance so the last row never hides under the FAB.
-    val FabClearance = 80.dp
+    val FabClearance = 72.dp
 }
