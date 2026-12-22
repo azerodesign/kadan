@@ -18,18 +18,21 @@ aplikasi yang nyamperin lewat notifikasi.
 ## Baru di v1.5.8 — Info device jadi ringkasan hidup
 
 Melanjutkan ikon info device di v1.5.7, layarnya sekarang dibuka kartu
-hero biru ocean: model, merek, versi Android, chip chipset/RAM/storage,
-plus dua ring animasi pemakaian RAM dan penyimpanan internal (persen +
-"terpakai dari total", dibaca langsung dari sistem). Ada tombol
-**Salin spek** satu ketuk (dengan umpan balik "Tersalin ✓") dan tombol
-**Perbarui** buat membaca ulang angka RAM/storage/baterai tanpa keluar
-layar. Data baru yang nyata dari sistem: level + status + suhu baterai,
-waktu nyala sejak boot, versi kernel, refresh rate layar, dan RAM/storage
-terpakai. Nilai yang sistem laporkan kosong/"unknown" ditampilkan jujur
-sebagai "Tidak tersedia". Kartu sambutan update juga diperbarui isinya
-ke catatan v1.5.8 (sebelumnya masih teks v1.5.5). Identitas visual,
-logika pengingat, sesi fokus, overlay kunci, dan update in-app tidak
-berubah; tanda tangan APK tetap permanen seperti v1.5.6+.
+hero biru ocean: model, merek, versi Android, chip ringkas (RAM, sisa
+storage, resolusi, chipset), plus progress bar pemakaian RAM dan
+penyimpanan internal (persen + "terpakai dari total · tersedia", dibaca
+langsung dari sistem). Ada tombol **Salin spesifikasi** satu ketuk
+(dengan umpan balik "Tersalin ✓") dan tombol **Perbarui** buat membaca
+ulang angka tanpa keluar layar. Section **Baterai** baru menampilkan
+data nyata sistem: level + progress bar, status dan sumber daya,
+kesehatan, suhu, tegangan. Data nyata lain: waktu nyala sejak boot,
+zona waktu, bahasa, versi kernel, refresh rate layar. Baris spek
+dipisah divider halus, nilai rata kanan. Nilai yang sistem laporkan
+kosong/"unknown" ditampilkan jujur sebagai "Tidak tersedia". Kartu
+sambutan update juga diperbarui isinya ke catatan v1.5.8. Identitas
+visual (chip biru muda/primary), logika pengingat, sesi fokus, overlay
+kunci, dan update in-app tidak berubah; tanda tangan APK tetap permanen
+seperti v1.5.6+.
 
 ## Baru di v1.5.5 — Ikon bersih: kucing transparan, sisanya vector
 
