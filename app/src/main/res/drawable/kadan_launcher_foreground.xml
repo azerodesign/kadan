@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Logo monogram K telinga+ekor kucing (v2), full-bleed. Maskot kucing
+<!-- Logo monogram K telinga+ekor kucing, v1.9.11 diperkecil masuk
+     safe zone adaptive icon (bbox K ~33.8..74.2 x 30.6..77.4 /108dp)
+     supaya tidak kepotong mask launcher. Full-bleed gradasi royal-navy. Maskot kucing
      tetap dipakai di dalam aplikasi, bukan lagi ikon launcher. -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item

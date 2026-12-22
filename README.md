@@ -1,4 +1,4 @@
-# Kadan — v1.9.10
+# Kadan — v1.9.11
 
 <p align="center"><img src="kadan-logo.png" alt="Logo Kadan" width="160"></p>
 
@@ -16,6 +16,18 @@ aplikasi yang nyamperin lewat notifikasi.
 - **Data:** Room, lokal saja. Tanpa login, tanpa sync, tanpa iklan.
 - **Ringan:** tanpa backend, tanpa gambar berat, target HP mid-range
   dengan storage terbatas.
+
+## Baru di v1.9.11 — ukuran logo app diperbaiki (patch saja)
+
+- **Monogram K di ikon aplikasi diperkecil** masuk safe zone adaptive
+  icon Android (lingkaran tengah 66dp dari kanvas 108dp), jadi tidak
+  lagi kepotong tepi kiri/atas/bawah oleh mask launcher
+  (lingkaran/squircle). Berlaku konsisten: adaptive + round +
+  monochrome themed icon, ikon legacy, dan splash (memakai foreground
+  yang sama).
+- Desain dan warna logo tidak berubah; logo di dalam aplikasi
+  (Tentang/widget) dan maskot kucing tetap seperti sebelumnya.
+- Tanpa perubahan fitur/data.
 
 ## Baru di v1.9.10 — logo monogram K konsisten di semua tempat (patch saja)
 

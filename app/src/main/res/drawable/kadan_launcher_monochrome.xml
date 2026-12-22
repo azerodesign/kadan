@@ -5,21 +5,22 @@
     android:viewportWidth="108"
     android:viewportHeight="108">
     <!-- Kadan monochrome (themed icon) layer — alpha mask.
-      Monogram K v1.9.10: kuping kucing di atas stem + kaki lengkung
-      ekor, putih di royal blue #1D44C8. Vector rekreasi dari logo
-      approved (kadan-logo-monogram.webp), proporsi sama. K di
-      dalam safe zone adaptive icon (21-87). Foto/maskot kucing di
-      konten aplikasi tetap, ini cuma logo brand. -->
+      Monogram K v1.9.11: desain sama (kuping kucing + ekor lengkung,
+      putih di royal blue #1D44C8), diperkecil masuk safe zone adaptive
+      icon: bbox K ~32.7..75.3 x 31.2..76.8 di kanvas 108, sudut
+      terjauh r~31 dari pusat < radius safe zone 33, jadi mask
+      lingkaran/squircle launcher tidak memotong K. Foto/maskot
+      kucing di konten aplikasi tetap, ini cuma logo brand. -->
     <path
         android:fillColor="#FFFFFF"
-        android:pathData="M30.20,26.50 L33.80,30.20 L35.45,29.30 L37.10,30.20 L40.70,26.50 L40.70,81.50 L30.20,81.50 Z" />
+        android:pathData="M32.71,31.18 L35.70,34.25 L37.07,33.50 L38.44,34.25 L41.43,31.18 L41.43,76.83 L32.71,76.83 Z" />
     <path
         android:fillColor="#FFFFFF"
-        android:pathData="M38.00,53.00 L60.80,30.00 L75.10,30.00 L47.00,58.00 L38.00,62.00 Z" />
+        android:pathData="M39.18,53.17 L58.11,34.08 L69.98,34.08 L46.65,57.32 L39.18,60.64 Z" />
     <path
         android:strokeColor="#FFFFFF"
-        android:strokeWidth="9"
+        android:strokeWidth="7.47"
         android:strokeLineCap="round"
         android:fillColor="#00000000"
-        android:pathData="M42.00,57.00 C49.00,58.50 54.00,62.00 58.00,67.00 C61.50,72.50 65.00,76.50 69.00,76.30 C74.00,76.00 77.00,71.50 75.80,65.50 C74.80,60.50 70.00,57.80 65.50,59.30" />
+        android:pathData="M42.50,56.49 C48.31,57.73 52.46,60.64 55.78,64.79 C58.69,69.36 61.59,72.67 64.91,72.51 C69.06,72.26 71.55,68.53 70.56,63.55 C69.73,59.39 65.74,57.15 62.01,58.40" />
 </vector>
