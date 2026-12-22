@@ -258,7 +258,7 @@ fun unresolvedLinksOf(notes: List<Note>, note: Note): List<String> =
 /**
  * Graph edges as (fromId, toId) pairs between existing notes.
  * Self-links and duplicate edges are dropped; direction is kept so the
- * UI can list "A → B" connections honestly.
+ * UI can list "A to B" connections honestly.
  */
 fun graphEdges(notes: List<Note>): List<Pair<Long, Long>> {
     val edges = LinkedHashSet<Pair<Long, Long>>()
