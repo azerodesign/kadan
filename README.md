@@ -1,4 +1,4 @@
-# Kadan — v1.9.0
+# Kadan — v1.9.3
 
 Kadan adalah aplikasi pengingat pribadi, full Kotlin, untuk satu masalah
 spesifik: Wildan sering lupa apa yang harus dikerjakan hari itu. Bukan
@@ -14,6 +14,31 @@ aplikasi yang nyamperin lewat notifikasi.
 - **Data:** Room, lokal saja. Tanpa login, tanpa sync, tanpa iklan.
 - **Ringan:** tanpa backend, tanpa gambar berat, target HP mid-range
   dengan storage terbatas.
+
+## Baru di v1.9.3 — Fokus Kadan tidak berfungsi: status jujur + anti-crash
+
+- **Akar masalah** — deklarasi service di manifest dan
+  `res/xml/kadan_focus_accessibility.xml` sebenarnya valid
+  (permission, intent-filter, meta-data, deskripsi semua ada). Yang
+  rusak: (1) deteksi lama menggabungkan daftar toggle
+  `Settings.Secure` dengan daftar layanan berjalan, jadi UI bilang
+  "Aktif" padahal HyperOS bilang "Layanan ini tidak berfungsi"
+  (toggle nyala, service tidak terikat — umum setelah update/reinstall
+  APK sideload); (2) service & overlay tanpa perlindungan exception,
+  satu error di coroutine/event bisa membunuh proses dan service
+  tidak diikat ulang sampai toggle diulang; (3) `typeWindowsChanged`
+  tanpa `flagRetrieveInteractiveWindows`, jadi event itu tidak
+  dikirim sistem dengan andal.
+- **Status 3 keadaan** — Pengaturan > Fokus menampilkan Berjalan /
+  Toggle nyala tapi tidak berjalan / Mati, lengkap dengan kartu
+  panduan perbaikan (toggle mati-nyala, Izinkan setelan terbatas di
+  Info aplikasi) dan tombol langsung ke Aksesibilitas / Info aplikasi.
+- **Anti-crash** — `onServiceConnected` memasang `serviceInfo`
+  programatik, semua handler event/overlay dibungkus try/catch +
+  log `KadanFocus`, coroutine observer punya exception handler.
+- **Setelah update ke versi ini** — kalau Fokus Kadan tertulis tidak
+  berfungsi, matikan toggle-nya di Aksesibilitas lalu nyalakan lagi
+  (sekali saja; binding lama memang harus diikat ulang).
 
 ## Baru di v1.9.0 — streaks, pengaturan rapi, animasi smooth
 
