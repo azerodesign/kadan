@@ -41,14 +41,14 @@ internal fun KadanUpdateCard(onDismiss: () -> Unit) {
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
-                    "Logo kucing kini tanpa latar biru, dan ikon-ikon lain jadi vector Material yang bersih.",
+                    "Info device sekarang jadi ringkasan yang hidup, bukan daftar spek polos.",
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Spacer(Modifier.height(2.dp))
-                UpdateRow("Ikon baru", "Cat, fokus, tugas, kalender, dan pengaturan")
-                UpdateRow("Tema", "Palet biru tersedia dalam mode terang dan gelap")
-                UpdateRow("Tambah tugas", "Formulir lebih ringkas dengan pengingat yang jelas")
-                UpdateRow("Pengaturan", "Akses fokus dan tema lebih mudah diatur")
+                UpdateRow("Ringkasan device", "Model, Android, chipset, RAM, dan storage dalam satu kartu hero")
+                UpdateRow("Ring pemakaian", "RAM dan storage terpakai kelihatan persennya, dibaca langsung dari sistem")
+                UpdateRow("Salin spek", "Satu ketuk buat menyalin semua spesifikasi perangkat")
+                UpdateRow("Data lebih lengkap", "Baterai, waktu nyala, kernel, dan refresh rate ikut ditampilkan")
             }
         },
         confirmButton = {
