@@ -1914,12 +1914,20 @@ private fun NotesGraph(
                 )
             ) {
                 BoxWithConstraints(
-                    modifier = Modifier.fillMaxWidth().height(360.dp).padding(10.dp)
+                    modifier = Modifier.fillMaxWidth().height(if (graphNotes.size <= 4) 280.dp else 360.dp).padding(10.dp)
                 ) {
                     val centerX = maxWidth / 2
                     val centerY = maxHeight / 2
-                    val radiusX = (maxWidth / 2 - 58.dp).coerceAtLeast(40.dp)
-                    val radiusY = (maxHeight / 2 - 40.dp).coerceAtLeast(40.dp)
+                    // Sedikit knote = cluster rapat di tengah, bukan
+                    // terpencar ke tepi kartu (keluhan graph kosong).
+                    val spread = when {
+                        graphNotes.size <= 2 -> 0.34f
+                        graphNotes.size <= 4 -> 0.55f
+                        graphNotes.size <= 8 -> 0.78f
+                        else -> 1f
+                    }
+                    val radiusX = ((maxWidth / 2 - 58.dp) * spread).coerceAtLeast(40.dp)
+                    val radiusY = ((maxHeight / 2 - 40.dp) * spread).coerceAtLeast(40.dp)
                     val positions = graphNotes.mapIndexed { index, note ->
                         val angle = if (graphNotes.size == 1) {
                             -PI / 2
@@ -1933,7 +1941,26 @@ private fun NotesGraph(
                         note.id to (x to y)
                     }.toMap()
 
+                    val dotColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.14f)
+                    val ringColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.10f)
                     Canvas(Modifier.fillMaxSize()) {
+                        // Dot grid + ring panduan biar kanvas nggak kerasa kosong.
+                        val step = 28.dp.toPx()
+                        var gx = step / 2
+                        while (gx < size.width) {
+                            var gy = step / 2
+                            while (gy < size.height) {
+                                drawCircle(dotColor, radius = 1.6f, center = Offset(gx, gy))
+                                gy += step
+                            }
+                            gx += step
+                        }
+                        drawCircle(
+                            ringColor,
+                            radius = minOf(radiusX.toPx(), radiusY.toPx()),
+                            center = Offset(centerX.toPx(), centerY.toPx()),
+                            style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.5f)
+                        )
                         edges.forEach { (from, to) ->
                             val a = positions[from] ?: return@forEach
                             val b = positions[to] ?: return@forEach
