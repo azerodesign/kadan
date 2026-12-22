@@ -13,8 +13,8 @@ android {
         applicationId = "com.azerostudio.kadan"
         minSdk = 26
         targetSdk = 34
-        versionCode = 43
-        versionName = "2.0.1"
+        versionCode = 44
+        versionName = "2.0.2"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -39,14 +39,32 @@ android {
     buildTypes {
         release {
             isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
+            if (System.getenv("KADAN_KEYSTORE_PATH") != null) {
+                signingConfig = signingConfigs.getByName("stable")
+            }
         }
         debug {
-            // Debug APK is the v1 test artefact: no minification, fast install.
-            isMinifyEnabled = false
+            // v2.0.2 (owner: "Kadan kaya nge-lag"): APK yang diinstal
+            // owner memang hasil assembleDebug dari CI, dan build
+            // debuggable tanpa R8 itu penyebab lag Compose paling
+            // besar (ART + runtime Compose jalan mode debug).
+            // Jadi varian debug dibuat setara release: tidak
+            // debuggable, R8 + shrink resources aktif. Nama artefak
+            // dan tanda tangan stabil tidak berubah, update in-app
+            // tetap jalan. Konsekuensi: tidak bisa di-attach
+            // debugger/profiler — memang tidak pernah dipakai.
+            isDebuggable = false
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro"
+            )
             if (System.getenv("KADAN_KEYSTORE_PATH") != null) {
                 signingConfig = signingConfigs.getByName("stable")
             }
