@@ -176,7 +176,7 @@ internal fun KadanDashboard(
                 ) { currentPage ->
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 6.dp, bottom = 10.dp)
+                        contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 6.dp, bottom = 8.dp)
                     ) {
                         item {
                             DashboardHeader(onOpenSettings, onOpenNotes)
@@ -187,7 +187,7 @@ internal fun KadanDashboard(
                                     TodaySummary(today, todayTasks.count { it.isDone }, todayTasks.size, reduceMotion)
                                 }
                                 item {
-                                    Box(Modifier.padding(bottom = 10.dp)) {
+                                    Box(Modifier.padding(bottom = 8.dp)) {
                                         StreakCard(allTasks, reduceMotion)
                                     }
                                 }
@@ -450,12 +450,12 @@ private fun TodaySummary(today: LocalDate, completed: Int, total: Int, reduceMot
         label = "todayProgress"
     )
     Row(
-        Modifier.fillMaxWidth().padding(start = 4.dp, end = 6.dp, top = 4.dp, bottom = 12.dp),
+        Modifier.fillMaxWidth().padding(start = 4.dp, end = 5.dp, top = 2.dp, bottom = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(Modifier.weight(1.6f)) {
-            DashboardText("Hari ini", 28, FontWeight.ExtraBold)
+            DashboardText("Hari ini", 26, FontWeight.ExtraBold)
             DashboardText(today.format(DashboardDate), 13, color = colors.muted)
         }
         Column(Modifier.weight(1f), horizontalAlignment = Alignment.End) {
@@ -482,78 +482,68 @@ private fun TodaySummary(today: LocalDate, completed: Int, total: Int, reduceMot
 
 @Composable
 private fun ReminderCard(task: Task?, today: LocalDate, onFocusTask: (Task) -> Unit, onAddTask: () -> Unit, reduceMotion: Boolean = false) {
+    // Compact v1.9.5: min 118dp -> 84dp (dari 146dp sebelum v1.9.4).
+    // Tombol pindah ke kanan sejajar teks, bukan baris sendiri di bawah.
     val ctaInteraction = remember { MutableInteractionSource() }
     Box(
         Modifier.fillMaxWidth()
-            .heightIn(min = 118.dp)
-            .clip(RoundedCornerShape(19.dp))
+            .heightIn(min = 84.dp)
+            .clip(RoundedCornerShape(16.dp))
             .background(Brush.verticalGradient(listOf(DashboardOcean, DashboardDeepOcean)))
     ) {
         DashboardIcon(
             R.drawable.ic_dashboard_schedule,
             DashboardIce.copy(alpha = 0.16f),
-            modifier = Modifier.align(Alignment.BottomEnd).offset(x = 24.dp, y = 24.dp).size(96.dp)
+            modifier = Modifier.align(Alignment.BottomEnd).offset(x = 20.dp, y = 20.dp).size(84.dp)
         )
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(2.dp)
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 13.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            DashboardText("Pengingat berikutnya", 13, FontWeight.ExtraBold, DashboardIce)
-            DashboardText(
-                task?.title ?: "Belum ada pengingat",
-                19,
-                FontWeight.ExtraBold,
-                DashboardIce,
-                maxLines = 2
-            )
-            if (task != null) {
-                val reminderTime = ReminderScheduler.dueReminderTime(task)
-                val reminderDetails = listOfNotNull(
-                    reminderTime.toLocalDate().takeUnless { it == today }?.format(DashboardDate),
-                    reminderTime.format(DashboardTime) + " WIB",
-                    task.category
-                ).joinToString(" · ")
-                DashboardText(reminderDetails, 13, color = DashboardIce)
-                Box(Modifier.padding(top = 6.dp).heightIn(min = 40.dp), contentAlignment = Alignment.CenterStart) {
-                    Surface(
-                        onClick = { onFocusTask(task) },
-                        interactionSource = ctaInteraction,
-                        modifier = Modifier.pressScale(ctaInteraction, reduceMotion, 0.95f),
-                        color = DashboardIce,
-                        contentColor = DashboardNav,
-                        shape = RoundedCornerShape(8.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp),
-                            horizontalArrangement = Arrangement.spacedBy(9.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            DashboardIcon(R.drawable.ic_dashboard_play_arrow, DashboardNav)
-                            DashboardText("Mulai fokus", 14, FontWeight.ExtraBold, DashboardNav)
-                        }
-                    }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                DashboardText("Pengingat berikutnya", 12, FontWeight.ExtraBold, DashboardIce)
+                DashboardText(
+                    task?.title ?: "Belum ada pengingat",
+                    19,
+                    FontWeight.ExtraBold,
+                    DashboardIce,
+                    maxLines = 1
+                )
+                if (task != null) {
+                    val reminderTime = ReminderScheduler.dueReminderTime(task)
+                    val reminderDetails = listOfNotNull(
+                        reminderTime.toLocalDate().takeUnless { it == today }?.format(DashboardDate),
+                        reminderTime.format(DashboardTime) + " WIB",
+                        task.category
+                    ).joinToString(" · ")
+                    DashboardText(reminderDetails, 13, color = DashboardIce, maxLines = 1)
+                } else {
+                    DashboardText("Tambah tugas, Kadan yang ingatkan", 13, color = DashboardIce, maxLines = 1)
                 }
-            } else {
-                // Empty state pengingat (v1.7.0): tombol cepat langsung
-                // di kartunya, tidak perlu cari FAB.
-                Box(Modifier.padding(top = 7.dp).heightIn(min = 40.dp), contentAlignment = Alignment.CenterStart) {
-                    Surface(
-                        onClick = onAddTask,
-                        interactionSource = ctaInteraction,
-                        modifier = Modifier.pressScale(ctaInteraction, reduceMotion, 0.95f),
-                        color = DashboardIce,
-                        contentColor = DashboardNav,
-                        shape = RoundedCornerShape(8.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp),
-                            horizontalArrangement = Arrangement.spacedBy(7.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            DashboardIcon(R.drawable.ic_dashboard_add, DashboardNav, modifier = Modifier.size(19.dp))
-                            DashboardText("Tambah pengingat", 14, FontWeight.ExtraBold, DashboardNav)
-                        }
-                    }
+            }
+            Surface(
+                onClick = { if (task != null) onFocusTask(task) else onAddTask() },
+                interactionSource = ctaInteraction,
+                modifier = Modifier.heightIn(min = 40.dp).pressScale(ctaInteraction, reduceMotion, 0.95f),
+                color = DashboardIce,
+                contentColor = DashboardNav,
+                shape = RoundedCornerShape(10.dp)
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    DashboardIcon(
+                        if (task != null) R.drawable.ic_dashboard_play_arrow else R.drawable.ic_dashboard_add,
+                        DashboardNav,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    DashboardText(
+                        if (task != null) "Fokus" else "Tambah",
+                        13, FontWeight.ExtraBold, DashboardNav, maxLines = 1
+                    )
                 }
             }
         }
@@ -745,7 +735,7 @@ private fun DashboardTask(
     }
 
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 50.dp).padding(start = 2.dp),
+        Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(start = 2.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
@@ -771,7 +761,7 @@ private fun DashboardTask(
             }
         }
         Row(
-            Modifier.weight(1f).heightIn(min = 50.dp).clickable(role = Role.Button, onClick = onOpen)
+            Modifier.weight(1f).heightIn(min = 48.dp).clickable(role = Role.Button, onClick = onOpen)
                 .padding(start = 5.dp, end = 12.dp, top = 5.dp, bottom = 5.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -891,11 +881,11 @@ private fun DashboardNavigation(
 ) {
     Box(Modifier.fillMaxWidth()) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 12.dp)
+            modifier = Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 10.dp, bottom = 10.dp)
                 .shadow(12.dp, CircleShape)
                 .clip(CircleShape)
                 .background(DashboardNav)
-                .heightIn(min = 58.dp)
+                .heightIn(min = 56.dp)
                 .selectableGroup()
                 .padding(horizontal = 8.dp),
             verticalAlignment = Alignment.CenterVertically
@@ -1002,7 +992,7 @@ private fun AddTaskAction(onAddTask: () -> Unit, modifier: Modifier = Modifier, 
         contentAlignment = Alignment.TopCenter
     ) {
         Box(
-            Modifier.size(54.dp).shadow(6.dp, CircleShape).clip(CircleShape)
+            Modifier.size(48.dp).shadow(6.dp, CircleShape).clip(CircleShape)
                 .background(Brush.verticalGradient(listOf(DashboardOcean, DashboardDeepOcean))),
             contentAlignment = Alignment.Center
         ) {
@@ -1062,7 +1052,7 @@ private fun DashboardText(
             fontFamily = Jakarta,
             fontWeight = weight,
             fontSize = size.sp,
-            lineHeight = (size + if (size >= 30) 5 else 6).sp
+            lineHeight = (size + if (size >= 30) 4 else 3).sp
         ),
         maxLines = maxLines,
         softWrap = maxLines > 1,
