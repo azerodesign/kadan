@@ -162,6 +162,7 @@ internal fun DataStructureScreen(onBack: () -> Unit) {
                     snapshot != null -> {
                         val snap = snapshot!!
                         DatabaseSummaryCard(snap)
+                        DatabaseDiagram(snap)
                         if (loading) {
                             Text(
                                 "Memperbarui…",
@@ -493,5 +494,47 @@ private fun MonoText(text: String, modifier: Modifier = Modifier) {
             style = MaterialTheme.typography.bodySmall,
             modifier = Modifier.horizontalScroll(rememberScrollState()).padding(12.dp)
         )
+    }
+}
+
+@Composable
+private fun DatabaseDiagram(snap: DatabaseSnapshot) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
+    ) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text("Diagram struktur", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold)
+            Text("Satu file database lokal, isinya tabel-tabel ini:", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Box(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
+                    .background(MaterialTheme.colorScheme.primary).padding(vertical = 10.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(snap.databaseName, color = MaterialTheme.colorScheme.onPrimary, fontWeight = FontWeight.ExtraBold)
+            }
+            snap.tables.forEach { table ->
+                Text("│", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.ExtraBold, modifier = Modifier.padding(start = 22.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("├─▶ ", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.ExtraBold)
+                    Box(
+                        Modifier.weight(1f).clip(RoundedCornerShape(12.dp))
+                            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                            .padding(horizontal = 12.dp, vertical = 8.dp)
+                    ) {
+                        Column {
+                            Text(table.name, fontWeight = FontWeight.ExtraBold)
+                            Text(
+                                "${table.rowCount} record · ${table.columns.size} kolom: " +
+                                    table.columns.joinToString(", ") { it.name },
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                }
+            }
+        }
     }
 }
