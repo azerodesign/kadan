@@ -19,6 +19,11 @@
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <!-- Penjaga cadangan fokus: deteksi aplikasi foreground lewat
+         UsageStats kalau aksesibilitas mati di tengah sesi. Izin
+         khusus, user mengaktifkan manual di Pengaturan > Akses
+         penggunaan; tanpa itu penjaga hanya bisa memperingatkan. -->
+    <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
@@ -75,6 +80,14 @@
             <property
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="Shows a short-lived, user-enabled overlay when a scheduled task reminder fires" />
+        </service>
+        <service
+            android:name=".focus.FocusGuardService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Guards an active user-started focus session: watches the foreground app and shows the block screen if accessibility is off" />
         </service>
         <receiver android:name=".focus.FocusEndReceiver" android:exported="false" />
         <receiver android:name=".notifications.FocusTaskCompleteReceiver" android:exported="false" />
