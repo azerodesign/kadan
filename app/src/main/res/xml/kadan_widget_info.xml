@@ -14,7 +14,6 @@
     android:updatePeriodMillis="1800000"
     android:initialLayout="@layout/widget_kadan"
     android:previewLayout="@layout/widget_kadan"
-    android:previewImage="@mipmap/ic_launcher"
     android:description="@string/widget_description"
     android:resizeMode="horizontal|vertical"
     android:widgetCategory="home_screen" />
