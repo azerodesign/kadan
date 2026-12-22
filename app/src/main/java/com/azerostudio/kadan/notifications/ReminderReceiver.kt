@@ -26,7 +26,13 @@ class ReminderReceiver : BroadcastReceiver() {
             try {
                 val task = KadanDatabase.get(context).taskDao().getById(taskId)
                 if (task != null && !task.isDone) {
-                    if (task.reminderMode == Task.REMINDER_ALARM) {
+                    if (task.reminderMode == Task.REMINDER_TEKS) {
+                        // Mode teks (v2.0.3): layar teks penuh tanpa
+                        // suara alarm. Overlay fokus tidak ditumpuk.
+                        NotificationHelper.showTextReminder(
+                            context, taskId, task.title, task.category, task.notes
+                        )
+                    } else if (task.reminderMode == Task.REMINDER_ALARM) {
                         // Mode alarm suara: layar alarm penuh + bunyi
                         // berulang (AlarmActivity). Overlay fokus tidak
                         // ditumpuk di atas layar alarm.

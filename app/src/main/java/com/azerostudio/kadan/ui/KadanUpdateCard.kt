@@ -51,10 +51,11 @@ internal fun KadanUpdateCard(onDismiss: () -> Unit) {
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    "Kategori dan ulangi lebih variatif, plus alarm suara " +
-                        "buat pengingat yang memang tidak boleh kelewat.",
+                    "Mode pengingat sekarang tiga: Notifikasi saja, Mode teks " +
+                        "(layar teks penuh senyap), dan Alarm suara.",
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+                UpdateRow(R.drawable.ic_kadan_text, "Mode teks", "Pilih di Tambah/edit tugas: saat jatuh tempo tampil teks layar penuh (judul besar + catatan) tanpa suara alarm, tombol Selesai dan Tunda 5/10 menit")
                 UpdateRow(R.drawable.ic_kadan_alarm, "Alarm suara", "Mode pengingat baru per tugas: layar alarm penuh + bunyi berulang, tombol Selesai dan Tunda 5/10 menit. Default tetap notifikasi biasa")
                 UpdateRow(R.drawable.ic_cat_grid, "Kategori lebih banyak", "Client, Pribadi, Kesehatan, Ibadah, Belanja, dan Lainnya — masing-masing ikon vektor + warna aksen")
                 UpdateRow(R.drawable.ic_cat_repeat, "Ulangi lebih variatif", "Hari kerja (Sen-Jum), tiap 2 hari, tiap 3 hari, dan bulanan, selain harian/mingguan")

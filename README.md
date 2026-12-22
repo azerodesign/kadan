@@ -1,4 +1,4 @@
-# Kadan — v2.0.2
+# Kadan — v2.0.3
 
 <p align="center"><img src="kadan-logo.png" alt="Logo Kadan" width="160"></p>
 
@@ -16,6 +16,23 @@ aplikasi yang nyamperin lewat notifikasi.
 - **Data:** Room, lokal saja. Tanpa login, tanpa sync, tanpa iklan.
 - **Ringan:** tanpa backend, tanpa gambar berat, target HP mid-range
   dengan storage terbatas.
+
+## Baru di v2.0.3 — Mode teks
+
+- MODE PENGINGAT di Tambah/edit tugas sekarang tiga pilihan:
+  **Notifikasi saja**, **Mode teks**, **Alarm suara**. Mode teks
+  menampilkan pengingat sebagai teks layar penuh yang jelas (judul
+  tugas besar + catatan + tombol Selesai/Tunda 5/10 menit) **tanpa
+  suara alarm** — beda dari notifikasi biasa yang cuma muncul di
+  shade/heads-up.
+- Pilihan tersimpan per tugas di kolom `reminderMode` yang sudah ada
+  (nilai 2), jadi tidak ada migrasi database dan tugas lama tetap
+  dengan mode sebelumnya. Edit tugas menampilkan mode tersimpan;
+  tugas berulang mewarisi mode yang sama.
+- Layar teks dibuka lewat full-screen intent notifikasi senyap.
+  Di Android 14+ izin "tampil layar penuh" mungkin harus diizinkan
+  manual di Pengaturan; tanpa izin itu pengingat tetap muncul
+  sebagai notifikasi heads-up dan tap-nya membuka layar teks.
 
 ## Baru di v2.0.2 — anti-lag
 

@@ -22,10 +22,13 @@ import androidx.room.PrimaryKey
  *    "hari-kerja" (Sen-Jum), "2-hari", "3-hari", "mingguan",
  *    "bulanan". Saat tugas berulang diselesaikan, kemunculan
  *    berikutnya dibuat otomatis (data/TaskRepository.rollNextOccurrence).
- *  reminderMode (v1.9.12): 0 = notifikasi biasa (default, tidak
- *    mengagetkan), 1 = alarm suara (layar alarm penuh + bunyi alarm
- *    berulang sampai Selesai/Tunda). Opt-in per tugas di sheet
- *    Tambah tugas; tugas lama otomatis 0 lewat migrasi DB 4->5.
+ *  reminderMode (v1.9.12, mode teks v2.0.3): 0 = notifikasi biasa
+ *    (default, tidak mengagetkan), 1 = alarm suara (layar alarm penuh
+ *    + bunyi alarm berulang sampai Selesai/Tunda), 2 = mode teks
+ *    (layar teks penuh judul+catatan, tanpa suara alarm). Opt-in per
+ *    tugas di sheet Tambah tugas; tugas lama otomatis 0 lewat migrasi
+ *    DB 4->5. Mode teks memakai kolom yang sama, jadi tidak perlu
+ *    migrasi DB baru dan pilihan lama tidak berubah.
  *  createdAt: epoch millis, for stable ordering (newest last in lists
  *    only as a tie-breaker; due date/time is the primary sort).
  */
@@ -63,6 +66,7 @@ data class Task(
 
         const val REMINDER_NOTIFIKASI = 0
         const val REMINDER_ALARM = 1
+        const val REMINDER_TEKS = 2
 
         /** Label chip Ulangi, urutan tampil di sheet Tambah tugas. */
         val RECURRENCE_OPTIONS: List<Pair<String, String>> = listOf(

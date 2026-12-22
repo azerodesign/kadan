@@ -83,8 +83,10 @@ import java.util.Locale
  * jadi Sekali/Harian/Hari kerja/Tiap 2 hari/Tiap 3 hari/Mingguan/
  * Bulanan (semua nyata di rollNextOccurrence); section PENGINGAT
  * dengan jam yang jelas (pilih/ganti/hapus) + mode Notifikasi saja /
- * Alarm suara (opt-in, default notifikasi). Status izin alarm tepat
- * & layar penuh ditampilkan jujur di sheet saat mode alarm dipilih.
+ * Mode teks / Alarm suara (opt-in, default notifikasi; mode teks =
+ * layar teks penuh senyap, v2.0.3). Status izin alarm tepat & layar
+ * penuh ditampilkan jujur di sheet saat mode teks/alarm dipilih.
+ * Edit tugas menampilkan mode tersimpan (reminderMode dari tugas).
  *
  * Material 3 notes:
  *  - ModalBottomSheet (not a persistent sheet, not a dialog) for capture.
@@ -333,7 +335,10 @@ fun CaptureSheet(
             }
 
             Text("MODE PENGINGAT", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(
+                modifier = Modifier.horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
                 FilterChip(
                     modifier = Modifier.heightIn(min = 38.dp),
                     selected = reminderMode == Task.REMINDER_NOTIFIKASI,
@@ -342,6 +347,24 @@ fun CaptureSheet(
                     leadingIcon = {
                         Icon(
                             painterResource(R.drawable.ic_kadan_notifications),
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                )
+                FilterChip(
+                    modifier = Modifier.heightIn(min = 38.dp),
+                    selected = reminderMode == Task.REMINDER_TEKS,
+                    onClick = {
+                        reminderMode = Task.REMINDER_TEKS
+                        // Mode teks butuh jam yang jelas juga: langsung
+                        // buka picker kalau jam belum diset.
+                        if (dueTimeMinutes < 0) showTimePicker = true
+                    },
+                    label = { Text("Mode teks") },
+                    leadingIcon = {
+                        Icon(
+                            painterResource(R.drawable.ic_kadan_text),
                             contentDescription = null,
                             modifier = Modifier.size(18.dp)
                         )
@@ -366,16 +389,20 @@ fun CaptureSheet(
                     }
                 )
             }
-            if (reminderMode == Task.REMINDER_ALARM) {
+            if (reminderMode != Task.REMINDER_NOTIFIKASI) {
                 val context = LocalContext.current
                 Text(
-                    "Saat jamnya tiba, layar alarm tampil dan bunyi alarm berulang sampai kamu tekan Selesai atau Tunda (5/10 menit).",
+                    if (reminderMode == Task.REMINDER_TEKS) {
+                        "Saat jamnya tiba, pengingat tampil sebagai teks layar penuh (judul besar + catatan) tanpa suara alarm, dengan tombol Selesai dan Tunda (5/10 menit)."
+                    } else {
+                        "Saat jamnya tiba, layar alarm tampil dan bunyi alarm berulang sampai kamu tekan Selesai atau Tunda (5/10 menit)."
+                    },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 if (!ReminderScheduler.canScheduleExactAlarms(context)) {
                     Text(
-                        "Izin alarm tepat waktu belum aktif — alarm bisa telat. Aktifkan dulu ya.",
+                        "Izin alarm tepat waktu belum aktif — pengingat bisa telat. Aktifkan dulu ya.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.error
                     )
@@ -388,7 +415,11 @@ fun CaptureSheet(
                 }
                 if (!NotificationHelper.canUseFullScreenIntent(context)) {
                     Text(
-                        "Izin tampil layar penuh belum aktif — alarm tetap bunyi lewat notifikasi, tapi layar alarm tidak otomatis muncul.",
+                        if (reminderMode == Task.REMINDER_TEKS) {
+                            "Izin tampil layar penuh belum aktif — pengingat teks muncul sebagai notifikasi, ketuk notifikasinya untuk membuka layar teks."
+                        } else {
+                            "Izin tampil layar penuh belum aktif — alarm tetap bunyi lewat notifikasi, tapi layar alarm tidak otomatis muncul."
+                        },
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.error
                     )

@@ -28,6 +28,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
@@ -68,6 +70,13 @@ import kotlinx.coroutines.launch
  * lewat (berhenti sendiri supaya tidak bunyi selamanya; notifikasi
  * alarm tetap tinggal di shade dengan tombol yang sama).
  *
+ * Mode teks (v2.0.3, EXTRA_TEXT_MODE): activity yang sama dipakai
+ * sebagai layar teks penuh — judul tugas besar + catatan + tombol
+ * Selesai/Tunda, TANPA bunyi alarm dan tanpa getar. Dibuka lewat
+ * full-screen intent notifikasi senyap (showTextReminder); kalau
+ * izin layar penuh belum ada, tap notifikasi heads-up membuka layar
+ * ini. Auto-tutup 5 menit (notifikasi tetap tinggal di shade).
+ *
  * Selesai = tugas ditandai selesai beneran (auto-roll kemunculan
  * berikutnya untuk tugas berulang). Tunda = alarm dijadwalkan ulang
  * 5/10 menit dari sekarang lewat ReminderScheduler.snooze, tugas
@@ -97,19 +106,33 @@ class AlarmActivity : ComponentActivity() {
         val taskId = intent.getLongExtra(NotificationHelper.EXTRA_TASK_ID, -1L)
         val title = intent.getStringExtra(EXTRA_TITLE) ?: "Pengingat Kadan"
         val category = intent.getStringExtra(EXTRA_CATEGORY) ?: ""
+        val notes = intent.getStringExtra(EXTRA_NOTES) ?: ""
+        val textMode = intent.getBooleanExtra(EXTRA_TEXT_MODE, false)
 
-        startAlarmSound()
-        startVibration()
-        handler.postDelayed(autoStop, AUTO_STOP_MS)
+        if (!textMode) {
+            startAlarmSound()
+            startVibration()
+        }
+        handler.postDelayed(autoStop, if (textMode) TEXT_AUTO_STOP_MS else AUTO_STOP_MS)
 
         setContent {
             KadanTheme(darkTheme = isSystemInDarkTheme()) {
-                AlarmScreen(
-                    title = title,
-                    category = category,
-                    onDone = { completeTask(taskId) },
-                    onSnooze = { minutes -> snoozeTask(taskId, minutes) }
-                )
+                if (textMode) {
+                    TextReminderScreen(
+                        title = title,
+                        category = category,
+                        notes = notes,
+                        onDone = { completeTask(taskId) },
+                        onSnooze = { minutes -> snoozeTask(taskId, minutes) }
+                    )
+                } else {
+                    AlarmScreen(
+                        title = title,
+                        category = category,
+                        onDone = { completeTask(taskId) },
+                        onSnooze = { minutes -> snoozeTask(taskId, minutes) }
+                    )
+                }
             }
         }
     }
@@ -211,7 +234,10 @@ class AlarmActivity : ComponentActivity() {
     companion object {
         const val EXTRA_TITLE = "kadan_alarm_title"
         const val EXTRA_CATEGORY = "kadan_alarm_category"
+        const val EXTRA_NOTES = "kadan_alarm_notes"
+        const val EXTRA_TEXT_MODE = "kadan_text_mode"
         private const val AUTO_STOP_MS = 2 * 60 * 1000L
+        private const val TEXT_AUTO_STOP_MS = 5 * 60 * 1000L
     }
 }
 
@@ -308,5 +334,123 @@ private fun AlarmScreen(
                 shape = RoundedCornerShape(18.dp)
             ) { Text("Tunda 10 mnt", fontWeight = FontWeight.Bold) }
         }
+    }
+}
+
+/**
+ * Layar Mode teks (v2.0.3): teks pengingat layar penuh yang jelas —
+ * label mode + jam, judul tugas besar, catatan, lalu Selesai/Tunda.
+ * Senyap total (tidak ada bunyi/getar yang dimulai untuk mode ini).
+ * Warna ikut tema royal blue yang sama seperti layar alarm.
+ */
+@Composable
+private fun TextReminderScreen(
+    title: String,
+    category: String,
+    notes: String,
+    onDone: () -> Unit,
+    onSnooze: (Int) -> Unit
+) {
+    val now = LocalTime.now(KadanViewModel.ZONE)
+        .format(DateTimeFormatter.ofPattern("HH.mm"))
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background),
+        contentAlignment = Alignment.Center
+    ) {
+    Column(
+        modifier = Modifier
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 24.dp, vertical = 32.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Box(
+            Modifier
+                .size(92.dp)
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.primaryContainer),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                painterResource(R.drawable.ic_kadan_text),
+                contentDescription = null,
+                modifier = Modifier.size(52.dp),
+                tint = MaterialTheme.colorScheme.onPrimaryContainer
+            )
+        }
+        Spacer(Modifier.height(20.dp))
+        Text(
+            "MODE TEKS · $now WIB",
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.primary
+        )
+        Spacer(Modifier.height(10.dp))
+        Text(
+            title,
+            style = MaterialTheme.typography.headlineLarge,
+            fontWeight = FontWeight.ExtraBold,
+            textAlign = TextAlign.Center,
+            color = MaterialTheme.colorScheme.onBackground
+        )
+        if (notes.isNotBlank()) {
+            Spacer(Modifier.height(14.dp))
+            Text(
+                notes,
+                style = MaterialTheme.typography.bodyLarge,
+                textAlign = TextAlign.Center,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        if (category.isNotBlank()) {
+            Spacer(Modifier.height(10.dp))
+            Text(
+                category,
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        Spacer(Modifier.height(36.dp))
+        Button(
+            onClick = onDone,
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 56.dp),
+            shape = RoundedCornerShape(18.dp)
+        ) {
+            Icon(
+                painterResource(R.drawable.ic_dashboard_check),
+                contentDescription = null,
+                modifier = Modifier.size(22.dp)
+            )
+            Text(
+                "  Selesai",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold
+            )
+        }
+        Spacer(Modifier.height(12.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            OutlinedButton(
+                onClick = { onSnooze(5) },
+                modifier = Modifier
+                    .weight(1f)
+                    .heightIn(min = 52.dp),
+                shape = RoundedCornerShape(18.dp)
+            ) { Text("Tunda 5 mnt", fontWeight = FontWeight.Bold) }
+            OutlinedButton(
+                onClick = { onSnooze(10) },
+                modifier = Modifier
+                    .weight(1f)
+                    .heightIn(min = 52.dp),
+                shape = RoundedCornerShape(18.dp)
+            ) { Text("Tunda 10 mnt", fontWeight = FontWeight.Bold) }
+        }
+    }
     }
 }

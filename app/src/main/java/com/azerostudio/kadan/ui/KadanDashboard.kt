@@ -1076,7 +1076,11 @@ private fun taskDetails(task: Task, includeDate: Boolean): String = listOfNotNul
     task.dueTimeMinutes?.let { LocalTime.of(it / 60, it % 60).format(DashboardTime) + " WIB" },
     task.category,
     Task.recurrenceLabel(task.recurrence),
-    if (task.reminderMode == Task.REMINDER_ALARM) "Alarm suara" else null
+    when (task.reminderMode) {
+        Task.REMINDER_ALARM -> "Alarm suara"
+        Task.REMINDER_TEKS -> "Mode teks"
+        else -> null
+    }
 ).joinToString(" · ")
 
 /** Centang tugas scale-in (dipisah supaya tidak ambigu dengan RowScope). */

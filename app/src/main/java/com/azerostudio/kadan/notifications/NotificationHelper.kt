@@ -34,6 +34,10 @@ object NotificationHelper {
     // berulang dimainkan AlarmActivity sendiri.
     private const val ALARM_CHANNEL_ID = "kadan_alarm"
     private const val ALARM_FSI_CHANNEL_ID = "kadan_alarm_layar"
+    // Mode teks (v2.0.3): channel senyap prioritas tinggi — layar teks
+    // penuh lewat full-screen intent, fallback heads-up yang tap-nya
+    // membuka layar teks. Tanpa suara alarm sama sekali.
+    private const val TEXT_CHANNEL_ID = "kadan_teks"
     private const val FOCUS_FINISHED_CHANNEL_ID = "kadan_focus_finished"
     internal const val FOCUS_FINISHED_ID = 921_106
     const val EXTRA_OPEN_CAPTURE = "kadan_open_capture"
@@ -78,6 +82,17 @@ object NotificationHelper {
                 NotificationManager.IMPORTANCE_HIGH
             ).apply {
                 description = "Layar alarm penuh; bunyi dimainkan layar alarm."
+                setSound(null, null)
+                enableVibration(false)
+            }
+        )
+        manager.createNotificationChannel(
+            NotificationChannel(
+                TEXT_CHANNEL_ID,
+                "Pengingat teks Kadan",
+                NotificationManager.IMPORTANCE_HIGH
+            ).apply {
+                description = "Layar teks penuh untuk tugas bermode Mode teks, tanpa suara alarm."
                 setSound(null, null)
                 enableVibration(false)
             }
@@ -328,6 +343,61 @@ object NotificationHelper {
             .setAutoCancel(false)
         if (fullScreen) {
             builder.setFullScreenIntent(fullScreenPending, true)
+        }
+        addReminderActions(builder, context, taskId, withSnooze5 = true)
+        try {
+            NotificationManagerCompat.from(context).notify(taskId.toInt(), builder.build())
+        } catch (_: SecurityException) {
+            // Permission revoked concurrently.
+        }
+    }
+
+    /**
+     * Pengingat mode teks (v2.0.3): notifikasi senyap prioritas tinggi
+     * + layar teks penuh (AlarmActivity mode teks: judul besar +
+     * catatan + Selesai/Tunda, TANPA bunyi alarm dan tanpa getar).
+     * Kalau izin layar penuh belum ada (Android 14+), notifikasi tetap
+     * muncul heads-up dan tap-nya membuka layar teks yang sama —
+     * tombol Selesai/Tunda juga tetap ada di notifikasi.
+     */
+    fun showTextReminder(
+        context: Context,
+        taskId: Long,
+        title: String,
+        categoryLabel: String,
+        notes: String
+    ) {
+        if (!hasNotificationPermission(context)) return
+        createChannel(context)
+        val textIntent = Intent(context, AlarmActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            putExtra(EXTRA_TASK_ID, taskId)
+            putExtra(AlarmActivity.EXTRA_TITLE, title)
+            putExtra(AlarmActivity.EXTRA_CATEGORY, categoryLabel)
+            putExtra(AlarmActivity.EXTRA_NOTES, notes)
+            putExtra(AlarmActivity.EXTRA_TEXT_MODE, true)
+        }
+        val pending = PendingIntent.getActivity(
+            context,
+            taskId.toInt(),
+            textIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        val body = notes.ifBlank { "Mode teks · $categoryLabel" }
+        val builder = NotificationCompat.Builder(context, TEXT_CHANNEL_ID)
+            .setSmallIcon(com.azerostudio.kadan.R.drawable.ic_stat_kadan)
+            .setColor(ROYAL_BLUE)
+            .setContentTitle(title)
+            .setContentText(body)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+            .setContentIntent(pending)
+            .setCategory(NotificationCompat.CATEGORY_REMINDER)
+            .setPriority(NotificationCompat.PRIORITY_MAX)
+            .setOngoing(true)
+            .setAutoCancel(false)
+            .setSilent(true)
+        if (canUseFullScreenIntent(context)) {
+            builder.setFullScreenIntent(pending, true)
         }
         addReminderActions(builder, context, taskId, withSnooze5 = true)
         try {
