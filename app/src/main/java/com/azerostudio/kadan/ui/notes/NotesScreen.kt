@@ -82,6 +82,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -123,7 +124,9 @@ import com.azerostudio.kadan.ui.theme.DashboardOcean
 import com.azerostudio.kadan.ui.theme.HeroEnterTransition
 import com.azerostudio.kadan.ui.theme.KnoteAccents
 import com.azerostudio.kadan.ui.theme.statEnterTransition
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import java.io.File
 import java.time.Instant
 import java.time.LocalDate
@@ -284,6 +287,25 @@ private fun loadNoteBitmap(file: File, maxSide: Int = 1024): ImageBitmap? {
     } catch (_: Exception) {
         null
     }
+}
+
+/**
+ * v2.0.2: decode bitmap JANGAN di main thread saat komposisi.
+ * Dulu remember { loadNoteBitmap(...) } membaca+decode file secara
+ * sinkron tiap kartu knote masuk viewport (dan editor 1024px) —
+ * sumber jank scroll grid Knote. Sekarang di Dispatchers.IO,
+ * kartu tampil dulu dengan cover gradien lalu gambar menyusul.
+ */
+@Composable
+private fun rememberNoteBitmap(imagePath: String, maxSide: Int): ImageBitmap? {
+    val context = LocalContext.current
+    val bitmap by produceState<ImageBitmap?>(initialValue = null, imagePath, maxSide) {
+        value = if (imagePath.isBlank()) null
+        else withContext(Dispatchers.IO) {
+            loadNoteBitmap(noteImageFile(context, imagePath), maxSide = maxSide)
+        }
+    }
+    return bitmap
 }
 
 private fun noteImageFile(context: Context, imagePath: String): File =
@@ -1161,7 +1183,6 @@ private fun KnoteCard(
     onDuplicate: () -> Unit,
     onShare: (markdown: Boolean) -> Unit
 ) {
-    val context = LocalContext.current
     val accent = remember(note.id, note.colorIndex, note.title, note.body) {
         knoteAccent(note)
     }
@@ -1169,10 +1190,7 @@ private fun KnoteCard(
     val preview = remember(note.body) { notePreview(note.body, maxChars = 320) }
     val words = remember(note.body) { wordCount(note.body) }
     val (doneChecks, totalChecks) = remember(note.body) { checkboxCounts(note.body) }
-    val bitmap = remember(note.imagePath) {
-        if (note.imagePath.isBlank()) null
-        else loadNoteBitmap(noteImageFile(context, note.imagePath), maxSide = 512)
-    }
+    val bitmap = rememberNoteBitmap(note.imagePath, maxSide = 512)
     val highlight = MaterialTheme.colorScheme.primaryContainer
 
     var shown by remember(note.id) { mutableStateOf(false) }
@@ -1670,10 +1688,7 @@ private fun NoteEditor(
     }
     val titleValid = title.isNotBlank() && !duplicateTitle
     val accent = knoteAccent(colorIndex, title, bodyValue.text)
-    val bitmap = remember(imagePath) {
-        if (imagePath.isBlank()) null
-        else loadNoteBitmap(noteImageFile(context, imagePath), maxSide = 1024)
-    }
+    val bitmap = rememberNoteBitmap(imagePath, maxSide = 1024)
 
     fun save(onDone: () -> Unit = {}) {
         if (!titleValid) return
