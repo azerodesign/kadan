@@ -82,6 +82,8 @@ internal fun KadanSettingsSheet(
     onOpenNotes: () -> Unit,
     onOpenDataStructure: () -> Unit,
     tasks: List<com.azerostudio.kadan.data.Task> = emptyList(),
+    reduceMotion: Boolean = false,
+    onReduceMotionChange: (Boolean) -> Unit = {},
     onDismiss: () -> Unit
 ) {
     ModalBottomSheet(onDismissRequest = onDismiss) {
