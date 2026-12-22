@@ -1,4 +1,4 @@
-# Kadan — v1.6.0
+# Kadan — v1.6.1
 
 Kadan adalah aplikasi pengingat pribadi, full Kotlin, untuk satu masalah
 spesifik: Wildan sering lupa apa yang harus dikerjakan hari itu. Bukan
@@ -15,20 +15,54 @@ aplikasi yang nyamperin lewat notifikasi.
 - **Ringan:** tanpa backend, tanpa gambar berat, target HP mid-range
   dengan storage terbatas.
 
-## Baru di v1.6.0 — Big update: Note, Struktur data, Royal blue, Widget
+## Baru di v1.6.1 — Knote di depan, ikon ikut tema, diagram, animasi download
+
+Perbaikan dari feedback atas v1.6.0:
+
+- **Namanya Knote** — fitur note ala Obsidian sekarang resmi bernama
+  **Knote** di semua teks yang dilihat user (judul layar, menu,
+  Pengaturan, widget, kartu sambutan). Nama internal (`Note`, tabel
+  `notes`) tetap, biar data lama tidak perlu migrasi.
+- **Knote di halaman depan** — kartu utama di Home (di bawah kartu
+  pengingat berikutnya): jumlah knote, dua knote terakhir (yang
+  disematkan duluan) bisa diketuk, tombol **Buka Knote** dan
+  **Knote baru** yang langsung masuk editor. Akses lama dari header
+  dashboard, Pengaturan, dan widget tetap ada.
+- **Ikon ikut palet tema** — ikon fitur baru tidak lagi tint `primary`
+  polos (di tema gelap warnanya pucat kebiruan, kelihatan cyan sendiri).
+  Sekarang ikon duduk di chip `primaryContainer` (biru muda di tema
+  terang, royal dalam di tema gelap) dengan ikon `onPrimaryContainer`,
+  konsisten di kartu Home, Pengaturan, layar Knote, graph, dan struktur
+  data.
+- **Diagram struktur data** — di layar Struktur data, di atas daftar
+  tabel, ada diagram visual dari skema nyata: node `kadan.db` bercabang
+  ke entitas `tasks` dan `notes` (kolom, tipe, badge PK, jumlah record
+  dibaca dari database), plus relasinya dilabeli jujur — wikilink
+  `notes.body [[Judul]] → notes.title`, `tasks.category` teks label
+  (bukan tabel), dan tidak ada foreign key antara `tasks` dan `notes`.
+  Tabel sistem SQLite disebut apa adanya.
+- **Animasi download update kelihatan** — akar masalahnya: progress
+  dikirim dari thread IO untuk menulis state Compose (update gampang
+  ter-coalesce, bar kelihatan diam) dan bar baru muncul setelah koneksi
+  GitHub tersambung. Sekarang progress selalu dikirim di Main thread,
+  bar langsung muncul di 0% sejak tombol ditekan, dan tampilannya bar
+  tebal ber-shimmer + persen besar yang bergerak + titik berdenyut +
+  MB/kecepatan/ETA seperti sebelumnya.
+
+## Baru di v1.6.0 — Big update: Knote, Struktur data, Royal blue, Widget
 
 Empat hal sekaligus, data tugas lama aman (migrasi Room 1 → 2 beneran,
 bukan destructive — tabel `tasks` tidak disentuh):
 
-- **Note gaya Obsidian** — entity `Note` baru di Room. Daftar note
+- **Knote gaya Obsidian** — entity `Note` baru di Room. Daftar knote
   (sematkan yang penting), editor markdown dengan toolbar sisip
   (bold/italic/heading/list/checkbox/wikilink/code/quote), pratinjau
   render sederhana (heading, **bold**, *italic*, list, checkbox yang
   bisa di-tap buat coret, quote, code block, divider), wikilink
-  `[[Judul]]` yang bisa di-tap pindah note (yang belum ada langsung
+  `[[Judul]]` yang bisa di-tap pindah knote (yang belum ada langsung
   dibikin), backlinks + tautan keluar, pencarian judul/isi, dan graph
-  node-edge dari wikilink plus daftar koneksinya. Akses dari ikon note
-  di header dashboard, Pengaturan, atau tombol Note di widget. Judul
+  node-edge dari wikilink plus daftar koneksinya. Akses dari ikon Knote
+  di header dashboard, Pengaturan, atau tombol Knote di widget. Judul
   harus unik (aturan Obsidian) supaya wikilink tidak ambigu.
 - **Struktur data** — layar transparansi database dari Pengaturan:
   daftar tabel Room nyata dari `sqlite_master`, jumlah record per
@@ -44,7 +78,7 @@ bukan destructive — tabel `tasks` tidak disentuh):
 - **Widget baru** — kartu pengingat berikutnya (yang telat dilabeli
   TELAT, tidak disamarkan), sampai 4 tugas hari ini dengan tombol ✓
   buat tandai selesai langsung dari home screen (alarm ikut dibatalkan),
-  quick add "+ Tugas" langsung ke capture sheet, tombol Note dan Buka.
+  quick add "+ Tugas" langsung ke capture sheet, tombol Knote dan Buka.
   Bisa di-resize bebas, refresh berkala 30 menit + langsung tiap data
   berubah.
 
