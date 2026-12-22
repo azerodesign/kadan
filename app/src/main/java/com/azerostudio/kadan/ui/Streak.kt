@@ -1,0 +1,459 @@
+package com.azerostudio.kadan.ui
+
+import android.content.Context
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.animateIntAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
+import com.azerostudio.kadan.data.Task
+import com.azerostudio.kadan.ui.theme.kadanDataStore
+import java.time.DayOfWeek
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
+
+/*
+ * Sistem streak Kadan (v1.9.0).
+ *
+ * Aturan: 1 hari streak = menyelesaikan minimal 1 tugas di hari itu
+ * (Asia/Jakarta), dihitung dari Task.completedAt asli. Hari ini yang
+ * belum ada tugas selesai tidak memutus streak kemarin.
+ *
+ * Freeze/grace: stok awal 1. Kalau kemarin kosong padahal 2 hari lalu
+ * streak jalan (>= 2 hari), 1 freeze otomatis dipakai untuk kemarin
+ * supaya streak tidak putus. Freeze baru (+1, maks stok 2) didapat di
+ * milestone 7/14/30 hari. Milestone 3/7/14/30 memunculkan kartu
+ * perayaan sekali (bisa ditutup).
+ *
+ * Persistensi: DataStore yang sama dengan tema (kadan_settings) —
+ * best streak, hari freeze, stok freeze, milestone terakhir.
+ * Tidak ada migrasi Room, tidak ada data yang dihapus.
+ */
+internal val StreakZone: ZoneId = ZoneId.of("Asia/Jakarta")
+internal val StreakMilestones = listOf(3, 7, 14, 30)
+
+internal data class StreakPrefs(
+    val best: Int = 0,
+    val frozenDays: Set<Long> = emptySet(),
+    val freezeStock: Int = 1,
+    val lastMilestoneShown: Int = 0,
+    val lastMilestoneGranted: Int = 0
+)
+
+internal enum class StreakDayState { DONE, FROZEN, TODAY_PENDING, MISSED }
+
+internal data class StreakInfo(
+    val current: Int,
+    val best: Int,
+    val doneToday: Int,
+    val last7: List<Pair<LocalDate, StreakDayState>>,
+    val freezeStock: Int,
+    val frozeYesterday: Boolean,
+    val pendingMilestone: Int?,
+    val nextMilestone: Int?
+)
+
+internal fun streakDays(tasks: List<Task>): Set<Long> =
+    tasks.filter { it.completedAt > 0 }
+        .map { Instant.ofEpochMilli(it.completedAt).atZone(StreakZone).toLocalDate().toEpochDay() }
+        .toSet()
+
+internal fun computeStreak(
+    tasks: List<Task>,
+    prefs: StreakPrefs,
+    today: LocalDate = LocalDate.now(StreakZone)
+): StreakInfo {
+    val days = streakDays(tasks)
+    val effective = days + prefs.frozenDays
+    val todayEpoch = today.toEpochDay()
+
+    var current = 0
+    var cursor = if (todayEpoch in effective) todayEpoch else todayEpoch - 1
+    while (cursor in effective) { current++; cursor-- }
+
+    var bestRun = 0; var run = 0; var prev = Long.MIN_VALUE
+    for (d in effective.sorted()) {
+        run = if (d == prev + 1) run + 1 else 1
+        bestRun = maxOf(bestRun, run); prev = d
+    }
+
+    val doneToday = tasks.count {
+        it.completedAt > 0 &&
+            Instant.ofEpochMilli(it.completedAt).atZone(StreakZone).toLocalDate().toEpochDay() == todayEpoch
+    }
+    val last7 = (6 downTo 0).map { offset ->
+        val date = today.minusDays(offset.toLong())
+        val epoch = date.toEpochDay()
+        val state = when {
+            epoch in days -> StreakDayState.DONE
+            epoch in prefs.frozenDays -> StreakDayState.FROZEN
+            epoch == todayEpoch -> StreakDayState.TODAY_PENDING
+            else -> StreakDayState.MISSED
+        }
+        date to state
+    }
+    return StreakInfo(
+        current = current,
+        best = maxOf(bestRun, prefs.best),
+        doneToday = doneToday,
+        last7 = last7,
+        freezeStock = prefs.freezeStock,
+        frozeYesterday = (todayEpoch - 1) in prefs.frozenDays && (todayEpoch - 1) !in days,
+        pendingMilestone = StreakMilestones.lastOrNull {
+            current >= it && it > prefs.lastMilestoneShown && doneToday > 0
+        },
+        nextMilestone = StreakMilestones.firstOrNull { it > current }
+    )
+}
+
+internal object StreakPreferences {
+    private val BEST_KEY = intPreferencesKey("streak_best")
+    private val FROZEN_KEY = stringPreferencesKey("streak_frozen_days")
+    private val STOCK_KEY = intPreferencesKey("streak_freeze_stock")
+    private val SHOWN_KEY = intPreferencesKey("streak_milestone_shown")
+    private val GRANTED_KEY = intPreferencesKey("streak_milestone_granted")
+    private val LAST_SYNC_KEY = longPreferencesKey("streak_last_sync_day")
+
+    fun flow(context: Context): Flow<StreakPrefs> =
+        context.kadanDataStore.data.map { p ->
+            StreakPrefs(
+                best = p[BEST_KEY] ?: 0,
+                frozenDays = p[FROZEN_KEY]?.split(',')
+                    ?.mapNotNull { it.trim().toLongOrNull() }?.toSet() ?: emptySet(),
+                freezeStock = p[STOCK_KEY] ?: 1,
+                lastMilestoneShown = p[SHOWN_KEY] ?: 0,
+                lastMilestoneGranted = p[GRANTED_KEY] ?: 0
+            )
+        }
+
+    /**
+     * Sinkronisasi sekali per perubahan: auto-freeze kemarin bila
+     * memenuhi syarat, simpan best, beri freeze milestone 7/14/30.
+     * Semua keputusan diulang di dalam edit{} dari nilai tersimpan
+     * terbaru, jadi tidak dobel walau dipanggil dari Home + Pengaturan.
+     */
+    suspend fun sync(context: Context, tasks: List<Task>) {
+        val today = LocalDate.now(StreakZone).toEpochDay()
+        val days = streakDays(tasks)
+        context.kadanDataStore.edit { p ->
+            val frozen = (p[FROZEN_KEY]?.split(',')
+                ?.mapNotNull { it.trim().toLongOrNull() }?.toSet() ?: emptySet())
+                .filter { it >= today - 90 }.toMutableSet()
+            var stock = p[STOCK_KEY] ?: 1
+            val effective = days + frozen
+
+            // Auto-freeze: kemarin kosong, run yang berakhir 2 hari
+            // lalu minimal 2 hari, stok tersedia.
+            val yesterday = today - 1
+            if (yesterday !in effective && stock > 0) {
+                var runEnding = 0
+                var c = yesterday - 1
+                while (c in effective) { runEnding++; c-- }
+                if (runEnding >= 2) {
+                    frozen += yesterday
+                    stock -= 1
+                }
+            }
+
+            val eff2 = days + frozen
+            var current = 0
+            var cursor = if (today in eff2) today else today - 1
+            while (cursor in eff2) { current++; cursor-- }
+            var bestRun = 0; var run = 0; var prev = Long.MIN_VALUE
+            for (d in eff2.sorted()) {
+                run = if (d == prev + 1) run + 1 else 1
+                bestRun = maxOf(bestRun, run); prev = d
+            }
+            p[BEST_KEY] = maxOf(p[BEST_KEY] ?: 0, bestRun)
+
+            // Freeze bonus milestone (sekali per milestone).
+            val granted = p[GRANTED_KEY] ?: 0
+            val reached = StreakMilestones.filter { it >= 7 && current >= it && it > granted }
+            if (reached.isNotEmpty()) {
+                stock = minOf(2, stock + reached.size)
+                p[GRANTED_KEY] = reached.max()
+            }
+            // Streak putus total: milestone boleh dirayakan lagi nanti.
+            if (current == 0) {
+                p[SHOWN_KEY] = 0
+                p[GRANTED_KEY] = 0
+            }
+            p[FROZEN_KEY] = frozen.sorted().joinToString(",")
+            p[STOCK_KEY] = stock
+            p[LAST_SYNC_KEY] = today
+        }
+    }
+
+    suspend fun dismissMilestone(context: Context, milestone: Int) {
+        context.kadanDataStore.edit { it[SHOWN_KEY] = milestone }
+    }
+}
+
+private fun dayInitial(day: DayOfWeek): String = when (day) {
+    DayOfWeek.MONDAY -> "Sen"
+    DayOfWeek.TUESDAY -> "Sel"
+    DayOfWeek.WEDNESDAY -> "Rab"
+    DayOfWeek.THURSDAY -> "Kam"
+    DayOfWeek.FRIDAY -> "Jum"
+    DayOfWeek.SATURDAY -> "Sab"
+    DayOfWeek.SUNDAY -> "Min"
+}
+
+/**
+ * Kartu streak dipakai di Home dan Pengaturan (satu sumber, satu
+ * tampilan): api + angka hari, kalender mini 7 hari, rekor, stok
+ * freeze, progress ke milestone berikutnya, kartu milestone.
+ */
+@Composable
+internal fun StreakCard(tasks: List<Task>, reduceMotion: Boolean = false) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val prefs by remember(context) { StreakPreferences.flow(context) }
+        .collectAsState(initial = StreakPrefs())
+    val info = remember(tasks, prefs) { computeStreak(tasks, prefs) }
+
+    LaunchedEffect(tasks, prefs.frozenDays, prefs.freezeStock) {
+        StreakPreferences.sync(context, tasks)
+    }
+
+    val animatedCurrent by animateIntAsState(
+        targetValue = info.current,
+        animationSpec = if (reduceMotion) tween(0) else tween(350),
+        label = "streakCount"
+    )
+    val flameScale = if (info.current > 0 && !reduceMotion) {
+        val pulse = rememberInfiniteTransition(label = "flamePulse")
+        val s by pulse.animateFloat(
+            initialValue = 1f, targetValue = 1.1f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 900),
+                repeatMode = RepeatMode.Reverse
+            ),
+            label = "flameScale"
+        )
+        s
+    } else 1f
+
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(20.dp),
+            colors = CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.primaryContainer
+            )
+        ) {
+            Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        "🔥",
+                        style = MaterialTheme.typography.headlineMedium,
+                        modifier = Modifier.scale(flameScale)
+                    )
+                    Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                        Text(
+                            "$animatedCurrent hari streak",
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer
+                        )
+                        Text(
+                            when {
+                                info.frozeYesterday && info.doneToday == 0 ->
+                                    "Kemarin diselamatkan freeze ❄ — selesaikan 1 tugas hari ini"
+                                info.doneToday > 0 ->
+                                    "${info.doneToday} tugas selesai hari ini · rekor ${info.best} hari"
+                                info.current > 0 ->
+                                    "Selesaikan 1 tugas hari ini biar streak nggak putus · rekor ${info.best} hari"
+                                else -> "Selesaikan 1 tugas buat mulai streak"
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer
+                        )
+                    }
+                    Column(horizontalAlignment = Alignment.End) {
+                        Text(
+                            "❄ ${info.freezeStock}",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer
+                        )
+                        Text(
+                            "freeze",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer
+                        )
+                    }
+                }
+                Spacer(Modifier.height(12.dp))
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    info.last7.forEach { (date, state) ->
+                        val isToday = date == LocalDate.now(StreakZone)
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Box(
+                                Modifier.size(36.dp).clip(CircleShape)
+                                    .background(
+                                        when (state) {
+                                            StreakDayState.DONE -> MaterialTheme.colorScheme.primary
+                                            StreakDayState.FROZEN -> MaterialTheme.colorScheme.tertiaryContainer
+                                            else -> MaterialTheme.colorScheme.surfaceContainerLow
+                                        }
+                                    )
+                                    .then(
+                                        if (isToday) Modifier.border(
+                                            2.dp, MaterialTheme.colorScheme.primary, CircleShape
+                                        ) else Modifier
+                                    ),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    when (state) {
+                                        StreakDayState.DONE -> "✓"
+                                        StreakDayState.FROZEN -> "❄"
+                                        else -> date.dayOfMonth.toString()
+                                    },
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    color = when (state) {
+                                        StreakDayState.DONE -> MaterialTheme.colorScheme.onPrimary
+                                        StreakDayState.FROZEN -> MaterialTheme.colorScheme.onTertiaryContainer
+                                        else -> MaterialTheme.colorScheme.onSurfaceVariant
+                                    }
+                                )
+                            }
+                            Text(
+                                dayInitial(date.dayOfWeek),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                modifier = Modifier.padding(top = 3.dp)
+                            )
+                        }
+                    }
+                }
+                val next = info.nextMilestone
+                if (next != null && info.current > 0) {
+                    Spacer(Modifier.height(12.dp))
+                    val target = info.current.toFloat() / next
+                    val animated by animateFloatAsState(
+                        targetValue = target,
+                        animationSpec = if (reduceMotion) tween(0)
+                        else spring(dampingRatio = 0.85f),
+                        label = "streakProgress"
+                    )
+                    Box(
+                        Modifier.fillMaxWidth().height(8.dp).clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.surfaceContainerLow)
+                    ) {
+                        Box(
+                            Modifier.fillMaxWidth(animated.coerceIn(0.02f, 1f))
+                                .height(8.dp).clip(CircleShape)
+                                .background(MaterialTheme.colorScheme.primary)
+                        )
+                    }
+                    Text(
+                        "${next - info.current} hari lagi ke milestone $next hari",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        modifier = Modifier.padding(top = 5.dp)
+                    )
+                }
+            }
+        }
+
+        AnimatedVisibility(
+            visible = info.pendingMilestone != null,
+            enter = if (reduceMotion) fadeIn(tween(80))
+            else fadeIn(tween(250)) + expandVertically(spring(dampingRatio = 0.85f)),
+            exit = fadeOut(tween(150)) + shrinkVertically(tween(200))
+        ) {
+            val milestone = info.pendingMilestone ?: 0
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(20.dp),
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.tertiaryContainer
+                )
+            ) {
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("🎉", style = MaterialTheme.typography.headlineSmall)
+                    Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                        Text(
+                            "Milestone $milestone hari streak!",
+                            fontWeight = FontWeight.ExtraBold,
+                            color = MaterialTheme.colorScheme.onTertiaryContainer
+                        )
+                        Text(
+                            if (milestone >= 7) "Konsisten banget — dapat +1 freeze ❄"
+                            else "Awal yang bagus, lanjutkan besok",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onTertiaryContainer
+                        )
+                    }
+                    TextButton(onClick = {
+                        scope.launch { StreakPreferences.dismissMilestone(context, milestone) }
+                    }) { Text("Siap") }
+                }
+            }
+        }
+        // Tombol cadangan tidak ditampilkan; freeze otomatis.
+        if (info.current == 0 && info.best > 0) {
+            Text(
+                "Rekor terbaikmu ${info.best} hari — mulai lagi hari ini",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+}

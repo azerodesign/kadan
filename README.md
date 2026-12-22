@@ -1,4 +1,4 @@
-# Kadan — v1.8.0
+# Kadan — v1.9.0
 
 Kadan adalah aplikasi pengingat pribadi, full Kotlin, untuk satu masalah
 spesifik: Wildan sering lupa apa yang harus dikerjakan hari itu. Bukan
@@ -14,6 +14,30 @@ aplikasi yang nyamperin lewat notifikasi.
 - **Data:** Room, lokal saja. Tanpa login, tanpa sync, tanpa iklan.
 - **Ringan:** tanpa backend, tanpa gambar berat, target HP mid-range
   dengan storage terbatas.
+
+## Baru di v1.9.0 — streaks, pengaturan rapi, animasi smooth
+
+- **Streak harian 🔥** — selesaikan minimal 1 tugas per hari
+  (Asia/Jakarta, dari `completedAt` asli). Kartu streak di Home dan
+  Pengaturan: angka hari, kalender mini 7 hari, rekor terbaik,
+  progress ke milestone berikutnya.
+- **Freeze ❄** — stok awal 1; kalau kemarin kosong padahal streak
+  sedang jalan (≥2 hari), freeze otomatis dipakai supaya streak
+  tidak putus. Milestone 7/14/30 memberi +1 freeze (maks stok 2).
+  Milestone 3/7/14/30 memunculkan kartu perayaan sekali.
+- **Persistensi streak** — best/freeze/milestone di DataStore
+  (`kadan_settings`), tanpa migrasi Room.
+- **Pengaturan dirombak** — kartu Tentang Kadan + versi + Cek update
+  paling atas sheet, lalu streak, lalu section Tampilan / Fokus /
+  Data dengan ikon chip konsisten dan spacing seragam.
+- **Animasi lebih smooth** — transisi antar tab (fade+slide spring
+  searah tab), transisi layar Fokus/Knote/Info device/Struktur data,
+  `animateItem` di list tugas, press-scale kartu/tombol/nav, pill nav
+  dan label yang menganimasi, progress hari ini + streak yang
+  menganimasi, centang tugas scale-in, entrance stagger di
+  Pengaturan. Durasi 200–350ms spring.
+- **Kurangi animasi** — toggle baru di Pengaturan > Tampilan
+  (tersimpan di DataStore); mematikan/mempersingkat semua gerak di atas.
 
 ## Baru di v1.8.0 — Knote fluid redesign
 

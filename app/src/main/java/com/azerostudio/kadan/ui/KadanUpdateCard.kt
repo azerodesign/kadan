@@ -50,18 +50,17 @@ internal fun KadanUpdateCard(onDismiss: () -> Unit) {
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
-                    "Update besar dari ROADMAP: chip jam cepat, prioritas, " +
-                        "ulangi otomatis, kategori custom, dan catatan tugas " +
-                        "yang nyambung ke Knote.",
+                    "Pengaturan lebih rapi, streak harian, dan animasi " +
+                        "yang lebih halus di semua layar.",
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Spacer(Modifier.height(2.dp))
-                UpdateRow("Chip jam cepat", "\"1 jam lagi\", \"Nanti malam\", \"Besok pagi\" di JADWAL — tanpa buka picker")
-                UpdateRow("Prioritas", "Rendah/Sedang/Tinggi; yang tinggi nongol duluan + badge warna beda")
-                UpdateRow("Ulangi otomatis", "Harian/mingguan: selesai dicentang, kemunculan berikutnya dibuat sendiri")
-                UpdateRow("Kategori custom", "Bikin kategori sendiri + pilih ikon, tidak terkunci lima kategori bawaan")
-                UpdateRow("Catatan nyambung Knote", "Tulis [[Judul Knote]] di catatan tugas, ketuk chip-nya buat buka knote itu")
-                UpdateRow("Empty state + nav", "Kucing Kadan + tombol tambah di layar kosong; pill Home tidak kepotong, FAB tidak nabrak kalender")
+                UpdateRow("🔥 Streak harian", "Selesaikan 1 tugas per hari, jaga apinya di Home — ada kalender 7 hari, rekor, dan freeze ❄ kalau kelewat sehari")
+                UpdateRow("Milestone streak", "Perayaan di 3/7/14/30 hari; milestone 7+ dapat freeze tambahan")
+                UpdateRow("Pengaturan baru", "Kartu Tentang Kadan + Cek update paling atas, section Tampilan/Fokus/Data rapi")
+                UpdateRow("Animasi lebih smooth", "Transisi tab & layar spring, list tugas bergerak halus, kartu membalas sentuhan")
+                UpdateRow("Kurangi animasi", "Toggle baru di Pengaturan > Tampilan buat yang mau gerak seminimal mungkin")
+
             }
         },
         confirmButton = {

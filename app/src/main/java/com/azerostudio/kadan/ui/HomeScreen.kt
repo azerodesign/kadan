@@ -1,6 +1,9 @@
 package com.azerostudio.kadan.ui
 
 import android.app.Activity
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.togetherWith
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -50,10 +53,14 @@ import com.azerostudio.kadan.focus.durationLabel
 import com.azerostudio.kadan.notifications.ReminderScheduler
 import com.azerostudio.kadan.ui.notes.NotesScreen
 import com.azerostudio.kadan.ui.theme.ThemeMode
+import com.azerostudio.kadan.ui.theme.ThemePreferences
+import com.azerostudio.kadan.ui.theme.screenEnterTransition
+import com.azerostudio.kadan.ui.theme.screenExitTransition
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneOffset
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 internal enum class DashboardPage { Home, Tasks, Calendar }
 
@@ -82,6 +89,9 @@ fun HomeScreen(
     val customCategories by viewModel.customCategories.collectAsState()
     val noteTitleRequest by viewModel.noteTitleRequest.collectAsState()
     val context = LocalContext.current
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val reduceMotion by ThemePreferences.reduceMotionFlow(context)
+        .collectAsState(initial = false)
     val sessions = remember(context) { FocusSessions.get(context) }
     val session by sessions.session.collectAsState()
     val blockedApps by sessions.blocked.collectAsState()
@@ -194,7 +204,15 @@ fun HomeScreen(
     }
 
     Box(Modifier.fillMaxSize()) {
-        if (focusVisible) {
+        AnimatedContent(
+            targetState = focusVisible,
+            transitionSpec = {
+                screenEnterTransition(reduceMotion) togetherWith
+                    screenExitTransition(reduceMotion)
+            },
+            label = "focusVsDashboard"
+        ) { showFocusScreen ->
+        if (showFocusScreen) {
             key(focusTask?.id) {
                 FocusSessionScreen(
                     task = focusTask,
@@ -282,9 +300,12 @@ fun HomeScreen(
                             chooseDuration = true
                         }
                     },
-                    onOpenFocus = { showFocus = true }
+                    onOpenFocus = { showFocus = true },
+                    allTasks = tasks,
+                    reduceMotion = reduceMotion
                 )
             }
+        }
         }
 
         SnackbarHost(
@@ -298,10 +319,10 @@ fun HomeScreen(
 
     if (showSettings) {
         KadanSettingsSheet(
-            tasks = tasks,
             themeMode = themeMode,
             onThemeModeChange = onThemeModeChange,
             sessions = sessions,
+            tasks = tasks,
             exactAlarmGranted = exactAlarmGranted,
             onOpenExactAlarmSettings = onOpenExactAlarmSettings,
             onOpenNotificationSettings = onOpenNotificationSettings,
@@ -318,15 +339,27 @@ fun HomeScreen(
                 showSettings = false
                 showDataStructure = true
             },
-            onDismiss = { showSettings = false }
+            onDismiss = { showSettings = false },
+            reduceMotion = reduceMotion,
+            onReduceMotionChange = { reduce ->
+                scope.launch { ThemePreferences.setReduceMotion(context, reduce) }
+            }
         )
     }
 
-    if (showDeviceInfo) {
+    AnimatedVisibility(
+        visible = showDeviceInfo,
+        enter = screenEnterTransition(reduceMotion),
+        exit = screenExitTransition(reduceMotion)
+    ) {
         DeviceInfoScreen(onBack = { showDeviceInfo = false })
     }
 
-    if (showNotes) {
+    AnimatedVisibility(
+        visible = showNotes,
+        enter = screenEnterTransition(reduceMotion),
+        exit = screenExitTransition(reduceMotion)
+    ) {
         NotesScreen(
             notes = notes,
             onCreateNote = viewModel::createNote,
@@ -343,7 +376,11 @@ fun HomeScreen(
         )
     }
 
-    if (showDataStructure) {
+    AnimatedVisibility(
+        visible = showDataStructure,
+        enter = screenEnterTransition(reduceMotion),
+        exit = screenExitTransition(reduceMotion)
+    ) {
         DataStructureScreen(onBack = { showDataStructure = false })
     }
 

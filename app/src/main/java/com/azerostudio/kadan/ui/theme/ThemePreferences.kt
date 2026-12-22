@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
@@ -23,7 +24,7 @@ enum class ThemeMode {
     DARK
 }
 
-private val Context.kadanDataStore: DataStore<Preferences> by preferencesDataStore(
+internal val Context.kadanDataStore: DataStore<Preferences> by preferencesDataStore(
     name = "kadan_settings"
 )
 
@@ -43,5 +44,16 @@ object ThemePreferences {
         context.kadanDataStore.edit { preferences ->
             preferences[THEME_MODE_KEY] = mode.name
         }
+    }
+
+    // Kurangi animasi (v1.9.0): transisi/press-scale/pulse dimatikan
+    // atau dipersingkat. Default mati (animasi penuh).
+    private val REDUCE_MOTION_KEY = booleanPreferencesKey("reduce_motion")
+
+    fun reduceMotionFlow(context: Context): Flow<Boolean> =
+        context.kadanDataStore.data.map { it[REDUCE_MOTION_KEY] ?: false }
+
+    suspend fun setReduceMotion(context: Context, reduce: Boolean) {
+        context.kadanDataStore.edit { it[REDUCE_MOTION_KEY] = reduce }
     }
 }
