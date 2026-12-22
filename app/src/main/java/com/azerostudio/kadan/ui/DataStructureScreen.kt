@@ -2,7 +2,9 @@ package com.azerostudio.kadan.ui
 
 import android.text.format.Formatter
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -42,6 +44,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontFamily
@@ -101,12 +106,7 @@ internal fun DataStructureScreen(onBack: () -> Unit) {
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                     IconButton(onClick = onBack, modifier = Modifier.size(48.dp)) {
-                        Icon(
-                            painterResource(R.drawable.ic_kadan_arrow_back),
-                            contentDescription = "Kembali",
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(26.dp)
-                        )
+                        DataIconChip(R.drawable.ic_kadan_arrow_back, "Kembali")
                     }
                     Column(Modifier.weight(1f).padding(start = 2.dp)) {
                         Text(
@@ -121,12 +121,7 @@ internal fun DataStructureScreen(onBack: () -> Unit) {
                         )
                     }
                     IconButton(onClick = { refreshTick++ }, modifier = Modifier.size(48.dp)) {
-                        Icon(
-                            painterResource(R.drawable.ic_kadan_database),
-                            contentDescription = "Perbarui",
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(26.dp)
-                        )
+                        DataIconChip(R.drawable.ic_kadan_database, "Perbarui")
                     }
                 }
 
@@ -162,7 +157,7 @@ internal fun DataStructureScreen(onBack: () -> Unit) {
                     snapshot != null -> {
                         val snap = snapshot!!
                         DatabaseSummaryCard(snap)
-                        DatabaseDiagram(snap)
+                        DataDiagramCard(snap)
                         if (loading) {
                             Text(
                                 "Memperbarui…",
@@ -228,6 +223,298 @@ internal fun DataStructureScreen(onBack: () -> Unit) {
     }
 }
 
+
+/** Ikon fitur di chip primaryContainer + onPrimaryContainer (palet tema). */
+@Composable
+private fun DataIconChip(icon: Int, description: String?) {
+    Box(
+        Modifier.size(42.dp).clip(RoundedCornerShape(14.dp))
+            .background(MaterialTheme.colorScheme.primaryContainer),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            painterResource(icon),
+            contentDescription = description,
+            tint = MaterialTheme.colorScheme.onPrimaryContainer,
+            modifier = Modifier.size(24.dp)
+        )
+    }
+}
+
+/**
+ * Diagram struktur data (v1.6.1) — versi visual dari daftar tabel di
+ * bawahnya, dibangun dari snapshot nyata (nama tabel, kolom, tipe, PK,
+ * jumlah record dibaca dari database), bukan gambar karangan:
+ *  - kadan.db (Room) bercabang ke tabel entitas tasks + notes.
+ *  - tasks.category = teks label kategori (enum Category), BUKAN tabel
+ *    dan BUKAN foreign key.
+ *  - notes berhubungan ke notes sendiri lewat wikilink [[Judul]] di
+ *    body yang menunjuk title (tanpa FK).
+ *  - tasks dan notes tidak punya foreign key satu sama lain.
+ * Tabel sistem SQLite (sqlite_sequence, android_metadata) disebut apa
+ * adanya di bawah diagram.
+ */
+@Composable
+private fun DataDiagramCard(snap: DatabaseSnapshot) {
+    val tasks = snap.tables.firstOrNull { it.name == "tasks" }
+    val notesTable = snap.tables.firstOrNull { it.name == "notes" }
+    val systemTables = snap.tables.filter { it.name != "tasks" && it.name != "notes" }
+    val lineColor = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.55f)
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(24.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+        )
+    ) {
+        Column(
+            Modifier.fillMaxWidth().padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(0.dp)
+        ) {
+            Text(
+                "Diagram struktur",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.ExtraBold
+            )
+            Text(
+                "Entitas dan relasinya, dari skema nyata di bawah",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 2.dp, bottom = 14.dp)
+            )
+
+            // Node database di tengah atas.
+            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = MaterialTheme.colorScheme.primaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                ) {
+                    Row(
+                        Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            painterResource(R.drawable.ic_kadan_database),
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                            modifier = Modifier.size(22.dp)
+                        )
+                        Column(Modifier.padding(start = 10.dp)) {
+                            Text(
+                                snap.databaseName,
+                                fontWeight = FontWeight.ExtraBold,
+                                fontFamily = FontFamily.Monospace
+                            )
+                            Text(
+                                "Room · skema v${snap.userVersion} · ${snap.totalRows} record",
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                        }
+                    }
+                }
+            }
+
+            // Garis cabang: dari node db turun, menyebar ke dua entitas.
+            Canvas(Modifier.fillMaxWidth().height(34.dp)) {
+                val cx = size.width / 2f
+                val leftX = size.width * 0.25f
+                val rightX = size.width * 0.75f
+                val midY = size.height * 0.55f
+                val stroke = 2.5f
+                drawLine(lineColor, Offset(cx, 0f), Offset(cx, midY), stroke, StrokeCap.Round)
+                drawLine(lineColor, Offset(leftX, midY), Offset(rightX, midY), stroke, StrokeCap.Round)
+                drawLine(lineColor, Offset(leftX, midY), Offset(leftX, size.height), stroke, StrokeCap.Round)
+                drawLine(lineColor, Offset(rightX, midY), Offset(rightX, size.height), stroke, StrokeCap.Round)
+                listOf(leftX, rightX).forEach { x ->
+                    drawCircle(lineColor, radius = 4.5f, center = Offset(x, size.height - 2f))
+                }
+            }
+
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                if (tasks != null) {
+                    EntityBox(
+                        table = tasks,
+                        label = "Tugas / pengingat",
+                        icon = R.drawable.ic_kadan_checklist,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+                if (notesTable != null) {
+                    EntityBox(
+                        table = notesTable,
+                        label = "Knote markdown",
+                        icon = R.drawable.ic_kadan_note,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
+
+            // Relasi: digambar + dilabeli, jujur soal tidak adanya FK.
+            Spacer(Modifier.height(14.dp))
+            RelationRow(
+                dashed = false,
+                text = "notes.body  [[Judul]]  →  notes.title",
+                detail = "Wikilink Knote: knote menaut ke knote lain lewat judul " +
+                    "(tanpa foreign key, dicocokkan tanpa peduli huruf besar/kecil)"
+            )
+            RelationRow(
+                dashed = false,
+                text = "tasks.category  =  teks label",
+                detail = "Kategori (PR, Pekerjaan Sekolah, Pekerjaan Bisnis, Plan, " +
+                    "Rutinitas) disimpan sebagai teks di kolom ini — bukan tabel terpisah"
+            )
+            RelationRow(
+                dashed = true,
+                text = "tasks  - - -  notes",
+                detail = "Tidak ada foreign key antara tugas dan knote; " +
+                    "keduanya berdiri sendiri di database yang sama"
+            )
+            if (systemTables.isNotEmpty()) {
+                Text(
+                    "Tabel sistem: " + systemTables.joinToString(", ") {
+                        "${it.name} (${it.rowCount} record)"
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 8.dp)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun EntityBox(table: TableInfo, label: String, icon: Int, modifier: Modifier = Modifier) {
+    Surface(
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.surface,
+        modifier = modifier.border(
+            1.5.dp,
+            MaterialTheme.colorScheme.primaryContainer,
+            RoundedCornerShape(16.dp)
+        )
+    ) {
+        Column(Modifier.padding(horizontal = 12.dp, vertical = 11.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    Modifier.size(34.dp).clip(RoundedCornerShape(11.dp))
+                        .background(MaterialTheme.colorScheme.primaryContainer),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        painterResource(icon),
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+                Column(Modifier.padding(start = 9.dp)) {
+                    Text(
+                        table.name,
+                        fontWeight = FontWeight.ExtraBold,
+                        fontFamily = FontFamily.Monospace,
+                        style = MaterialTheme.typography.titleSmall
+                    )
+                    Text(
+                        "$label · ${table.rowCount} record",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+            HorizontalDivider(
+                color = MaterialTheme.colorScheme.outlineVariant,
+                modifier = Modifier.padding(vertical = 9.dp)
+            )
+            table.columns.forEach { column ->
+                Row(
+                    Modifier.fillMaxWidth().padding(vertical = 2.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        column.name,
+                        fontFamily = FontFamily.Monospace,
+                        fontWeight = if (column.primaryKeyPosition > 0) {
+                            FontWeight.ExtraBold
+                        } else {
+                            FontWeight.Bold
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.weight(1f),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    if (column.primaryKeyPosition > 0) {
+                        Surface(
+                            shape = RoundedCornerShape(999.dp),
+                            color = MaterialTheme.colorScheme.primaryContainer,
+                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                        ) {
+                            Text(
+                                "PK",
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.ExtraBold,
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp)
+                            )
+                        }
+                        Spacer(Modifier.width(5.dp))
+                    }
+                    Text(
+                        column.type,
+                        fontFamily = FontFamily.Monospace,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun RelationRow(dashed: Boolean, text: String, detail: String) {
+    val lineColor = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.55f)
+    Row(
+        Modifier.fillMaxWidth().padding(vertical = 5.dp),
+        verticalAlignment = Alignment.Top
+    ) {
+        Canvas(Modifier.width(34.dp).height(18.dp).padding(top = 2.dp)) {
+            drawLine(
+                color = lineColor,
+                start = Offset(0f, size.height / 2f),
+                end = Offset(size.width, size.height / 2f),
+                strokeWidth = 2.5f,
+                cap = StrokeCap.Round,
+                pathEffect = if (dashed) {
+                    PathEffect.dashPathEffect(floatArrayOf(7f, 6f))
+                } else {
+                    null
+                }
+            )
+            drawCircle(lineColor, radius = 4f, center = Offset(2f, size.height / 2f))
+            drawCircle(lineColor, radius = 4f, center = Offset(size.width - 2f, size.height / 2f))
+        }
+        Column(Modifier.weight(1f).padding(start = 10.dp)) {
+            Text(
+                text,
+                fontFamily = FontFamily.Monospace,
+                fontWeight = FontWeight.ExtraBold,
+                style = MaterialTheme.typography.bodySmall
+            )
+            Text(
+                detail,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+}
+
 @Composable
 private fun DatabaseSummaryCard(snap: DatabaseSnapshot) {
     val context = LocalContext.current
@@ -235,22 +522,22 @@ private fun DatabaseSummaryCard(snap: DatabaseSnapshot) {
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(26.dp),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.primary,
-            contentColor = MaterialTheme.colorScheme.onPrimary
+            containerColor = MaterialTheme.colorScheme.primaryContainer,
+            contentColor = MaterialTheme.colorScheme.onPrimaryContainer
         )
     ) {
         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
                     Modifier.size(54.dp).clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.18f)),
+                        .background(MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.14f)),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         painterResource(R.drawable.ic_kadan_database),
                         contentDescription = null,
                         modifier = Modifier.size(30.dp),
-                        tint = MaterialTheme.colorScheme.onPrimary
+                        tint = MaterialTheme.colorScheme.onPrimaryContainer
                     )
                 }
                 Column(Modifier.padding(start = 14.dp)) {
@@ -262,7 +549,7 @@ private fun DatabaseSummaryCard(snap: DatabaseSnapshot) {
                     Text(
                         "Room database · versi skema ${snap.userVersion}",
                         style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.85f)
+                        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f)
                     )
                 }
             }
@@ -300,8 +587,8 @@ private fun DatabaseSummaryCard(snap: DatabaseSnapshot) {
 private fun SummaryChip(text: String) {
     Surface(
         shape = RoundedCornerShape(999.dp),
-        color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.18f),
-        contentColor = MaterialTheme.colorScheme.onPrimary
+        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.14f),
+        contentColor = MaterialTheme.colorScheme.onPrimaryContainer
     ) {
         Text(
             text,
@@ -318,7 +605,7 @@ private fun SummaryRow(label: String, value: String) {
         Text(
             label,
             style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.85f),
+            color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f),
             modifier = Modifier.weight(1f)
         )
         Text(value, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
@@ -342,12 +629,7 @@ private fun TableCard(table: TableInfo, expanded: Boolean, onToggle: () -> Unit)
                     .heightIn(min = 60.dp)
                     .padding(horizontal = 16.dp, vertical = 12.dp)
             ) {
-                Icon(
-                    painterResource(R.drawable.ic_kadan_layers),
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(26.dp)
-                )
+                DataIconChip(R.drawable.ic_kadan_layers, null)
                 Column(Modifier.weight(1f).padding(start = 12.dp)) {
                     Text(
                         table.name,
@@ -375,7 +657,7 @@ private fun TableCard(table: TableInfo, expanded: Boolean, onToggle: () -> Unit)
                 Icon(
                     painterResource(R.drawable.ic_dashboard_keyboard_arrow_down),
                     contentDescription = if (expanded) "Tutup" else "Buka",
-                    tint = MaterialTheme.colorScheme.primary,
+                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
                     modifier = Modifier.size(24.dp).padding(start = 6.dp)
                         .rotate(if (expanded) 180f else 0f)
                 )
@@ -494,47 +776,5 @@ private fun MonoText(text: String, modifier: Modifier = Modifier) {
             style = MaterialTheme.typography.bodySmall,
             modifier = Modifier.horizontalScroll(rememberScrollState()).padding(12.dp)
         )
-    }
-}
-
-@Composable
-private fun DatabaseDiagram(snap: DatabaseSnapshot) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
-    ) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text("Diagram struktur", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold)
-            Text("Satu file database lokal, isinya tabel-tabel ini:", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Box(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
-                    .background(MaterialTheme.colorScheme.primary).padding(vertical = 10.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(snap.databaseName, color = MaterialTheme.colorScheme.onPrimary, fontWeight = FontWeight.ExtraBold)
-            }
-            snap.tables.forEach { table ->
-                Text("│", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.ExtraBold, modifier = Modifier.padding(start = 22.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("├─▶ ", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.ExtraBold)
-                    Box(
-                        Modifier.weight(1f).clip(RoundedCornerShape(12.dp))
-                            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                            .padding(horizontal = 12.dp, vertical = 8.dp)
-                    ) {
-                        Column {
-                            Text(table.name, fontWeight = FontWeight.ExtraBold)
-                            Text(
-                                "${table.rowCount} record · ${table.columns.size} kolom: " +
-                                    table.columns.joinToString(", ") { it.name },
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
-                }
-            }
-        }
     }
 }
