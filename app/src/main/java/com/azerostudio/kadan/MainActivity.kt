@@ -28,6 +28,7 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import com.azerostudio.kadan.data.KadanDatabase
+import com.azerostudio.kadan.data.NoteRepository
 import com.azerostudio.kadan.data.TaskRepository
 import com.azerostudio.kadan.focus.ACTION_OPEN_SESSION
 import com.azerostudio.kadan.focus.isFocusAccessibilityEnabled
@@ -70,9 +71,11 @@ class MainActivity : ComponentActivity() {
         object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
             override fun <T : ViewModel> create(modelClass: Class<T>): T {
-                val repository = TaskRepository(KadanDatabase.get(applicationContext).taskDao())
+                val database = KadanDatabase.get(applicationContext)
+                val repository = TaskRepository(database.taskDao())
                 return KadanViewModel(
                     repository = repository,
+                    noteRepository = NoteRepository(database.noteDao()),
                     onTaskSaved = { task ->
                         ReminderScheduler.scheduleDue(applicationContext, task)
                         KadanWidgetProvider.requestUpdate(applicationContext)
@@ -205,6 +208,9 @@ class MainActivity : ComponentActivity() {
     private fun handleIncomingIntent(intent: Intent?) {
         if (intent == null) return
         if (intent.action == ACTION_OPEN_SESSION) viewModel.requestFocusScreen()
+        if (intent.getBooleanExtra(NotificationHelper.EXTRA_OPEN_NOTES, false)) {
+            viewModel.requestNotes()
+        }
         if (intent.getBooleanExtra(NotificationHelper.EXTRA_OPEN_CAPTURE, false)) {
             val category = intent.getStringExtra("kadan_capture_category") ?: "PR"
             viewModel.openCapture(category)

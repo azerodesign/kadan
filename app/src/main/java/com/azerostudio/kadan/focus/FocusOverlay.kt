@@ -91,7 +91,7 @@ internal class FocusOverlay(private val context: Context, private val windowType
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
             setPadding(dp(24), dp(24), dp(24), dp(24))
-            setBackgroundColor(Color.rgb(11, 38, 59))
+            setBackgroundColor(Color.rgb(10, 18, 58))
             isClickable = true
         }
         content.addView(text(heading, 24f, bold = true))
@@ -119,7 +119,7 @@ internal class FocusOverlay(private val context: Context, private val windowType
         val root = FrameLayout(context).apply {
             background = GradientDrawable(
                 GradientDrawable.Orientation.TL_BR,
-                intArrayOf(Color.rgb(3, 13, 39), Color.rgb(4, 31, 74), Color.rgb(3, 16, 48))
+                intArrayOf(Color.rgb(3, 6, 28), Color.rgb(10, 26, 92), Color.rgb(5, 12, 52))
             )
             isClickable = true
         }
@@ -237,7 +237,7 @@ internal class FocusOverlay(private val context: Context, private val windowType
         typeface = Typeface.create("sans-serif", Typeface.BOLD)
         background = GradientDrawable(
             GradientDrawable.Orientation.LEFT_RIGHT,
-            intArrayOf(Color.rgb(0, 87, 217), Color.rgb(0, 33, 252))
+            intArrayOf(Color.rgb(29, 68, 200), Color.rgb(18, 46, 158))
         ).apply { cornerRadius = dp(19).toFloat() }
         stateListAnimator = null
         setOnClickListener { click() }
@@ -293,7 +293,7 @@ private class FocusGlowView(context: Context) : View(context) {
             width * 0.04f,
             height * 0.08f,
             radius,
-            intArrayOf(Color.argb(105, 0, 174, 224), Color.argb(42, 0, 97, 190), Color.TRANSPARENT),
+            intArrayOf(Color.argb(105, 80, 115, 255), Color.argb(42, 46, 86, 232), Color.TRANSPARENT),
             floatArrayOf(0f, 0.48f, 1f),
             Shader.TileMode.CLAMP
         )
@@ -302,7 +302,7 @@ private class FocusGlowView(context: Context) : View(context) {
             width * 0.96f,
             height * 0.90f,
             radius * 0.85f,
-            intArrayOf(Color.argb(95, 0, 188, 229), Color.argb(35, 0, 102, 201), Color.TRANSPARENT),
+            intArrayOf(Color.argb(95, 110, 140, 255), Color.argb(35, 51, 85, 216), Color.TRANSPARENT),
             floatArrayOf(0f, 0.5f, 1f),
             Shader.TileMode.CLAMP
         )

@@ -64,8 +64,8 @@ internal fun KadanSettingsSheet(
     onOpenExactAlarmSettings: () -> Unit,
     onOpenNotificationSettings: () -> Unit,
     onOpenDeviceInfo: () -> Unit,
-    onOpenNotes: () -> Unit = {},
-    onOpenData: () -> Unit = {},
+    onOpenNotes: () -> Unit,
+    onOpenDataStructure: () -> Unit,
     onDismiss: () -> Unit
 ) {
     ModalBottomSheet(onDismissRequest = onDismiss) {
@@ -138,24 +138,26 @@ internal fun KadanSettingsSheet(
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
             ) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text("Vault note", fontWeight = FontWeight.Bold)
-                        Text("Note markdown gaya Obsidian: #tag, [[link]], pin, cari", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Icon(painterResource(R.drawable.ic_kadan_note), null, Modifier.size(30.dp), tint = MaterialTheme.colorScheme.primary)
+                    Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                        Text("Note", fontWeight = FontWeight.Bold)
+                        Text("Markdown + wikilink [[…]] ala Obsidian", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     Text("›", style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.primary)
                 }
             }
 
             Card(
-                onClick = onOpenData,
+                onClick = onOpenDataStructure,
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(20.dp),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
             ) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
+                    Icon(painterResource(R.drawable.ic_kadan_database), null, Modifier.size(30.dp), tint = MaterialTheme.colorScheme.primary)
+                    Column(Modifier.weight(1f).padding(start = 12.dp)) {
                         Text("Struktur data", fontWeight = FontWeight.Bold)
-                        Text("Tabel, kolom, jumlah record, ukuran kadan.db", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("Isi database lokal, transparan apa adanya", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     Text("›", style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.primary)
                 }

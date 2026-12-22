@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import com.azerostudio.kadan.data.KadanDatabase
 import com.azerostudio.kadan.focus.FocusSessions
+import com.azerostudio.kadan.widget.KadanWidgetProvider
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -33,6 +34,7 @@ class BootReceiver : BroadcastReceiver() {
                     ReminderScheduler.scheduleDue(context, task)
                 }
                 ReminderScheduler.schedulePrNudge(context)
+                KadanWidgetProvider.requestUpdate(context)
             } finally {
                 pending.finish()
             }

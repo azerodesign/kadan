@@ -3,6 +3,8 @@ package com.azerostudio.kadan.ui
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.azerostudio.kadan.data.Category
+import com.azerostudio.kadan.data.Note
+import com.azerostudio.kadan.data.NoteRepository
 import com.azerostudio.kadan.data.Task
 import com.azerostudio.kadan.data.TaskRepository
 import java.time.LocalDate
@@ -25,6 +27,7 @@ import kotlinx.coroutines.launch
  */
 class KadanViewModel(
     private val repository: TaskRepository,
+    private val noteRepository: NoteRepository,
     private val onTaskSaved: (Task) -> Unit = {},
     private val onTaskRemoved: (Long) -> Unit = {},
     private val onTaskSnoozed: (Task, Int) -> Unit = { _, _ -> }
@@ -32,6 +35,58 @@ class KadanViewModel(
 
     val tasks: StateFlow<List<Task>> = repository.observeAll()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    // v1.6.0 notes (Obsidian-style). Pinned first, then most recently
+    // edited — the ordering is in NoteDao, this just exposes the flow.
+    val notes: StateFlow<List<Note>> = noteRepository.observeAll()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    // Widget "Note" button / deep link asks HomeScreen to open notes.
+    private val _notesRequested = MutableStateFlow(false)
+    val notesRequested = _notesRequested.asStateFlow()
+
+    fun requestNotes() {
+        _notesRequested.value = true
+    }
+
+    fun consumeNotesRequest() {
+        _notesRequested.value = false
+    }
+
+    /** Creates a note, returns its id via [onCreated] (for wikilink-create). */
+    fun createNote(title: String, body: String = "", onCreated: (Long) -> Unit = {}) {
+        viewModelScope.launch {
+            val now = System.currentTimeMillis()
+            val id = noteRepository.add(
+                Note(title = title.trim(), body = body, createdAt = now, updatedAt = now)
+            )
+            onCreated(id)
+        }
+    }
+
+    fun saveNote(note: Note, title: String, body: String) {
+        viewModelScope.launch {
+            noteRepository.update(
+                note.copy(
+                    title = title.trim(),
+                    body = body,
+                    updatedAt = System.currentTimeMillis()
+                )
+            )
+        }
+    }
+
+    fun toggleNotePinned(note: Note) {
+        viewModelScope.launch {
+            noteRepository.update(note.copy(pinned = !note.pinned))
+        }
+    }
+
+    fun deleteNote(note: Note) {
+        viewModelScope.launch {
+            noteRepository.delete(note)
+        }
+    }
 
     private val _selectedCategory = MutableStateFlow<String?>(null)
     val selectedCategory: StateFlow<String?> = _selectedCategory.asStateFlow()

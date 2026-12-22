@@ -48,6 +48,7 @@ import com.azerostudio.kadan.focus.FocusDurations
 import com.azerostudio.kadan.focus.FocusSessions
 import com.azerostudio.kadan.focus.durationLabel
 import com.azerostudio.kadan.notifications.ReminderScheduler
+import com.azerostudio.kadan.ui.notes.NotesScreen
 import com.azerostudio.kadan.ui.theme.ThemeMode
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -76,6 +77,8 @@ fun HomeScreen(
     val pendingDeleted by viewModel.pendingDeleted.collectAsState()
     val focusSessionTask by viewModel.focusSessionTask.collectAsState()
     val focusScreenRequested by viewModel.focusScreenRequested.collectAsState()
+    val notes by viewModel.notes.collectAsState()
+    val notesRequested by viewModel.notesRequested.collectAsState()
     val context = LocalContext.current
     val sessions = remember(context) { FocusSessions.get(context) }
     val session by sessions.session.collectAsState()
@@ -124,7 +127,7 @@ fun HomeScreen(
     var showSettings by rememberSaveable { mutableStateOf(false) }
     var showDeviceInfo by rememberSaveable { mutableStateOf(false) }
     var showNotes by rememberSaveable { mutableStateOf(false) }
-    var showData by rememberSaveable { mutableStateOf(false) }
+    var showDataStructure by rememberSaveable { mutableStateOf(false) }
     var showFocus by rememberSaveable { mutableStateOf(session != null) }
     var chooseDuration by rememberSaveable { mutableStateOf(false) }
 
@@ -151,6 +154,14 @@ fun HomeScreen(
     }
     BackHandler(enabled = focusVisible || page != DashboardPage.Home) {
         if (focusVisible) closeFocus() else page = DashboardPage.Home
+    }
+
+    // Widget "Note" button / deep link: open notes once, then consume.
+    LaunchedEffect(notesRequested) {
+        if (notesRequested) {
+            showNotes = true
+            viewModel.consumeNotesRequest()
+        }
     }
 
     LaunchedEffect(pendingDeleted) {
@@ -232,6 +243,7 @@ fun HomeScreen(
                     },
                     onChooseDate = { showCalendar = true },
                     onOpenSettings = { showSettings = true },
+                    onOpenNotes = { showNotes = true },
                     onAddTask = { viewModel.openCapture() },
                     onOpenTask = viewModel::openEdit,
                     onToggleTask = viewModel::toggleDone,
@@ -272,9 +284,9 @@ fun HomeScreen(
                 showSettings = false
                 showNotes = true
             },
-            onOpenData = {
+            onOpenDataStructure = {
                 showSettings = false
-                showData = true
+                showDataStructure = true
             },
             onDismiss = { showSettings = false }
         )
@@ -285,11 +297,18 @@ fun HomeScreen(
     }
 
     if (showNotes) {
-        NotesScreen(onBack = { showNotes = false })
+        NotesScreen(
+            notes = notes,
+            onCreateNote = viewModel::createNote,
+            onSaveNote = viewModel::saveNote,
+            onTogglePinned = viewModel::toggleNotePinned,
+            onDeleteNote = viewModel::deleteNote,
+            onBack = { showNotes = false }
+        )
     }
 
-    if (showData) {
-        DataStructureScreen(onBack = { showData = false })
+    if (showDataStructure) {
+        DataStructureScreen(onBack = { showDataStructure = false })
     }
 
     if (chooseDuration && (persistedSession == null || secondsRemaining == 0)) {

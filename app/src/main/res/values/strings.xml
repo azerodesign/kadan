@@ -3,4 +3,5 @@
     <string name="app_name">Kadan</string>
     <string name="kadan_focus_accessibility">Fokus Kadan</string>
     <string name="kadan_focus_accessibility_description">Saat sesi fokus berjalan, Kadan mencocokkan nama paket aplikasi yang dibuka dengan daftar pilihanmu. Layanan ini tidak membaca isi layar.</string>
+    <string name="widget_description">Pengingat berikutnya dan tugas hari ini, dengan tombol selesai dan tambah cepat</string>
 </resources>

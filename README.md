@@ -1,4 +1,4 @@
-# Kadan — v1.5.9
+# Kadan — v1.6.0
 
 Kadan adalah aplikasi pengingat pribadi, full Kotlin, untuk satu masalah
 spesifik: Wildan sering lupa apa yang harus dikerjakan hari itu. Bukan
@@ -14,6 +14,44 @@ aplikasi yang nyamperin lewat notifikasi.
 - **Data:** Room, lokal saja. Tanpa login, tanpa sync, tanpa iklan.
 - **Ringan:** tanpa backend, tanpa gambar berat, target HP mid-range
   dengan storage terbatas.
+
+## Baru di v1.6.0 — Big update: Note, Struktur data, Royal blue, Widget
+
+Empat hal sekaligus, data tugas lama aman (migrasi Room 1 → 2 beneran,
+bukan destructive — tabel `tasks` tidak disentuh):
+
+- **Note gaya Obsidian** — entity `Note` baru di Room. Daftar note
+  (sematkan yang penting), editor markdown dengan toolbar sisip
+  (bold/italic/heading/list/checkbox/wikilink/code/quote), pratinjau
+  render sederhana (heading, **bold**, *italic*, list, checkbox yang
+  bisa di-tap buat coret, quote, code block, divider), wikilink
+  `[[Judul]]` yang bisa di-tap pindah note (yang belum ada langsung
+  dibikin), backlinks + tautan keluar, pencarian judul/isi, dan graph
+  node-edge dari wikilink plus daftar koneksinya. Akses dari ikon note
+  di header dashboard, Pengaturan, atau tombol Note di widget. Judul
+  harus unik (aturan Obsidian) supaya wikilink tidak ambigu.
+- **Struktur data** — layar transparansi database dari Pengaturan:
+  daftar tabel Room nyata dari `sqlite_master`, jumlah record per
+  tabel, skema kolom dari `PRAGMA table_info`, SQL `CREATE TABLE`,
+  sampel record (20 pertama per tabel), index, dan ukuran file
+  `kadan.db` + `-wal` + `-shm`. Semua dibaca langsung, read-only,
+  tidak ada angka dummy.
+- **Royal blue elegant** — aksen utama digeser dari biru laut/cyan ke
+  biru royal pekat (`#1D44C8`, gradient `#2E56E8 → #122E9E`, gelap
+  `#8FA9FF` di atas navy malam) konsisten di tema terang/gelap,
+  dashboard, sesi fokus, overlay, widget, dan warna notifikasi.
+  Identitas dan struktur layar tidak berubah.
+- **Widget baru** — kartu pengingat berikutnya (yang telat dilabeli
+  TELAT, tidak disamarkan), sampai 4 tugas hari ini dengan tombol ✓
+  buat tandai selesai langsung dari home screen (alarm ikut dibatalkan),
+  quick add "+ Tugas" langsung ke capture sheet, tombol Note dan Buka.
+  Bisa di-resize bebas, refresh berkala 30 menit + langsung tiap data
+  berubah.
+
+Catatan jujur: markdown-nya subset sederhana (bukan CommonMark penuh,
+tidak ada nesting bold-di-dalam-italic, tabel, atau gambar), graph-nya
+layout lingkaran deterministik (bukan force-directed), dan widget
+menampilkan maksimal 4 tugas hari ini (sisanya "+N lagi").
 
 ## Baru di v1.5.9 — Download update kelihatan prosesnya
 

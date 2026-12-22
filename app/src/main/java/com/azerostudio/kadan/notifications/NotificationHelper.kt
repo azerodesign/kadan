@@ -33,6 +33,10 @@ object NotificationHelper {
     const val EXTRA_OPEN_CAPTURE = "kadan_open_capture"
     const val EXTRA_OPEN_FOCUS = "kadan_open_focus"
     const val EXTRA_TASK_ID = "kadan_task_id"
+    const val EXTRA_OPEN_NOTES = "kadan_open_notes"
+
+    // Royal blue v1.6.0 (sama dengan primary di ui/theme/Color.kt).
+    private const val ROYAL_BLUE = 0xFF1D44C8.toInt()
 
     fun createChannel(context: Context) {
         val channel = NotificationChannel(
@@ -89,6 +93,7 @@ object NotificationHelper {
         )
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(com.azerostudio.kadan.R.drawable.ic_stat_kadan)
+            .setColor(ROYAL_BLUE)
             .setContentTitle(title)
             .setContentText("Jatuh tempo hari ini · $categoryLabel")
             .setContentIntent(pendingIntent)
@@ -112,6 +117,7 @@ object NotificationHelper {
         )
         val builder = NotificationCompat.Builder(context, FOCUS_FINISHED_CHANNEL_ID)
             .setSmallIcon(com.azerostudio.kadan.R.drawable.ic_stat_kadan)
+            .setColor(ROYAL_BLUE)
             .setContentTitle("Sesi fokus selesai")
             .setContentText(
                 if (taskId != null) "Tugas selesai sesi. Tandai jika sudah beres."
@@ -153,6 +159,7 @@ object NotificationHelper {
         )
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(com.azerostudio.kadan.R.drawable.ic_stat_kadan)
+            .setColor(ROYAL_BLUE)
             .setContentTitle("Hari ini ada PR apa?")
             .setContentText("Catat PR hari ini sebelum keburu lupa — cuma butuh 10 detik.")
             .setContentIntent(pendingIntent)

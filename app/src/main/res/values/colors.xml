@@ -3,4 +3,17 @@
     <!-- Keep the adaptive icon background transparent; only the cat mark is shown. -->
     <color name="ic_launcher_background">#00000000</color>
     <color name="ic_launcher_foreground">#FFFFFF</color>
+
+    <!-- Royal blue v1.6.0 — cerminan palet di ui/theme/Color.kt untuk
+         RemoteViews widget (yang tidak bisa membaca Compose theme). -->
+    <color name="kadan_royal">#1D44C8</color>
+    <color name="kadan_royal_bright">#2E56E8</color>
+    <color name="kadan_royal_deep">#122E9E</color>
+    <color name="kadan_royal_night">#0A1E66</color>
+    <color name="kadan_royal_card">#16295E</color>
+    <color name="kadan_royal_stroke">#3355D8</color>
+    <color name="kadan_royal_button">#2E56E8</color>
+    <color name="kadan_royal_pale">#8FA9FF</color>
+    <color name="kadan_royal_ice">#EEF2FF</color>
+    <color name="kadan_royal_muted">#C9D7FF</color>
 </resources>

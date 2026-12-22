@@ -41,14 +41,15 @@ internal fun KadanUpdateCard(onDismiss: () -> Unit) {
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
-                    "Update sekarang kelihatan prosesnya, tidak diam lagi pas download.",
+                    "Big update: note ala Obsidian, struktur data transparan, " +
+                        "royal blue, dan widget baru.",
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Spacer(Modifier.height(2.dp))
-                UpdateRow("Progress download", "Bar persen, MB terunduh, kecepatan, dan estimasi sisa waktu")
-                UpdateRow("State jelas", "Memeriksa, mengunduh, memverifikasi, siap install — selalu ada statusnya")
-                UpdateRow("Bisa dibatalkan", "Tombol batal saat download, tombol coba lagi kalau gagal")
-                UpdateRow("Verifikasi file", "Ukuran dan isi APK dicek dulu sebelum installer dibuka")
+                UpdateRow("Note markdown", "Tulis markdown, hubungkan pakai [[Judul]], ada backlinks, pencarian, dan graph")
+                UpdateRow("Struktur data", "Lihat isi database lokal apa adanya: tabel, skema, record, ukuran file")
+                UpdateRow("Royal blue elegant", "Aksen biru royal mewah di semua halaman, widget, dan notifikasi")
+                UpdateRow("Widget baru", "Pengingat berikutnya + tugas hari ini, tombol selesai dan tambah cepat dari home screen")
             }
         },
         confirmButton = {

@@ -1,11 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+  Widget Kadan v1.6.0: resize bebas horizontal+vertikal, refresh
+  berkala 30 menit (minimum yang diizinkan sistem) plus refresh
+  langsung tiap data berubah lewat KadanWidgetProvider.requestUpdate().
+-->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
     android:minWidth="180dp"
-    android:minHeight="110dp"
+    android:minHeight="180dp"
+    android:minResizeWidth="180dp"
+    android:minResizeHeight="180dp"
     android:targetCellWidth="4"
-    android:targetCellHeight="2"
-    android:updatePeriodMillis="0"
+    android:targetCellHeight="3"
+    android:updatePeriodMillis="1800000"
     android:initialLayout="@layout/widget_kadan"
+    android:previewLayout="@layout/widget_kadan"
+    android:description="@string/widget_description"
     android:resizeMode="horizontal|vertical"
-    android:widgetCategory="home_screen"
-    android:description="@string/widget_description" />
+    android:widgetCategory="home_screen" />

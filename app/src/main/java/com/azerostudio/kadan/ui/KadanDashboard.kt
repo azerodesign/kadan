@@ -117,6 +117,7 @@ internal fun KadanDashboard(
     onChangePage: (DashboardPage) -> Unit,
     onChooseDate: () -> Unit,
     onOpenSettings: () -> Unit,
+    onOpenNotes: () -> Unit,
     onAddTask: () -> Unit,
     onOpenTask: (Task) -> Unit,
     onToggleTask: (Task) -> Unit,
@@ -141,7 +142,7 @@ internal fun KadanDashboard(
                         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 9.dp, bottom = 12.dp)
                     ) {
                         item {
-                            DashboardHeader(onOpenSettings)
+                            DashboardHeader(onOpenSettings, onOpenNotes)
                         }
                         when (page) {
                             DashboardPage.Home -> {
@@ -227,7 +228,7 @@ internal fun KadanDashboard(
 }
 
 @Composable
-private fun DashboardHeader(onOpenSettings: () -> Unit) {
+private fun DashboardHeader(onOpenSettings: () -> Unit, onOpenNotes: () -> Unit) {
     Row(
         modifier = Modifier.fillMaxWidth().padding(start = 3.dp, end = 1.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -236,6 +237,14 @@ private fun DashboardHeader(onOpenSettings: () -> Unit) {
             Mascot(Modifier.size(43.dp))
         }
         DashboardText("Kadan", 25, FontWeight.ExtraBold, modifier = Modifier.weight(1f))
+        IconButton(onClick = onOpenNotes) {
+            DashboardIcon(
+                R.drawable.ic_kadan_note,
+                DashboardPalette.current.ink,
+                "Note",
+                Modifier.size(26.dp)
+            )
+        }
         IconButton(onClick = onOpenSettings) {
             DashboardIcon(
                 R.drawable.ic_dashboard_settings,

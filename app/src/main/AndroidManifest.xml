@@ -104,6 +104,8 @@
             android:exported="true">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <!-- Tombol ✓ di widget: tandai tugas selesai dari home screen. -->
+                <action android:name="com.azerostudio.kadan.action.WIDGET_COMPLETE_TASK" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"

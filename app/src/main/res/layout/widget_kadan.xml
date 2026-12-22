@@ -1,57 +1,315 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+  Kadan v1.6.0 home widget — royal blue elegant.
+  RemoteViews only (LinearLayout + TextView). Warna dari colors.xml
+  (kadan_royal_*) karena RemoteViews tidak bisa membaca Compose theme.
+  Isi: header + hitungan, kartu pengingat berikutnya, sampai 4 tugas
+  hari ini (tombol ✓ = tandai selesai langsung dari widget), lalu
+  quick add / note / buka aplikasi. Baris tugas predefined 4 dan
+  di-toggle visibility-nya oleh KadanWidgetProvider.
+-->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:orientation="vertical"
     android:background="@drawable/widget_bg"
+    android:orientation="vertical"
     android:padding="16dp">
-    <TextView
-        android:id="@+id/widget_title"
+
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="Kadan — Hari Ini"
-        android:textColor="#E6EEF3"
-        android:textSize="16sp"
-        android:textStyle="bold" />
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+        <TextView
+            android:id="@+id/widget_title"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Kadan"
+            android:textColor="@color/kadan_royal_ice"
+            android:textSize="18sp"
+            android:textStyle="bold" />
+        <TextView
+            android:id="@+id/widget_date"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:gravity="end"
+            android:textColor="@color/kadan_royal_pale"
+            android:textSize="12sp" />
+    </LinearLayout>
+
     <TextView
         android:id="@+id/widget_counts"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
-        android:text="0 hari ini · 0 telat · 0 belum selesai"
-        android:textColor="#7DD3FC"
-        android:textSize="13sp" />
-    <TextView
-        android:id="@+id/widget_next"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="6dp"
-        android:maxLines="2"
-        android:ellipsize="end"
-        android:text="Tidak ada tugas berikutnya"
-        android:textColor="#E6EEF3"
-        android:textSize="14sp" />
+        android:layout_marginTop="2dp"
+        android:textColor="@color/kadan_royal_muted"
+        android:textSize="12.5sp" />
+
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="12dp"
+        android:background="@drawable/widget_card_bg"
+        android:orientation="vertical"
+        android:padding="12dp">
+        <TextView
+            android:id="@+id/widget_next_label"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:letterSpacing="0.08"
+            android:text="PENGINGAT BERIKUTNYA"
+            android:textColor="@color/kadan_royal_pale"
+            android:textSize="10sp"
+            android:textStyle="bold" />
+        <TextView
+            android:id="@+id/widget_next"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="3dp"
+            android:ellipsize="end"
+            android:maxLines="2"
+            android:text="Belum ada pengingat"
+            android:textColor="#FFFFFF"
+            android:textSize="16sp"
+            android:textStyle="bold" />
+        <TextView
+            android:id="@+id/widget_next_detail"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:textColor="@color/kadan_royal_muted"
+            android:textSize="12sp" />
+    </LinearLayout>
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="14dp"
+        android:letterSpacing="0.08"
+        android:text="TUGAS HARI INI"
+        android:textColor="@color/kadan_royal_pale"
+        android:textSize="10sp"
+        android:textStyle="bold" />
+
+    <LinearLayout
+        android:id="@+id/widget_row_1"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingTop="5dp"
+        android:paddingBottom="5dp"
+        android:visibility="gone">
+        <TextView
+            android:id="@+id/widget_check_1"
+            android:layout_width="30dp"
+            android:layout_height="30dp"
+            android:background="@drawable/widget_check_bg"
+            android:gravity="center"
+            android:text="✓"
+            android:textColor="@color/kadan_royal_pale"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+        <TextView
+            android:id="@+id/widget_task_1"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="10dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/kadan_royal_ice"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+        <TextView
+            android:id="@+id/widget_time_1"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:textColor="@color/kadan_royal_pale"
+            android:textSize="12sp" />
+    </LinearLayout>
+    <LinearLayout
+        android:id="@+id/widget_row_2"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingTop="5dp"
+        android:paddingBottom="5dp"
+        android:visibility="gone">
+        <TextView
+            android:id="@+id/widget_check_2"
+            android:layout_width="30dp"
+            android:layout_height="30dp"
+            android:background="@drawable/widget_check_bg"
+            android:gravity="center"
+            android:text="✓"
+            android:textColor="@color/kadan_royal_pale"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+        <TextView
+            android:id="@+id/widget_task_2"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="10dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/kadan_royal_ice"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+        <TextView
+            android:id="@+id/widget_time_2"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:textColor="@color/kadan_royal_pale"
+            android:textSize="12sp" />
+    </LinearLayout>
+    <LinearLayout
+        android:id="@+id/widget_row_3"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingTop="5dp"
+        android:paddingBottom="5dp"
+        android:visibility="gone">
+        <TextView
+            android:id="@+id/widget_check_3"
+            android:layout_width="30dp"
+            android:layout_height="30dp"
+            android:background="@drawable/widget_check_bg"
+            android:gravity="center"
+            android:text="✓"
+            android:textColor="@color/kadan_royal_pale"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+        <TextView
+            android:id="@+id/widget_task_3"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="10dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/kadan_royal_ice"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+        <TextView
+            android:id="@+id/widget_time_3"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:textColor="@color/kadan_royal_pale"
+            android:textSize="12sp" />
+    </LinearLayout>
+    <LinearLayout
+        android:id="@+id/widget_row_4"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingTop="5dp"
+        android:paddingBottom="5dp"
+        android:visibility="gone">
+        <TextView
+            android:id="@+id/widget_check_4"
+            android:layout_width="30dp"
+            android:layout_height="30dp"
+            android:background="@drawable/widget_check_bg"
+            android:gravity="center"
+            android:text="✓"
+            android:textColor="@color/kadan_royal_pale"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+        <TextView
+            android:id="@+id/widget_task_4"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="10dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/kadan_royal_ice"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+        <TextView
+            android:id="@+id/widget_time_4"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:textColor="@color/kadan_royal_pale"
+            android:textSize="12sp" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/widget_empty"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:text="Tidak ada tugas hari ini. Santai."
+        android:textColor="@color/kadan_royal_muted"
+        android:textSize="13sp"
+        android:visibility="gone" />
+
+    <TextView
+        android:id="@+id/widget_more"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:textColor="@color/kadan_royal_pale"
+        android:textSize="12sp"
+        android:textStyle="bold"
+        android:visibility="gone" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="14dp"
         android:orientation="horizontal">
-        <Button
+        <TextView
             android:id="@+id/widget_add"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
+            android:layout_weight="1.2"
+            android:background="@drawable/widget_button_bg"
+            android:gravity="center"
+            android:paddingTop="11dp"
+            android:paddingBottom="11dp"
             android:text="+ Tugas"
             android:textColor="#FFFFFF"
-            android:background="@drawable/widget_btn" />
-        <Button
+            android:textSize="14sp"
+            android:textStyle="bold" />
+        <TextView
+            android:id="@+id/widget_note"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:background="@drawable/widget_button_ghost_bg"
+            android:gravity="center"
+            android:paddingTop="11dp"
+            android:paddingBottom="11dp"
+            android:text="Note"
+            android:textColor="@color/kadan_royal_ice"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+        <TextView
             android:id="@+id/widget_open"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginStart="8dp"
             android:layout_weight="1"
-            android:text="Buka Kadan"
-            android:textColor="#FFFFFF"
-            android:background="@drawable/widget_btn" />
+            android:background="@drawable/widget_button_ghost_bg"
+            android:gravity="center"
+            android:paddingTop="11dp"
+            android:paddingBottom="11dp"
+            android:text="Buka"
+            android:textColor="@color/kadan_royal_ice"
+            android:textSize="14sp"
+            android:textStyle="bold" />
     </LinearLayout>
 </LinearLayout>
