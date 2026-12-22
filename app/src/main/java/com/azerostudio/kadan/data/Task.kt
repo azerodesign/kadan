@@ -38,7 +38,8 @@ data class Task(
     // defaultValue harus sama persis dengan DEFAULT di MIGRATION_2_3,
     // kalau tidak validasi skema Room menolak membuka database.
     @ColumnInfo(defaultValue = "1") val priority: Int = PRIORITY_SEDANG,
-    @ColumnInfo(defaultValue = "''") val recurrence: String = RECURRENCE_NONE
+    @ColumnInfo(defaultValue = "''") val recurrence: String = RECURRENCE_NONE,
+    @ColumnInfo(defaultValue = "0") val completedAt: Long = 0L
 ) {
     companion object {
         const val PRIORITY_RENDAH = 0
