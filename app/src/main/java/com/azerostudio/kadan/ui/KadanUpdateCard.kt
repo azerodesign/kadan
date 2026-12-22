@@ -1,6 +1,8 @@
 package com.azerostudio.kadan.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -19,6 +21,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -30,26 +33,32 @@ internal fun KadanUpdateCard(onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
         icon = {
-            Icon(
-                painter = painterResource(R.drawable.ic_kadan_notifications),
-                contentDescription = null,
-                modifier = Modifier.size(44.dp),
-                tint = MaterialTheme.colorScheme.primary
-            )
+            Box(
+                Modifier.size(56.dp).clip(RoundedCornerShape(18.dp))
+                    .background(MaterialTheme.colorScheme.primaryContainer),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_kadan_notifications),
+                    contentDescription = null,
+                    modifier = Modifier.size(32.dp),
+                    tint = MaterialTheme.colorScheme.onPrimaryContainer
+                )
+            }
         },
         title = { Text("Kadan v${BuildConfig.VERSION_NAME}", fontWeight = FontWeight.ExtraBold) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
-                    "Big update: note ala Obsidian, struktur data transparan, " +
-                        "royal blue, dan widget baru.",
+                    "Perbaikan dari feedback: Knote di halaman depan, ikon ikut " +
+                        "palet tema, diagram struktur data, dan animasi download update.",
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Spacer(Modifier.height(2.dp))
-                UpdateRow("Note markdown", "Tulis markdown, hubungkan pakai [[Judul]], ada backlinks, pencarian, dan graph")
-                UpdateRow("Struktur data", "Lihat isi database lokal apa adanya: tabel, skema, record, ukuran file")
-                UpdateRow("Royal blue elegant", "Aksen biru royal mewah di semua halaman, widget, dan notifikasi")
-                UpdateRow("Widget baru", "Pengingat berikutnya + tugas hari ini, tombol selesai dan tambah cepat dari home screen")
+                UpdateRow("Knote di halaman depan", "Knote markdown + wikilink [[Judul]] sekarang kartu utama di Home, lengkap tombol Knote baru")
+                UpdateRow("Ikon ikut tema", "Ikon Knote dan fitur baru di chip biru tema, tidak lagi pucat kebiruan sendiri")
+                UpdateRow("Diagram struktur data", "Entitas tasks dan notes plus relasinya digambar visual, selain daftar tabel yang sudah ada")
+                UpdateRow("Download update kelihatan", "Bar tebal ber-shimmer, persen besar bergerak, dan titik berdenyut selama mengunduh")
             }
         },
         confirmButton = {
