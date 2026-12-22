@@ -221,7 +221,7 @@ internal fun KadanDashboard(
                     }
                 }
 
-                DashboardNavigation(page, onChangePage, onAddTask, onOpenFocus)
+                DashboardNavigation(page, onChangePage, onAddTask, onOpenFocus, onOpenNotes)
             }
         }
     }
@@ -241,7 +241,7 @@ private fun DashboardHeader(onOpenSettings: () -> Unit, onOpenNotes: () -> Unit)
             DashboardIcon(
                 R.drawable.ic_kadan_note,
                 DashboardPalette.current.ink,
-                "Note",
+                "Knote",
                 Modifier.size(26.dp)
             )
         }
@@ -529,7 +529,8 @@ private fun DashboardNavigation(
     page: DashboardPage,
     onChangePage: (DashboardPage) -> Unit,
     onAddTask: () -> Unit,
-    onOpenFocus: () -> Unit
+    onOpenFocus: () -> Unit,
+    onOpenNotes: () -> Unit
 ) {
     Box(Modifier.fillMaxWidth()) {
         Row(
@@ -555,6 +556,9 @@ private fun DashboardNavigation(
             NavigationItem(
                 R.drawable.ic_dashboard_calendar_today, "Kalender", page == DashboardPage.Calendar, Modifier.weight(1.2f)
             ) { onChangePage(DashboardPage.Calendar) }
+            NavigationItem(
+                R.drawable.ic_kadan_note, "Knote", false, Modifier.weight(1.2f), showLabel = true, onClick = onOpenNotes
+            )
             NavigationItem(
                 R.drawable.ic_dashboard_timer, "Sesi fokus", false, Modifier.weight(1.2f), onClick = onOpenFocus
             )
