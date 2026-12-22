@@ -46,7 +46,9 @@ internal fun AccessOnboarding(
             Text("Siapkan Kadan", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(8.dp))
             Text(
-                "Aktifkan akses ini agar pengingat tepat waktu dan aplikasi pilihanmu diblokir selama sesi fokus.",
+                "Aktifkan akses ini agar pengingat tepat waktu dan aplikasi pilihanmu diblokir selama sesi fokus. " +
+                    "Aksesibilitas hanya untuk blokir aplikasi saat Fokus — tanpa itu pun Kadan tetap bisa dipakai, " +
+                    "dan kamu selalu bisa lanjut sekarang lalu mengaturnya nanti di Pengaturan.",
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -70,9 +72,38 @@ internal fun AccessOnboarding(
                     }
                 }
             }
+            if (!notificationsGranted || !exactAlarmGranted) {
+                Card(
+                    modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)
+                ) {
+                    Text(
+                        "Notifikasi/Alarm belum aktif: pengingat mungkin tidak muncul atau tidak tepat waktu. " +
+                            "Kamu tetap bisa lanjut sekarang dan mengaktifkannya nanti di Pengaturan.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onErrorContainer,
+                        modifier = Modifier.padding(16.dp)
+                    )
+                }
+            }
             Spacer(Modifier.height(20.dp))
+            // Selalu bisa ditekan: setup tidak pernah mengunci user di layar
+            // ini, termasuk saat HyperOS menolak aksesibilitas. Pilihan
+            // lanjut disimpan pemanggil (SharedPreferences), jadi layar ini
+            // hanya muncul sekali, bukan tiap aplikasi dibuka.
             Button(onClick = onContinue, modifier = Modifier.fillMaxWidth()) {
-                Text(if (allGranted) "Masuk ke Kadan" else "Lewati untuk sekarang — atur nanti di Pengaturan")
+                Text(
+                    when {
+                        allGranted -> "Mulai"
+                        !accessibilityGranted -> "Lanjut tanpa aksesibilitas"
+                        else -> "Lanjut"
+                    }
+                )
+            }
+            if (!allGranted) {
+                TextButton(onClick = onContinue, modifier = Modifier.fillMaxWidth()) {
+                    Text("Nanti saja")
+                }
             }
         }
     }
