@@ -1,6 +1,20 @@
 package com.azerostudio.kadan.ui
 
 import androidx.annotation.DrawableRes
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -84,6 +98,9 @@ import com.azerostudio.kadan.ui.theme.DashboardNav
 import com.azerostudio.kadan.ui.theme.DashboardNavInk
 import com.azerostudio.kadan.ui.theme.DashboardOcean
 import com.azerostudio.kadan.ui.theme.LightDashboardColors
+import com.azerostudio.kadan.ui.theme.pageEnterTransition
+import com.azerostudio.kadan.ui.theme.pageExitTransition
+import com.azerostudio.kadan.ui.theme.pressScale
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
@@ -113,8 +130,10 @@ internal fun KadanDashboard(
     isOverdue: (Task) -> Boolean,
     selectedCategory: String?,
     exactAlarmGranted: Boolean,
+    notificationsGranted: Boolean = true,
     darkTheme: Boolean,
     onOpenExactAlarmSettings: () -> Unit,
+    onOpenNotificationSettings: () -> Unit = {},
     onChooseCategory: (String?) -> Unit,
     onChangePage: (DashboardPage) -> Unit,
     onChooseDate: () -> Unit,
@@ -130,9 +149,7 @@ internal fun KadanDashboard(
     onToggleTask: (Task) -> Unit,
     onFocusTask: (Task) -> Unit,
     onOpenFocus: () -> Unit,
-    notificationsGranted: Boolean = true,
-    onOpenNotificationSettings: () -> Unit = {},
-    allTasks: List<Task> = visibleTasks,
+    allTasks: List<Task> = todayTasks,
     reduceMotion: Boolean = false
 ) {
     val colors = if (darkTheme) DarkDashboardColors else LightDashboardColors
@@ -147,21 +164,35 @@ internal fun KadanDashboard(
                     .widthIn(max = 560.dp)
                     .fillMaxSize()
             ) {
-                key(page) {
+                AnimatedContent(
+                    targetState = page,
+                    modifier = Modifier.weight(1f),
+                    transitionSpec = {
+                        val forward = targetState.ordinal >= initialState.ordinal
+                        pageEnterTransition(forward, reduceMotion) togetherWith
+                            pageExitTransition(forward, reduceMotion)
+                    },
+                    label = "dashboardPage"
+                ) { currentPage ->
                     LazyColumn(
-                        modifier = Modifier.weight(1f),
-                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 9.dp, bottom = 12.dp)
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 6.dp, bottom = 10.dp)
                     ) {
                         item {
                             DashboardHeader(onOpenSettings, onOpenNotes)
                         }
-                        when (page) {
+                        when (currentPage) {
                             DashboardPage.Home -> {
                                 item {
-                                    TodaySummary(today, todayTasks.count { it.isDone }, todayTasks.size)
+                                    TodaySummary(today, todayTasks.count { it.isDone }, todayTasks.size, reduceMotion)
                                 }
                                 item {
-                                    ReminderCard(nextTask, today, onFocusTask, onAddTask)
+                                    Box(Modifier.padding(bottom = 10.dp)) {
+                                        StreakCard(allTasks, reduceMotion)
+                                    }
+                                }
+                                item {
+                                    ReminderCard(nextTask, today, onFocusTask, onAddTask, reduceMotion)
                                 }
                             }
                             DashboardPage.Tasks -> Unit
@@ -176,7 +207,7 @@ internal fun KadanDashboard(
                         }
 
                         item {
-                            TaskSectionHeader(page, selectedCategory, customCategories, onChooseCategory)
+                            TaskSectionHeader(currentPage, selectedCategory, customCategories, onChooseCategory)
                         }
                         if (active.isEmpty()) {
                             item {
@@ -184,7 +215,7 @@ internal fun KadanDashboard(
                                     // Home benar-benar kosong (belum pernah
                                     // ada tugas): ilustrasi kucing + CTA
                                     // "Tambah tugas pertama" di tengah.
-                                    firstTask = page == DashboardPage.Home &&
+                                    firstTask = currentPage == DashboardPage.Home &&
                                         totalTaskCount == 0,
                                     shape = if (completed.isEmpty()) PanelShape else PanelTop,
                                     onAddTask = onAddTask
@@ -193,37 +224,58 @@ internal fun KadanDashboard(
                         }
                         dashboardTaskRows(
                             active, completed.isEmpty(), isOverdue, onOpenTask, onToggleTask,
-                            showDueDate = page == DashboardPage.Tasks,
-                            onFocusTask = onFocusTask.takeIf { page == DashboardPage.Tasks },
-                            onOpenNoteLink = onOpenNoteLink
+                            showDueDate = currentPage == DashboardPage.Tasks,
+                            onFocusTask = onFocusTask.takeIf { currentPage == DashboardPage.Tasks },
+                            onOpenNoteLink = onOpenNoteLink,
+                            reduceMotion = reduceMotion
                         )
                         if (completed.isNotEmpty()) {
                             item {
-                                CompletedToggle(completed.size, showCompleted) { showCompleted = !showCompleted }
+                                CompletedToggle(completed.size, showCompleted, { showCompleted = !showCompleted }, reduceMotion)
                             }
                             if (showCompleted) {
                                 dashboardTaskRows(
                                     completed, true, isOverdue, onOpenTask, onToggleTask,
                                     startGroup = false,
-                                    showDueDate = page == DashboardPage.Tasks,
-                                    onOpenNoteLink = onOpenNoteLink
+                                    showDueDate = currentPage == DashboardPage.Tasks,
+                                    onOpenNoteLink = onOpenNoteLink,
+                                    reduceMotion = reduceMotion
                                 )
                             }
                         }
-                        if (!exactAlarmGranted) {
+                        // Banner kecil hanya kalau pengingat berisiko
+                        // (notifikasi/alarm mati) — aksesibilitas mati
+                        // tidak pernah memunculkan banner di Home.
+                        if (!exactAlarmGranted || !notificationsGranted) {
                             item {
                                 Surface(
                                     shape = PanelShape,
                                     color = MaterialTheme.colorScheme.errorContainer,
                                     contentColor = MaterialTheme.colorScheme.onErrorContainer,
-                                    modifier = Modifier.fillMaxWidth().padding(top = 12.dp)
+                                    modifier = Modifier.fillMaxWidth().padding(top = 10.dp)
                                 ) {
-                                    Column(Modifier.padding(horizontal = 13.dp, vertical = 5.dp)) {
+                                    Column(Modifier.padding(horizontal = 12.dp, vertical = 4.dp)) {
                                         Text(
-                                            "Izin alarm tepat belum aktif",
+                                            "Pengingat mungkin tidak tepat waktu",
                                             style = MaterialTheme.typography.titleMedium
                                         )
-                                        TextButton(onClick = onOpenExactAlarmSettings) { Text("Aktifkan alarm") }
+                                        Text(
+                                            when {
+                                                !notificationsGranted && !exactAlarmGranted ->
+                                                    "Notifikasi dan alarm tepat belum aktif."
+                                                !notificationsGranted -> "Notifikasi belum aktif."
+                                                else -> "Izin alarm tepat belum aktif."
+                                            },
+                                            style = MaterialTheme.typography.bodySmall
+                                        )
+                                        Row {
+                                            if (!notificationsGranted) {
+                                                TextButton(onClick = onOpenNotificationSettings) { Text("Aktifkan notifikasi") }
+                                            }
+                                            if (!exactAlarmGranted) {
+                                                TextButton(onClick = onOpenExactAlarmSettings) { Text("Aktifkan alarm") }
+                                            }
+                                        }
                                     }
                                 }
                             }
@@ -231,7 +283,7 @@ internal fun KadanDashboard(
                     }
                 }
 
-                DashboardNavigation(page, onChangePage, onAddTask, onOpenFocus, onOpenNotes)
+                DashboardNavigation(page, onChangePage, onAddTask, onOpenFocus, onOpenNotes, reduceMotion)
             }
         }
     }
@@ -243,13 +295,13 @@ private fun DashboardHeader(onOpenSettings: () -> Unit, onOpenNotes: () -> Unit)
         modifier = Modifier.fillMaxWidth().padding(start = 3.dp, end = 1.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(Modifier.size(50.dp), contentAlignment = Alignment.Center) {
-            Mascot(Modifier.size(43.dp))
+        Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) {
+            Mascot(Modifier.size(38.dp))
         }
-        DashboardText("Kadan", 25, FontWeight.ExtraBold, modifier = Modifier.weight(1f))
+        DashboardText("Kadan", 21, FontWeight.ExtraBold, modifier = Modifier.weight(1f))
         IconButton(onClick = onOpenNotes) {
             Box(
-                Modifier.size(42.dp).clip(RoundedCornerShape(14.dp))
+                Modifier.size(38.dp).clip(RoundedCornerShape(12.dp))
                     .background(MaterialTheme.colorScheme.primaryContainer),
                 contentAlignment = Alignment.Center
             ) {
@@ -257,7 +309,7 @@ private fun DashboardHeader(onOpenSettings: () -> Unit, onOpenNotes: () -> Unit)
                     R.drawable.ic_kadan_note,
                     MaterialTheme.colorScheme.onPrimaryContainer,
                     "Knote",
-                    Modifier.size(24.dp)
+                    Modifier.size(21.dp)
                 )
             }
         }
@@ -266,7 +318,7 @@ private fun DashboardHeader(onOpenSettings: () -> Unit, onOpenNotes: () -> Unit)
                 R.drawable.ic_dashboard_settings,
                 DashboardPalette.current.ink,
                 "Pengaturan",
-                Modifier.size(26.dp)
+                Modifier.size(22.dp)
             )
         }
     }
@@ -287,10 +339,10 @@ private fun KnoteCard(notes: List<Note>, onOpenNotes: () -> Unit, onCreateNote: 
         color = colors.panel,
         modifier = Modifier.fillMaxWidth().padding(top = 12.dp)
     ) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 17.dp, vertical = 14.dp)) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
-                    Modifier.size(48.dp).clip(RoundedCornerShape(15.dp))
+                    Modifier.size(40.dp).clip(RoundedCornerShape(12.dp))
                         .background(MaterialTheme.colorScheme.primaryContainer),
                     contentAlignment = Alignment.Center
                 ) {
@@ -302,7 +354,7 @@ private fun KnoteCard(notes: List<Note>, onOpenNotes: () -> Unit, onCreateNote: 
                     )
                 }
                 Column(Modifier.weight(1f).padding(start = 13.dp)) {
-                    DashboardText("Knote", 21, FontWeight.ExtraBold)
+                    DashboardText("Knote", 18, FontWeight.ExtraBold)
                     DashboardText(
                         if (notes.isEmpty()) {
                             "Knote markdown + wikilink [[…]] ala Obsidian"
@@ -362,17 +414,17 @@ private fun KnoteCard(notes: List<Note>, onOpenNotes: () -> Unit, onCreateNote: 
                     color = MaterialTheme.colorScheme.primaryContainer,
                     contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
                     shape = RoundedCornerShape(10.dp),
-                    modifier = Modifier.weight(1f).heightIn(min = 46.dp)
+                    modifier = Modifier.weight(1f).heightIn(min = 40.dp)
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         DashboardText(
-                            "Buka Knote", 15, FontWeight.ExtraBold,
+                            "Buka Knote", 14, FontWeight.ExtraBold,
                             MaterialTheme.colorScheme.onPrimaryContainer
                         )
                     }
                 }
                 Box(
-                    Modifier.weight(1f).heightIn(min = 46.dp)
+                    Modifier.weight(1f).heightIn(min = 40.dp)
                         .clip(RoundedCornerShape(10.dp))
                         .background(Brush.verticalGradient(listOf(DashboardOcean, DashboardDeepOcean)))
                         .clickable(role = Role.Button, onClick = onCreateNote),
@@ -380,7 +432,7 @@ private fun KnoteCard(notes: List<Note>, onOpenNotes: () -> Unit, onCreateNote: 
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         DashboardIcon(R.drawable.ic_dashboard_add, DashboardIce, modifier = Modifier.size(19.dp))
-                        DashboardText("Knote baru", 15, FontWeight.ExtraBold, DashboardIce)
+                        DashboardText("Knote baru", 14, FontWeight.ExtraBold, DashboardIce)
                     }
                 }
             }
@@ -389,32 +441,37 @@ private fun KnoteCard(notes: List<Note>, onOpenNotes: () -> Unit, onCreateNote: 
 }
 
 @Composable
-private fun TodaySummary(today: LocalDate, completed: Int, total: Int) {
+private fun TodaySummary(today: LocalDate, completed: Int, total: Int, reduceMotion: Boolean = false) {
     val colors = DashboardPalette.current
     val progress = if (total == 0) 0f else completed.toFloat() / total
+    val animatedProgress by animateFloatAsState(
+        targetValue = progress,
+        animationSpec = if (reduceMotion) tween(0) else spring(dampingRatio = 0.85f, stiffness = 400f),
+        label = "todayProgress"
+    )
     Row(
-        Modifier.fillMaxWidth().padding(start = 6.dp, end = 7.dp, top = 6.dp, bottom = 16.dp),
+        Modifier.fillMaxWidth().padding(start = 4.dp, end = 6.dp, top = 4.dp, bottom = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(Modifier.weight(1.6f)) {
-            DashboardText("Hari ini", 35, FontWeight.ExtraBold)
-            DashboardText(today.format(DashboardDate), 15, color = colors.muted)
+            DashboardText("Hari ini", 28, FontWeight.ExtraBold)
+            DashboardText(today.format(DashboardDate), 13, color = colors.muted)
         }
         Column(Modifier.weight(1f), horizontalAlignment = Alignment.End) {
-            DashboardText("$completed/$total selesai", 16, FontWeight.Bold)
+            DashboardText("$completed/$total selesai", 14, FontWeight.Bold)
             Box(
                 Modifier
-                    .padding(top = 8.dp)
+                    .padding(top = 6.dp)
                     .fillMaxWidth()
-                    .height(8.dp)
+                    .height(6.dp)
                     .clip(CircleShape)
                     .background(colors.progressTrack)
                     .semantics { progressBarRangeInfo = ProgressBarRangeInfo(progress, 0f..1f) }
             ) {
-                if (progress > 0f) {
+                if (animatedProgress > 0f) {
                     Box(
-                        Modifier.fillMaxWidth(progress).height(8.dp).clip(CircleShape)
+                        Modifier.fillMaxWidth(animatedProgress.coerceIn(0f, 1f)).height(6.dp).clip(CircleShape)
                             .background(Brush.verticalGradient(listOf(DashboardOcean, DashboardDeepOcean)))
                     )
                 }
@@ -424,26 +481,27 @@ private fun TodaySummary(today: LocalDate, completed: Int, total: Int) {
 }
 
 @Composable
-private fun ReminderCard(task: Task?, today: LocalDate, onFocusTask: (Task) -> Unit, onAddTask: () -> Unit) {
+private fun ReminderCard(task: Task?, today: LocalDate, onFocusTask: (Task) -> Unit, onAddTask: () -> Unit, reduceMotion: Boolean = false) {
+    val ctaInteraction = remember { MutableInteractionSource() }
     Box(
         Modifier.fillMaxWidth()
-            .heightIn(min = 146.dp)
+            .heightIn(min = 118.dp)
             .clip(RoundedCornerShape(19.dp))
             .background(Brush.verticalGradient(listOf(DashboardOcean, DashboardDeepOcean)))
     ) {
         DashboardIcon(
             R.drawable.ic_dashboard_schedule,
             DashboardIce.copy(alpha = 0.16f),
-            modifier = Modifier.align(Alignment.BottomEnd).offset(x = 31.dp, y = 32.dp).size(126.dp)
+            modifier = Modifier.align(Alignment.BottomEnd).offset(x = 24.dp, y = 24.dp).size(96.dp)
         )
         Column(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 17.dp, vertical = 12.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
             verticalArrangement = Arrangement.spacedBy(2.dp)
         ) {
-            DashboardText("Pengingat berikutnya", 15, FontWeight.ExtraBold, DashboardIce)
+            DashboardText("Pengingat berikutnya", 13, FontWeight.ExtraBold, DashboardIce)
             DashboardText(
                 task?.title ?: "Belum ada pengingat",
-                23,
+                19,
                 FontWeight.ExtraBold,
                 DashboardIce,
                 maxLines = 2
@@ -455,10 +513,12 @@ private fun ReminderCard(task: Task?, today: LocalDate, onFocusTask: (Task) -> U
                     reminderTime.format(DashboardTime) + " WIB",
                     task.category
                 ).joinToString(" · ")
-                DashboardText(reminderDetails, 15, color = DashboardIce)
-                Box(Modifier.padding(top = 7.dp).heightIn(min = 44.dp), contentAlignment = Alignment.CenterStart) {
+                DashboardText(reminderDetails, 13, color = DashboardIce)
+                Box(Modifier.padding(top = 6.dp).heightIn(min = 40.dp), contentAlignment = Alignment.CenterStart) {
                     Surface(
                         onClick = { onFocusTask(task) },
+                        interactionSource = ctaInteraction,
+                        modifier = Modifier.pressScale(ctaInteraction, reduceMotion, 0.95f),
                         color = DashboardIce,
                         contentColor = DashboardNav,
                         shape = RoundedCornerShape(8.dp)
@@ -469,16 +529,18 @@ private fun ReminderCard(task: Task?, today: LocalDate, onFocusTask: (Task) -> U
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             DashboardIcon(R.drawable.ic_dashboard_play_arrow, DashboardNav)
-                            DashboardText("Mulai fokus", 15, FontWeight.ExtraBold, DashboardNav)
+                            DashboardText("Mulai fokus", 14, FontWeight.ExtraBold, DashboardNav)
                         }
                     }
                 }
             } else {
                 // Empty state pengingat (v1.7.0): tombol cepat langsung
                 // di kartunya, tidak perlu cari FAB.
-                Box(Modifier.padding(top = 9.dp).heightIn(min = 44.dp), contentAlignment = Alignment.CenterStart) {
+                Box(Modifier.padding(top = 7.dp).heightIn(min = 40.dp), contentAlignment = Alignment.CenterStart) {
                     Surface(
                         onClick = onAddTask,
+                        interactionSource = ctaInteraction,
+                        modifier = Modifier.pressScale(ctaInteraction, reduceMotion, 0.95f),
                         color = DashboardIce,
                         contentColor = DashboardNav,
                         shape = RoundedCornerShape(8.dp)
@@ -489,7 +551,7 @@ private fun ReminderCard(task: Task?, today: LocalDate, onFocusTask: (Task) -> U
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             DashboardIcon(R.drawable.ic_dashboard_add, DashboardNav, modifier = Modifier.size(19.dp))
-                            DashboardText("Tambah pengingat", 15, FontWeight.ExtraBold, DashboardNav)
+                            DashboardText("Tambah pengingat", 14, FontWeight.ExtraBold, DashboardNav)
                         }
                     }
                 }
@@ -509,18 +571,18 @@ private fun EmptyTasksCard(firstTask: Boolean, shape: RoundedCornerShape, onAddT
     val colors = DashboardPalette.current
     Surface(shape = shape, color = colors.panel, modifier = Modifier.fillMaxWidth()) {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Image(
                 painter = painterResource(R.drawable.kadan_cat_launcher),
                 contentDescription = null,
-                modifier = Modifier.size(if (firstTask) 110.dp else 64.dp)
+                modifier = Modifier.size(if (firstTask) 84.dp else 52.dp)
             )
             DashboardText(
                 if (firstTask) "Belum ada tugas" else "Tidak ada tugas aktif.",
-                if (firstTask) 19 else 16,
+                if (firstTask) 17 else 15,
                 FontWeight.ExtraBold
             )
             if (firstTask) {
@@ -530,18 +592,18 @@ private fun EmptyTasksCard(firstTask: Boolean, shape: RoundedCornerShape, onAddT
                 )
             }
             Box(
-                Modifier.padding(top = 6.dp).heightIn(min = 48.dp)
+                Modifier.padding(top = 4.dp).heightIn(min = 40.dp)
                     .clip(RoundedCornerShape(12.dp))
                     .background(Brush.verticalGradient(listOf(DashboardOcean, DashboardDeepOcean)))
                     .clickable(role = Role.Button, onClick = onAddTask)
-                    .padding(horizontal = 18.dp, vertical = 12.dp),
+                    .padding(horizontal = 14.dp, vertical = 9.dp),
                 contentAlignment = Alignment.Center
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                     DashboardIcon(R.drawable.ic_dashboard_add, DashboardIce, modifier = Modifier.size(19.dp))
                     DashboardText(
                         if (firstTask) "Tambah tugas pertama" else "Tambah pengingat",
-                        15, FontWeight.ExtraBold, DashboardIce
+                        14, FontWeight.ExtraBold, DashboardIce
                     )
                 }
             }
@@ -559,29 +621,29 @@ private fun TaskSectionHeader(
     val colors = DashboardPalette.current
     var menuOpen by remember { mutableStateOf(false) }
     Row(
-        modifier = Modifier.fillMaxWidth().padding(start = 2.dp, end = 3.dp, top = 10.dp, bottom = 5.dp),
+        modifier = Modifier.fillMaxWidth().padding(start = 2.dp, end = 3.dp, top = 8.dp, bottom = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         DashboardText(
             text = if (page == DashboardPage.Calendar) "Tugas terjadwal" else "Daftar tugas",
-            size = 23,
+            size = 19,
             weight = FontWeight.ExtraBold,
             modifier = Modifier.weight(1f)
         )
         Box(Modifier.widthIn(max = 156.dp)) {
             Box(
                 Modifier
-                    .heightIn(min = 48.dp)
+                    .heightIn(min = 40.dp)
                     .clip(RoundedCornerShape(9.dp))
                     .clickable(role = Role.Button) { menuOpen = true },
                 contentAlignment = Alignment.Center
             ) {
                 Row(
-                    Modifier.widthIn(min = 107.dp)
+                    Modifier.widthIn(min = 96.dp)
                         .border(BorderStroke(1.dp, colors.divider), RoundedCornerShape(9.dp))
-                        .padding(horizontal = 12.dp, vertical = 5.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+                        .padding(horizontal = 10.dp, vertical = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.End),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     DashboardText(selectedCategory ?: "Semua", 14, FontWeight.Bold, modifier = Modifier.weight(1f, fill = false), maxLines = 1)
@@ -603,6 +665,7 @@ private fun TaskSectionHeader(
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 private fun LazyListScope.dashboardTaskRows(
     tasks: List<Task>,
     endGroup: Boolean,
@@ -612,7 +675,8 @@ private fun LazyListScope.dashboardTaskRows(
     startGroup: Boolean = true,
     showDueDate: Boolean = false,
     onFocusTask: ((Task) -> Unit)? = null,
-    onOpenNoteLink: (String) -> Unit = {}
+    onOpenNoteLink: (String) -> Unit = {},
+    reduceMotion: Boolean = false
 ) {
     itemsIndexed(tasks, key = { _, task -> task.id }) { index, task ->
         val first = startGroup && index == 0
@@ -624,7 +688,17 @@ private fun LazyListScope.dashboardTaskRows(
             else -> RoundedCornerShape(0.dp)
         }
         val colors = DashboardPalette.current
-        Column(Modifier.fillMaxWidth().clip(shape).background(colors.panel)) {
+        Column(
+            Modifier.fillMaxWidth()
+                .then(
+                    if (reduceMotion) Modifier else Modifier.animateItem(
+                        fadeInSpec = tween(durationMillis = 250),
+                        placementSpec = spring(dampingRatio = 0.85f, stiffness = 400f),
+                        fadeOutSpec = tween(durationMillis = 180)
+                    )
+                )
+                .clip(shape).background(colors.panel)
+        ) {
             DashboardTask(
                 task,
                 isOverdue(task),
@@ -632,7 +706,8 @@ private fun LazyListScope.dashboardTaskRows(
                 onOpen = { onOpenTask(task) },
                 onToggle = { onToggleTask(task) },
                 onFocus = onFocusTask?.let { focus -> { focus(task) } },
-                onOpenNoteLink = onOpenNoteLink
+                onOpenNoteLink = onOpenNoteLink,
+                reduceMotion = reduceMotion
             )
             if (!last) HorizontalDivider(Modifier.padding(horizontal = 11.dp), color = colors.divider)
         }
@@ -647,9 +722,16 @@ private fun DashboardTask(
     onOpen: () -> Unit,
     onToggle: () -> Unit,
     onFocus: (() -> Unit)?,
-    onOpenNoteLink: (String) -> Unit = {}
+    onOpenNoteLink: (String) -> Unit = {},
+    reduceMotion: Boolean = false
 ) {
     val colors = DashboardPalette.current
+    val checkInteraction = remember { MutableInteractionSource() }
+    val checkFill by animateColorAsState(
+        targetValue = if (task.isDone) colors.accent else Color.Transparent,
+        animationSpec = if (reduceMotion) tween(0) else tween(200),
+        label = "checkFill"
+    )
     val metadata = buildAnnotatedString {
         if (overdue) {
             withStyle(SpanStyle(color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Bold)) {
@@ -663,32 +745,39 @@ private fun DashboardTask(
     }
 
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(start = 2.dp),
+        Modifier.fillMaxWidth().heightIn(min = 50.dp).padding(start = 2.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
-            Modifier.size(48.dp)
+            Modifier.size(44.dp)
+                .pressScale(checkInteraction, reduceMotion, pressedScale = 0.88f)
                 .clip(CircleShape)
-                .toggleable(value = task.isDone, role = Role.Checkbox, onValueChange = { onToggle() })
+                .toggleable(
+                    value = task.isDone, role = Role.Checkbox,
+                    interactionSource = checkInteraction, indication = null,
+                    onValueChange = { onToggle() }
+                )
                 .semantics { contentDescription = "Status tugas ${task.title}" },
             contentAlignment = Alignment.Center
         ) {
             Box(
-                Modifier.size(22.dp)
+                Modifier.size(21.dp)
+                    .clip(CircleShape)
+                    .background(checkFill)
                     .border(1.6.dp, if (task.isDone) colors.accent else colors.muted, CircleShape),
                 contentAlignment = Alignment.Center
             ) {
-                if (task.isDone) DashboardIcon(R.drawable.ic_dashboard_check, colors.accent, modifier = Modifier.size(16.dp))
+                AnimatedCheckMark(task.isDone, DashboardIce)
             }
         }
         Row(
-            Modifier.weight(1f).heightIn(min = 56.dp).clickable(role = Role.Button, onClick = onOpen)
+            Modifier.weight(1f).heightIn(min = 50.dp).clickable(role = Role.Button, onClick = onOpen)
                 .padding(start = 5.dp, end = 12.dp, top = 5.dp, bottom = 5.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                    DashboardText(task.title, 16, FontWeight.ExtraBold, maxLines = 2, modifier = Modifier.weight(1f, fill = false))
+                    DashboardText(task.title, 15, FontWeight.ExtraBold, maxLines = 2, modifier = Modifier.weight(1f, fill = false))
                     // Badge prioritas (v1.7.0): Tinggi menonjol, Rendah
                     // redup, Sedang (default) tanpa badge biar tidak ramai.
                     if (task.priority == Task.PRIORITY_TINGGI || task.priority == Task.PRIORITY_RENDAH) {
@@ -711,7 +800,7 @@ private fun DashboardTask(
                 }
                 Text(
                     text = metadata,
-                    style = TextStyle(fontFamily = Jakarta, fontWeight = FontWeight.Medium, fontSize = 14.sp, lineHeight = 19.sp),
+                    style = TextStyle(fontFamily = Jakarta, fontWeight = FontWeight.Medium, fontSize = 13.sp, lineHeight = 17.sp),
                     color = colors.muted,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
@@ -751,7 +840,7 @@ private fun DashboardTask(
                     }
                 }
             }
-            DashboardIcon(R.drawable.ic_dashboard_chevron_right, colors.muted, modifier = Modifier.size(19.dp))
+            DashboardIcon(R.drawable.ic_dashboard_chevron_right, colors.muted, modifier = Modifier.size(17.dp))
         }
         if (onFocus != null) {
             IconButton(onClick = onFocus) {
@@ -762,8 +851,13 @@ private fun DashboardTask(
 }
 
 @Composable
-private fun CompletedToggle(count: Int, expanded: Boolean, onToggle: () -> Unit) {
+private fun CompletedToggle(count: Int, expanded: Boolean, onToggle: () -> Unit, reduceMotion: Boolean = false) {
     val colors = DashboardPalette.current
+    val chevronRotation by animateFloatAsState(
+        targetValue = if (expanded) 180f else 0f,
+        animationSpec = if (reduceMotion) tween(0) else spring(dampingRatio = 0.8f, stiffness = 400f),
+        label = "completedChevron"
+    )
     Surface(
         onClick = onToggle,
         color = colors.panel,
@@ -771,7 +865,7 @@ private fun CompletedToggle(count: Int, expanded: Boolean, onToggle: () -> Unit)
         modifier = Modifier.fillMaxWidth()
     ) {
         Row(
-            Modifier.heightIn(min = 44.dp).padding(horizontal = 14.dp, vertical = 7.dp),
+            Modifier.heightIn(min = 40.dp).padding(horizontal = 12.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(7.dp)
         ) {
@@ -780,7 +874,7 @@ private fun CompletedToggle(count: Int, expanded: Boolean, onToggle: () -> Unit)
             DashboardIcon(
                 R.drawable.ic_dashboard_keyboard_arrow_down,
                 colors.accent,
-                modifier = Modifier.size(20.dp).rotate(if (expanded) 180f else 0f)
+                modifier = Modifier.size(20.dp).rotate(chevronRotation)
             )
         }
     }
@@ -792,17 +886,18 @@ private fun DashboardNavigation(
     onChangePage: (DashboardPage) -> Unit,
     onAddTask: () -> Unit,
     onOpenFocus: () -> Unit,
-    onOpenNotes: () -> Unit
+    onOpenNotes: () -> Unit,
+    reduceMotion: Boolean = false
 ) {
     Box(Modifier.fillMaxWidth()) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, top = 21.dp, bottom = 19.dp)
+            modifier = Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 12.dp)
                 .shadow(12.dp, CircleShape)
                 .clip(CircleShape)
                 .background(DashboardNav)
-                .heightIn(min = 69.dp)
+                .heightIn(min = 58.dp)
                 .selectableGroup()
-                .padding(horizontal = 10.dp),
+                .padding(horizontal = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             // Bobot diatur ulang (v1.7.0): pill aktif "Home" dapat ruang
@@ -810,25 +905,25 @@ private fun DashboardNavigation(
             // dilebarkan supaya FAB + tidak nabrak ikon kalender.
             NavigationItem(
                 R.drawable.kadan_cat_launcher, "Home", page == DashboardPage.Home,
-                Modifier.weight(1.9f), showLabel = true, isMascot = true
+                Modifier.weight(1.9f), showLabel = true, isMascot = true, reduceMotion = reduceMotion
             ) { onChangePage(DashboardPage.Home) }
             NavigationItem(
-                R.drawable.ic_kadan_checklist, "Semua tugas", page == DashboardPage.Tasks, Modifier.weight(0.75f)
+                R.drawable.ic_kadan_checklist, "Semua tugas", page == DashboardPage.Tasks, Modifier.weight(0.75f), reduceMotion = reduceMotion
             ) { onChangePage(DashboardPage.Tasks) }
 
             Box(Modifier.weight(1.3f))
 
             NavigationItem(
-                R.drawable.ic_dashboard_calendar_today, "Kalender", page == DashboardPage.Calendar, Modifier.weight(0.85f)
+                R.drawable.ic_dashboard_calendar_today, "Kalender", page == DashboardPage.Calendar, Modifier.weight(0.85f), reduceMotion = reduceMotion
             ) { onChangePage(DashboardPage.Calendar) }
             NavigationItem(
-                R.drawable.ic_kadan_note, "Knote", false, Modifier.weight(0.85f), showLabel = true, onClick = onOpenNotes
+                R.drawable.ic_kadan_note, "Knote", false, Modifier.weight(0.85f), showLabel = true, reduceMotion = reduceMotion, onClick = onOpenNotes
             )
             NavigationItem(
-                R.drawable.ic_dashboard_timer, "Sesi fokus", false, Modifier.weight(0.85f), onClick = onOpenFocus
+                R.drawable.ic_dashboard_timer, "Sesi fokus", false, Modifier.weight(0.85f), reduceMotion = reduceMotion, onClick = onOpenFocus
             )
         }
-        AddTaskAction(onAddTask, Modifier.align(Alignment.TopCenter))
+        AddTaskAction(onAddTask, Modifier.align(Alignment.TopCenter), reduceMotion)
     }
 }
 
@@ -840,19 +935,31 @@ private fun NavigationItem(
     modifier: Modifier,
     showLabel: Boolean = false,
     isMascot: Boolean = false,
+    reduceMotion: Boolean = false,
     onClick: () -> Unit
 ) {
+    val interaction = remember { MutableInteractionSource() }
+    val pillColor by animateColorAsState(
+        targetValue = if (selected) DashboardIce else Color.Transparent,
+        animationSpec = if (reduceMotion) tween(0) else tween(220),
+        label = "navPill"
+    )
     Box(modifier, contentAlignment = Alignment.Center) {
         Row(
             Modifier
-                .heightIn(min = 48.dp)
+                .heightIn(min = 44.dp)
+                .pressScale(interaction, reduceMotion, pressedScale = 0.94f)
                 .clip(CircleShape)
-                .selectable(selected = selected, role = Role.Tab, onClick = onClick)
+                .selectable(
+                    selected = selected, role = Role.Tab,
+                    interactionSource = interaction, indication = null,
+                    onClick = onClick
+                )
                 .semantics { if (!showLabel || !selected) contentDescription = label }
-                .padding(vertical = 4.dp)
+                .padding(vertical = 2.dp)
                 .clip(CircleShape)
-                .background(if (selected) DashboardIce else Color.Transparent)
-                .padding(horizontal = if (showLabel && selected) 10.dp else 9.dp, vertical = 6.dp),
+                .background(pillColor)
+                .padding(horizontal = if (showLabel && selected) 8.dp else 7.dp, vertical = 5.dp),
             horizontalArrangement = Arrangement.spacedBy(4.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -861,39 +968,48 @@ private fun NavigationItem(
                 Image(
                     painter = painterResource(icon),
                     contentDescription = if (!showLabel || !selected) label else null,
-                    modifier = Modifier.size(if (showLabel && selected) 25.dp else 32.dp)
+                    modifier = Modifier.size(if (showLabel && selected) 22.dp else 28.dp)
                 )
             } else {
                 DashboardIcon(
                     icon,
                     if (selected) DashboardNavInk else DashboardIce,
                     if (!showLabel || !selected) label else null,
-                    Modifier.size(24.dp)
+                    Modifier.size(22.dp)
                 )
             }
-            if (showLabel && selected) DashboardText(label, 12, FontWeight.ExtraBold, DashboardNavInk, maxLines = 1)
+            AnimatedVisibility(
+                visible = showLabel && selected,
+                enter = if (reduceMotion) fadeIn(tween(0))
+                else fadeIn(tween(200)) + expandHorizontally(spring(dampingRatio = 0.85f, stiffness = 400f)),
+                exit = fadeOut(tween(120)) + shrinkHorizontally(tween(180))
+            ) {
+                DashboardText(label, 12, FontWeight.ExtraBold, DashboardNavInk, maxLines = 1)
+            }
         }
     }
 }
 
 @Composable
-private fun AddTaskAction(onAddTask: () -> Unit, modifier: Modifier = Modifier) {
+private fun AddTaskAction(onAddTask: () -> Unit, modifier: Modifier = Modifier, reduceMotion: Boolean = false) {
+    val interaction = remember { MutableInteractionSource() }
     Box(
-        modifier.height(84.dp).widthIn(min = 65.dp)
+        modifier.height(72.dp).widthIn(min = 60.dp)
+            .pressScale(interaction, reduceMotion, pressedScale = 0.92f)
             .clip(RoundedCornerShape(8.dp))
-            .clickable(role = Role.Button, onClick = onAddTask)
+            .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onAddTask)
             .semantics { contentDescription = "Tambah tugas" },
         contentAlignment = Alignment.TopCenter
     ) {
         Box(
-            Modifier.size(58.dp).shadow(6.dp, CircleShape).clip(CircleShape)
+            Modifier.size(54.dp).shadow(6.dp, CircleShape).clip(CircleShape)
                 .background(Brush.verticalGradient(listOf(DashboardOcean, DashboardDeepOcean))),
             contentAlignment = Alignment.Center
         ) {
             DashboardIcon(
                 R.drawable.ic_dashboard_add,
                 DashboardIce,
-                modifier = Modifier.size(34.dp)
+                modifier = Modifier.size(28.dp)
             )
         }
         DashboardText(
@@ -904,11 +1020,11 @@ private fun AddTaskAction(onAddTask: () -> Unit, modifier: Modifier = Modifier) 
             Modifier.align(Alignment.BottomCenter)
         )
         Box(
-            Modifier.align(Alignment.TopEnd).size(21.dp).shadow(2.dp, CircleShape)
+            Modifier.align(Alignment.TopEnd).size(18.dp).shadow(2.dp, CircleShape)
                 .background(DashboardIce, CircleShape),
             contentAlignment = Alignment.Center
         ) {
-            DashboardIcon(R.drawable.ic_dashboard_add, DashboardNavInk, modifier = Modifier.size(17.dp))
+            DashboardIcon(R.drawable.ic_dashboard_add, DashboardNavInk, modifier = Modifier.size(14.dp))
         }
     }
 }
@@ -973,3 +1089,17 @@ private fun taskDetails(task: Task, includeDate: Boolean): String = listOfNotNul
         else -> null
     }
 ).joinToString(" · ")
+
+/** Centang tugas scale-in (dipisah supaya tidak ambigu dengan RowScope). */
+@Composable
+private fun AnimatedCheckMark(done: Boolean, tint: Color) {
+    AnimatedVisibility(
+        visible = done,
+        enter = fadeIn(tween(150)) + scaleIn(
+            spring(dampingRatio = 0.6f, stiffness = 500f), initialScale = 0.4f
+        ),
+        exit = fadeOut(tween(100))
+    ) {
+        DashboardIcon(R.drawable.ic_dashboard_check, tint, modifier = Modifier.size(16.dp))
+    }
+}
