@@ -274,16 +274,16 @@ private fun NotesHeader(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier.fillMaxWidth()
     ) {
-        IconButton(onClick = onBack, modifier = Modifier.size(48.dp)) {
+        IconButton(onClick = onBack, modifier = Modifier.size(44.dp)) {
             Icon(
                 painterResource(R.drawable.ic_kadan_arrow_back),
                 contentDescription = "Kembali",
                 tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                modifier = Modifier.size(26.dp)
+                modifier = Modifier.size(22.dp)
             )
         }
         Column(Modifier.weight(1f).padding(start = 2.dp)) {
-            Text(title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold)
+            Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold)
             Text(
                 subtitle,
                 style = MaterialTheme.typography.bodySmall,
@@ -435,10 +435,10 @@ private fun NotesList(
             state = gridState,
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(
-                start = 16.dp, end = 16.dp, top = 12.dp, bottom = 112.dp
+                start = 14.dp, end = 14.dp, top = 10.dp, bottom = 96.dp
             ),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalItemSpacing = 12.dp
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalItemSpacing = 10.dp
         ) {
             item(span = StaggeredGridItemSpan.FullLine) {
                 AnimatedVisibility(visible = entered, enter = HeroEnterTransition) {
@@ -475,10 +475,11 @@ private fun NotesList(
                                 exit = fadeOut(tween(120)) + scaleOut(tween(120), targetScale = 0.6f)
                             ) {
                                 IconButton(onClick = { query = "" }) {
-                                    Text(
-                                        "×",
-                                        style = MaterialTheme.typography.titleLarge,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    Icon(
+                                        painterResource(R.drawable.ic_kadan_close),
+                                        contentDescription = "Hapus pencarian",
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.size(20.dp)
                                     )
                                 }
                             }
@@ -513,8 +514,13 @@ private fun NotesList(
                         }
                         Spacer(Modifier.width(8.dp))
                         KnoteFilterChip(
-                            label = if (sort == KnoteSort.RECENT) "↓ Terbaru" else "A–Z Judul",
-                            selected = false
+                            label = if (sort == KnoteSort.RECENT) "Terbaru" else "A–Z Judul",
+                            selected = false,
+                            icon = if (sort == KnoteSort.RECENT) {
+                                R.drawable.ic_kadan_arrow_down
+                            } else {
+                                null
+                            }
                         ) {
                             sort = if (sort == KnoteSort.RECENT) {
                                 KnoteSort.TITLE
@@ -537,14 +543,14 @@ private fun NotesList(
             } else if (visibleCount == 0) {
                 item(span = StaggeredGridItemSpan.FullLine) {
                     Column(
-                        Modifier.fillMaxWidth().padding(vertical = 28.dp),
+                        Modifier.fillMaxWidth().padding(vertical = 20.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Image(
                             painter = painterResource(R.drawable.kadan_cat_launcher),
                             contentDescription = null,
-                            modifier = Modifier.size(84.dp)
+                            modifier = Modifier.size(64.dp)
                         )
                         Text(
                             "Tidak ada knote yang cocok",
@@ -625,14 +631,14 @@ private fun NotesList(
             onClick = onNewNote,
             expanded = fabExpanded,
             icon = {
-                Icon(painterResource(R.drawable.ic_dashboard_add), null, Modifier.size(22.dp))
+                Icon(painterResource(R.drawable.ic_dashboard_add), null, Modifier.size(20.dp))
             },
             text = { Text("Knote baru", fontWeight = FontWeight.ExtraBold) },
             containerColor = MaterialTheme.colorScheme.primary,
             contentColor = MaterialTheme.colorScheme.onPrimary,
-            shape = RoundedCornerShape(20.dp),
+            shape = RoundedCornerShape(16.dp),
             modifier = Modifier.align(Alignment.BottomEnd)
-                .padding(end = 20.dp, bottom = 24.dp)
+                .padding(end = 16.dp, bottom = 18.dp)
         )
     }
 
@@ -671,14 +677,14 @@ private fun KnoteHeroHeader(
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Box(
             Modifier.fillMaxWidth()
-                .clip(RoundedCornerShape(28.dp))
+                .clip(RoundedCornerShape(20.dp))
                 .background(
                     Brush.linearGradient(listOf(DashboardOcean, DashboardDeepOcean))
                 )
-                .padding(horizontal = 14.dp, vertical = 14.dp)
+                .padding(horizontal = 12.dp, vertical = 10.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onBack, modifier = Modifier.size(44.dp)) {
+                IconButton(onClick = onBack, modifier = Modifier.size(40.dp)) {
                     Icon(
                         painterResource(R.drawable.ic_kadan_arrow_back),
                         contentDescription = "Kembali",
@@ -689,13 +695,13 @@ private fun KnoteHeroHeader(
                 Image(
                     painter = painterResource(R.drawable.kadan_cat_launcher),
                     contentDescription = null,
-                    modifier = Modifier.size(58.dp)
+                    modifier = Modifier.size(46.dp)
                 )
                 Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f)) {
                     Text(
                         "Knote",
-                        style = MaterialTheme.typography.headlineMedium,
+                        style = MaterialTheme.typography.headlineSmall,
                         fontWeight = FontWeight.ExtraBold,
                         color = DashboardIce
                     )
@@ -705,7 +711,7 @@ private fun KnoteHeroHeader(
                         color = DashboardIce.copy(alpha = 0.82f)
                     )
                 }
-                IconButton(onClick = onOpenGraph, modifier = Modifier.size(44.dp)) {
+                IconButton(onClick = onOpenGraph, modifier = Modifier.size(40.dp)) {
                     Icon(
                         painterResource(R.drawable.ic_kadan_graph),
                         contentDescription = "Graph Knote",
@@ -738,13 +744,13 @@ private fun KnoteStatChip(label: String) {
             style = MaterialTheme.typography.bodySmall,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
         )
     }
 }
 
 @Composable
-private fun KnoteFilterChip(label: String, selected: Boolean, onClick: () -> Unit) {
+private fun KnoteFilterChip(label: String, selected: Boolean, icon: Int? = null, onClick: () -> Unit) {
     val container by animateColorAsState(
         targetValue = if (selected) {
             MaterialTheme.colorScheme.primary
@@ -767,12 +773,21 @@ private fun KnoteFilterChip(label: String, selected: Boolean, onClick: () -> Uni
         onClick = onClick,
         shape = RoundedCornerShape(999.dp),
         color = container,
-        modifier = Modifier.heightIn(min = 40.dp)
+        modifier = Modifier.heightIn(min = 36.dp)
     ) {
-        Box(
-            Modifier.padding(horizontal = 14.dp, vertical = 9.dp),
-            contentAlignment = Alignment.Center
+        Row(
+            Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
+            if (icon != null) {
+                Icon(
+                    painterResource(icon),
+                    contentDescription = null,
+                    tint = content,
+                    modifier = Modifier.size(15.dp)
+                )
+            }
             Text(
                 label,
                 style = MaterialTheme.typography.bodyMedium,
@@ -823,7 +838,7 @@ private fun KnoteCard(
 
     Box {
         Surface(
-            shape = RoundedCornerShape(24.dp),
+            shape = RoundedCornerShape(18.dp),
             color = MaterialTheme.colorScheme.surfaceContainerLow,
             shadowElevation = 2.dp,
             modifier = Modifier.fillMaxWidth()
@@ -848,8 +863,8 @@ private fun KnoteCard(
                         )
                 )
                 Column(
-                    Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
-                    verticalArrangement = Arrangement.spacedBy(7.dp)
+                    Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                    verticalArrangement = Arrangement.spacedBy(5.dp)
                 ) {
                     Row(verticalAlignment = Alignment.Top) {
                         Text(
@@ -2008,7 +2023,7 @@ private fun NotesGraph(
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Text(
-                                "${fromNote.title}  →  ${toNote.title}",
+                                "${fromNote.title}  ke  ${toNote.title}",
                                 fontWeight = FontWeight.Bold,
                                 modifier = Modifier.padding(horizontal = 14.dp, vertical = 11.dp)
                             )
