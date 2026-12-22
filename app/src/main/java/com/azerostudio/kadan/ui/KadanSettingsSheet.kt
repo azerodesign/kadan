@@ -1,6 +1,21 @@
 package com.azerostudio.kadan.ui
 
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -75,12 +90,7 @@ internal fun KadanSettingsSheet(
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_dashboard_settings),
-                    contentDescription = null,
-                    modifier = Modifier.size(40.dp),
-                    tint = MaterialTheme.colorScheme.primary
-                )
+                SettingsIconChip(R.drawable.ic_dashboard_settings, 44)
                 Column(Modifier.padding(start = 12.dp)) {
                     Text("Pengaturan", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold)
                     Text("Atur tampilan dan sesi fokus", color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -94,12 +104,7 @@ internal fun KadanSettingsSheet(
             ) {
                 Column(Modifier.padding(18.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_kadan_dark_mode),
-                            contentDescription = null,
-                            modifier = Modifier.size(34.dp),
-                            tint = MaterialTheme.colorScheme.primary
-                        )
+                        SettingsIconChip(R.drawable.ic_kadan_dark_mode, 44)
                         Column(Modifier.padding(start = 12.dp)) {
                             Text("Tampilan", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                             Text("Pilih tema untuk Kadan", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -138,12 +143,12 @@ internal fun KadanSettingsSheet(
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
             ) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(painterResource(R.drawable.ic_kadan_note), null, Modifier.size(30.dp), tint = MaterialTheme.colorScheme.primary)
+                    SettingsIconChip(R.drawable.ic_kadan_note, 44)
                     Column(Modifier.weight(1f).padding(start = 12.dp)) {
                         Text("Knote", fontWeight = FontWeight.Bold)
-                        Text("Fitur utama: markdown + wikilink [[…]] ala Obsidian", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("Knote markdown + wikilink [[…]] ala Obsidian", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    Text("›", style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.primary)
+                    Text("›", style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onPrimaryContainer)
                 }
             }
 
@@ -154,7 +159,7 @@ internal fun KadanSettingsSheet(
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
             ) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(painterResource(R.drawable.ic_kadan_database), null, Modifier.size(30.dp), tint = MaterialTheme.colorScheme.primary)
+                    SettingsIconChip(R.drawable.ic_kadan_database, 44)
                     Column(Modifier.weight(1f).padding(start = 12.dp)) {
                         Text("Struktur data", fontWeight = FontWeight.Bold)
                         Text("Isi database lokal, transparan apa adanya", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -170,7 +175,7 @@ internal fun KadanSettingsSheet(
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
             ) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(painterResource(R.drawable.ic_kadan_smartphone), null, Modifier.size(30.dp), tint = MaterialTheme.colorScheme.primary)
+                    SettingsIconChip(R.drawable.ic_kadan_smartphone, 44)
                     Column(Modifier.weight(1f).padding(start = 12.dp)) {
                         Text("Info device", fontWeight = FontWeight.Bold)
                         Text("Lihat spesifikasi perangkat ini", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -200,6 +205,22 @@ internal fun KadanSettingsSheet(
     }
 }
 
+
+/** Ikon fitur di chip primaryContainer (biru muda/royal tema), ikon onPrimaryContainer — bukan tint primary polos yang pucat kebiruan di tema gelap. */
+@Composable
+private fun SettingsIconChip(icon: Int, chipSize: Int) {
+    Box(
+        Modifier.size(chipSize.dp).clip(RoundedCornerShape(14.dp))
+            .background(MaterialTheme.colorScheme.primaryContainer),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            painterResource(icon), null,
+            Modifier.size((chipSize * 0.58f).dp),
+            tint = MaterialTheme.colorScheme.onPrimaryContainer
+        )
+    }
+}
 
 private enum class UpdateUiPhase { IDLE, CHECKING, DOWNLOADING, VERIFYING, READY, FAILED }
 
@@ -252,7 +273,12 @@ private fun UpdateSection() {
 
     fun startDownload(info: AvailableUpdate) {
         phase = UpdateUiPhase.DOWNLOADING
-        progress = null
+        // Bar langsung muncul di 0% sejak tombol ditekan (v1.6.1), tidak
+        // menunggu koneksi/redirect GitHub selesai dulu.
+        progress = DownloadProgress(
+            DownloadPhase.DOWNLOADING, 0L,
+            if (info.sizeBytes > 0) info.sizeBytes else -1L, 0L, null
+        )
         status = null
         readyApk = null
         job = scope.launch {
@@ -301,12 +327,6 @@ private fun UpdateSection() {
         UpdateUiPhase.READY -> "Siap install — installer dibuka, ikuti langkahnya"
         UpdateUiPhase.FAILED, UpdateUiPhase.IDLE -> status
     }
-    if (phase == UpdateUiPhase.DOWNLOADING || phase == UpdateUiPhase.CHECKING) {
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
-            androidx.compose.material3.CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 3.dp)
-            Text("  Mengunduh… jangan tutup Kadan", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
-        }
-    }
     if (headline != null) {
         Text(
             headline,
@@ -315,7 +335,7 @@ private fun UpdateSection() {
             color = if (phase == UpdateUiPhase.FAILED) {
                 MaterialTheme.colorScheme.error
             } else {
-                MaterialTheme.colorScheme.primary
+                MaterialTheme.colorScheme.onPrimaryContainer
             },
             modifier = Modifier.padding(top = 6.dp)
         )
@@ -344,21 +364,101 @@ private fun UpdateSection() {
         if (target != null) {
             val animated by animateFloatAsState(
                 targetValue = target,
-                animationSpec = tween(durationMillis = 250),
+                animationSpec = tween(durationMillis = 350),
                 label = "updateProgress"
             )
-            LinearProgressIndicator(
-                progress = { animated },
-                modifier = Modifier.fillMaxWidth().padding(top = 8.dp).height(12.dp),
-                color = MaterialTheme.colorScheme.primary,
-                trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                strokeCap = StrokeCap.Round
+            // Persen besar yang ikut bergerak + bar tebal ber-shimmer,
+            // biar animasinya benar-benar kelihatan (v1.6.1).
+            Row(
+                Modifier.fillMaxWidth().padding(top = 10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                val pulse = rememberInfiniteTransition(label = "updatePulse")
+                val pulseAlpha by pulse.animateFloat(
+                    initialValue = 0.35f,
+                    targetValue = 1f,
+                    animationSpec = infiniteRepeatable(
+                        animation = tween(durationMillis = 550, easing = LinearEasing),
+                        repeatMode = RepeatMode.Reverse
+                    ),
+                    label = "updatePulseAlpha"
+                )
+                Box(
+                    Modifier.size(11.dp).alpha(
+                        if (phase == UpdateUiPhase.READY) 1f else pulseAlpha
+                    ).clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.onPrimaryContainer)
+                )
+                Text(
+                    "${(animated * 100).toInt()}%",
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    modifier = Modifier.padding(start = 10.dp)
+                )
+                val pNow = progress
+                if (pNow != null && pNow.totalBytes > 0) {
+                    Text(
+                        "${formatMb(pNow.downloadedBytes)} dari ${formatMb(pNow.totalBytes)} MB",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(start = 10.dp)
+                    )
+                }
+            }
+            val shimmer = rememberInfiniteTransition(label = "updateShimmer")
+            val shimmerFraction by shimmer.animateFloat(
+                initialValue = -0.4f,
+                targetValue = 1.4f,
+                animationSpec = infiniteRepeatable(
+                    animation = tween(durationMillis = 1100, easing = LinearEasing),
+                    repeatMode = RepeatMode.Restart
+                ),
+                label = "updateShimmerFraction"
             )
+            BoxWithConstraints(
+                Modifier.fillMaxWidth().padding(top = 8.dp).height(14.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+            ) {
+                Box(
+                    Modifier.fillMaxWidth(animated.coerceIn(0.02f, 1f)).height(14.dp)
+                        .clip(CircleShape)
+                        .background(
+                            Brush.horizontalGradient(
+                                listOf(
+                                    MaterialTheme.colorScheme.primaryContainer,
+                                    MaterialTheme.colorScheme.onPrimaryContainer
+                                )
+                            )
+                        )
+                ) {
+                    // Sapuan cahaya yang jalan terus di atas isian bar.
+                    Box(
+                        Modifier.fillMaxWidth(0.35f).height(14.dp)
+                            .offset {
+                                IntOffset(
+                                    x = (shimmerFraction * constraints.maxWidth).toInt(),
+                                    y = 0
+                                )
+                            }
+                            .background(
+                                Brush.horizontalGradient(
+                                    listOf(
+                                        MaterialTheme.colorScheme.surface.copy(alpha = 0f),
+                                        MaterialTheme.colorScheme.surface.copy(alpha = 0.55f),
+                                        MaterialTheme.colorScheme.surface.copy(alpha = 0f)
+                                    )
+                                )
+                            )
+                    )
+                }
+            }
         } else {
             // Total tidak diketahui: indeterminate + MB berjalan di headline.
             LinearProgressIndicator(
-                modifier = Modifier.fillMaxWidth().padding(top = 8.dp).height(8.dp),
-                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp).height(10.dp),
+                color = MaterialTheme.colorScheme.onPrimaryContainer,
                 trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
                 strokeCap = StrokeCap.Round
             )
