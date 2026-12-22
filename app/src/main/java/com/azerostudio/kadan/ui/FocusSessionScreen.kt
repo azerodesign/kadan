@@ -247,7 +247,7 @@ fun FocusSessionScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 24.dp, vertical = 14.dp)
+                    .padding(horizontal = 16.dp, vertical = 10.dp)
             ) {
                 Column(
                     modifier = Modifier
@@ -313,7 +313,7 @@ fun FocusSessionScreen(
 
                             IconButton(
                                 onClick = onOpenTaskList,
-                                modifier = Modifier.size(48.dp)
+                                modifier = Modifier.size(44.dp)
                             ) {
                                 BadgedBox(
                                     badge = {
@@ -336,7 +336,7 @@ fun FocusSessionScreen(
 
                             IconButton(
                                 onClick = onOpenCapture,
-                                modifier = Modifier.size(48.dp)
+                                modifier = Modifier.size(44.dp)
                             ) {
                                 AddPlusIcon(
                                     modifier = Modifier.size(22.dp),
@@ -388,7 +388,7 @@ fun FocusSessionScreen(
                             style = MaterialTheme.typography.headlineMedium.copy(fontFamily = focusFont),
                             color = ink,
                             fontWeight = FontWeight.Bold,
-                            fontSize = 26.sp,
+                            fontSize = 22.sp,
                             textAlign = TextAlign.Center,
                             modifier = Modifier
                                 .fillMaxWidth(0.9f)
@@ -453,7 +453,7 @@ fun FocusSessionScreen(
                                     horizontalAlignment = Alignment.CenterHorizontally,
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .padding(horizontal = 40.dp)
+                                        .padding(horizontal = 28.dp)
                                 ) {
                                     Image(
                                         painter = painterResource(R.drawable.kadan_cat_launcher),
@@ -481,7 +481,7 @@ fun FocusSessionScreen(
                                             fontFeatureSettings = "tnum"
                                         ),
                                         fontWeight = FontWeight.ExtraBold,
-                                        fontSize = 46.sp,
+                                        fontSize = 40.sp,
                                         color = if (state == FocusUiState.Paused) ink.copy(alpha = 0.75f) else ink,
                                         textAlign = TextAlign.Center,
                                         maxLines = 1
@@ -685,7 +685,7 @@ fun FocusSessionScreen(
                             if (canSnooze) {
                                 Box(
                                     modifier = Modifier
-                                        .size(56.dp)
+                                        .size(48.dp)
                                         .scale(snoozeScale)
                                         .clip(CircleShape)
                                         .background(focusColors.panel.copy(alpha = 0.65f))
@@ -727,7 +727,7 @@ fun FocusSessionScreen(
                                 onClick = { showEndConfirm = true },
                                 modifier = Modifier
                                     .padding(top = 6.dp)
-                                    .heightIn(min = 48.dp)
+                                    .heightIn(min = 44.dp)
                             ) {
                                 Text(
                                     text = "Akhiri sesi",
