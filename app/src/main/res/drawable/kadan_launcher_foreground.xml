@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Logo monogram K telinga+ekor kucing (v2), full-bleed. Maskot kucing
+     tetap dipakai di dalam aplikasi, bukan lagi ikon launcher. -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item
-        android:drawable="@drawable/kadan_cat_launcher"
+        android:drawable="@drawable/kadan_logo_foreground"
         android:gravity="center"
         android:width="108dp"
         android:height="108dp" />
