@@ -8,6 +8,8 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.provider.Settings
 import android.view.accessibility.AccessibilityManager
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -37,6 +39,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -86,8 +89,8 @@ internal fun FocusSettings(
     Text("Sesi fokus", style = MaterialTheme.typography.titleLarge)
     Text("Pilih aplikasi yang ingin dijeda dan kelola akses Kadan.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     Card(onClick = { chooseApps = true }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
-        Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(painterResource(R.drawable.ic_kadan_focus), null, Modifier.size(36.dp), tint = MaterialTheme.colorScheme.primary)
+        Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(painterResource(R.drawable.ic_kadan_focus), null, Modifier.size(30.dp), tint = MaterialTheme.colorScheme.primary)
             Column(Modifier.weight(1f).padding(start = 12.dp)) {
                 Text("Aplikasi yang dijeda", style = MaterialTheme.typography.titleMedium)
                 Text(if (blocked.isEmpty()) "Belum ada aplikasi dipilih" else "${blocked.size} aplikasi dipilih", style = MaterialTheme.typography.bodySmall)
@@ -124,7 +127,7 @@ internal fun FocusSettings(
             shape = RoundedCornerShape(18.dp),
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)
         ) {
-            Column(Modifier.padding(14.dp)) {
+            Column(Modifier.padding(12.dp)) {
                 Text(
                     "Fokus Kadan tidak berfungsi?",
                     style = MaterialTheme.typography.titleSmall,
@@ -135,7 +138,7 @@ internal fun FocusSettings(
                         "tapi layanan lama sudah tidak terikat. Perbaikannya: buka Aksesibilitas " +
                         "> Fokus Kadan, matikan toggle-nya, tunggu sebentar, lalu nyalakan lagi. " +
                         "Kalau muncul penolakan setelan terbatas, buka Info aplikasi Kadan, tekan " +
-                        "⋮, pilih Izinkan setelan terbatas, lalu ulangi toggle-nya.",
+                        "menu tiga titik, pilih Izinkan setelan terbatas, lalu ulangi toggle-nya.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onErrorContainer
                 )
@@ -184,13 +187,28 @@ private fun PermissionCard(
     onClick: () -> Unit
 ) {
     Card(onClick = onClick, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
-        Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(painterResource(icon), null, Modifier.size(28.dp), tint = MaterialTheme.colorScheme.primary)
+        Row(Modifier.padding(horizontal = 12.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                Modifier.size(36.dp).clip(RoundedCornerShape(10.dp))
+                    .background(MaterialTheme.colorScheme.primaryContainer),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(painterResource(icon), null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onPrimaryContainer)
+            }
             Column(Modifier.weight(1f).padding(start = 10.dp)) {
                 Text(label, style = MaterialTheme.typography.titleSmall)
                 Text(statusText ?: (if (granted) "Aktif" else "Belum aktif"), style = MaterialTheme.typography.bodySmall, color = if (granted) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            Text(if (granted) "✓" else "Atur", color = MaterialTheme.colorScheme.primary, style = if (granted) MaterialTheme.typography.titleLarge else MaterialTheme.typography.labelLarge)
+            if (granted) {
+                Icon(
+                    painterResource(R.drawable.ic_dashboard_check),
+                    contentDescription = "Aktif",
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(20.dp)
+                )
+            } else {
+                Text("Atur", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)
+            }
         }
     }
 }
@@ -232,7 +250,7 @@ private fun BlockedAppsDialog(
                     items(choices, key = { it.packageName }) { app ->
                         val checked = app.packageName in blocked
                         Row(
-                            Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                            Modifier.fillMaxWidth().heightIn(min = 44.dp)
                                 .toggleable(value = checked, role = Role.Checkbox) { onChange(app.packageName, it) },
                             verticalAlignment = Alignment.CenterVertically
                         ) {
