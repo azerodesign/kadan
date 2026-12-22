@@ -1,0 +1,4 @@
+<!-- Kadan device-info icon (vector, tinted by Compose). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    <path android:fillColor="#FFFFFFFF" android:pathData="M7,2 h3 v6 H7 Z M14,2 h3 v6 h-3 Z M5,8 h14 v4 a7,7 0 0,1 -6,6.9 V22 h-2 v-3.1 A7,7 0 0,1 5,12 Z" />
+</vector>
