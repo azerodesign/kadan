@@ -272,7 +272,11 @@ class FocusGuardService : Service() {
         private const val FOREGROUND_ID = 921_106
         private const val WARNING_ID = 921_107
         private const val TICK_MS = 700L
-        private const val QUERY_WINDOW_MS = 15_000L
+        // v2.0.2: dulu 15 detik — queryEvents tiap 700 ms menarik
+        // semua event 15 detik terakhir lewat binder di main thread.
+        // Foreground terakhir sudah disimpan di lastForeground, jadi
+        // jendela 4 detik (tick 700 ms + margin) cukup.
+        private const val QUERY_WINDOW_MS = 4_000L
         private val TRANSIENT_PACKAGES = setOf(
             "android",
             "com.android.systemui",
