@@ -293,7 +293,7 @@ internal fun StreakCard(tasks: List<Task>, reduceMotion: Boolean = false) {
                 containerColor = MaterialTheme.colorScheme.primaryContainer
             )
         ) {
-            Column(Modifier.padding(horizontal = 14.dp, vertical = 11.dp)) {
+            Column(Modifier.padding(horizontal = 13.dp, vertical = 10.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(
                         Modifier.size(40.dp).clip(RoundedCornerShape(12.dp))
@@ -310,7 +310,7 @@ internal fun StreakCard(tasks: List<Task>, reduceMotion: Boolean = false) {
                     Column(Modifier.weight(1f).padding(start = 12.dp)) {
                         Text(
                             "$animatedCurrent hari streak",
-                            style = MaterialTheme.typography.titleLarge,
+                            style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.ExtraBold,
                             color = MaterialTheme.colorScheme.onPrimaryContainer
                         )
@@ -350,7 +350,7 @@ internal fun StreakCard(tasks: List<Task>, reduceMotion: Boolean = false) {
                         )
                     }
                 }
-                Spacer(Modifier.height(10.dp))
+                Spacer(Modifier.height(8.dp))
                 Row(
                     Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween
@@ -359,7 +359,7 @@ internal fun StreakCard(tasks: List<Task>, reduceMotion: Boolean = false) {
                         val isToday = date == LocalDate.now(StreakZone)
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Box(
-                                Modifier.size(32.dp).clip(CircleShape)
+                                Modifier.size(30.dp).clip(CircleShape)
                                     .background(
                                         when (state) {
                                             StreakDayState.DONE -> MaterialTheme.colorScheme.primary
@@ -406,7 +406,7 @@ internal fun StreakCard(tasks: List<Task>, reduceMotion: Boolean = false) {
                 }
                 val next = info.nextMilestone
                 if (next != null && info.current > 0) {
-                    Spacer(Modifier.height(10.dp))
+                    Spacer(Modifier.height(8.dp))
                     val target = info.current.toFloat() / next
                     val animated by animateFloatAsState(
                         targetValue = target,
@@ -449,7 +449,7 @@ internal fun StreakCard(tasks: List<Task>, reduceMotion: Boolean = false) {
                 )
             ) {
                 Row(
-                    Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
+                    Modifier.fillMaxWidth().padding(horizontal = 13.dp, vertical = 9.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Box(
