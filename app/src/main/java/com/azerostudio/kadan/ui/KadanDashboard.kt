@@ -731,13 +731,7 @@ private fun DashboardTask(
                     .border(1.6.dp, if (task.isDone) colors.accent else colors.muted, CircleShape),
                 contentAlignment = Alignment.Center
             ) {
-                AnimatedVisibility(
-                    visible = task.isDone,
-                    enter = fadeIn(tween(150)) + scaleIn(spring(dampingRatio = 0.6f, stiffness = 500f), initialScale = 0.4f),
-                    exit = fadeOut(tween(100))
-                ) {
-                    DashboardIcon(R.drawable.ic_dashboard_check, colors.accent, modifier = Modifier.size(16.dp))
-                }
+                AnimatedCheckMark(task.isDone, colors.accent)
             }
         }
         Row(
@@ -1059,3 +1053,17 @@ private fun taskDetails(task: Task, includeDate: Boolean): String = listOfNotNul
         else -> null
     }
 ).joinToString(" · ")
+
+/** Centang tugas scale-in (dipisah supaya tidak ambigu dengan RowScope). */
+@Composable
+private fun AnimatedCheckMark(done: Boolean, tint: Color) {
+    AnimatedVisibility(
+        visible = done,
+        enter = fadeIn(tween(150)) + scaleIn(
+            spring(dampingRatio = 0.6f, stiffness = 500f), initialScale = 0.4f
+        ),
+        exit = fadeOut(tween(100))
+    ) {
+        DashboardIcon(R.drawable.ic_dashboard_check, tint, modifier = Modifier.size(16.dp))
+    }
+}
