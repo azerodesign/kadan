@@ -42,17 +42,44 @@ suspend fun rollNextOccurrence(
     todayEpochDay: Long,
     onCreated: (Task) -> Unit
 ) {
-    val stepDays = when (completed.recurrence) {
-        Task.RECURRENCE_HARIAN -> 1L
-        Task.RECURRENCE_MINGGUAN -> 7L
-        else -> return
-    }
+    val base = maxOf(completed.dueDate, todayEpochDay)
+    val nextDate = nextOccurrenceEpochDay(completed.recurrence, base) ?: return
     val next = completed.copy(
         id = 0,
-        dueDate = maxOf(completed.dueDate, todayEpochDay) + stepDays,
+        dueDate = nextDate,
         isDone = false,
+        completedAt = 0L,
         createdAt = System.currentTimeMillis()
     )
     val newId = dao.insert(next)
     onCreated(next.copy(id = newId))
+}
+
+/*
+ * Tanggal kemunculan berikutnya (v1.9.12) — semua opsi chip Ulangi
+ * berfungsi nyata di sini, bukan pajangan:
+ *  harian +1, tiap 2/3 hari +2/+3, mingguan +7, bulanan +1 bulan
+ *  kalender (LocalDate.plusMonths, mis. 31 Jan -> 28 Feb), hari-kerja
+ *  = hari Sen-Jum berikutnya (Jumat -> Senin, Sabtu/Minggu -> Senin).
+ * Null = sekali / nilai tidak dikenal, tidak ada kemunculan baru.
+ */
+internal fun nextOccurrenceEpochDay(recurrence: String, baseEpochDay: Long): Long? {
+    val base = java.time.LocalDate.ofEpochDay(baseEpochDay)
+    return when (recurrence) {
+        Task.RECURRENCE_HARIAN -> baseEpochDay + 1
+        Task.RECURRENCE_2_HARI -> baseEpochDay + 2
+        Task.RECURRENCE_3_HARI -> baseEpochDay + 3
+        Task.RECURRENCE_MINGGUAN -> baseEpochDay + 7
+        Task.RECURRENCE_BULANAN -> base.plusMonths(1).toEpochDay()
+        Task.RECURRENCE_HARI_KERJA -> {
+            var next = base.plusDays(1)
+            while (next.dayOfWeek == java.time.DayOfWeek.SATURDAY ||
+                next.dayOfWeek == java.time.DayOfWeek.SUNDAY
+            ) {
+                next = next.plusDays(1)
+            }
+            next.toEpochDay()
+        }
+        else -> null
+    }
 }

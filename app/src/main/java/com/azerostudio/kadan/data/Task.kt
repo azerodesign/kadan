@@ -18,9 +18,14 @@ import androidx.room.PrimaryKey
  *    pembaca lama tetap konsisten.
  *  priority (v1.7.0): 0=Rendah, 1=Sedang (default), 2=Tinggi. Tinggi
  *    diurutkan duluan dalam hari yang sama (TaskDao) dan dapat badge.
- *  recurrence (v1.7.0): "" = sekali, "harian", "mingguan". Saat tugas
- *    berulang diselesaikan, kemunculan berikutnya dibuat otomatis
- *    (KadanViewModel.rollNextOccurrence).
+ *  recurrence (v1.7.0, diperluas v1.9.12): "" = sekali, "harian",
+ *    "hari-kerja" (Sen-Jum), "2-hari", "3-hari", "mingguan",
+ *    "bulanan". Saat tugas berulang diselesaikan, kemunculan
+ *    berikutnya dibuat otomatis (data/TaskRepository.rollNextOccurrence).
+ *  reminderMode (v1.9.12): 0 = notifikasi biasa (default, tidak
+ *    mengagetkan), 1 = alarm suara (layar alarm penuh + bunyi alarm
+ *    berulang sampai Selesai/Tunda). Opt-in per tugas di sheet
+ *    Tambah tugas; tugas lama otomatis 0 lewat migrasi DB 4->5.
  *  createdAt: epoch millis, for stable ordering (newest last in lists
  *    only as a tie-breaker; due date/time is the primary sort).
  */
@@ -39,7 +44,9 @@ data class Task(
     // kalau tidak validasi skema Room menolak membuka database.
     @ColumnInfo(defaultValue = "1") val priority: Int = PRIORITY_SEDANG,
     @ColumnInfo(defaultValue = "''") val recurrence: String = RECURRENCE_NONE,
-    @ColumnInfo(defaultValue = "0") val completedAt: Long = 0L
+    @ColumnInfo(defaultValue = "0") val completedAt: Long = 0L,
+    // defaultValue harus sama persis dengan DEFAULT di MIGRATION_4_5.
+    @ColumnInfo(defaultValue = "0") val reminderMode: Int = REMINDER_NOTIFIKASI
 ) {
     companion object {
         const val PRIORITY_RENDAH = 0
@@ -48,7 +55,35 @@ data class Task(
 
         const val RECURRENCE_NONE = ""
         const val RECURRENCE_HARIAN = "harian"
+        const val RECURRENCE_HARI_KERJA = "hari-kerja"
+        const val RECURRENCE_2_HARI = "2-hari"
+        const val RECURRENCE_3_HARI = "3-hari"
         const val RECURRENCE_MINGGUAN = "mingguan"
+        const val RECURRENCE_BULANAN = "bulanan"
+
+        const val REMINDER_NOTIFIKASI = 0
+        const val REMINDER_ALARM = 1
+
+        /** Label chip Ulangi, urutan tampil di sheet Tambah tugas. */
+        val RECURRENCE_OPTIONS: List<Pair<String, String>> = listOf(
+            RECURRENCE_NONE to "Sekali",
+            RECURRENCE_HARIAN to "Harian",
+            RECURRENCE_HARI_KERJA to "Hari kerja",
+            RECURRENCE_2_HARI to "Tiap 2 hari",
+            RECURRENCE_3_HARI to "Tiap 3 hari",
+            RECURRENCE_MINGGUAN to "Mingguan",
+            RECURRENCE_BULANAN to "Bulanan"
+        )
+
+        fun recurrenceLabel(recurrence: String): String? = when (recurrence) {
+            RECURRENCE_HARIAN -> "Ulangi harian"
+            RECURRENCE_HARI_KERJA -> "Ulangi hari kerja"
+            RECURRENCE_2_HARI -> "Ulangi tiap 2 hari"
+            RECURRENCE_3_HARI -> "Ulangi tiap 3 hari"
+            RECURRENCE_MINGGUAN -> "Ulangi mingguan"
+            RECURRENCE_BULANAN -> "Ulangi bulanan"
+            else -> null
+        }
 
         fun priorityLabel(priority: Int): String = when (priority) {
             PRIORITY_RENDAH -> "Rendah"

@@ -354,7 +354,7 @@ private fun SettingsEntrance(index: Int, reduceMotion: Boolean, content: @Compos
     AnimatedVisibility(
         visible = visible,
         enter = if (reduceMotion) fadeIn(tween(0)) else
-            fadeIn(tween(260, delayMillis = index * 45)) +
+            fadeIn(tween(170, delayMillis = index * 25)) +
                 slideInVertically(
                     animationSpec = spring(dampingRatio = 0.9f, stiffness = 400f),
                     initialOffsetY = { it / 8 }

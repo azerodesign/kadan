@@ -165,3 +165,18 @@ internal val KnoteAccents: List<Pair<Color, Color>> = listOf(
     Color(0xFF8FA9FF) to Color(0xFF3355D8),
     Color(0xFF4A6CF7) to Color(0xFF122E7A)
 )
+
+// Aksen ikon kategori bawaan (v1.9.12): satu rona per kategori, hanya
+// untuk tint ikon kecil di chip — bukan warna teks. Dipilih cukup
+// pekat terbaca di permukaan terang maupun navy gelap.
+val CategoryAccentPR = Color(0xFFE05252)
+val CategoryAccentSekolah = Color(0xFF2E56E8)
+val CategoryAccentBisnis = Color(0xFF6C4BD8)
+val CategoryAccentPlan = Color(0xFF1E8FD5)
+val CategoryAccentRutinitas = Color(0xFF0E9F8A)
+val CategoryAccentClient = Color(0xFF9B4DCA)
+val CategoryAccentPribadi = Color(0xFFD64F8E)
+val CategoryAccentKesehatan = Color(0xFF2FA84F)
+val CategoryAccentIbadah = Color(0xFFB8860B)
+val CategoryAccentBelanja = Color(0xFFE07B24)
+val CategoryAccentLainnya = Color(0xFF64749F)

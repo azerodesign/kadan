@@ -268,7 +268,7 @@ internal fun StreakCard(tasks: List<Task>, reduceMotion: Boolean = false) {
 
     val animatedCurrent by animateIntAsState(
         targetValue = info.current,
-        animationSpec = if (reduceMotion) tween(0) else tween(350),
+        animationSpec = if (reduceMotion) tween(0) else tween(220),
         label = "streakCount"
     )
     val flameScale = if (info.current > 0 && !reduceMotion) {
@@ -437,7 +437,7 @@ internal fun StreakCard(tasks: List<Task>, reduceMotion: Boolean = false) {
         AnimatedVisibility(
             visible = info.pendingMilestone != null,
             enter = if (reduceMotion) fadeIn(tween(80))
-            else fadeIn(tween(250)) + expandVertically(spring(dampingRatio = 0.85f)),
+            else fadeIn(tween(160)) + expandVertically(spring(dampingRatio = 0.9f, stiffness = 800f)),
             exit = fadeOut(tween(150)) + shrinkVertically(tween(200))
         ) {
             val milestone = info.pendingMilestone ?: 0

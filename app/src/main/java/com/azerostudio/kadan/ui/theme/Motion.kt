@@ -20,7 +20,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 
 /*
- * Kadan motion language — v1.9.0: smoother, tetap ringan.
+ * Kadan motion language — v1.9.0, dipendekkan v1.9.12 (feedback
+ * lag di HyperOS): transisi 110-180ms, jarak slide lebih kecil,
+ * spring lebih kaku/redam supaya cepat selesai, tetap ringan.
  *
  * Satu bahasa gerak di semua layar: spring M3 (damping 0.85, stiffness
  * medium) 200-350ms untuk perpindahan tab/screen, fade+slide kecil,
@@ -34,22 +36,22 @@ import androidx.compose.ui.graphics.graphicsLayer
 val HeroEnterTransition: EnterTransition =
     slideInVertically(
         animationSpec = spring(
-            dampingRatio = 0.8f,
-            stiffness = Spring.StiffnessMediumLow
+            dampingRatio = 0.9f,
+            stiffness = Spring.StiffnessMedium
         ),
-        initialOffsetY = { -it / 3 }
-    ) + fadeIn(animationSpec = tween(durationMillis = 300))
+        initialOffsetY = { -it / 6 }
+    ) + fadeIn(animationSpec = tween(durationMillis = 180))
 
 fun statEnterTransition(delayMillis: Int): EnterTransition =
     fadeIn(
-        animationSpec = tween(durationMillis = 300, delayMillis = delayMillis)
+        animationSpec = tween(durationMillis = 180, delayMillis = delayMillis / 2)
     ) + slideInVertically(
-        animationSpec = tween(durationMillis = 300, delayMillis = delayMillis),
-        initialOffsetY = { it / 4 }
+        animationSpec = tween(durationMillis = 180, delayMillis = delayMillis / 2),
+        initialOffsetY = { it / 8 }
     )
 
 /** Spring standar Kadan untuk placement/progress/press. */
-fun <T> kadanSpring() = spring<T>(dampingRatio = 0.85f, stiffness = Spring.StiffnessMedium)
+fun <T> kadanSpring() = spring<T>(dampingRatio = 0.9f, stiffness = Spring.StiffnessMedium)
 
 /**
  * Transisi antar tab: fade + slide horizontal searah urutan tab
@@ -59,10 +61,10 @@ fun pageEnterTransition(forward: Boolean, reduceMotion: Boolean): EnterTransitio
     if (reduceMotion) {
         fadeIn(animationSpec = tween(durationMillis = 80))
     } else {
-        fadeIn(animationSpec = tween(durationMillis = 220)) +
+        fadeIn(animationSpec = tween(durationMillis = 140)) +
             slideInHorizontally(
                 animationSpec = spring(dampingRatio = 0.9f, stiffness = Spring.StiffnessMedium),
-                initialOffsetX = { if (forward) it / 6 else -it / 6 }
+                initialOffsetX = { if (forward) it / 10 else -it / 10 }
             )
     }
 
@@ -70,9 +72,9 @@ fun pageExitTransition(forward: Boolean, reduceMotion: Boolean): ExitTransition 
     if (reduceMotion) {
         fadeOut(animationSpec = tween(durationMillis = 80))
     } else {
-        fadeOut(animationSpec = tween(durationMillis = 160)) +
+        fadeOut(animationSpec = tween(durationMillis = 110)) +
             slideOutHorizontally(
-                animationSpec = tween(durationMillis = 200),
+                animationSpec = tween(durationMillis = 140),
                 targetOffsetX = { if (forward) -it / 8 else it / 8 }
             )
     }
@@ -82,10 +84,10 @@ fun screenEnterTransition(reduceMotion: Boolean): EnterTransition =
     if (reduceMotion) {
         fadeIn(animationSpec = tween(durationMillis = 80))
     } else {
-        fadeIn(animationSpec = tween(durationMillis = 200)) +
+        fadeIn(animationSpec = tween(durationMillis = 140)) +
             slideInVertically(
                 animationSpec = spring(dampingRatio = 0.9f, stiffness = Spring.StiffnessMedium),
-                initialOffsetY = { it / 10 }
+                initialOffsetY = { it / 14 }
             )
     }
 
@@ -93,9 +95,9 @@ fun screenExitTransition(reduceMotion: Boolean): ExitTransition =
     if (reduceMotion) {
         fadeOut(animationSpec = tween(durationMillis = 80))
     } else {
-        fadeOut(animationSpec = tween(durationMillis = 150)) +
+        fadeOut(animationSpec = tween(durationMillis = 110)) +
             slideOutVertically(
-                animationSpec = tween(durationMillis = 200),
+                animationSpec = tween(durationMillis = 140),
                 targetOffsetY = { it / 12 }
             )
     }
@@ -113,7 +115,7 @@ fun Modifier.pressScale(
     val pressed by interactionSource.collectIsPressedAsState()
     val scale by animateFloatAsState(
         targetValue = if (pressed && !reduceMotion) pressedScale else 1f,
-        animationSpec = spring(dampingRatio = 0.7f, stiffness = Spring.StiffnessMedium),
+        animationSpec = spring(dampingRatio = 0.9f, stiffness = Spring.StiffnessMedium),
         label = "pressScale"
     )
     return graphicsLayer(scaleX = scale, scaleY = scale)

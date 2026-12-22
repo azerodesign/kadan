@@ -1,4 +1,4 @@
-# Kadan — v1.9.11
+# Kadan — v1.9.12
 
 <p align="center"><img src="kadan-logo.png" alt="Logo Kadan" width="160"></p>
 
@@ -16,6 +16,37 @@ aplikasi yang nyamperin lewat notifikasi.
 - **Data:** Room, lokal saja. Tanpa login, tanpa sync, tanpa iklan.
 - **Ringan:** tanpa backend, tanpa gambar berat, target HP mid-range
   dengan storage terbatas.
+
+## Baru di v1.9.12 — kategori & ulangi lebih variatif, alarm suara
+
+- **Kategori bawaan diperbanyak**: PR, Pekerjaan Sekolah, Pekerjaan
+  Bisnis, Plan, Rutinitas (lama, tidak berubah) + **Client, Pribadi,
+  Kesehatan, Ibadah, Belanja, Lainnya**. Tiap kategori ikon vektor +
+  warna aksen sendiri di chip sheet Tambah tugas; kategori custom
+  tetap bisa dibuat dan pilihan ikonnya ikut diperbanyak.
+- **Ulangi diperbanyak dan semuanya nyata**: Sekali, Harian, **Hari
+  kerja (Sen–Jum)**, **Tiap 2 hari**, **Tiap 3 hari**, Mingguan,
+  **Bulanan**. Selesai dicentang, kemunculan berikutnya dibuat
+  otomatis sesuai pola (hari kerja melompati Sabtu/Minggu, bulanan
+  mengikuti kalender).
+- **Mode pengingat per tugas**: *Notifikasi saja* (default) atau
+  **Alarm suara**. Mode alarm menampilkan layar alarm penuh di atas
+  lock screen, bunyi alarm sistem berulang + getar, tombol **Selesai**
+  dan **Tunda 5/10 menit** (juga ada di notifikasinya). Berhenti
+  sendiri setelah 2 menit kalau tidak disentuh. Butuh izin alarm
+  tepat waktu; di Android 14+ izin tampil layar penuh mungkin harus
+  diaktifkan manual — sheet Tambah tugas menampilkan statusnya dan
+  tombol ke pengaturan, dan tanpa izin itu alarm tetap bunyi lewat
+  notifikasi.
+- **Set jam pengingat lebih jelas**: jam terpilih tampil (WIB), bisa
+  diganti/dihapus, tanpa jam berarti pengingat 08.00 WIB; memilih
+  Alarm suara langsung membuka pemilih jam.
+- **Ikon sheet dipoles** (vektor konsisten, bukan emoji; logo
+  monogram K dan maskot kucing tidak berubah) dan **animasi
+  dipendekkan** (transisi 110–180ms) supaya lebih ringan di HyperOS;
+  toggle Kurangi animasi tetap dihormati.
+- Data: migrasi DB 4→5 hanya menambah kolom `reminderMode`
+  (default notifikasi); tugas lama tidak berubah.
 
 ## Baru di v1.9.11 — ukuran logo app diperbaiki (patch saja)
 

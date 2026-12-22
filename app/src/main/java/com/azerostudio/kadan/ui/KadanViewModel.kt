@@ -196,6 +196,7 @@ class KadanViewModel(
         dueTimeMinutes: Int?,
         priority: Int = Task.PRIORITY_SEDANG,
         recurrence: String = Task.RECURRENCE_NONE,
+        reminderMode: Int = Task.REMINDER_NOTIFIKASI,
         existing: Task? = null
     ) {
         viewModelScope.launch {
@@ -208,7 +209,8 @@ class KadanViewModel(
                     dueTimeMinutes = dueTimeMinutes,
                     isRecurring = recurrence.isNotEmpty(),
                     priority = priority,
-                    recurrence = recurrence
+                    recurrence = recurrence,
+                    reminderMode = reminderMode
                 )
             } else {
                 Task(
@@ -219,7 +221,8 @@ class KadanViewModel(
                     dueTimeMinutes = dueTimeMinutes,
                     isRecurring = recurrence.isNotEmpty(),
                     priority = priority,
-                    recurrence = recurrence
+                    recurrence = recurrence,
+                    reminderMode = reminderMode
                 )
             }
             val id = if (existing != null) {

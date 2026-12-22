@@ -827,7 +827,7 @@ private fun KnoteCard(
     }
     val entrance by animateFloatAsState(
         targetValue = if (shown) 1f else 0f,
-        animationSpec = tween(360),
+        animationSpec = tween(200),
         label = "knoteEntrance"
     )
     val interactionSource = remember { MutableInteractionSource() }

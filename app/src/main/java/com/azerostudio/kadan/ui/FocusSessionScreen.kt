@@ -204,7 +204,7 @@ fun FocusSessionScreen(
     }
     val ringFraction by animateFloatAsState(
         targetValue = targetFraction,
-        animationSpec = tween(600, easing = FastOutSlowInEasing),
+        animationSpec = tween(300, easing = FastOutSlowInEasing),
         label = "ringFraction"
     )
 

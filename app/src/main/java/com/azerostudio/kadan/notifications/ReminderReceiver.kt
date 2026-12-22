@@ -4,6 +4,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import com.azerostudio.kadan.data.KadanDatabase
+import com.azerostudio.kadan.data.Task
 import com.azerostudio.kadan.focus.ReminderOverlayService
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -25,8 +26,19 @@ class ReminderReceiver : BroadcastReceiver() {
             try {
                 val task = KadanDatabase.get(context).taskDao().getById(taskId)
                 if (task != null && !task.isDone) {
-                    NotificationHelper.showDueReminder(context, taskId, task.title, task.category)
-                    ReminderOverlayService.show(context, task)
+                    if (task.reminderMode == Task.REMINDER_ALARM) {
+                        // Mode alarm suara: layar alarm penuh + bunyi
+                        // berulang (AlarmActivity). Overlay fokus tidak
+                        // ditumpuk di atas layar alarm.
+                        NotificationHelper.showAlarmReminder(
+                            context, taskId, task.title, task.category
+                        )
+                    } else {
+                        NotificationHelper.showDueReminder(
+                            context, taskId, task.title, task.category
+                        )
+                        ReminderOverlayService.show(context, task)
+                    }
                 }
             } finally {
                 pending.finish()

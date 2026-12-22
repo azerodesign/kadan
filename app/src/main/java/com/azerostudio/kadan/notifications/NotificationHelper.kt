@@ -28,6 +28,12 @@ import com.azerostudio.kadan.focus.focusActivityIntent
  */
 object NotificationHelper {
     const val CHANNEL_ID = "kadan_reminders"
+    // Alarm suara (v1.9.12): dua channel supaya bunyi tidak dobel.
+    // ALARM_CHANNEL_ID bersuara alarm (dipakai kalau layar alarm penuh
+    // tidak boleh tampil), ALARM_FSI_CHANNEL_ID senyap karena bunyi
+    // berulang dimainkan AlarmActivity sendiri.
+    private const val ALARM_CHANNEL_ID = "kadan_alarm"
+    private const val ALARM_FSI_CHANNEL_ID = "kadan_alarm_layar"
     private const val FOCUS_FINISHED_CHANNEL_ID = "kadan_focus_finished"
     internal const val FOCUS_FINISHED_ID = 921_106
     const val EXTRA_OPEN_CAPTURE = "kadan_open_capture"
@@ -48,6 +54,34 @@ object NotificationHelper {
         }
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         manager.createNotificationChannel(channel)
+        val alarmSound = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
+            ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
+        val alarmAttributes = AudioAttributes.Builder()
+            .setUsage(AudioAttributes.USAGE_ALARM)
+            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+            .build()
+        manager.createNotificationChannel(
+            NotificationChannel(
+                ALARM_CHANNEL_ID,
+                "Alarm pengingat Kadan",
+                NotificationManager.IMPORTANCE_HIGH
+            ).apply {
+                description = "Bunyi alarm untuk tugas bermode Alarm suara."
+                setSound(alarmSound, alarmAttributes)
+                enableVibration(true)
+            }
+        )
+        manager.createNotificationChannel(
+            NotificationChannel(
+                ALARM_FSI_CHANNEL_ID,
+                "Alarm pengingat Kadan (layar penuh)",
+                NotificationManager.IMPORTANCE_HIGH
+            ).apply {
+                description = "Layar alarm penuh; bunyi dimainkan layar alarm."
+                setSound(null, null)
+                enableVibration(false)
+            }
+        )
         manager.createNotificationChannel(
             NotificationChannel(
                 FOCUS_FINISHED_CHANNEL_ID,
@@ -91,7 +125,7 @@ object NotificationHelper {
             intent,
             android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE
         )
-        val notification = NotificationCompat.Builder(context, CHANNEL_ID)
+        val builder = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(com.azerostudio.kadan.R.drawable.ic_stat_kadan)
             .setColor(ROYAL_BLUE)
             .setContentTitle(title)
@@ -99,7 +133,8 @@ object NotificationHelper {
             .setContentIntent(pendingIntent)
             .setAutoCancel(true)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
-            .build()
+        addReminderActions(builder, context, taskId, withSnooze5 = false)
+        val notification = builder.build()
         try {
             NotificationManagerCompat.from(context).notify(taskId.toInt(), notification)
         } catch (_: SecurityException) {
@@ -171,6 +206,103 @@ object NotificationHelper {
             NotificationManagerCompat.from(context)
                 .notify(FOCUS_FINISHED_ID + 1, notification)
         } catch (_: SecurityException) {
+        }
+    }
+
+    private fun reminderAction(
+        context: Context,
+        taskId: Long,
+        action: String,
+        requestOffset: Int
+    ): PendingIntent = PendingIntent.getBroadcast(
+        context,
+        taskId.toInt() * 10 + requestOffset,
+        Intent(context, ReminderActionReceiver::class.java).apply {
+            this.action = action
+            putExtra(EXTRA_TASK_ID, taskId)
+        },
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+    )
+
+    private fun addReminderActions(
+        builder: NotificationCompat.Builder,
+        context: Context,
+        taskId: Long,
+        withSnooze5: Boolean
+    ) {
+        builder.addAction(
+            0, "Selesai",
+            reminderAction(context, taskId, ReminderActionReceiver.ACTION_COMPLETE, 1)
+        )
+        if (withSnooze5) {
+            builder.addAction(
+                0, "Tunda 5 mnt",
+                reminderAction(context, taskId, ReminderActionReceiver.ACTION_SNOOZE_5, 2)
+            )
+        }
+        builder.addAction(
+            0, "Tunda 10 mnt",
+            reminderAction(context, taskId, ReminderActionReceiver.ACTION_SNOOZE_10, 3)
+        )
+    }
+
+    /**
+     * Boleh tampil layar alarm penuh? Android 14+ (API 34) izin
+     * USE_FULL_SCREEN_INTENT tidak lagi otomatis untuk semua app;
+     * user harus mengizinkan di Pengaturan. Di bawah API 34 selalu
+     * boleh selama izinnya dideklarasikan di manifest.
+     */
+    fun canUseFullScreenIntent(context: Context): Boolean {
+        if (Build.VERSION.SDK_INT < 34) return true
+        val manager = context.getSystemService(Context.NOTIFICATION_SERVICE)
+            as NotificationManager
+        return manager.canUseFullScreenIntent()
+    }
+
+    /**
+     * Pengingat mode Alarm suara: notifikasi kategori alarm + layar
+     * alarm penuh (AlarmActivity) yang membunyikan alarm berulang.
+     * Kalau izin layar penuh belum ada, notifikasi tetap bunyi alarm
+     * lewat channel bersuara dan tombol Selesai/Tunda tetap bekerja —
+     * tidak pernah diam-diam jadi notifikasi senyap.
+     */
+    fun showAlarmReminder(context: Context, taskId: Long, title: String, categoryLabel: String) {
+        if (!hasNotificationPermission(context)) return
+        createChannel(context)
+        val fullScreen = canUseFullScreenIntent(context)
+        val alarmIntent = Intent(context, AlarmActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            putExtra(EXTRA_TASK_ID, taskId)
+            putExtra(AlarmActivity.EXTRA_TITLE, title)
+            putExtra(AlarmActivity.EXTRA_CATEGORY, categoryLabel)
+        }
+        val fullScreenPending = PendingIntent.getActivity(
+            context,
+            taskId.toInt(),
+            alarmIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        val builder = NotificationCompat.Builder(
+            context,
+            if (fullScreen) ALARM_FSI_CHANNEL_ID else ALARM_CHANNEL_ID
+        )
+            .setSmallIcon(com.azerostudio.kadan.R.drawable.ic_stat_kadan)
+            .setColor(ROYAL_BLUE)
+            .setContentTitle(title)
+            .setContentText("Alarm pengingat · $categoryLabel")
+            .setContentIntent(fullScreenPending)
+            .setCategory(NotificationCompat.CATEGORY_ALARM)
+            .setPriority(NotificationCompat.PRIORITY_MAX)
+            .setOngoing(true)
+            .setAutoCancel(false)
+        if (fullScreen) {
+            builder.setFullScreenIntent(fullScreenPending, true)
+        }
+        addReminderActions(builder, context, taskId, withSnooze5 = true)
+        try {
+            NotificationManagerCompat.from(context).notify(taskId.toInt(), builder.build())
+        } catch (_: SecurityException) {
+            // Permission revoked concurrently.
         }
     }
 

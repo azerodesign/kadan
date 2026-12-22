@@ -682,9 +682,9 @@ private fun LazyListScope.dashboardTaskRows(
             Modifier.fillMaxWidth()
                 .then(
                     if (reduceMotion) Modifier else Modifier.animateItem(
-                        fadeInSpec = tween(durationMillis = 250),
-                        placementSpec = spring(dampingRatio = 0.85f, stiffness = 400f),
-                        fadeOutSpec = tween(durationMillis = 180)
+                        fadeInSpec = tween(durationMillis = 150),
+                        placementSpec = spring(dampingRatio = 0.9f, stiffness = 800f),
+                        fadeOutSpec = tween(durationMillis = 110)
                     )
                 )
                 .clip(shape).background(colors.panel)
@@ -719,7 +719,7 @@ private fun DashboardTask(
     val checkInteraction = remember { MutableInteractionSource() }
     val checkFill by animateColorAsState(
         targetValue = if (task.isDone) colors.accent else Color.Transparent,
-        animationSpec = if (reduceMotion) tween(0) else tween(200),
+        animationSpec = if (reduceMotion) tween(0) else tween(140),
         label = "checkFill"
     )
     val metadata = buildAnnotatedString {
@@ -931,7 +931,7 @@ private fun NavigationItem(
     val interaction = remember { MutableInteractionSource() }
     val pillColor by animateColorAsState(
         targetValue = if (selected) DashboardIce else Color.Transparent,
-        animationSpec = if (reduceMotion) tween(0) else tween(220),
+        animationSpec = if (reduceMotion) tween(0) else tween(150),
         label = "navPill"
     )
     Box(modifier, contentAlignment = Alignment.Center) {
@@ -971,8 +971,8 @@ private fun NavigationItem(
             AnimatedVisibility(
                 visible = showLabel && selected,
                 enter = if (reduceMotion) fadeIn(tween(0))
-                else fadeIn(tween(200)) + expandHorizontally(spring(dampingRatio = 0.85f, stiffness = 400f)),
-                exit = fadeOut(tween(120)) + shrinkHorizontally(tween(180))
+                else fadeIn(tween(140)) + expandHorizontally(spring(dampingRatio = 0.9f, stiffness = 800f)),
+                exit = fadeOut(tween(100)) + shrinkHorizontally(tween(130))
             ) {
                 DashboardText(label, 12, FontWeight.ExtraBold, DashboardNavInk, maxLines = 1)
             }
@@ -1073,11 +1073,8 @@ private fun taskDetails(task: Task, includeDate: Boolean): String = listOfNotNul
     if (includeDate) LocalDate.ofEpochDay(task.dueDate).format(DashboardDate) else null,
     task.dueTimeMinutes?.let { LocalTime.of(it / 60, it % 60).format(DashboardTime) + " WIB" },
     task.category,
-    when (task.recurrence) {
-        Task.RECURRENCE_HARIAN -> "Ulangi harian"
-        Task.RECURRENCE_MINGGUAN -> "Ulangi mingguan"
-        else -> null
-    }
+    Task.recurrenceLabel(task.recurrence),
+    if (task.reminderMode == Task.REMINDER_ALARM) "Alarm suara" else null
 ).joinToString(" · ")
 
 /** Centang tugas scale-in (dipisah supaya tidak ambigu dengan RowScope). */

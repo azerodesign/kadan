@@ -17,6 +17,12 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- Alarm suara (v1.9.12, opt-in per tugas): layar alarm penuh di
+         atas lock screen + getar. Android 14+ user mungkin harus
+         mengizinkan "tampil layar penuh" manual di Pengaturan;
+         tanpa itu notifikasi alarm tetap bunyi + tombol Selesai/Tunda. -->
+    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
+    <uses-permission android:name="android.permission.VIBRATE" />
 
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <!-- Penjaga cadangan fokus: deteksi aplikasi foreground lewat
@@ -91,6 +97,19 @@
         </service>
         <receiver android:name=".focus.FocusEndReceiver" android:exported="false" />
         <receiver android:name=".notifications.FocusTaskCompleteReceiver" android:exported="false" />
+        <!-- Layar alarm pengingat (mode Alarm suara). Dibuka hanya lewat
+             full-screen intent notifikasi dari app sendiri. -->
+        <activity
+            android:name=".notifications.AlarmActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:launchMode="singleTop"
+            android:showWhenLocked="true"
+            android:turnScreenOn="true" />
+        <!-- Tombol Selesai/Tunda di notifikasi pengingat. -->
+        <receiver
+            android:name=".notifications.ReminderActionReceiver"
+            android:exported="false" />
 
         <!-- Fires a due-task reminder. Must be exported=false: only the app
              itself (via AlarmManager) may trigger it. -->

@@ -1,5 +1,10 @@
 package com.azerostudio.kadan.ui
 
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
+import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -42,6 +47,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -50,6 +57,8 @@ import com.azerostudio.kadan.R
 import com.azerostudio.kadan.data.Category
 import com.azerostudio.kadan.data.CustomCategory
 import com.azerostudio.kadan.data.Task
+import com.azerostudio.kadan.notifications.NotificationHelper
+import com.azerostudio.kadan.notifications.ReminderScheduler
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
@@ -65,9 +74,17 @@ import java.util.Locale
  *
  * v1.7.0 (ROADMAP): quick chip jam di JADWAL ("1 jam lagi", "Nanti
  * malam", "Besok pagi") supaya tidak usah buka picker; chip prioritas
- * Rendah/Sedang/Tinggi; chip Ulangi Sekali/Harian/Mingguan (auto-roll
- * saat selesai); kategori custom + pilih ikon; hint "isi judul dulu"
- * saat Simpan masih abu-abu; catatan bisa link Knote pakai [[Judul]].
+ * Rendah/Sedang/Tinggi; chip Ulangi (auto-roll saat selesai);
+ * kategori custom + pilih ikon; hint "isi judul dulu" saat Simpan
+ * masih abu-abu; catatan bisa link Knote pakai [[Judul]].
+ *
+ * v1.9.12: kategori bawaan diperbanyak (Client, Pribadi, Kesehatan,
+ * Ibadah, Belanja, Lainnya) masing-masing ikon vektor + aksen; Ulangi
+ * jadi Sekali/Harian/Hari kerja/Tiap 2 hari/Tiap 3 hari/Mingguan/
+ * Bulanan (semua nyata di rollNextOccurrence); section PENGINGAT
+ * dengan jam yang jelas (pilih/ganti/hapus) + mode Notifikasi saja /
+ * Alarm suara (opt-in, default notifikasi). Status izin alarm tepat
+ * & layar penuh ditampilkan jujur di sheet saat mode alarm dipilih.
  *
  * Material 3 notes:
  *  - ModalBottomSheet (not a persistent sheet, not a dialog) for capture.
@@ -98,7 +115,8 @@ fun CaptureSheet(
         dueDateEpochDay: Long,
         dueTimeMinutes: Int?,
         priority: Int,
-        recurrence: String
+        recurrence: String,
+        reminderMode: Int
     ) -> Unit,
     onDelete: () -> Unit
 ) {
@@ -121,6 +139,9 @@ fun CaptureSheet(
                 }
         )
     }
+    var reminderMode by remember {
+        mutableIntStateOf(editingTask?.reminderMode ?: Task.REMINDER_NOTIFIKASI)
+    }
     var showDatePicker by remember { mutableStateOf(false) }
     var showTimePicker by remember { mutableStateOf(false) }
     var showAddCategory by remember { mutableStateOf(false) }
@@ -139,7 +160,13 @@ fun CaptureSheet(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(painterResource(R.drawable.ic_kadan_checklist), null, Modifier.size(30.dp), tint = MaterialTheme.colorScheme.primary)
+                Box(
+                    Modifier.size(46.dp).clip(RoundedCornerShape(14.dp))
+                        .background(MaterialTheme.colorScheme.primaryContainer),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(painterResource(R.drawable.ic_kadan_checklist), null, Modifier.size(27.dp), tint = MaterialTheme.colorScheme.onPrimaryContainer)
+                }
                 Column(Modifier.padding(start = 12.dp)) {
                     Text(if (editingTask != null) "Ubah tugas" else "Tambah tugas", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold)
                     Text("Atur rencana kecilmu hari ini", color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -161,9 +188,10 @@ fun CaptureSheet(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 for (category in Category.entries) {
+                    val selected = categoryLabel == category.label
                     FilterChip(
-                        modifier = Modifier.heightIn(min = 36.dp),
-                        selected = categoryLabel == category.label,
+                        modifier = Modifier.heightIn(min = 38.dp),
+                        selected = selected,
                         onClick = {
                             categoryLabel = category.label
                             if (category == Category.RUTINITAS &&
@@ -172,7 +200,19 @@ fun CaptureSheet(
                                 recurrence = Task.RECURRENCE_HARIAN
                             }
                         },
-                        label = { Text(category.label) }
+                        label = { Text(category.label) },
+                        leadingIcon = {
+                            Icon(
+                                painterResource(builtinCategoryIconRes(category.label)),
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp),
+                                tint = if (selected) {
+                                    MaterialTheme.colorScheme.onPrimaryContainer
+                                } else {
+                                    builtinCategoryAccent(category.label)
+                                }
+                            )
+                        }
                     )
                 }
                 for (custom in customCategories) {
@@ -258,40 +298,153 @@ fun CaptureSheet(
                 }
                 Card(onClick = { showTimePicker = true }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
                     Row(Modifier.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(painterResource(R.drawable.ic_dashboard_timer), null, Modifier.size(22.dp), tint = MaterialTheme.colorScheme.primary)
+                        Icon(painterResource(if (reminderMode == Task.REMINDER_ALARM) R.drawable.ic_kadan_alarm else R.drawable.ic_dashboard_timer), null, Modifier.size(22.dp), tint = MaterialTheme.colorScheme.primary)
                         Column(Modifier.padding(start = 8.dp)) {
-                            Text("Pengingat", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            Text(if (dueTimeMinutes >= 0) "%02d:%02d".format(dueTimeMinutes / 60, dueTimeMinutes % 60) else "Tambah jam", fontWeight = FontWeight.Bold)
+                            Text("Jam pengingat", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(if (dueTimeMinutes >= 0) "%02d.%02d WIB".format(dueTimeMinutes / 60, dueTimeMinutes % 60) else "Tambah jam", fontWeight = FontWeight.Bold)
                         }
                     }
                 }
             }
-            if (dueTimeMinutes >= 0) TextButton(onClick = { dueTimeMinutes = -1 }) { Text("Hapus jam pengingat") }
+            Text(
+                if (dueTimeMinutes >= 0) {
+                    "Pengingat bunyi jam %02d.%02d WIB di tanggal terpilih. Ketuk kartu jam untuk ganti.".format(dueTimeMinutes / 60, dueTimeMinutes % 60)
+                } else {
+                    "Belum ada jam: pengingat muncul jam 08.00 WIB di tanggal terpilih. Ketuk "Tambah jam" untuk set jam sendiri."
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            if (dueTimeMinutes >= 0) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    AssistChip(
+                        modifier = Modifier.heightIn(min = 36.dp),
+                        onClick = { showTimePicker = true },
+                        label = { Text("Ganti jam") },
+                        leadingIcon = { Icon(painterResource(R.drawable.ic_dashboard_timer), null, Modifier.size(18.dp)) }
+                    )
+                    AssistChip(
+                        modifier = Modifier.heightIn(min = 36.dp),
+                        onClick = { dueTimeMinutes = -1 },
+                        label = { Text("Hapus jam") },
+                        leadingIcon = { Icon(painterResource(R.drawable.ic_kadan_close), null, Modifier.size(18.dp)) }
+                    )
+                }
+            }
 
-            Text("ULANGI", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+            Text("MODE PENGINGAT", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilterChip(
-                    modifier = Modifier.heightIn(min = 36.dp),
-                    selected = recurrence == Task.RECURRENCE_NONE,
-                    onClick = { recurrence = Task.RECURRENCE_NONE },
-                    label = { Text("Sekali") }
+                    modifier = Modifier.heightIn(min = 38.dp),
+                    selected = reminderMode == Task.REMINDER_NOTIFIKASI,
+                    onClick = { reminderMode = Task.REMINDER_NOTIFIKASI },
+                    label = { Text("Notifikasi saja") },
+                    leadingIcon = {
+                        Icon(
+                            painterResource(R.drawable.ic_kadan_notifications),
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
                 )
                 FilterChip(
-                    modifier = Modifier.heightIn(min = 36.dp),
-                    selected = recurrence == Task.RECURRENCE_HARIAN,
-                    onClick = { recurrence = Task.RECURRENCE_HARIAN },
-                    label = { Text("Harian") }
+                    modifier = Modifier.heightIn(min = 38.dp),
+                    selected = reminderMode == Task.REMINDER_ALARM,
+                    onClick = {
+                        reminderMode = Task.REMINDER_ALARM
+                        // Alarm butuh jam yang jelas: langsung buka picker
+                        // kalau jam belum diset.
+                        if (dueTimeMinutes < 0) showTimePicker = true
+                    },
+                    label = { Text("Alarm suara") },
+                    leadingIcon = {
+                        Icon(
+                            painterResource(R.drawable.ic_kadan_alarm),
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
                 )
-                FilterChip(
-                    modifier = Modifier.heightIn(min = 36.dp),
-                    selected = recurrence == Task.RECURRENCE_MINGGUAN,
-                    onClick = { recurrence = Task.RECURRENCE_MINGGUAN },
-                    label = { Text("Mingguan") }
+            }
+            if (reminderMode == Task.REMINDER_ALARM) {
+                val context = LocalContext.current
+                Text(
+                    "Saat jamnya tiba, layar alarm tampil dan bunyi alarm berulang sampai kamu tekan Selesai atau Tunda (5/10 menit).",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+                if (!ReminderScheduler.canScheduleExactAlarms(context)) {
+                    Text(
+                        "Izin alarm tepat waktu belum aktif — alarm bisa telat. Aktifkan dulu ya.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                    AssistChip(
+                        modifier = Modifier.heightIn(min = 36.dp),
+                        onClick = { ReminderScheduler.openExactAlarmSettings(context) },
+                        label = { Text("Buka pengaturan alarm") },
+                        leadingIcon = { Icon(painterResource(R.drawable.ic_kadan_alarm), null, Modifier.size(18.dp)) }
+                    )
+                }
+                if (!NotificationHelper.canUseFullScreenIntent(context)) {
+                    Text(
+                        "Izin tampil layar penuh belum aktif — alarm tetap bunyi lewat notifikasi, tapi layar alarm tidak otomatis muncul.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                    AssistChip(
+                        modifier = Modifier.heightIn(min = 36.dp),
+                        onClick = {
+                            if (Build.VERSION.SDK_INT >= 34) {
+                                context.startActivity(
+                                    Intent(
+                                        Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT,
+                                        Uri.parse("package:" + context.packageName)
+                                    )
+                                )
+                            }
+                        },
+                        label = { Text("Izinkan layar penuh") },
+                        leadingIcon = { Icon(painterResource(R.drawable.ic_kadan_visibility), null, Modifier.size(18.dp)) }
+                    )
+                }
+            }
+
+            Text("ULANGI", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+            Row(
+                modifier = Modifier.horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                for ((value, label) in Task.RECURRENCE_OPTIONS) {
+                    FilterChip(
+                        modifier = Modifier.heightIn(min = 38.dp),
+                        selected = recurrence == value,
+                        onClick = { recurrence = value },
+                        label = { Text(label) },
+                        leadingIcon = if (value.isNotEmpty()) {
+                            {
+                                Icon(
+                                    painterResource(R.drawable.ic_cat_repeat),
+                                    contentDescription = null,
+                                    modifier = Modifier.size(17.dp)
+                                )
+                            }
+                        } else {
+                            null
+                        }
+                    )
+                }
             }
             if (recurrence.isNotEmpty()) {
                 Text(
-                    "Selesai dicentang, kemunculan berikutnya dibuat otomatis.",
+                    when (recurrence) {
+                        Task.RECURRENCE_HARI_KERJA ->
+                            "Selesai dicentang, kemunculan berikutnya hari kerja (Sen-Jum) berikutnya."
+                        Task.RECURRENCE_BULANAN ->
+                            "Selesai dicentang, kemunculan berikutnya 1 bulan kalender kemudian."
+                        else ->
+                            "Selesai dicentang, kemunculan berikutnya dibuat otomatis."
+                    },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -345,7 +498,8 @@ fun CaptureSheet(
                                 dueDateEpochDay,
                                 if (dueTimeMinutes >= 0) dueTimeMinutes else null,
                                 priority,
-                                recurrence
+                                recurrence,
+                                reminderMode
                             )
                         }
                     ) {
@@ -403,7 +557,7 @@ fun CaptureSheet(
         )
         AlertDialog(
             onDismissRequest = { showTimePicker = false },
-            title = { Text("Pilih jam") },
+            title = { Text("Pilih jam pengingat") },
             text = { TimePicker(state = timePickerState) },
             confirmButton = {
                 TextButton(
@@ -435,10 +589,18 @@ private fun PriorityChip(label: String, value: Int, selected: Int, onSelect: (In
         else -> scheme.primaryContainer to scheme.onPrimaryContainer
     }
     FilterChip(
-        modifier = Modifier.heightIn(min = 36.dp),
+        modifier = Modifier.heightIn(min = 38.dp),
         selected = selected == value,
         onClick = { onSelect(value) },
         label = { Text(label) },
+        leadingIcon = {
+            Icon(
+                painterResource(R.drawable.ic_kadan_flag),
+                contentDescription = null,
+                modifier = Modifier.size(17.dp),
+                tint = if (selected == value) content else MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        },
         colors = FilterChipDefaults.filterChipColors(
             selectedContainerColor = container,
             selectedLabelColor = content

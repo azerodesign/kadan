@@ -362,7 +362,7 @@ private fun HeroChip(text: String) {
 private fun UsageBar(label: String, fraction: Float, detail: String) {
     val animated by animateFloatAsState(
         targetValue = fraction.coerceIn(0f, 1f),
-        animationSpec = tween(durationMillis = 800),
+        animationSpec = tween(durationMillis = 400),
         label = "usageBar"
     )
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {

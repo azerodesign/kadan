@@ -51,16 +51,15 @@ internal fun KadanUpdateCard(onDismiss: () -> Unit) {
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    "Tampilan lebih ringkas, ikon asli di semua tempat, " +
-                        "dan Fokus Kadan yang statusnya jujur.",
+                    "Kategori dan ulangi lebih variatif, plus alarm suara " +
+                        "buat pengingat yang memang tidak boleh kelewat.",
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                UpdateRow(R.drawable.ic_kadan_checklist, "Lebih ringkas", "Judul, kartu, chip, dan navigasi bawah dipadatkan — lebih banyak isi yang kelihatan, tetap gampang diketuk")
-                UpdateRow(R.drawable.ic_kadan_flame, "Ikon, bukan emoji", "Api streak, freeze, centang, dan perayaan milestone sekarang ikon vektor biru royal")
-                UpdateRow(R.drawable.ic_kadan_focus, "Fokus Kadan diperbaiki", "Status aksesibilitas jujur (berjalan / tidak berjalan / mati) + panduan toggle ulang HyperOS")
-                UpdateRow(R.drawable.ic_kadan_trophy, "Streak & milestone", "Kalender 7 hari, rekor, freeze, dan perayaan di 3/7/14/30 hari")
-                UpdateRow(R.drawable.ic_dashboard_settings, "Pengaturan rapi", "Tentang Kadan + Cek update paling atas, section Tampilan/Fokus/Data")
-
+                UpdateRow(R.drawable.ic_kadan_alarm, "Alarm suara", "Mode pengingat baru per tugas: layar alarm penuh + bunyi berulang, tombol Selesai dan Tunda 5/10 menit. Default tetap notifikasi biasa")
+                UpdateRow(R.drawable.ic_cat_grid, "Kategori lebih banyak", "Client, Pribadi, Kesehatan, Ibadah, Belanja, dan Lainnya — masing-masing ikon vektor + warna aksen")
+                UpdateRow(R.drawable.ic_cat_repeat, "Ulangi lebih variatif", "Hari kerja (Sen-Jum), tiap 2 hari, tiap 3 hari, dan bulanan, selain harian/mingguan")
+                UpdateRow(R.drawable.ic_dashboard_timer, "Set jam pengingat jelas", "Jam terpilih tampil sebagai jam WIB, bisa diganti atau dihapus; pilih Alarm suara langsung membuka pemilih jam")
+                UpdateRow(R.drawable.ic_kadan_visibility, "Animasi lebih ringan", "Durasi transisi dipendekkan supaya tidak terasa lag; toggle Kurangi animasi tetap dihormati")
             }
         },
         confirmButton = {
