@@ -1,15 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-  Kadan v1.2 home widget layout. RemoteViews only: LinearLayout +
-  TextView + Button. Colours here are fixed values because RemoteViews
-  cannot read the Compose MaterialTheme; the widget is deliberately
-  charcoal + ocean blue to match the v1.2 brand in both system themes.
--->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
-    android:layout_height="wrap_content"
+    android:layout_height="match_parent"
     android:orientation="vertical"
-    android:background="#17222A"
+    android:background="@drawable/widget_bg"
     android:padding="16dp">
     <TextView
         android:id="@+id/widget_title"
@@ -25,22 +19,39 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="4dp"
         android:text="0 hari ini · 0 telat · 0 belum selesai"
-        android:textColor="#A8B8C2"
+        android:textColor="#7DD3FC"
         android:textSize="13sp" />
     <TextView
         android:id="@+id/widget_next"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
+        android:layout_marginTop="6dp"
+        android:maxLines="2"
+        android:ellipsize="end"
         android:text="Tidak ada tugas berikutnya"
         android:textColor="#E6EEF3"
-        android:textSize="13sp" />
-    <Button
-        android:id="@+id/widget_add"
-        android:layout_width="wrap_content"
+        android:textSize="14sp" />
+    <LinearLayout
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="12dp"
-        android:text="Tambah"
-        android:textColor="#FFFFFF"
-        android:background="#0369A1" />
+        android:orientation="horizontal">
+        <Button
+            android:id="@+id/widget_add"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="+ Tugas"
+            android:textColor="#FFFFFF"
+            android:background="@drawable/widget_btn" />
+        <Button
+            android:id="@+id/widget_open"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:text="Buka Kadan"
+            android:textColor="#FFFFFF"
+            android:background="@drawable/widget_btn" />
+    </LinearLayout>
 </LinearLayout>
