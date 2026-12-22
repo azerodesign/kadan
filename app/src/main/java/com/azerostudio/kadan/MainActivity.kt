@@ -47,10 +47,16 @@ import com.azerostudio.kadan.ui.theme.KadanTheme
  * and resolved here, and every task save/remove also refreshes the
  * Hari Ini home widget so the widget never shows stale counts.
  *
- * AccessOnboarding gates Home until notifications, exact alarms, overlay,
- * and Kadan Accessibility are enabled. Android exposes these through a
- * mix of a runtime prompt and system settings, so each is opened separately
- * and re-checked when the app resumes.
+ * AccessOnboarding is shown once (first launch) and never locks the user
+ * out of Home: "Lanjut"/"Nanti saja" is always enabled, even when HyperOS
+ * refuses Accessibility, and the choice is remembered in
+ * SharedPreferences ("kadan_access_setup"/"complete") so setup does not
+ * reappear on every launch. Afterwards access status lives in Pengaturan,
+ * the Home banner only warns when notifications/exact alarm are off
+ * (reminders at risk — never for Accessibility), and the Fokus screen
+ * prompts for Accessibility only when app blocking actually needs it.
+ * Android exposes these through a mix of a runtime prompt and system
+ * settings, so each is opened separately and re-checked on resume.
  *
  * Capture from a notification: the PR nudge PendingIntent launches this
  * activity with EXTRA_OPEN_CAPTURE=true and a pre-selected category.
@@ -120,7 +126,6 @@ class MainActivity : ComponentActivity() {
             val accessibilityGranted = androidx.compose.runtime.remember(refresh) {
                 isFocusAccessibilityEnabled(this)
             }
-            val allRequiredAccessGranted = notificationsGranted && alarmGranted && overlayGranted && accessibilityGranted
             val themeMode by ThemePreferences.themeModeFlow(applicationContext)
                 .collectAsState(initial = ThemeMode.SYSTEM)
             val darkTheme = when (themeMode) {
@@ -129,7 +134,7 @@ class MainActivity : ComponentActivity() {
                 ThemeMode.SYSTEM -> isSystemInDarkTheme()
             }
             KadanTheme(darkTheme = darkTheme) {
-                if (!accessSetupComplete) { // v1.9.1: onboarding sekali saja; akses yang dicabut sistem (HyperOS) tidak mengunci Home lagi
+                if (!accessSetupComplete) { // onboarding sekali saja; akses yang belum aktif/dicabut sistem (HyperOS) tidak mengunci Home
                     AccessOnboarding(
                         notificationsGranted = notificationsGranted,
                         exactAlarmGranted = alarmGranted,
@@ -171,6 +176,11 @@ class MainActivity : ComponentActivity() {
                                 .putExtra(Settings.EXTRA_APP_PACKAGE, packageName))
                         },
                         exactAlarmGranted = exactAlarmGranted,
+                        notificationsGranted = notificationsGranted,
+                        accessibilityGranted = accessibilityGranted,
+                        onOpenAccessibilitySettings = {
+                            startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+                        },
                         themeMode = themeMode,
                         darkTheme = darkTheme,
                         showReleaseNotes = showReleaseNotes,
