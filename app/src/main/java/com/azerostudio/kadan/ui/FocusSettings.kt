@@ -67,6 +67,7 @@ internal fun FocusSettings(
     val lifecycleOwner = LocalLifecycleOwner.current
     val blocked by sessions.blocked.collectAsState()
     val quiet by sessions.quietMode.collectAsState()
+    val strict by sessions.strictMode.collectAsState()
     var chooseApps by remember { mutableStateOf(false) }
     var refresh by remember { mutableIntStateOf(0) }
 
@@ -84,6 +85,9 @@ internal fun FocusSettings(
     }
     val quietGranted = remember(refresh) {
         context.getSystemService(NotificationManager::class.java).isNotificationPolicyAccessGranted
+    }
+    val usageGranted = remember(refresh) {
+        com.azerostudio.kadan.focus.hasUsageAccess(context)
     }
 
     Text("Sesi fokus", style = MaterialTheme.typography.titleLarge)
@@ -162,7 +166,55 @@ internal fun FocusSettings(
     PermissionCard("Akses Jangan Ganggu", quietGranted, R.drawable.ic_kadan_dark_mode, onClick = {
         context.startActivity(Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS))
     })
+    PermissionCard(
+        "Akses penggunaan (penjaga cadangan)",
+        usageGranted,
+        R.drawable.ic_kadan_layers,
+        statusText = if (usageGranted) {
+            "Aktif — sesi tetap dijaga walau aksesibilitas mati"
+        } else {
+            "Ketuk untuk mengatur — cadangan kalau aksesibilitas mati"
+        }
+    ) {
+        context.startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
+    }
     Text("Kadan hanya mendeteksi nama paket aplikasi untuk menjalankan blokir fokus.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Row(
+        Modifier.fillMaxWidth().toggleable(value = strict, role = Role.Switch) {
+            sessions.setStrictMode(it)
+        }.padding(vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text("Mode ketat")
+            Text(
+                "Selama sesi berjalan, Pengaturan & installer ikut dijeda — " +
+                    "jalan pintas force-stop/uninstall ditutup. Di luar sesi bebas.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        Switch(checked = strict, onCheckedChange = null)
+    }
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
+    ) {
+        Column(Modifier.padding(12.dp)) {
+            Text("Batas yang jujur", style = MaterialTheme.typography.titleSmall)
+            Text(
+                "Kadan aplikasi pihak ketiga, jadi tidak ada blokir yang mutlak: " +
+                    "force-stop, uninstall, dan mematikan aksesibilitas dari Pengaturan " +
+                    "tidak bisa dicegah total oleh aplikasi mana pun. Mode ketat + " +
+                    "penjaga cadangan menutup jalan pintas yang umum selama sesi, " +
+                    "tapi kalau kamu benar-benar niat keluar, selalu ada jalannya — " +
+                    "itu memang hak pemilik HP.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
     Row(
         Modifier.fillMaxWidth().toggleable(value = quiet, role = Role.Switch, enabled = quietGranted) {
             sessions.setQuietMode(it)
