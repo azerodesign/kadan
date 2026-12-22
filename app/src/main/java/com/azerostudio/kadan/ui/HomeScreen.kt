@@ -127,6 +127,7 @@ fun HomeScreen(
     var showSettings by rememberSaveable { mutableStateOf(false) }
     var showDeviceInfo by rememberSaveable { mutableStateOf(false) }
     var showNotes by rememberSaveable { mutableStateOf(false) }
+    var notesStartNew by rememberSaveable { mutableStateOf(false) }
     var showDataStructure by rememberSaveable { mutableStateOf(false) }
     var showFocus by rememberSaveable { mutableStateOf(session != null) }
     var chooseDuration by rememberSaveable { mutableStateOf(false) }
@@ -156,9 +157,10 @@ fun HomeScreen(
         if (focusVisible) closeFocus() else page = DashboardPage.Home
     }
 
-    // Widget "Note" button / deep link: open notes once, then consume.
+    // Widget "Knote" button / deep link: open knote once, then consume.
     LaunchedEffect(notesRequested) {
         if (notesRequested) {
+            notesStartNew = false
             showNotes = true
             viewModel.consumeNotesRequest()
         }
@@ -243,7 +245,15 @@ fun HomeScreen(
                     },
                     onChooseDate = { showCalendar = true },
                     onOpenSettings = { showSettings = true },
-                    onOpenNotes = { showNotes = true },
+                    onOpenNotes = {
+                        notesStartNew = false
+                        showNotes = true
+                    },
+                    notes = notes,
+                    onCreateNote = {
+                        notesStartNew = true
+                        showNotes = true
+                    },
                     onAddTask = { viewModel.openCapture() },
                     onOpenTask = viewModel::openEdit,
                     onToggleTask = viewModel::toggleDone,
@@ -282,6 +292,7 @@ fun HomeScreen(
             },
             onOpenNotes = {
                 showSettings = false
+                notesStartNew = false
                 showNotes = true
             },
             onOpenDataStructure = {
@@ -303,7 +314,11 @@ fun HomeScreen(
             onSaveNote = viewModel::saveNote,
             onTogglePinned = viewModel::toggleNotePinned,
             onDeleteNote = viewModel::deleteNote,
-            onBack = { showNotes = false }
+            onBack = {
+                showNotes = false
+                notesStartNew = false
+            },
+            startWithNewNote = notesStartNew
         )
     }
 
