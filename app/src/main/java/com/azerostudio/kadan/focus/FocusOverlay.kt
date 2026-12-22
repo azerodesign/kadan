@@ -1,5 +1,7 @@
 package com.azerostudio.kadan.focus
 
+import android.animation.ObjectAnimator
+import android.animation.ValueAnimator
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
@@ -13,6 +15,9 @@ import android.view.Gravity
 import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup
+import android.os.Handler
+import android.os.Looper
+import android.view.animation.AccelerateDecelerateInterpolator
 import android.view.animation.DecelerateInterpolator
 import android.widget.FrameLayout
 import android.util.Log
@@ -46,8 +51,12 @@ import kotlin.math.roundToInt
 internal class FocusOverlay(private val context: Context, private val windowType: Int) {
     private val windows = context.getSystemService(WindowManager::class.java)
     private var window: View? = null
+    private var ownsBlock: Boolean = false
     private var ringView: FocusRingView? = null
     private var countdownView: TextView? = null
+
+    /** True kalau jendela overlay ini benar-benar masih menempel. */
+    fun isAttached(): Boolean = window?.isAttachedToWindow == true
 
     /** Update countdown detik + progress ring tanpa membangun ulang overlay. */
     fun updateCountdown(remainingSeconds: Int, totalSeconds: Int) {
@@ -121,6 +130,11 @@ internal class FocusOverlay(private val context: Context, private val windowType
         try {
             windows.addView(content, params)
             window = content
+            if (fullScreen && blockedAppPackage != null) {
+                ownsBlock = true
+                showingPackage = blockedAppPackage
+                content.requestFocus()
+            }
             return detailView
         } catch (_: WindowManager.BadTokenException) {
             return null
@@ -194,23 +208,28 @@ internal class FocusOverlay(private val context: Context, private val windowType
         }
 
         // Kucing Kadan yang nemenin, bukan perisai yang ngancam.
+        // Bernapas pelan (scale 1.0 -> 1.045, 2,4 detik bolak-balik).
+        val cat = ImageView(context).apply {
+            setImageResource(R.drawable.kadan_cat_launcher)
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            contentDescription = "Kucing Kadan menemani sesi fokusmu"
+        }
         content.addView(
-            ImageView(context).apply {
-                setImageResource(R.drawable.kadan_cat_launcher)
-                scaleType = ImageView.ScaleType.FIT_CENTER
-                contentDescription = "Kucing Kadan menemani sesi fokusmu"
-            },
+            cat,
             LinearLayout.LayoutParams(dp(104), dp(104)).apply { bottomMargin = dp(12) }
         )
+        startBreathing(cat)
 
         content.addView(text(heading, 28f, bold = true, color = Color.rgb(245, 246, 252)))
-        content.addView(
-            text(
-                "Sebentar lagi selesai. Kamu bisa, pelan-pelan saja.",
-                16f,
-                color = Color.rgb(185, 200, 229)
-            ).apply { setPadding(0, dp(10), 0, 0) }
-        )
+        // Teks motivasi berganti tiap ~8 detik dengan fade halus.
+        val motivationView = text(
+            MOTIVATIONS[0], 16f, color = Color.rgb(185, 200, 229)
+        ).apply {
+            setPadding(dp(8), dp(10), dp(8), 0)
+            minHeight = dp(44)
+        }
+        content.addView(motivationView)
+        rotateMotivation(motivationView)
 
         // Progress ring sesi + countdown live per detik di tengahnya.
         val ring = FocusRingView(context).also { ringView = it }
@@ -253,10 +272,21 @@ internal class FocusOverlay(private val context: Context, private val windowType
         val appIcon = blockedAppPackage?.let { pkg ->
             runCatching { context.packageManager.getApplicationIcon(pkg) }.getOrNull()
         }
+        // Kartu aplikasi terblokir: ikon + nama dalam panel tembus
+        // pandang berbingkai, bukan baris teks melayang.
         val appRow = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
-            setPadding(0, dp(20), 0, dp(24))
+            setPadding(dp(18), dp(14), dp(18), dp(14))
+            background = GradientDrawable().apply {
+                cornerRadius = dp(20).toFloat()
+                setColor(Color.argb(46, 140, 170, 255))
+                setStroke(dp(1), Color.argb(90, 160, 190, 255))
+            }
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = dp(20); bottomMargin = dp(24) }
         }
         if (appIcon != null) {
             appRow.addView(
@@ -355,6 +385,10 @@ internal class FocusOverlay(private val context: Context, private val windowType
         countdownView = null
         val attached = window ?: return
         window = null
+        if (ownsBlock) {
+            ownsBlock = false
+            showingPackage = null
+        }
         try {
             windows.removeViewImmediate(attached)
         } catch (_: IllegalArgumentException) {
@@ -375,7 +409,71 @@ internal class FocusOverlay(private val context: Context, private val windowType
         if (bold) setTypeface(typeface, Typeface.BOLD)
     }
 
+    private fun startBreathing(cat: ImageView) {
+        val scaleX = ObjectAnimator.ofFloat(cat, View.SCALE_X, 1f, 1.045f)
+        val scaleY = ObjectAnimator.ofFloat(cat, View.SCALE_Y, 1f, 1.045f)
+        listOf(scaleX, scaleY).forEach { animator ->
+            animator.duration = 2400L
+            animator.repeatCount = ValueAnimator.INFINITE
+            animator.repeatMode = ValueAnimator.REVERSE
+            animator.interpolator = AccelerateDecelerateInterpolator()
+        }
+        cat.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+            override fun onViewAttachedToWindow(view: View) {
+                scaleX.start(); scaleY.start()
+            }
+            override fun onViewDetachedFromWindow(view: View) {
+                scaleX.cancel(); scaleY.cancel()
+                cat.scaleX = 1f; cat.scaleY = 1f
+            }
+        })
+    }
+
+    private fun rotateMotivation(view: TextView) {
+        val handler = Handler(Looper.getMainLooper())
+        var index = 0
+        val rotate = object : Runnable {
+            override fun run() {
+                if (!view.isAttachedToWindow) return
+                index = (index + 1) % MOTIVATIONS.size
+                view.animate().alpha(0f).setDuration(350L).withEndAction {
+                    view.text = MOTIVATIONS[index]
+                    view.animate().alpha(1f).setDuration(350L).start()
+                }.start()
+                handler.postDelayed(this, 8_000L)
+            }
+        }
+        view.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+            override fun onViewAttachedToWindow(v: View) {
+                handler.postDelayed(rotate, 8_000L)
+            }
+            override fun onViewDetachedFromWindow(v: View) {
+                handler.removeCallbacks(rotate)
+                view.animate().cancel()
+            }
+        })
+    }
+
     private fun dp(value: Int): Int = (value * context.resources.displayMetrics.density).roundToInt()
+
+    companion object {
+        /**
+         * Paket yang layar kuncinya sedang tampil, dari service mana
+         * pun (aksesibilitas atau penjaga cadangan). Mencegah dua
+         * overlay bertumpuk; keduanya di proses + thread utama sama.
+         */
+        @Volatile
+        var showingPackage: String? = null
+            private set
+
+        private val MOTIVATIONS = listOf(
+            "Sebentar lagi selesai. Kamu bisa, pelan-pelan saja.",
+            "Fokusmu lagi dijaga. Satu hal dulu, sampai tuntas.",
+            "Napas dulu. Aplikasi itu bisa menunggu, tugasmu nggak.",
+            "Sedikit lagi. Versi kamu yang selesai bakal berterima kasih.",
+            "Kucingnya aja anteng nemenin. Kamu juga bisa."
+        )
+    }
 }
 
 private class FocusGlowView(context: Context) : View(context) {
