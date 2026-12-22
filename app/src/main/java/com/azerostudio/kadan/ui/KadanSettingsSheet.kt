@@ -81,6 +81,7 @@ internal fun KadanSettingsSheet(
     onOpenDeviceInfo: () -> Unit,
     onOpenNotes: () -> Unit,
     onOpenDataStructure: () -> Unit,
+    tasks: List<com.azerostudio.kadan.data.Task> = emptyList(),
     onDismiss: () -> Unit
 ) {
     ModalBottomSheet(onDismissRequest = onDismiss) {
@@ -96,6 +97,47 @@ internal fun KadanSettingsSheet(
                     Text("Atur tampilan dan sesi fokus", color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
+
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(20.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
+            ) {
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Image(painterResource(R.drawable.kadan_cat_launcher), null, Modifier.size(44.dp))
+                    Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                        Text("Kadan", fontWeight = FontWeight.Bold)
+                        Text("Versi ${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        UpdateSection()
+                    }
+                }
+            }
+
+
+            // Streak: hari beruntun ada tugas selesai (berdasar dueDate tugas done)
+            val doneDays = tasks.filter { it.isDone }.map { it.dueDate }.toSet()
+            val todayEpoch = java.time.LocalDate.now().toEpochDay()
+            var streak = 0
+            var cursor = if (todayEpoch in doneDays) todayEpoch else todayEpoch - 1
+            while (cursor in doneDays) { streak++; cursor-- }
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(20.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
+            ) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text("🔥", style = MaterialTheme.typography.headlineMedium)
+                    Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                        Text(if (streak > 0) "Streak $streak hari" else "Belum ada streak", fontWeight = FontWeight.ExtraBold, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                        Text(if (streak > 0) "Pertahankan — selesaikan minimal 1 tugas tiap hari" else "Selesaikan 1 tugas hari ini buat mulai streak", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                    }
+                    Text("$streak", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.ExtraBold, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                }
+            }
+
 
             Card(
                 modifier = Modifier.fillMaxWidth(),
@@ -184,23 +226,6 @@ internal fun KadanSettingsSheet(
                 }
             }
 
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
-            ) {
-                Row(
-                    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Image(painterResource(R.drawable.kadan_cat_launcher), null, Modifier.size(44.dp))
-                    Column(Modifier.weight(1f).padding(start = 12.dp)) {
-                        Text("Kadan", fontWeight = FontWeight.Bold)
-                        Text("Versi ${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        UpdateSection()
-                    }
-                }
-            }
         }
     }
 }
