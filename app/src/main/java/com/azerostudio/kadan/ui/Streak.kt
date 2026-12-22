@@ -30,8 +30,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.ui.res.painterResource
-import com.azerostudio.kadan.R
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -46,12 +44,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import com.azerostudio.kadan.R
 import com.azerostudio.kadan.data.Task
 import com.azerostudio.kadan.ui.theme.kadanDataStore
 import java.time.DayOfWeek
@@ -272,11 +272,12 @@ internal fun StreakCard(tasks: List<Task>, reduceMotion: Boolean = false) {
         label = "streakCount"
     )
     val flameScale = if (info.current > 0 && !reduceMotion) {
+        val milestone = info.pendingMilestone != null
         val pulse = rememberInfiniteTransition(label = "flamePulse")
         val s by pulse.animateFloat(
-            initialValue = 1f, targetValue = 1.1f,
+            initialValue = 1f, targetValue = if (milestone) 1.16f else 1.07f,
             animationSpec = infiniteRepeatable(
-                animation = tween(durationMillis = 900),
+                animation = tween(durationMillis = if (milestone) 650 else 1000),
                 repeatMode = RepeatMode.Reverse
             ),
             label = "flameScale"
@@ -284,7 +285,7 @@ internal fun StreakCard(tasks: List<Task>, reduceMotion: Boolean = false) {
         s
     } else 1f
 
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Card(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(20.dp),
@@ -292,14 +293,20 @@ internal fun StreakCard(tasks: List<Task>, reduceMotion: Boolean = false) {
                 containerColor = MaterialTheme.colorScheme.primaryContainer
             )
         ) {
-            Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
+            Column(Modifier.padding(horizontal = 14.dp, vertical = 11.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        painterResource(R.drawable.ic_kadan_flame),
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                        modifier = Modifier.size(34.dp).scale(flameScale)
-                    )
+                    Box(
+                        Modifier.size(40.dp).clip(RoundedCornerShape(12.dp))
+                            .background(MaterialTheme.colorScheme.primary),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            painterResource(R.drawable.ic_kadan_flame),
+                            contentDescription = "Streak",
+                            tint = MaterialTheme.colorScheme.onPrimary,
+                            modifier = Modifier.size(24.dp).scale(flameScale)
+                        )
+                    }
                     Column(Modifier.weight(1f).padding(start = 12.dp)) {
                         Text(
                             "$animatedCurrent hari streak",
@@ -322,12 +329,20 @@ internal fun StreakCard(tasks: List<Task>, reduceMotion: Boolean = false) {
                         )
                     }
                     Column(horizontalAlignment = Alignment.End) {
-                        Text(
-                            "❄ ${info.freezeStock}",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.ExtraBold,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer
-                        )
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(
+                                painterResource(R.drawable.ic_kadan_snowflake),
+                                contentDescription = "Freeze",
+                                tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                modifier = Modifier.size(17.dp)
+                            )
+                            Text(
+                                " ${info.freezeStock}",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer
+                            )
+                        }
                         Text(
                             "freeze",
                             style = MaterialTheme.typography.labelSmall,
@@ -335,7 +350,7 @@ internal fun StreakCard(tasks: List<Task>, reduceMotion: Boolean = false) {
                         )
                     }
                 }
-                Spacer(Modifier.height(12.dp))
+                Spacer(Modifier.height(10.dp))
                 Row(
                     Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween
@@ -344,7 +359,7 @@ internal fun StreakCard(tasks: List<Task>, reduceMotion: Boolean = false) {
                         val isToday = date == LocalDate.now(StreakZone)
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Box(
-                                Modifier.size(36.dp).clip(CircleShape)
+                                Modifier.size(32.dp).clip(CircleShape)
                                     .background(
                                         when (state) {
                                             StreakDayState.DONE -> MaterialTheme.colorScheme.primary
@@ -359,20 +374,26 @@ internal fun StreakCard(tasks: List<Task>, reduceMotion: Boolean = false) {
                                     ),
                                 contentAlignment = Alignment.Center
                             ) {
-                                Text(
-                                    when (state) {
-                                        StreakDayState.DONE -> "✓"
-                                        StreakDayState.FROZEN -> "❄"
-                                        else -> date.dayOfMonth.toString()
-                                    },
-                                    style = MaterialTheme.typography.labelMedium,
-                                    fontWeight = FontWeight.Bold,
-                                    color = when (state) {
-                                        StreakDayState.DONE -> MaterialTheme.colorScheme.onPrimary
-                                        StreakDayState.FROZEN -> MaterialTheme.colorScheme.onTertiaryContainer
-                                        else -> MaterialTheme.colorScheme.onSurfaceVariant
-                                    }
-                                )
+                                when (state) {
+                                    StreakDayState.DONE -> Icon(
+                                        painterResource(R.drawable.ic_dashboard_check),
+                                        contentDescription = "Selesai",
+                                        tint = MaterialTheme.colorScheme.onPrimary,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                    StreakDayState.FROZEN -> Icon(
+                                        painterResource(R.drawable.ic_kadan_snowflake),
+                                        contentDescription = "Freeze",
+                                        tint = MaterialTheme.colorScheme.onTertiaryContainer,
+                                        modifier = Modifier.size(15.dp)
+                                    )
+                                    else -> Text(
+                                        date.dayOfMonth.toString(),
+                                        style = MaterialTheme.typography.labelMedium,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
                             }
                             Text(
                                 dayInitial(date.dayOfWeek),
@@ -385,7 +406,7 @@ internal fun StreakCard(tasks: List<Task>, reduceMotion: Boolean = false) {
                 }
                 val next = info.nextMilestone
                 if (next != null && info.current > 0) {
-                    Spacer(Modifier.height(12.dp))
+                    Spacer(Modifier.height(10.dp))
                     val target = info.current.toFloat() / next
                     val animated by animateFloatAsState(
                         targetValue = target,
@@ -394,12 +415,12 @@ internal fun StreakCard(tasks: List<Task>, reduceMotion: Boolean = false) {
                         label = "streakProgress"
                     )
                     Box(
-                        Modifier.fillMaxWidth().height(8.dp).clip(CircleShape)
+                        Modifier.fillMaxWidth().height(6.dp).clip(CircleShape)
                             .background(MaterialTheme.colorScheme.surfaceContainerLow)
                     ) {
                         Box(
                             Modifier.fillMaxWidth(animated.coerceIn(0.02f, 1f))
-                                .height(8.dp).clip(CircleShape)
+                                .height(6.dp).clip(CircleShape)
                                 .background(MaterialTheme.colorScheme.primary)
                         )
                     }
@@ -428,10 +449,21 @@ internal fun StreakCard(tasks: List<Task>, reduceMotion: Boolean = false) {
                 )
             ) {
                 Row(
-                    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                    Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("🎉", style = MaterialTheme.typography.headlineSmall)
+                    Box(
+                        Modifier.size(40.dp).clip(RoundedCornerShape(12.dp))
+                            .background(MaterialTheme.colorScheme.primary),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            painterResource(R.drawable.ic_kadan_trophy),
+                            contentDescription = "Milestone",
+                            tint = MaterialTheme.colorScheme.onPrimary,
+                            modifier = Modifier.size(23.dp).scale(flameScale)
+                        )
+                    }
                     Column(Modifier.weight(1f).padding(start = 12.dp)) {
                         Text(
                             "Milestone $milestone hari streak!",
@@ -439,7 +471,7 @@ internal fun StreakCard(tasks: List<Task>, reduceMotion: Boolean = false) {
                             color = MaterialTheme.colorScheme.onTertiaryContainer
                         )
                         Text(
-                            if (milestone >= 7) "Konsisten banget — dapat +1 freeze ❄"
+                            if (milestone >= 7) "Konsisten banget — dapat +1 freeze"
                             else "Awal yang bagus, lanjutkan besok",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onTertiaryContainer
