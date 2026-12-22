@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Keep the adaptive icon background transparent; only the cat mark is shown. -->
-    <color name="ic_launcher_background">#1D4ED8</color>
+    <!-- Royal blue #1D44C8: latar adaptive icon monogram K. -->
+    <color name="ic_launcher_background">#1D44C8</color>
     <color name="ic_launcher_foreground">#FFFFFF</color>
 
     <!-- Royal blue v1.6.0 — cerminan palet di ui/theme/Color.kt untuk

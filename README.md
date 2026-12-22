@@ -1,4 +1,6 @@
-# Kadan — v1.9.7
+# Kadan — v1.9.10
+
+<p align="center"><img src="kadan-logo.png" alt="Logo Kadan" width="160"></p>
 
 Kadan adalah aplikasi pengingat pribadi, full Kotlin, untuk satu masalah
 spesifik: Wildan sering lupa apa yang harus dikerjakan hari itu. Bukan
@@ -14,6 +16,18 @@ aplikasi yang nyamperin lewat notifikasi.
 - **Data:** Room, lokal saja. Tanpa login, tanpa sync, tanpa iklan.
 - **Ringan:** tanpa backend, tanpa gambar berat, target HP mid-range
   dengan storage terbatas.
+
+## Baru di v1.9.10 — logo monogram K konsisten di semua tempat (patch saja)
+
+- **Logo brand baru**: monogram **K** putih di royal blue `#1D44C8`,
+  kuping kucing di atas stem + kaki lengkung ekor (launcher mulai
+  v1.9.9, dilengkapi di v1.9.10). Dipakai konsisten di launcher
+  icon (adaptive + round + monochrome themed icon), ikon
+  notifikasi, splash Android 12+, kartu Tentang di Pengaturan,
+  header widget, dan README ini.
+- **Maskot kucing tetap** di konten aplikasi (header, empty state,
+  nav Home, layar fokus, Knote) — yang diganti cuma logo brand.
+- Tanpa perubahan fitur/data.
 
 ## Baru di v1.9.7 — Fokus lebih ketat, Graph Knote hidup, 6 widget baru (patch saja)
 

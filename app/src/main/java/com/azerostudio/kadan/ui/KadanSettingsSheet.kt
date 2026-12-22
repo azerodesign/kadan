@@ -261,7 +261,7 @@ private fun AboutKadanCard() {
     ) {
         Column(Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Image(painterResource(R.drawable.kadan_cat_launcher), null, Modifier.size(44.dp))
+                Image(painterResource(R.drawable.kadan_logo), null, Modifier.size(44.dp).clip(RoundedCornerShape(12.dp)))
                 Column(Modifier.weight(1f).padding(start = 14.dp)) {
                     Text(
                         "Kadan",

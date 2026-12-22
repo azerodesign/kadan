@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Splash Android 12+: monogram K di royal blue #1D44C8,
+         konsisten dengan launcher icon v1.9.10. -->
+    <style name="Theme.Kadan" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowSplashScreenBackground">#1D44C8</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/kadan_launcher_foreground</item>
+    </style>
+</resources>

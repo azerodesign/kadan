@@ -1,20 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
     android:viewportWidth="24"
     android:viewportHeight="24"
     android:tint="#FFFFFF">
-    <!--
-      Kadan notification small icon, v1.5.2 — the same bold "K" mark as
-      the launcher icon (stem + two diagonals), redrawn on the 24dp
-      status-bar grid. Notification small icons are alpha masks: the
-      system tints them, so this stays pure white on transparent.
-      Replaces the platform info icon placeholder used since v1.
-    -->
+    <!-- Kadan notification small icon v1.9.10: monogram K yang sama
+      dengan launcher (kuping kucing + ekor lengkung), alpha mask
+      putih transparan, sistem yang nge-tint. -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M4.00,3.50 L5.12,4.65 L5.63,4.37 L6.14,4.65 L7.26,3.50 L7.26,20.55 L4.00,20.55 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M6.42,11.71 L13.49,4.59 L17.92,4.59 L9.21,13.27 L6.42,14.50 Z" />
     <path
         android:strokeColor="#FFFFFF"
-        android:strokeWidth="2.6"
-        android:strokeLineCap="square"
+        android:strokeWidth="2.79"
+        android:strokeLineCap="round"
         android:fillColor="#00000000"
-        android:pathData="M7,4 L7,20 M7,12 L17,4 M7,12 L17,20" />
+        android:pathData="M7.66,12.95 C9.83,13.42 11.38,14.50 12.62,16.05 C13.70,17.76 14.79,19.00 16.03,18.94 C17.58,18.84 18.51,17.45 18.14,15.59 C17.83,14.04 16.34,13.20 14.94,13.67" />
 </vector>
