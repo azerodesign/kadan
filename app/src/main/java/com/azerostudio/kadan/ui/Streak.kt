@@ -29,6 +29,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.ui.res.painterResource
+import com.azerostudio.kadan.R
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -291,10 +294,11 @@ internal fun StreakCard(tasks: List<Task>, reduceMotion: Boolean = false) {
         ) {
             Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        "🔥",
-                        style = MaterialTheme.typography.headlineMedium,
-                        modifier = Modifier.scale(flameScale)
+                    Icon(
+                        painterResource(R.drawable.ic_kadan_flame),
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                        modifier = Modifier.size(34.dp).scale(flameScale)
                     )
                     Column(Modifier.weight(1f).padding(start = 12.dp)) {
                         Text(
@@ -306,7 +310,7 @@ internal fun StreakCard(tasks: List<Task>, reduceMotion: Boolean = false) {
                         Text(
                             when {
                                 info.frozeYesterday && info.doneToday == 0 ->
-                                    "Kemarin diselamatkan freeze ❄ — selesaikan 1 tugas hari ini"
+                                    "Kemarin diselamatkan freeze — selesaikan 1 tugas hari ini"
                                 info.doneToday > 0 ->
                                     "${info.doneToday} tugas selesai hari ini · rekor ${info.best} hari"
                                 info.current > 0 ->
