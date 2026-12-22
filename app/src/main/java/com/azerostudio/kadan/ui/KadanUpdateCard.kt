@@ -46,9 +46,9 @@ internal fun KadanUpdateCard(onDismiss: () -> Unit) {
                 )
                 Spacer(Modifier.height(2.dp))
                 UpdateRow("Ringkasan device", "Model, Android, chipset, RAM, dan storage dalam satu kartu hero")
-                UpdateRow("Ring pemakaian", "RAM dan storage terpakai kelihatan persennya, dibaca langsung dari sistem")
-                UpdateRow("Salin spek", "Satu ketuk buat menyalin semua spesifikasi perangkat")
-                UpdateRow("Data lebih lengkap", "Baterai, waktu nyala, kernel, dan refresh rate ikut ditampilkan")
+                UpdateRow("Bar pemakaian", "RAM dan penyimpanan terpakai kelihatan persennya, dibaca langsung dari sistem")
+                UpdateRow("Salin spesifikasi", "Satu ketuk buat menyalin semua spesifikasi perangkat")
+                UpdateRow("Data lebih lengkap", "Baterai detail, waktu nyala, zona waktu, bahasa, dan refresh rate")
             }
         },
         confirmButton = {
