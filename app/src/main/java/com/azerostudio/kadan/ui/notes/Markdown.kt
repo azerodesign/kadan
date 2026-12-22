@@ -84,7 +84,7 @@ fun parseMarkdown(body: String): List<MdBlock> {
                 val match = HEADING.matchEntire(trimmed)!!
                 blocks += MdBlock.Heading(
                     match.groupValues[1].length,
-                    match.groupValues[2].trim().replace(Regex("\s+#+$"), "")
+                    match.groupValues[2].trim().replace(Regex("\\s+#+$"), "")
                 )
                 i++
             }
@@ -236,7 +236,7 @@ fun parseInline(text: String): List<MdSegment> {
                 // Tag HTML (<br>, <b>, ...) tidak tampil mentah.
                 val close = text.indexOf('>', i + 1)
                 val inner = if (close > i + 1) text.substring(i + 1, close) else ""
-                if (inner.matches(Regex("/?[A-Za-z][A-Za-z0-9]*(\s[^>]*)?/?"))) {
+                if (inner.matches(Regex("/?[A-Za-z][A-Za-z0-9]*(\\s[^>]*)?/?"))) {
                     if (inner.trim().lowercase().startsWith("br")) plain.append(' ')
                     i = close + 1
                 } else {
