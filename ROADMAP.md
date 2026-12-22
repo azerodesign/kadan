@@ -16,3 +16,8 @@ dari daftar kekurangan v1.6.1. Urutan = prioritas yang paling kerasa.
 6. **Empty state** — "Belum ada pengingat" dikasih tombol cepat
    "+ Tambah pengingat" di kartunya.
 7. **Tombol Simpan** — hint kecil "isi judul dulu" saat masih abu-abu.
+
+## Dari screenshot home royal blue (2026-12-22, simpan buat next update)
+- [ ] Empty state home: ilustrasi kucing Kadan + tombol "Tambah tugas pertama" di tengah (sekarang tengah layar melompong)
+- [ ] Bottom nav: label pill aktif "Home" kepotong ("Ho...") — lebarin pill / kecilin font-ikon
+- [ ] FAB + nabrak ikon kalender di nav bawah (ikon ketutup separuh) — geser jaraknya
