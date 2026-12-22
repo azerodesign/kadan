@@ -81,8 +81,8 @@ internal fun KadanSettingsSheet(
     onOpenDeviceInfo: () -> Unit,
     onOpenNotes: () -> Unit,
     onOpenDataStructure: () -> Unit,
-    tasks: List<com.azerostudio.kadan.data.Task> = emptyList(),
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    tasks: List<com.azerostudio.kadan.data.Task> = emptyList()
 ) {
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(
@@ -116,28 +116,7 @@ internal fun KadanSettingsSheet(
                 }
             }
 
-
-            // Streak: hari beruntun ada tugas selesai (berdasar dueDate tugas done)
-            val doneDays = tasks.filter { it.isDone }.map { it.dueDate }.toSet()
-            val todayEpoch = java.time.LocalDate.now().toEpochDay()
-            var streak = 0
-            var cursor = if (todayEpoch in doneDays) todayEpoch else todayEpoch - 1
-            while (cursor in doneDays) { streak++; cursor-- }
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
-            ) {
-                Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("🔥", style = MaterialTheme.typography.headlineMedium)
-                    Column(Modifier.weight(1f).padding(start = 12.dp)) {
-                        Text(if (streak > 0) "Streak $streak hari" else "Belum ada streak", fontWeight = FontWeight.ExtraBold, color = MaterialTheme.colorScheme.onPrimaryContainer)
-                        Text(if (streak > 0) "Pertahankan — selesaikan minimal 1 tugas tiap hari" else "Selesaikan 1 tugas hari ini buat mulai streak", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onPrimaryContainer)
-                    }
-                    Text("$streak", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.ExtraBold, color = MaterialTheme.colorScheme.onPrimaryContainer)
-                }
-            }
-
+            StreakCard(tasks)
 
             Card(
                 modifier = Modifier.fillMaxWidth(),
@@ -230,6 +209,67 @@ internal fun KadanSettingsSheet(
     }
 }
 
+
+
+/** Streak (v1.8.1): hari beruntun menyelesaikan minimal 1 tugas,
+ *  dihitung dari completedAt asli — bukan angka karangan. */
+@Composable
+private fun StreakCard(tasks: List<com.azerostudio.kadan.data.Task>) {
+    val zone = java.time.ZoneId.of("Asia/Jakarta")
+    val days = tasks.filter { it.completedAt > 0 }
+        .map { java.time.Instant.ofEpochMilli(it.completedAt).atZone(zone).toLocalDate().toEpochDay() }
+        .toSet()
+    val today = java.time.LocalDate.now(zone).toEpochDay()
+    var current = 0
+    var cursor = if (today in days) today else today - 1
+    while (cursor in days) { current++; cursor-- }
+    var best = 0; var run = 0; var prev = Long.MIN_VALUE
+    for (d in days.sorted()) { run = if (d == prev + 1) run + 1 else 1; best = maxOf(best, run); prev = d }
+    val doneToday = tasks.count {
+        it.completedAt > 0 && java.time.Instant.ofEpochMilli(it.completedAt).atZone(zone).toLocalDate().toEpochDay() == today
+    }
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
+    ) {
+        Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("🔥", style = MaterialTheme.typography.headlineMedium)
+                Column(Modifier.padding(start = 12.dp)) {
+                    Text("$current hari streak", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold)
+                    Text(
+                        when {
+                            doneToday > 0 -> "$doneToday tugas selesai hari ini · rekor $best hari"
+                            current > 0 -> "Selesaikan 1 tugas hari ini biar streak nggak putus · rekor $best hari"
+                            else -> "Selesaikan 1 tugas buat mulai streak"
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+            Spacer(Modifier.height(10.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                for (offset in 6 downTo 0) {
+                    val day = today - offset
+                    val active = day in days
+                    Box(
+                        Modifier.size(30.dp).clip(CircleShape)
+                            .background(if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerLow),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            java.time.LocalDate.ofEpochDay(day).dayOfWeek.name.take(1),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = if (active) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
 
 /** Ikon fitur di chip primaryContainer (biru muda/royal tema), ikon onPrimaryContainer — bukan tint primary polos yang pucat kebiruan di tema gelap. */
 @Composable
