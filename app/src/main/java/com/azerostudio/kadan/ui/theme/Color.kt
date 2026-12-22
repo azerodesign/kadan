@@ -40,7 +40,7 @@ val RoyalBlueDeep = Color(0xFF122E9E)
 val RoyalBluePale = Color(0xFF8FA9FF)
 
 // Legacy names, royal values (kept so callers do not break).
-val CyanFixedDim = Color(0xFF7E9BFF)
+val CyanFixedDim = Color(0xFF5B7FFF)
 val KadanBlue = Color(0xFF2E56E8)
 val KadanFocusDarkBackground = Color(0xFF03061C)
 
@@ -79,15 +79,15 @@ val LightColorScheme = lightColorScheme(
 )
 
 val DarkColorScheme = darkColorScheme(
-    primary = Color(0xFF8FA9FF),
+    primary = Color(0xFF6B86FF),
     onPrimary = Color(0xFF0A1E66),
     primaryContainer = Color(0xFF1D3FA8),
     onPrimaryContainer = Color(0xFFDCE5FF),
-    secondary = Color(0xFFA9BEFF),
+    secondary = Color(0xFF8FA9FF),
     onSecondary = Color(0xFF0A1E66),
     secondaryContainer = Color(0xFF16295E),
     onSecondaryContainer = Color(0xFFDCE5FF),
-    tertiary = Color(0xFFB9C8FF),
+    tertiary = Color(0xFFA9BEFF),
     onTertiary = Color(0xFF122E7A),
     tertiaryContainer = Color(0xFF1A3480),
     onTertiaryContainer = Color(0xFFE1E9FF),
