@@ -155,18 +155,18 @@ internal fun DeviceInfoScreen(onBack: () -> Unit) {
         Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             Column(
                 modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())
-                    .padding(horizontal = 20.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                     IconButton(
                         onClick = onBack,
                         modifier = Modifier.size(48.dp).semantics { contentDescription = "Kembali" }
                     ) {
-                        Text("‹", style = MaterialTheme.typography.headlineLarge, color = MaterialTheme.colorScheme.primary)
+                        Icon(painterResource(R.drawable.ic_kadan_arrow_back), contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp))
                     }
                     Column(Modifier.weight(1f).padding(start = 4.dp)) {
-                        Text("Info device", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold)
+                        Text("Info device", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold)
                         Text("Spesifikasi perangkat", color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     TextButton(
@@ -186,16 +186,16 @@ internal fun DeviceInfoScreen(onBack: () -> Unit) {
                             contentColor = MaterialTheme.colorScheme.onPrimary
                         )
                     ) {
-                        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Box(
-                                    Modifier.size(54.dp).clip(CircleShape)
+                                    Modifier.size(44.dp).clip(CircleShape)
                                         .background(MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.18f)),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Icon(
                                         painterResource(R.drawable.ic_kadan_smartphone), null,
-                                        Modifier.size(30.dp),
+                                        Modifier.size(24.dp),
                                         tint = MaterialTheme.colorScheme.onPrimary
                                     )
                                 }
@@ -245,13 +245,13 @@ internal fun DeviceInfoScreen(onBack: () -> Unit) {
                         clipboard.setText(AnnotatedString(specText))
                         copied = true
                     },
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp),
                     shape = RoundedCornerShape(16.dp)
                 ) {
                     Icon(painterResource(R.drawable.ic_dev_copy), null, Modifier.size(20.dp))
                     Spacer(Modifier.size(8.dp))
                     Text(
-                        if (copied) "Tersalin ✓" else "Salin spesifikasi",
+                        if (copied) "Tersalin" else "Salin spesifikasi",
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )
