@@ -250,7 +250,7 @@ private fun NotesList(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         NotesHeader(
-            title = "Note",
+            title = "Knote",
             subtitle = "${notes.size} note · $totalLinks koneksi wikilink",
             onBack = onBack
         ) {
@@ -433,7 +433,7 @@ private fun NoteEditor(
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         NotesHeader(
-            title = if (preview) "Note" else "Edit note",
+            title = if (preview) "Knote" else "Edit Knote",
             subtitle = when {
                 duplicateTitle -> "Judul sudah dipakai note lain"
                 dirty -> "Belum disimpan"
