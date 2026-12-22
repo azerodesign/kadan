@@ -154,7 +154,7 @@ internal fun KadanDashboard(
 ) {
     val colors = if (darkTheme) DarkDashboardColors else LightDashboardColors
     var showCompleted by rememberSaveable { mutableStateOf(false) }
-    val (completed, active) = visibleTasks.partition { it.isDone }
+    val (completed, active) = remember(visibleTasks) { visibleTasks.partition { it.isDone } }
 
     CompositionLocalProvider(DashboardPalette provides colors) {
         Box(Modifier.fillMaxSize().background(colors.background).windowInsetsPadding(WindowInsets.safeDrawing)) {
