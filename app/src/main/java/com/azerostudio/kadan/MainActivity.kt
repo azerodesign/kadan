@@ -129,7 +129,7 @@ class MainActivity : ComponentActivity() {
                 ThemeMode.SYSTEM -> isSystemInDarkTheme()
             }
             KadanTheme(darkTheme = darkTheme) {
-                if (!accessSetupComplete || !allRequiredAccessGranted) {
+                if (!accessSetupComplete) { // v1.9.1: onboarding sekali saja; akses yang dicabut sistem (HyperOS) tidak mengunci Home lagi
                     AccessOnboarding(
                         notificationsGranted = notificationsGranted,
                         exactAlarmGranted = alarmGranted,
@@ -155,11 +155,9 @@ class MainActivity : ComponentActivity() {
                             startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
                         },
                         onContinue = {
-                            if (allRequiredAccessGranted) {
-                                getSharedPreferences("kadan_access_setup", MODE_PRIVATE).edit()
-                                    .putBoolean("complete", true).apply()
-                                accessSetupComplete = true
-                            }
+                            getSharedPreferences("kadan_access_setup", MODE_PRIVATE).edit()
+                                .putBoolean("complete", true).apply()
+                            accessSetupComplete = true
                         }
                     )
                 } else {
