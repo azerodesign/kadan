@@ -284,3 +284,31 @@ fun notePreview(body: String, maxChars: Int = 140): String {
         .trim()
     return if (plain.length > maxChars) plain.take(maxChars).trimEnd() + "…" else plain
 }
+
+/*
+ * #tag di body (v1.8.0). Aturan: "#" langsung diikuti huruf, lalu
+ * huruf/angka/-/_; tidak boleh didahului huruf/angka/# (jadi heading
+ * "# Judul" dan wikilink [[Judul#bab]] tidak ikut terhitung).
+ * Hasil lowercase, unik, urut kemunculan pertama.
+ */
+private val TAG = Regex("""(?<![\w#])#([A-Za-z][A-Za-z0-9_-]*)""")
+
+fun extractTags(body: String): List<String> =
+    TAG.findAll(body).map { it.groupValues[1].lowercase() }.distinct().toList()
+
+/** Jumlah kata kasar buat kartu/editor: token non-spasi di body. */
+fun wordCount(body: String): Int =
+    body.split(Regex("""\s+""")).count { it.isNotBlank() }
+
+private val CHECKBOX_LINE = Regex("""(?m)^\s*[-*]\s+\[( |x|X)]""")
+
+/** (selesai, total) checkbox "- [ ]" / "- [x]" di [body]. */
+fun checkboxCounts(body: String): Pair<Int, Int> {
+    var done = 0
+    var total = 0
+    CHECKBOX_LINE.findAll(body).forEach { match ->
+        total++
+        if (match.groupValues[1].lowercase() == "x") done++
+    }
+    return done to total
+}
