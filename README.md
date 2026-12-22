@@ -1,4 +1,4 @@
-# Kadan — v1.9.4
+# Kadan — v1.9.5
 
 Kadan adalah aplikasi pengingat pribadi, full Kotlin, untuk satu masalah
 spesifik: Wildan sering lupa apa yang harus dikerjakan hari itu. Bukan
@@ -15,29 +15,25 @@ aplikasi yang nyamperin lewat notifikasi.
 - **Ringan:** tanpa backend, tanpa gambar berat, target HP mid-range
   dengan storage terbatas.
 
-## Baru di v1.9.4 — UI ringkas + ikon asli (bukan emoji)
+## Baru di v1.9.5 — density beneran ringkas (patch saja)
 
-- **Density pass menyeluruh** — skala tipe diturunkan (headline
-  32/24/20sp jadi 27/21/18sp, titleLarge 22 jadi 19sp), spacing
-  layar/kartu 20/16dp jadi 16/12dp, chip 36-38dp, tombol 40-44dp,
-  baris tugas 56 jadi 50dp, kartu pengingat 146 jadi 118dp, header
-  "Hari ini" 35 jadi 28sp, navigasi bawah 69 jadi 58dp, FAB tengah
-  58 jadi 54dp. Target sentuh tetap minimal 40dp dan teks tetap sp
-  (aman font terbesar).
-- **Emoji diganti ikon vektor** — api streak, freeze, trofi
-  milestone, centang, panah urutan, dan tombol tutup sekarang
-  drawable vektor (`ic_kadan_flame`, `ic_kadan_snowflake`,
-  `ic_kadan_trophy`, `ic_kadan_close`, `ic_kadan_arrow_down`)
-  berwarna biru royal di chip primaryContainer. Grep rentang emoji
-  di `app/src/main` (kt/xml): 23 karakter jadi 0, termasuk tombol
-  centang widget (sekarang ImageView vektor).
-- **Interaksi** — centang tugas terisi biru royal dengan animasi
-  scale-in + press-scale, ikon api berdenyut halus dan lebih kuat
-  saat milestone streak muncul, ripple/press-scale nav dan kartu
-  tetap menghormati "Kurangi animasi".
-- **Fix compile v1.9.3** — dua panggilan `PermissionCard` di
-  Pengaturan Fokus memakai argumen posisional yang salah
-  (`onClick` sekarang bernama), CI hijau lagi.
+- **Kartu pengingat 146 -> 118 (v1.9.4) -> 84dp** — tombol
+  Fokus/Tambah pindah ke kanan sejajar teks (bukan baris sendiri),
+  judul 23 -> 19sp, label 15 -> 12sp, detail 15 -> 13sp, padding
+  17/12 -> 13/10dp.
+- **Kartu streak ringkas di Home** — padding 16/14 -> 13/10dp,
+  judul titleLarge 19/25 -> titleMedium 15/20sp, lingkaran 7 hari
+  36 -> 30dp, jarak antar-bagian 12 -> 8dp.
+- **Header & tipografi turun** — "Hari ini" 35 -> 26sp, "Kadan"
+  25 -> 21sp, "Daftar tugas" 23 -> 19sp, line-height teks dashboard
+  size+6 -> size+3sp, headlineLarge 28 -> 24sp, titleLarge
+  19 -> 17sp, bodyMedium 14 -> 13sp. Spacing layar 20 -> 14dp,
+  kartu 16 -> 12dp, hero 20 -> 13dp.
+- **Baris & navigasi ringkas** — baris tugas 56 -> 48dp, nav bawah
+  69 -> 56dp (padding 21/19 -> 10/10dp), FAB 58 -> 48dp, chip
+  kategori 48 -> 40dp, chip M3 bawaan 32dp. Target sentuh >= 40dp.
+- **Emoji -> vektor** — freeze/centang/trofi streak memakai
+  drawable vektor, bukan glyph emoji.
 
 ## Baru di v1.9.3 — Fokus Kadan tidak berfungsi: status jujur + anti-crash
 
