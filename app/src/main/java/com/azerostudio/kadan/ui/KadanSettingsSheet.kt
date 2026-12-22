@@ -421,6 +421,7 @@ private fun UpdateSection() {
                     .clip(CircleShape)
                     .background(MaterialTheme.colorScheme.surfaceContainerHighest)
             ) {
+                val barWidthPx = constraints.maxWidth
                 Box(
                     Modifier.fillMaxWidth(animated.coerceIn(0.02f, 1f)).height(14.dp)
                         .clip(CircleShape)
@@ -438,7 +439,7 @@ private fun UpdateSection() {
                         Modifier.fillMaxWidth(0.35f).height(14.dp)
                             .offset {
                                 IntOffset(
-                                    x = (shimmerFraction * constraints.maxWidth).toInt(),
+                                    x = (shimmerFraction * barWidthPx).toInt(),
                                     y = 0
                                 )
                             }
