@@ -1,4 +1,4 @@
-# Kadan — v1.9.3
+# Kadan — v1.9.4
 
 Kadan adalah aplikasi pengingat pribadi, full Kotlin, untuk satu masalah
 spesifik: Wildan sering lupa apa yang harus dikerjakan hari itu. Bukan
@@ -14,6 +14,30 @@ aplikasi yang nyamperin lewat notifikasi.
 - **Data:** Room, lokal saja. Tanpa login, tanpa sync, tanpa iklan.
 - **Ringan:** tanpa backend, tanpa gambar berat, target HP mid-range
   dengan storage terbatas.
+
+## Baru di v1.9.4 — UI ringkas + ikon asli (bukan emoji)
+
+- **Density pass menyeluruh** — skala tipe diturunkan (headline
+  32/24/20sp jadi 27/21/18sp, titleLarge 22 jadi 19sp), spacing
+  layar/kartu 20/16dp jadi 16/12dp, chip 36-38dp, tombol 40-44dp,
+  baris tugas 56 jadi 50dp, kartu pengingat 146 jadi 118dp, header
+  "Hari ini" 35 jadi 28sp, navigasi bawah 69 jadi 58dp, FAB tengah
+  58 jadi 54dp. Target sentuh tetap minimal 40dp dan teks tetap sp
+  (aman font terbesar).
+- **Emoji diganti ikon vektor** — api streak, freeze, trofi
+  milestone, centang, panah urutan, dan tombol tutup sekarang
+  drawable vektor (`ic_kadan_flame`, `ic_kadan_snowflake`,
+  `ic_kadan_trophy`, `ic_kadan_close`, `ic_kadan_arrow_down`)
+  berwarna biru royal di chip primaryContainer. Grep rentang emoji
+  di `app/src/main` (kt/xml): 23 karakter jadi 0, termasuk tombol
+  centang widget (sekarang ImageView vektor).
+- **Interaksi** — centang tugas terisi biru royal dengan animasi
+  scale-in + press-scale, ikon api berdenyut halus dan lebih kuat
+  saat milestone streak muncul, ripple/press-scale nav dan kartu
+  tetap menghormati "Kurangi animasi".
+- **Fix compile v1.9.3** — dua panggilan `PermissionCard` di
+  Pengaturan Fokus memakai argumen posisional yang salah
+  (`onClick` sekarang bernama), CI hijau lagi.
 
 ## Baru di v1.9.3 — Fokus Kadan tidak berfungsi: status jujur + anti-crash
 
@@ -42,11 +66,11 @@ aplikasi yang nyamperin lewat notifikasi.
 
 ## Baru di v1.9.0 — streaks, pengaturan rapi, animasi smooth
 
-- **Streak harian 🔥** — selesaikan minimal 1 tugas per hari
+- **Streak harian** — selesaikan minimal 1 tugas per hari
   (Asia/Jakarta, dari `completedAt` asli). Kartu streak di Home dan
   Pengaturan: angka hari, kalender mini 7 hari, rekor terbaik,
   progress ke milestone berikutnya.
-- **Freeze ❄** — stok awal 1; kalau kemarin kosong padahal streak
+- **Freeze** — stok awal 1; kalau kemarin kosong padahal streak
   sedang jalan (≥2 hari), freeze otomatis dipakai supaya streak
   tidak putus. Milestone 7/14/30 memberi +1 freeze (maks stok 2).
   Milestone 3/7/14/30 memunculkan kartu perayaan sekali.
