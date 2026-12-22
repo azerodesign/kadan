@@ -310,7 +310,7 @@ fun CaptureSheet(
                 if (dueTimeMinutes >= 0) {
                     "Pengingat bunyi jam %02d.%02d WIB di tanggal terpilih. Ketuk kartu jam untuk ganti.".format(dueTimeMinutes / 60, dueTimeMinutes % 60)
                 } else {
-                    "Belum ada jam: pengingat muncul jam 08.00 WIB di tanggal terpilih. Ketuk "Tambah jam" untuk set jam sendiri."
+                    "Belum ada jam: pengingat muncul jam 08.00 WIB di tanggal terpilih. Ketuk kartu jam untuk set jam sendiri."
                 },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
