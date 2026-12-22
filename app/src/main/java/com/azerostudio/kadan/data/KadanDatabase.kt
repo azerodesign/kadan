@@ -28,7 +28,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
  * Long -> INTEGER, String -> TEXT, @PrimaryKey(autoGenerate) ->
  * INTEGER PRIMARY KEY AUTOINCREMENT.
  */
-@Database(entities = [Task::class, Note::class, CustomCategory::class], version = 3, exportSchema = false)
+@Database(entities = [Task::class, Note::class, CustomCategory::class], version = 4, exportSchema = false)
 abstract class KadanDatabase : RoomDatabase() {
     abstract fun taskDao(): TaskDao
 
@@ -79,13 +79,19 @@ abstract class KadanDatabase : RoomDatabase() {
         @Volatile
         private var instance: KadanDatabase? = null
 
+        val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE tasks ADD COLUMN completedAt INTEGER NOT NULL DEFAULT 0")
+            }
+        }
+
         fun get(context: Context): KadanDatabase {
             return instance ?: synchronized(this) {
                 instance ?: Room.databaseBuilder(
                     context.applicationContext,
                     KadanDatabase::class.java,
                     DATABASE_NAME
-                ).addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+                ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
                     .build().also { instance = it }
             }
         }
