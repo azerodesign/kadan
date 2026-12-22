@@ -9,10 +9,10 @@ import android.os.Build
 import android.os.StatFs
 import android.os.SystemClock
 import android.text.format.Formatter
+import android.view.WindowManager
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -35,6 +35,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -49,10 +50,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -68,6 +65,7 @@ import com.azerostudio.kadan.R
 import com.azerostudio.kadan.ui.theme.HeroEnterTransition
 import com.azerostudio.kadan.ui.theme.statEnterTransition
 import java.util.Locale
+import java.util.TimeZone
 import kotlinx.coroutines.delay
 
 /*
@@ -112,13 +110,19 @@ internal fun DeviceInfoScreen(onBack: () -> Unit) {
     val storageUsed = (storage.totalBytes - storage.availableBytes).coerceAtLeast(0)
     val ramFraction = fraction(ramUsed, memory.totalMem)
     val storageFraction = fraction(storageUsed, storage.totalBytes)
-    val battery = batteryLabel(context)
+    val battery = batteryInfo(context)
     val uptime = uptimeLabel()
+    @Suppress("DEPRECATION")
     val refreshRate = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
         context.display?.refreshRate?.takeIf { it > 0f }
     } else {
-        null
+        val windowManager = context.getSystemService(Context.WINDOW_SERVICE) as? WindowManager
+        windowManager?.defaultDisplay?.refreshRate?.takeIf { it > 0f }
     }
+    val timeZone = TimeZone.getDefault()
+    val timeZoneLabel = "${timeZone.id} (${timeZone.getDisplayName(false, TimeZone.SHORT)})"
+    val locale = Locale.getDefault()
+    val languageLabel = "${locale.getDisplayLanguage(locale)} (${locale.toLanguageTag()})"
 
     val specText = buildString {
         appendLine("Info device — Kadan")
@@ -137,8 +141,10 @@ internal fun DeviceInfoScreen(onBack: () -> Unit) {
         }
         appendLine("Prosesor: ${Runtime.getRuntime().availableProcessors()} core tersedia")
         appendLine("RAM: ${Formatter.formatFileSize(context, ramUsed)} terpakai dari ${Formatter.formatFileSize(context, memory.totalMem)}")
-        appendLine("Baterai: $battery")
+        appendLine("Baterai: ${battery.summary}")
         appendLine("Waktu nyala: $uptime")
+        appendLine("Zona waktu: $timeZoneLabel")
+        appendLine("Bahasa: $languageLabel")
         appendLine("Resolusi: ${display.widthPixels} × ${display.heightPixels} piksel")
         appendLine("Kerapatan: ${display.densityDpi} dpi")
         if (refreshRate != null) appendLine("Refresh rate: ${"%.0f".format(refreshRate)} Hz")
@@ -207,25 +213,24 @@ internal fun DeviceInfoScreen(onBack: () -> Unit) {
                                 }
                             }
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                HeroChip(chipset)
                                 HeroChip("RAM ${Formatter.formatFileSize(context, memory.totalMem)}")
-                                HeroChip(Formatter.formatFileSize(context, storage.totalBytes))
+                                HeroChip("Sisa ${Formatter.formatFileSize(context, storage.availableBytes)}")
+                            }
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                HeroChip("${display.widthPixels} × ${display.heightPixels}")
+                                HeroChip(chipset)
                             }
                             HorizontalDivider(color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.25f))
-                            Row(Modifier.fillMaxWidth()) {
-                                UsageRing(
-                                    label = "RAM terpakai",
-                                    fraction = ramFraction,
-                                    detail = "${Formatter.formatFileSize(context, ramUsed)} dari ${Formatter.formatFileSize(context, memory.totalMem)}",
-                                    modifier = Modifier.weight(1f)
-                                )
-                                UsageRing(
-                                    label = "Storage terpakai",
-                                    fraction = storageFraction,
-                                    detail = "${Formatter.formatFileSize(context, storageUsed)} dari ${Formatter.formatFileSize(context, storage.totalBytes)}",
-                                    modifier = Modifier.weight(1f)
-                                )
-                            }
+                            UsageBar(
+                                label = "RAM terpakai",
+                                fraction = ramFraction,
+                                detail = "${Formatter.formatFileSize(context, ramUsed)} dari ${Formatter.formatFileSize(context, memory.totalMem)} · tersedia ${Formatter.formatFileSize(context, memory.availMem)}"
+                            )
+                            UsageBar(
+                                label = "Penyimpanan terpakai",
+                                fraction = storageFraction,
+                                detail = "${Formatter.formatFileSize(context, storageUsed)} dari ${Formatter.formatFileSize(context, storage.totalBytes)} · tersedia ${Formatter.formatFileSize(context, storage.availableBytes)}"
+                            )
                             Text(
                                 "Dibaca langsung dari sistem — tekan Perbarui buat angka terbaru.",
                                 style = MaterialTheme.typography.bodySmall,
@@ -243,55 +248,98 @@ internal fun DeviceInfoScreen(onBack: () -> Unit) {
                     modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
                     shape = RoundedCornerShape(16.dp)
                 ) {
+                    Icon(painterResource(R.drawable.ic_dev_copy), null, Modifier.size(20.dp))
+                    Spacer(Modifier.size(8.dp))
                     Text(
-                        if (copied) "Tersalin ✓" else "Salin spek",
+                        if (copied) "Tersalin ✓" else "Salin spesifikasi",
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )
                 }
 
                 AnimatedVisibility(visible = entered, enter = statEnterTransition(80)) {
-                    InfoSection("Perangkat", R.drawable.ic_kadan_smartphone) {
-                        InfoRow(R.drawable.ic_dev_brand, "Merek", manufacturer)
-                        InfoRow(R.drawable.ic_dev_model, "Model", clean(Build.MODEL))
-                        InfoRow(R.drawable.ic_dev_name, "Nama perangkat", clean(Build.DEVICE))
-                        InfoRow(R.drawable.ic_dev_board, "Board", clean(Build.BOARD))
-                    }
+                    InfoSection(
+                        "Perangkat", R.drawable.ic_kadan_smartphone,
+                        listOf(
+                            InfoItem(R.drawable.ic_dev_brand, "Merek", manufacturer),
+                            InfoItem(R.drawable.ic_dev_model, "Model", clean(Build.MODEL)),
+                            InfoItem(R.drawable.ic_dev_name, "Nama perangkat", clean(Build.DEVICE)),
+                            InfoItem(R.drawable.ic_dev_board, "Board", clean(Build.BOARD))
+                        )
+                    )
                 }
                 AnimatedVisibility(visible = entered, enter = statEnterTransition(160)) {
-                    InfoSection("Sistem", R.drawable.ic_dev_system) {
-                        InfoRow(R.drawable.ic_dev_android, "Android", "${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})")
-                        InfoRow(R.drawable.ic_dev_shield, "Patch keamanan", clean(Build.VERSION.SECURITY_PATCH))
-                        InfoRow(R.drawable.ic_dev_build, "Build", clean(Build.DISPLAY))
-                        InfoRow(R.drawable.ic_dev_system, "Kernel", clean(System.getProperty("os.version")))
-                        InfoRow(R.drawable.ic_dev_arch, "Arsitektur", Build.SUPPORTED_ABIS.joinToString(" · "))
-                        InfoRow(R.drawable.ic_dev_perf, "Waktu nyala", uptime)
-                    }
+                    InfoSection(
+                        "Sistem", R.drawable.ic_dev_system,
+                        buildList {
+                            add(InfoItem(R.drawable.ic_dev_android, "Android", "${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})"))
+                            add(InfoItem(R.drawable.ic_dev_shield, "Patch keamanan", clean(Build.VERSION.SECURITY_PATCH)))
+                            add(InfoItem(R.drawable.ic_dev_build, "Build", clean(Build.DISPLAY)))
+                            add(InfoItem(R.drawable.ic_dev_system, "Kernel", clean(System.getProperty("os.version"))))
+                            add(InfoItem(R.drawable.ic_dev_arch, "Arsitektur", Build.SUPPORTED_ABIS.joinToString(" · ")))
+                            add(InfoItem(R.drawable.ic_dashboard_schedule, "Waktu nyala", uptime))
+                            add(InfoItem(R.drawable.ic_dev_arch, "Zona waktu", timeZoneLabel))
+                            add(InfoItem(R.drawable.ic_dev_name, "Bahasa", languageLabel))
+                        }
+                    )
                 }
                 AnimatedVisibility(visible = entered, enter = statEnterTransition(240)) {
-                    InfoSection("Performa", R.drawable.ic_dev_perf) {
-                        InfoRow(R.drawable.ic_dev_chip, "Chipset", chipset)
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                            InfoRow(R.drawable.ic_dev_factory, "Produsen chipset", clean(Build.SOC_MANUFACTURER))
+                    InfoSection(
+                        "Performa", R.drawable.ic_dev_perf,
+                        buildList {
+                            add(InfoItem(R.drawable.ic_dev_chip, "Chipset", chipset))
+                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                                add(InfoItem(R.drawable.ic_dev_factory, "Produsen chipset", clean(Build.SOC_MANUFACTURER)))
+                            }
+                            add(InfoItem(R.drawable.ic_dev_cpu, "Prosesor", "${Runtime.getRuntime().availableProcessors()} core tersedia"))
+                            add(InfoItem(R.drawable.ic_dev_ram, "RAM total", Formatter.formatFileSize(context, memory.totalMem)))
+                            add(InfoItem(R.drawable.ic_dev_ram, "RAM terpakai", "${Formatter.formatFileSize(context, ramUsed)} (${percent(ramFraction)})"))
+                            add(InfoItem(R.drawable.ic_dev_ram, "RAM tersedia", Formatter.formatFileSize(context, memory.availMem)))
                         }
-                        InfoRow(R.drawable.ic_dev_cpu, "Prosesor", "${Runtime.getRuntime().availableProcessors()} core tersedia")
-                        InfoRow(R.drawable.ic_dev_ram, "RAM total", Formatter.formatFileSize(context, memory.totalMem))
-                        InfoRow(R.drawable.ic_dev_ram, "RAM terpakai", "${Formatter.formatFileSize(context, ramUsed)} (${percent(ramFraction)})")
-                        InfoRow(R.drawable.ic_dev_ram, "RAM tersedia", Formatter.formatFileSize(context, memory.availMem))
-                        InfoRow(R.drawable.ic_dev_perf, "Baterai", battery)
-                    }
+                    )
                 }
                 AnimatedVisibility(visible = entered, enter = statEnterTransition(320)) {
-                    InfoSection("Layar & penyimpanan", R.drawable.ic_dev_screen) {
-                        InfoRow(R.drawable.ic_dev_screen, "Resolusi", "${display.widthPixels} × ${display.heightPixels} piksel")
-                        InfoRow(R.drawable.ic_dev_density, "Kerapatan", "${display.densityDpi} dpi · ${"%.1f".format(display.density)}×")
-                        if (refreshRate != null) {
-                            InfoRow(R.drawable.ic_dev_screen, "Refresh rate", "${"%.0f".format(refreshRate)} Hz")
+                    InfoSection(
+                        "Baterai", R.drawable.ic_dev_battery,
+                        buildList {
+                            add(InfoItem(R.drawable.ic_dev_battery, "Level", battery.level))
+                            add(InfoItem(R.drawable.ic_dev_plug, "Status", battery.status))
+                            if (battery.plugged != null) {
+                                add(InfoItem(R.drawable.ic_dev_plug, "Sumber daya", battery.plugged))
+                            }
+                            add(InfoItem(R.drawable.ic_dev_shield, "Kesehatan", battery.health))
+                            add(InfoItem(R.drawable.ic_dev_temp, "Suhu", battery.temperature))
+                            add(InfoItem(R.drawable.ic_dev_perf, "Tegangan", battery.voltage))
                         }
-                        InfoRow(R.drawable.ic_dev_storage, "Penyimpanan internal", Formatter.formatFileSize(context, storage.totalBytes))
-                        InfoRow(R.drawable.ic_dev_storage, "Terpakai", "${Formatter.formatFileSize(context, storageUsed)} (${percent(storageFraction)})")
-                        InfoRow(R.drawable.ic_dev_storage, "Tersedia", Formatter.formatFileSize(context, storage.availableBytes))
+                    ) {
+                        if (battery.levelFraction != null) {
+                            LinearProgressIndicator(
+                                progress = { battery.levelFraction },
+                                modifier = Modifier.fillMaxWidth().height(10.dp)
+                                    .clip(RoundedCornerShape(999.dp)),
+                                color = MaterialTheme.colorScheme.primary,
+                                trackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.18f)
+                            )
+                        }
                     }
+                }
+                AnimatedVisibility(visible = entered, enter = statEnterTransition(400)) {
+                    InfoSection(
+                        "Layar & penyimpanan", R.drawable.ic_dev_screen,
+                        buildList {
+                            add(InfoItem(R.drawable.ic_dev_screen, "Resolusi", "${display.widthPixels} × ${display.heightPixels} piksel"))
+                            add(InfoItem(R.drawable.ic_dev_density, "Kerapatan", "${display.densityDpi} dpi · ${"%.1f".format(display.density)}×"))
+                            add(
+                                InfoItem(
+                                    R.drawable.ic_dev_screen, "Refresh rate",
+                                    refreshRate?.let { "${"%.0f".format(it)} Hz" } ?: "Tidak tersedia"
+                                )
+                            )
+                            add(InfoItem(R.drawable.ic_dev_storage, "Penyimpanan internal", Formatter.formatFileSize(context, storage.totalBytes)))
+                            add(InfoItem(R.drawable.ic_dev_storage, "Terpakai", "${Formatter.formatFileSize(context, storageUsed)} (${percent(storageFraction)})"))
+                            add(InfoItem(R.drawable.ic_dev_storage, "Tersedia", Formatter.formatFileSize(context, storage.availableBytes)))
+                        }
+                    )
                 }
                 Spacer(Modifier.height(8.dp))
             }
@@ -311,60 +359,50 @@ private fun HeroChip(text: String) {
 }
 
 @Composable
-private fun UsageRing(label: String, fraction: Float, detail: String, modifier: Modifier = Modifier) {
+private fun UsageBar(label: String, fraction: Float, detail: String) {
     val animated by animateFloatAsState(
         targetValue = fraction.coerceIn(0f, 1f),
         animationSpec = tween(durationMillis = 800),
-        label = "usageRing"
+        label = "usageBar"
     )
-    val track = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.25f)
-    val arc = MaterialTheme.colorScheme.onPrimary
-    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(Modifier.size(92.dp), contentAlignment = Alignment.Center) {
-            Canvas(Modifier.fillMaxSize()) {
-                val stroke = 9.dp.toPx()
-                val inset = stroke / 2f
-                val arcSize = Size(size.width - stroke, size.height - stroke)
-                drawArc(
-                    color = track,
-                    startAngle = -90f,
-                    sweepAngle = 360f,
-                    useCenter = false,
-                    topLeft = Offset(inset, inset),
-                    size = arcSize,
-                    style = Stroke(width = stroke, cap = StrokeCap.Round)
-                )
-                if (animated > 0f) {
-                    drawArc(
-                        color = arc,
-                        startAngle = -90f,
-                        sweepAngle = 360f * animated,
-                        useCenter = false,
-                        topLeft = Offset(inset, inset),
-                        size = arcSize,
-                        style = Stroke(width = stroke, cap = StrokeCap.Round)
-                    )
-                }
-            }
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                label,
+                modifier = Modifier.weight(1f),
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.Bold
+            )
             Text(
                 percent(fraction),
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.ExtraBold
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.ExtraBold,
+                textAlign = TextAlign.End
             )
         }
-        Spacer(Modifier.height(8.dp))
-        Text(label, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+        LinearProgressIndicator(
+            progress = { animated },
+            modifier = Modifier.fillMaxWidth().height(10.dp).clip(RoundedCornerShape(999.dp)),
+            color = MaterialTheme.colorScheme.onPrimary,
+            trackColor = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.25f)
+        )
         Text(
             detail,
             style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.85f),
-            textAlign = TextAlign.Center
+            color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.85f)
         )
     }
 }
 
+private data class InfoItem(val iconRes: Int, val label: String, val value: String)
+
 @Composable
-private fun InfoSection(title: String, iconRes: Int, content: @Composable () -> Unit) {
+private fun InfoSection(
+    title: String,
+    iconRes: Int,
+    rows: List<InfoItem>,
+    headerExtra: @Composable () -> Unit = {}
+) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(22.dp),
@@ -387,7 +425,16 @@ private fun InfoSection(title: String, iconRes: Int, content: @Composable () -> 
                     color = MaterialTheme.colorScheme.primary
                 )
             }
-            content()
+            headerExtra()
+            rows.forEachIndexed { index, item ->
+                if (index > 0) {
+                    HorizontalDivider(
+                        modifier = Modifier.padding(start = 42.dp),
+                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
+                    )
+                }
+                InfoRow(item.iconRes, item.label, item.value)
+            }
         }
     }
 }
@@ -435,23 +482,73 @@ private fun fraction(used: Long, total: Long): Float =
 
 private fun percent(fraction: Float): String = "${(fraction * 100).toInt()}%"
 
-private fun batteryLabel(context: Context): String {
+private data class BatteryInfo(
+    val level: String,
+    val levelFraction: Float?,
+    val status: String,
+    val plugged: String?,
+    val health: String,
+    val temperature: String,
+    val voltage: String,
+    val summary: String
+)
+
+private fun batteryInfo(context: Context): BatteryInfo {
+    val unavailable = BatteryInfo(
+        "Tidak tersedia", null, "Tidak tersedia", null,
+        "Tidak tersedia", "Tidak tersedia", "Tidak tersedia", "Tidak tersedia"
+    )
     val intent = context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
-        ?: return "Tidak tersedia"
+        ?: return unavailable
     val level = intent.getIntExtra(BatteryManager.EXTRA_LEVEL, -1)
     val scale = intent.getIntExtra(BatteryManager.EXTRA_SCALE, -1)
-    if (level < 0 || scale <= 0) return "Tidak tersedia"
-    val pct = level * 100 / scale
+    val pct = if (level >= 0 && scale > 0) level * 100 / scale else null
     val status = when (intent.getIntExtra(BatteryManager.EXTRA_STATUS, -1)) {
-        BatteryManager.BATTERY_STATUS_CHARGING -> "mengisi daya"
-        BatteryManager.BATTERY_STATUS_FULL -> "penuh"
-        BatteryManager.BATTERY_STATUS_DISCHARGING -> "memakai daya"
-        BatteryManager.BATTERY_STATUS_NOT_CHARGING -> "tidak mengisi daya"
+        BatteryManager.BATTERY_STATUS_CHARGING -> "Mengisi daya"
+        BatteryManager.BATTERY_STATUS_FULL -> "Penuh"
+        BatteryManager.BATTERY_STATUS_DISCHARGING -> "Memakai daya"
+        BatteryManager.BATTERY_STATUS_NOT_CHARGING -> "Tidak mengisi daya"
+        else -> "Tidak tersedia"
+    }
+    val plugged = when (intent.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0)) {
+        BatteryManager.BATTERY_PLUGGED_AC -> "Adaptor AC"
+        BatteryManager.BATTERY_PLUGGED_USB -> "USB"
+        BatteryManager.BATTERY_PLUGGED_WIRELESS -> "Nirkabel"
         else -> null
     }
+    val health = when (intent.getIntExtra(BatteryManager.EXTRA_HEALTH, -1)) {
+        BatteryManager.BATTERY_HEALTH_GOOD -> "Baik"
+        BatteryManager.BATTERY_HEALTH_OVERHEAT -> "Terlalu panas"
+        BatteryManager.BATTERY_HEALTH_DEAD -> "Mati"
+        BatteryManager.BATTERY_HEALTH_OVER_VOLTAGE -> "Tegangan berlebih"
+        BatteryManager.BATTERY_HEALTH_COLD -> "Terlalu dingin"
+        BatteryManager.BATTERY_HEALTH_UNSPECIFIED_FAILURE -> "Bermasalah"
+        else -> "Tidak tersedia"
+    }
     val tempTenths = intent.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, Int.MIN_VALUE)
-    val temp = if (tempTenths != Int.MIN_VALUE) " · ${"%.1f".format(tempTenths / 10f)}°C" else ""
-    return if (status != null) "$pct% ($status)$temp" else "$pct%$temp"
+    val temperature = if (tempTenths != Int.MIN_VALUE) {
+        "${"%.1f".format(tempTenths / 10f)}°C"
+    } else {
+        "Tidak tersedia"
+    }
+    val voltageMv = intent.getIntExtra(BatteryManager.EXTRA_VOLTAGE, -1)
+    val voltage = if (voltageMv > 0) "${"%.2f".format(voltageMv / 1000f)} V" else "Tidak tersedia"
+    val levelLabel = pct?.let { "$it%" } ?: "Tidak tersedia"
+    val summary = buildString {
+        append(levelLabel)
+        if (status != "Tidak tersedia") append(" ($status)")
+        if (temperature != "Tidak tersedia") append(" · $temperature")
+    }
+    return BatteryInfo(
+        level = levelLabel,
+        levelFraction = pct?.let { (it / 100f).coerceIn(0f, 1f) },
+        status = status,
+        plugged = plugged,
+        health = health,
+        temperature = temperature,
+        voltage = voltage,
+        summary = summary
+    )
 }
 
 private fun uptimeLabel(): String {
