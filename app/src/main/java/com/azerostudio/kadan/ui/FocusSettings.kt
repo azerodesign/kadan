@@ -130,9 +130,9 @@ private fun PermissionCard(label: String, granted: Boolean, icon: Int, onClick: 
             Icon(painterResource(icon), null, Modifier.size(28.dp), tint = MaterialTheme.colorScheme.primary)
             Column(Modifier.weight(1f).padding(start = 10.dp)) {
                 Text(label, style = MaterialTheme.typography.titleSmall)
-                Text(if (granted) "Aktif" else "Ketuk untuk mengatur", style = MaterialTheme.typography.bodySmall, color = if (granted) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(if (granted) "Aktif" else "Belum aktif", style = MaterialTheme.typography.bodySmall, color = if (granted) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            Text(if (granted) "✓" else "›", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleLarge)
+            Text(if (granted) "✓" else "Atur", color = MaterialTheme.colorScheme.primary, style = if (granted) MaterialTheme.typography.titleLarge else MaterialTheme.typography.labelLarge)
         }
     }
 }
