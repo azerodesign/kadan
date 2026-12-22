@@ -236,7 +236,7 @@ class KadanViewModel(
 
     fun toggleDone(task: Task) {
         viewModelScope.launch {
-            val updated = task.copy(isDone = !task.isDone)
+            val updated = task.copy(isDone = !task.isDone, completedAt = if (!task.isDone) System.currentTimeMillis() else 0L)
             repository.update(updated)
             if (updated.isDone) {
                 onTaskRemoved(task.id)
@@ -256,7 +256,7 @@ class KadanViewModel(
         viewModelScope.launch {
             val task = repository.getById(taskId)
             if (task != null && !task.isDone) {
-                repository.update(task.copy(isDone = true))
+                repository.update(task.copy(isDone = true, completedAt = System.currentTimeMillis()))
                 onTaskRemoved(task.id)
                 rollNextOccurrence(task)
             }
