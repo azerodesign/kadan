@@ -1,94 +1,74 @@
 package com.azerostudio.kadan.ui
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.material3.Button
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.dp
-import com.azerostudio.kadan.BuildConfig
-import com.azerostudio.kadan.R
-import com.azerostudio.kadan.focus.FocusSessions
-import com.azerostudio.kadan.ui.theme.ThemeMode
-import com.azerostudio.kadan.ui.theme.pressScale
+import com.azerostudio.kadan.update.UpdateChecker
 import com.azerostudio.kadan.update.AvailableUpdate
+import com.azerostudio.kadan.update.UpdateResult
 import com.azerostudio.kadan.update.DownloadOutcome
 import com.azerostudio.kadan.update.DownloadPhase
 import com.azerostudio.kadan.update.DownloadProgress
-import com.azerostudio.kadan.update.UpdateChecker
-import com.azerostudio.kadan.update.UpdateResult
 import java.io.File
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.azerostudio.kadan.BuildConfig
+import androidx.compose.material3.ExperimentalMaterial3Api
+import com.azerostudio.kadan.R
+import com.azerostudio.kadan.focus.FocusSessions
+import com.azerostudio.kadan.ui.theme.ThemeMode
 
-/*
- * Pengaturan (v1.9.0): kartu Tentang Kadan + Cek update PALING ATAS
- * sheet, lalu streak, lalu section rapi Tampilan / Fokus / Data.
- * Ikon chip konsisten (primaryContainer 40dp), spacing seragam,
- * entrance stagger fade+rise per section (mati saat kurangi animasi).
- * Sheet memakai spring bawaan ModalBottomSheet M3.
- */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun KadanSettingsSheet(
@@ -101,263 +81,157 @@ internal fun KadanSettingsSheet(
     onOpenDeviceInfo: () -> Unit,
     onOpenNotes: () -> Unit,
     onOpenDataStructure: () -> Unit,
-    onDismiss: () -> Unit,
     tasks: List<com.azerostudio.kadan.data.Task> = emptyList(),
-    reduceMotion: Boolean = false,
-    onReduceMotionChange: (Boolean) -> Unit = {}
+    onDismiss: () -> Unit
 ) {
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false)
-    ) {
+    ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(
             modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp).padding(bottom = 28.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+                .padding(horizontal = 22.dp).padding(bottom = 28.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // 1) TENTANG — paling atas: About Kadan + versi + cek update.
-            SettingsEntrance(0, reduceMotion) { AboutKadanCard() }
-
-            SettingsEntrance(1, reduceMotion) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    SettingsIconChip(R.drawable.ic_dashboard_settings, 44)
-                    Column(Modifier.padding(start = 12.dp)) {
-                        Text("Pengaturan", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold)
-                        Text("Tampilan, fokus, dan data Kadan", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                }
-            }
-
-            SettingsEntrance(2, reduceMotion) { StreakCard(tasks, reduceMotion) }
-
-            // 2) TAMPILAN
-            SettingsEntrance(3, reduceMotion) {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    SettingsSectionHeader("Tampilan", "Tema dan gerak antarmuka")
-                    Card(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(20.dp),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
-                    ) {
-                        Column(Modifier.padding(16.dp)) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                SettingsIconChip(R.drawable.ic_kadan_dark_mode, 40)
-                                Column(Modifier.padding(start = 12.dp)) {
-                                    Text("Tema", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                                    Text("Pilih tema untuk Kadan", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                }
-                            }
-                            Spacer(Modifier.height(12.dp))
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                ThemeMode.entries.forEach { mode ->
-                                    val label = when (mode) {
-                                        ThemeMode.SYSTEM -> "Sistem"
-                                        ThemeMode.LIGHT -> "Terang"
-                                        ThemeMode.DARK -> "Gelap"
-                                    }
-                                    FilterChip(
-                                        modifier = Modifier.heightIn(min = 44.dp),
-                                        selected = themeMode == mode,
-                                        onClick = { onThemeModeChange(mode) },
-                                        label = { Text(label) }
-                                    )
-                                }
-                            }
-                            HorizontalDivider(
-                                Modifier.padding(vertical = 12.dp),
-                                color = MaterialTheme.colorScheme.outlineVariant
-                            )
-                            Row(
-                                Modifier.fillMaxWidth()
-                                    .toggleable(value = reduceMotion, role = Role.Switch) {
-                                        onReduceMotionChange(it)
-                                    }
-                                    .padding(vertical = 2.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                SettingsIconChip(R.drawable.ic_kadan_visibility, 40)
-                                Column(Modifier.weight(1f).padding(start = 12.dp)) {
-                                    Text("Kurangi animasi", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                                    Text(
-                                        "Transisi dan efek gerak dipersingkat",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-                                Switch(checked = reduceMotion, onCheckedChange = null)
-                            }
-                        }
-                    }
-                }
-            }
-
-            // 3) FOKUS
-            SettingsEntrance(4, reduceMotion) {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    SettingsSectionHeader("Fokus", "Aplikasi yang dijeda dan akses Kadan")
-                    FocusSettings(
-                        sessions = sessions,
-                        exactAlarmGranted = exactAlarmGranted,
-                        onOpenExactAlarmSettings = onOpenExactAlarmSettings,
-                        onOpenNotificationSettings = onOpenNotificationSettings
-                    )
-                }
-            }
-
-            // 4) DATA
-            SettingsEntrance(5, reduceMotion) {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    SettingsSectionHeader("Data", "Catatan, database lokal, dan perangkat")
-                    Card(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(20.dp),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
-                    ) {
-                        Column {
-                            SettingsNavRow(
-                                R.drawable.ic_kadan_note, "Knote",
-                                "Knote markdown + wikilink [[…]] ala Obsidian",
-                                reduceMotion, onOpenNotes
-                            )
-                            HorizontalDivider(
-                                Modifier.padding(horizontal = 16.dp),
-                                color = MaterialTheme.colorScheme.outlineVariant
-                            )
-                            SettingsNavRow(
-                                R.drawable.ic_kadan_database, "Struktur data",
-                                "Isi database lokal, transparan apa adanya",
-                                reduceMotion, onOpenDataStructure
-                            )
-                            HorizontalDivider(
-                                Modifier.padding(horizontal = 16.dp),
-                                color = MaterialTheme.colorScheme.outlineVariant
-                            )
-                            SettingsNavRow(
-                                R.drawable.ic_kadan_smartphone, "Info device",
-                                "Lihat spesifikasi perangkat ini",
-                                reduceMotion, onOpenDeviceInfo
-                            )
-                        }
-                    }
-                    Text(
-                        "Kadan v${BuildConfig.VERSION_NAME} · data tersimpan lokal di perangkat ini",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(start = 4.dp)
-                    )
-                }
-            }
-        }
-    }
-}
-
-/** Kartu Tentang Kadan: identitas + versi + status/tombol update. */
-@Composable
-private fun AboutKadanCard() {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
-    ) {
-        Column(Modifier.padding(horizontal = 18.dp, vertical = 16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Image(painterResource(R.drawable.kadan_cat_launcher), null, Modifier.size(56.dp))
-                Column(Modifier.weight(1f).padding(start = 14.dp)) {
-                    Text(
-                        "Kadan",
-                        style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer
-                    )
-                    Text(
-                        "Pengingat tugas & sesi fokus",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer
-                    )
+                SettingsIconChip(R.drawable.ic_dashboard_settings, 44)
+                Column(Modifier.padding(start = 12.dp)) {
+                    Text("Pengaturan", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold)
+                    Text("Atur tampilan dan sesi fokus", color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                Surface(
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary
+            }
+
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(20.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
+            ) {
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(
-                        "v${BuildConfig.VERSION_NAME}",
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.ExtraBold,
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
-                    )
+                    Image(painterResource(R.drawable.kadan_cat_launcher), null, Modifier.size(44.dp))
+                    Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                        Text("Kadan", fontWeight = FontWeight.Bold)
+                        Text("Versi ${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        UpdateSection()
+                    }
                 }
             }
-            Spacer(Modifier.height(6.dp))
-            UpdateSection()
-        }
-    }
-}
 
-@Composable
-private fun SettingsSectionHeader(title: String, subtitle: String) {
-    Column(Modifier.padding(start = 4.dp)) {
-        Text(
-            title.uppercase(),
-            style = MaterialTheme.typography.labelLarge,
-            fontWeight = FontWeight.ExtraBold,
-            color = MaterialTheme.colorScheme.primary
-        )
-        Text(
-            subtitle,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-    }
-}
 
-@Composable
-private fun SettingsNavRow(
-    icon: Int,
-    title: String,
-    subtitle: String,
-    reduceMotion: Boolean,
-    onClick: () -> Unit
-) {
-    val interaction = remember { MutableInteractionSource() }
-    Surface(
-        onClick = onClick,
-        interactionSource = interaction,
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        modifier = Modifier.fillMaxWidth().pressScale(interaction, reduceMotion, 0.985f)
-    ) {
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            SettingsIconChip(icon, 40)
-            Column(Modifier.weight(1f).padding(start = 12.dp)) {
-                Text(title, fontWeight = FontWeight.Bold)
-                Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            // Streak: hari beruntun ada tugas selesai (berdasar dueDate tugas done)
+            val doneDays = tasks.filter { it.isDone }.map { it.dueDate }.toSet()
+            val todayEpoch = java.time.LocalDate.now().toEpochDay()
+            var streak = 0
+            var cursor = if (todayEpoch in doneDays) todayEpoch else todayEpoch - 1
+            while (cursor in doneDays) { streak++; cursor-- }
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(20.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
+            ) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                    SettingsIconChip(R.drawable.ic_kadan_flame, 40)
+                    Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                        Text(if (streak > 0) "Streak $streak hari" else "Belum ada streak", fontWeight = FontWeight.ExtraBold, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                        Text(if (streak > 0) "Pertahankan — selesaikan minimal 1 tugas tiap hari" else "Selesaikan 1 tugas hari ini buat mulai streak", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                    }
+                    Text("$streak", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.ExtraBold, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                }
             }
-            Spacer(Modifier.width(8.dp))
-            Text("›", style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.primary)
+
+
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(24.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
+            ) {
+                Column(Modifier.padding(18.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        SettingsIconChip(R.drawable.ic_kadan_dark_mode, 44)
+                        Column(Modifier.padding(start = 12.dp)) {
+                            Text("Tampilan", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                            Text("Pilih tema untuk Kadan", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                    Spacer(Modifier.height(12.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        ThemeMode.entries.forEach { mode ->
+                            val label = when (mode) {
+                                ThemeMode.SYSTEM -> "Sistem"
+                                ThemeMode.LIGHT -> "Terang"
+                                ThemeMode.DARK -> "Gelap"
+                            }
+                            FilterChip(
+                                modifier = Modifier.heightIn(min = 44.dp),
+                                selected = themeMode == mode,
+                                onClick = { onThemeModeChange(mode) },
+                                label = { Text(label) }
+                            )
+                        }
+                    }
+                }
+            }
+
+            FocusSettings(
+                sessions = sessions,
+                exactAlarmGranted = exactAlarmGranted,
+                onOpenExactAlarmSettings = onOpenExactAlarmSettings,
+                onOpenNotificationSettings = onOpenNotificationSettings
+            )
+
+            Card(
+                onClick = onOpenNotes,
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(20.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
+            ) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                    SettingsIconChip(R.drawable.ic_kadan_note, 44)
+                    Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                        Text("Knote", fontWeight = FontWeight.Bold)
+                        Text("Knote markdown + wikilink [[…]] ala Obsidian", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    Text("›", style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                }
+            }
+
+            Card(
+                onClick = onOpenDataStructure,
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(20.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
+            ) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                    SettingsIconChip(R.drawable.ic_kadan_database, 44)
+                    Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                        Text("Struktur data", fontWeight = FontWeight.Bold)
+                        Text("Isi database lokal, transparan apa adanya", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    Text("›", style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.primary)
+                }
+            }
+
+            Card(
+                onClick = onOpenDeviceInfo,
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(20.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
+            ) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                    SettingsIconChip(R.drawable.ic_kadan_smartphone, 44)
+                    Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                        Text("Info device", fontWeight = FontWeight.Bold)
+                        Text("Lihat spesifikasi perangkat ini", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    Text("›", style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.primary)
+                }
+            }
+
         }
     }
 }
 
-/** Entrance stagger per section; langsung tampil saat reduce-motion. */
-@Composable
-private fun SettingsEntrance(index: Int, reduceMotion: Boolean, content: @Composable () -> Unit) {
-    var visible by remember { mutableStateOf(reduceMotion) }
-    LaunchedEffect(Unit) { visible = true }
-    AnimatedVisibility(
-        visible = visible,
-        enter = if (reduceMotion) fadeIn(tween(0)) else
-            fadeIn(tween(260, delayMillis = index * 45)) +
-                slideInVertically(
-                    animationSpec = spring(dampingRatio = 0.9f, stiffness = 400f),
-                    initialOffsetY = { it / 8 }
-                )
-    ) { content() }
-}
 
-/** Ikon fitur di chip primaryContainer (royal tema), ikon onPrimaryContainer. */
+/** Ikon fitur di chip primaryContainer (biru muda/royal tema), ikon onPrimaryContainer — bukan tint primary polos yang pucat kebiruan di tema gelap. */
 @Composable
 private fun SettingsIconChip(icon: Int, chipSize: Int) {
     Box(
