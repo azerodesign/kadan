@@ -55,6 +55,7 @@ internal fun KadanUpdateCard(onDismiss: () -> Unit) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Spacer(Modifier.height(2.dp))
+                UpdateRow("Fokus Kadan diperbaiki", "Status aksesibilitas sekarang jujur (berjalan / tidak berjalan / mati) + panduan toggle ulang HyperOS kalau tertulis tidak berfungsi")
                 UpdateRow("🔥 Streak harian", "Selesaikan 1 tugas per hari, jaga apinya di Home — ada kalender 7 hari, rekor, dan freeze ❄ kalau kelewat sehari")
                 UpdateRow("Milestone streak", "Perayaan di 3/7/14/30 hari; milestone 7+ dapat freeze tambahan")
                 UpdateRow("Pengaturan baru", "Kartu Tentang Kadan + Cek update paling atas, section Tampilan/Fokus/Data rapi")
