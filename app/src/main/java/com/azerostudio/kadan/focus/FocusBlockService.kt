@@ -160,6 +160,8 @@ class FocusBlockService : AccessibilityService() {
     private var excludedPackages: Set<String> = emptySet()
     private var launcherPackages: Set<String> = emptySet()
     private var lastContentEventAt = 0L
+    private var lastShownSecond = -1
+    private var loopTick = 0
     private var lastHomeAt = 0L
     private var lastFallbackAt = 0L
     // Setelah user menekan tombol keluar di layar kunci, jendela app
@@ -231,16 +233,26 @@ class FocusBlockService : AccessibilityService() {
                         dismissOverlay()
                         break
                     }
-                    overlayAppLabel?.let { label ->
-                        remainingView?.text = lockedDetail(label, remaining)
+                    // v2.0.2: teks countdown + ring hanya diperbarui
+                    // saat detiknya benar-benar berubah (dulu tiap
+                    // 250 ms = layout/redraw overlay 4x/detik).
+                    if (remaining != lastShownSecond) {
+                        lastShownSecond = remaining
+                        overlayAppLabel?.let { label ->
+                            remainingView?.text = lockedDetail(label, remaining)
+                        }
+                        if (remainingView != null) {
+                            overlay.updateCountdown(remaining, live.totalSeconds)
+                        }
                     }
-                    if (remainingView != null) {
-                        overlay.updateCountdown(remaining, live.totalSeconds)
-                    }
-                    // Polling cadangan ~4x/detik: event bisa hilang
-                    // (ganti app cepat, floating window, deep link
-                    // notifikasi), daftar jendela interaktif tidak.
-                    scanWindows()
+                    // Polling cadangan: event bisa hilang (ganti app
+                    // cepat, floating window, deep link notifikasi),
+                    // daftar jendela interaktif tidak. v2.0.2: scan
+                    // tiap 500 ms (dulu 250 ms) — getWindows()+root
+                    // per jendela itu IPC ke sistem di main thread;
+                    // event aksesibilitas tetap jalur utama yang
+                    // seketika, polling ini cuma jaring pengaman.
+                    if (loopTick++ % 2 == 0) scanWindows()
                     delay(250L)
                 }
             }
