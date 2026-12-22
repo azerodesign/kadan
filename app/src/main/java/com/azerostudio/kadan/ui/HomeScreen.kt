@@ -298,10 +298,10 @@ fun HomeScreen(
 
     if (showSettings) {
         KadanSettingsSheet(
+            tasks = tasks,
             themeMode = themeMode,
             onThemeModeChange = onThemeModeChange,
             sessions = sessions,
-            tasks = tasks,
             exactAlarmGranted = exactAlarmGranted,
             onOpenExactAlarmSettings = onOpenExactAlarmSettings,
             onOpenNotificationSettings = onOpenNotificationSettings,
