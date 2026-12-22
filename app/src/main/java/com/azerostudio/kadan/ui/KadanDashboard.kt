@@ -73,6 +73,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.azerostudio.kadan.R
 import com.azerostudio.kadan.data.Category
+import com.azerostudio.kadan.data.Note
 import com.azerostudio.kadan.data.Task
 import com.azerostudio.kadan.notifications.ReminderScheduler
 import com.azerostudio.kadan.ui.theme.DarkDashboardColors
@@ -118,6 +119,8 @@ internal fun KadanDashboard(
     onChooseDate: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenNotes: () -> Unit,
+    notes: List<Note>,
+    onCreateNote: () -> Unit,
     onAddTask: () -> Unit,
     onOpenTask: (Task) -> Unit,
     onToggleTask: (Task) -> Unit,
@@ -151,6 +154,9 @@ internal fun KadanDashboard(
                                 }
                                 item {
                                     ReminderCard(nextTask, today, onFocusTask)
+                                }
+                                item {
+                                    KnoteCard(notes, onOpenNotes, onCreateNote)
                                 }
                             }
                             DashboardPage.Tasks -> Unit
@@ -238,12 +244,18 @@ private fun DashboardHeader(onOpenSettings: () -> Unit, onOpenNotes: () -> Unit)
         }
         DashboardText("Kadan", 25, FontWeight.ExtraBold, modifier = Modifier.weight(1f))
         IconButton(onClick = onOpenNotes) {
-            DashboardIcon(
-                R.drawable.ic_kadan_note,
-                DashboardPalette.current.ink,
-                "Knote",
-                Modifier.size(26.dp)
-            )
+            Box(
+                Modifier.size(42.dp).clip(RoundedCornerShape(14.dp))
+                    .background(MaterialTheme.colorScheme.primaryContainer),
+                contentAlignment = Alignment.Center
+            ) {
+                DashboardIcon(
+                    R.drawable.ic_kadan_note,
+                    MaterialTheme.colorScheme.onPrimaryContainer,
+                    "Knote",
+                    Modifier.size(24.dp)
+                )
+            }
         }
         IconButton(onClick = onOpenSettings) {
             DashboardIcon(
@@ -252,6 +264,122 @@ private fun DashboardHeader(onOpenSettings: () -> Unit, onOpenNotes: () -> Unit)
                 "Pengaturan",
                 Modifier.size(26.dp)
             )
+        }
+    }
+}
+
+
+/**
+ * Kartu Knote di halaman depan (v1.6.1): fitur utama, bukan terkubur di
+ * Pengaturan. Ikon di chip primaryContainer + onPrimaryContainer (palet
+ * tema), akses langsung ke daftar knote dan editor knote baru, plus
+ * judul knote terakhir (urutan DAO: disematkan dulu, lalu terbaru).
+ */
+@Composable
+private fun KnoteCard(notes: List<Note>, onOpenNotes: () -> Unit, onCreateNote: () -> Unit) {
+    val colors = DashboardPalette.current
+    Surface(
+        shape = RoundedCornerShape(19.dp),
+        color = colors.panel,
+        modifier = Modifier.fillMaxWidth().padding(top = 12.dp)
+    ) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 17.dp, vertical = 14.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    Modifier.size(48.dp).clip(RoundedCornerShape(15.dp))
+                        .background(MaterialTheme.colorScheme.primaryContainer),
+                    contentAlignment = Alignment.Center
+                ) {
+                    DashboardIcon(
+                        R.drawable.ic_kadan_note,
+                        MaterialTheme.colorScheme.onPrimaryContainer,
+                        "Knote",
+                        Modifier.size(27.dp)
+                    )
+                }
+                Column(Modifier.weight(1f).padding(start = 13.dp)) {
+                    DashboardText("Knote", 21, FontWeight.ExtraBold)
+                    DashboardText(
+                        if (notes.isEmpty()) {
+                            "Knote markdown + wikilink [[…]] ala Obsidian"
+                        } else {
+                            "${notes.size} knote tersimpan"
+                        },
+                        14, color = colors.muted
+                    )
+                }
+                DashboardIcon(
+                    R.drawable.ic_kadan_graph,
+                    MaterialTheme.colorScheme.onPrimaryContainer,
+                    modifier = Modifier.size(24.dp)
+                )
+            }
+            if (notes.isEmpty()) {
+                DashboardText(
+                    "Belum ada knote. Tulis yang pertama, hubungkan pakai [[Judul Knote]].",
+                    14, color = colors.muted,
+                    modifier = Modifier.padding(top = 10.dp)
+                )
+            } else {
+                notes.take(2).forEach { note ->
+                    Row(
+                        Modifier.fillMaxWidth().padding(top = 9.dp)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(colors.background)
+                            .clickable(role = Role.Button, onClick = onOpenNotes)
+                            .padding(horizontal = 12.dp, vertical = 9.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        if (note.pinned) {
+                            DashboardIcon(
+                                R.drawable.ic_kadan_pin,
+                                MaterialTheme.colorScheme.onPrimaryContainer,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Box(Modifier.size(7.dp))
+                        }
+                        DashboardText(
+                            note.title, 15, FontWeight.Bold,
+                            modifier = Modifier.weight(1f), maxLines = 1
+                        )
+                        DashboardIcon(
+                            R.drawable.ic_dashboard_chevron_right, colors.muted,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                }
+            }
+            Row(
+                Modifier.fillMaxWidth().padding(top = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(9.dp)
+            ) {
+                Surface(
+                    onClick = onOpenNotes,
+                    color = MaterialTheme.colorScheme.primaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                    shape = RoundedCornerShape(10.dp),
+                    modifier = Modifier.weight(1f).heightIn(min = 46.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        DashboardText(
+                            "Buka Knote", 15, FontWeight.ExtraBold,
+                            MaterialTheme.colorScheme.onPrimaryContainer
+                        )
+                    }
+                }
+                Box(
+                    Modifier.weight(1f).heightIn(min = 46.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(Brush.verticalGradient(listOf(DashboardOcean, DashboardDeepOcean)))
+                        .clickable(role = Role.Button, onClick = onCreateNote),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        DashboardIcon(R.drawable.ic_dashboard_add, DashboardIce, modifier = Modifier.size(19.dp))
+                        DashboardText("Knote baru", 15, FontWeight.ExtraBold, DashboardIce)
+                    }
+                }
+            }
         }
     }
 }
@@ -554,13 +682,13 @@ private fun DashboardNavigation(
             Box(Modifier.weight(1.2f))
 
             NavigationItem(
-                R.drawable.ic_dashboard_calendar_today, "Kalender", page == DashboardPage.Calendar, Modifier.weight(1.2f)
+                R.drawable.ic_dashboard_calendar_today, "Kalender", page == DashboardPage.Calendar, Modifier.weight(1.0f)
             ) { onChangePage(DashboardPage.Calendar) }
             NavigationItem(
                 R.drawable.ic_kadan_note, "Knote", false, Modifier.weight(1.2f), showLabel = true, onClick = onOpenNotes
             )
             NavigationItem(
-                R.drawable.ic_dashboard_timer, "Sesi fokus", false, Modifier.weight(1.2f), onClick = onOpenFocus
+                R.drawable.ic_dashboard_timer, "Sesi fokus", false, Modifier.weight(1.0f), onClick = onOpenFocus
             )
         }
         AddTaskAction(onAddTask, Modifier.align(Alignment.TopCenter))
