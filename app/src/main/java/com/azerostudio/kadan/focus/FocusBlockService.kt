@@ -26,10 +26,26 @@ internal fun protectedPackages(context: Context): Set<String> {
     return launchers.toSet() + setOf(context.packageName, "android", "com.android.settings", "com.android.systemui")
 }
 
-internal fun isFocusAccessibilityEnabled(context: Context): Boolean =
-    context.getSystemService(AccessibilityManager::class.java)
+internal fun isFocusAccessibilityEnabled(context: Context): Boolean {
+    // HyperOS bisa melaporkan nama service relatif (".focus.FocusBlockService"),
+    // jadi jangan bandingkan nama persis — cek paket + akhiran nama, dan
+    // fallback ke Settings.Secure daftar service yang diaktifkan user.
+    val byManager = context.getSystemService(AccessibilityManager::class.java)
         .getEnabledAccessibilityServiceList(AccessibilityServiceInfo.FEEDBACK_ALL_MASK)
-        .any { it.resolveInfo.serviceInfo.name == FocusBlockService::class.java.name }
+        .any {
+            val info = it.resolveInfo.serviceInfo
+            info.packageName == context.packageName &&
+                info.name.endsWith("FocusBlockService")
+        }
+    if (byManager) return true
+    val enabled = android.provider.Settings.Secure.getString(
+        context.contentResolver,
+        android.provider.Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES
+    ) ?: return false
+    return enabled.split(':').any {
+        it.contains(context.packageName) && it.contains("FocusBlockService")
+    }
+}
 
 class FocusBlockService : AccessibilityService() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
