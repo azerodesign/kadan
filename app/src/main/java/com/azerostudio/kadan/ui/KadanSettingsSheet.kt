@@ -140,8 +140,8 @@ internal fun KadanSettingsSheet(
                 Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
                     Icon(painterResource(R.drawable.ic_kadan_note), null, Modifier.size(30.dp), tint = MaterialTheme.colorScheme.primary)
                     Column(Modifier.weight(1f).padding(start = 12.dp)) {
-                        Text("Note", fontWeight = FontWeight.Bold)
-                        Text("Markdown + wikilink [[…]] ala Obsidian", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("Knote", fontWeight = FontWeight.Bold)
+                        Text("Fitur utama: markdown + wikilink [[…]] ala Obsidian", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     Text("›", style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.primary)
                 }
@@ -301,6 +301,12 @@ private fun UpdateSection() {
         UpdateUiPhase.READY -> "Siap install — installer dibuka, ikuti langkahnya"
         UpdateUiPhase.FAILED, UpdateUiPhase.IDLE -> status
     }
+    if (phase == UpdateUiPhase.DOWNLOADING || phase == UpdateUiPhase.CHECKING) {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
+            androidx.compose.material3.CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 3.dp)
+            Text("  Mengunduh… jangan tutup Kadan", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+        }
+    }
     if (headline != null) {
         Text(
             headline,
@@ -343,7 +349,7 @@ private fun UpdateSection() {
             )
             LinearProgressIndicator(
                 progress = { animated },
-                modifier = Modifier.fillMaxWidth().padding(top = 8.dp).height(8.dp),
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp).height(12.dp),
                 color = MaterialTheme.colorScheme.primary,
                 trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
                 strokeCap = StrokeCap.Round
