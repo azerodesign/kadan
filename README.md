@@ -1,4 +1,4 @@
-# Kadan — v1.7.0
+# Kadan — v1.8.0
 
 Kadan adalah aplikasi pengingat pribadi, full Kotlin, untuk satu masalah
 spesifik: Wildan sering lupa apa yang harus dikerjakan hari itu. Bukan
@@ -14,6 +14,30 @@ aplikasi yang nyamperin lewat notifikasi.
 - **Data:** Room, lokal saja. Tanpa login, tanpa sync, tanpa iklan.
 - **Ringan:** tanpa backend, tanpa gambar berat, target HP mid-range
   dengan storage terbatas.
+
+## Baru di v1.8.0 — Knote fluid redesign
+
+Knote tidak lagi daftar kaku satu kolom:
+
+- **Masonry 2 kolom** — kartu staggered tinggi bervariasi, entrance
+  stagger fade+rise, press scale spring saat ditekan.
+- **Kartu hidup** — strip gradient royal per knote (dari #tag pertama /
+  hash judul), chip #tag dari body (ketuk = filter), chip jumlah
+  wikilink, progress checkbox, waktu relatif ("baru saja", "5 mnt
+  lalu") + jumlah kata, indikator pin.
+- **Header hero** — gradient royal + maskot kucing + chip statistik
+  (total, disematkan, wikilink, #tag).
+- **Filter & urutan** — chip Semua / Disematkan / #tag yang ditemukan,
+  toggle Terbaru / Judul A–Z, seksi Disematkan selalu di atas,
+  pencarian dengan tombol clear animasi.
+- **FAB extended** "+ Knote baru" yang menyusut jadi ikon saat scroll,
+  menggantikan tombol full-width.
+- **Long-press kartu** — sematkan/lepas sematan, buka, hapus
+  (dengan konfirmasi).
+- **Editor** — toolbar markdown + tombol #tag, hitung kata live,
+  chip #tag live, autosave debounce 1,2 detik dengan indikator status.
+- **Empty state** — maskot + CTA + template Jurnal/Ide/PR yang membuat
+  knote terisi lalu langsung membuka editor.
 
 ## Baru di v1.7.0 — update besar dari ROADMAP
 
