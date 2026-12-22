@@ -101,6 +101,7 @@
              launcher sends APPWIDGET_UPDATE to this receiver. -->
         <receiver
             android:name=".widget.KadanWidgetProvider"
+            android:label="Kadan — Hari Ini"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
