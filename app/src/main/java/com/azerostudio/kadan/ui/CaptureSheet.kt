@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -134,13 +135,13 @@ fun CaptureSheet(
             modifier = Modifier
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+                .padding(horizontal = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(painterResource(R.drawable.ic_kadan_checklist), null, Modifier.size(40.dp), tint = MaterialTheme.colorScheme.primary)
+                Icon(painterResource(R.drawable.ic_kadan_checklist), null, Modifier.size(30.dp), tint = MaterialTheme.colorScheme.primary)
                 Column(Modifier.padding(start = 12.dp)) {
-                    Text(if (editingTask != null) "Ubah tugas" else "Tambah tugas", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold)
+                    Text(if (editingTask != null) "Ubah tugas" else "Tambah tugas", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold)
                     Text("Atur rencana kecilmu hari ini", color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
@@ -161,6 +162,7 @@ fun CaptureSheet(
             ) {
                 for (category in Category.entries) {
                     FilterChip(
+                        modifier = Modifier.heightIn(min = 36.dp),
                         selected = categoryLabel == category.label,
                         onClick = {
                             categoryLabel = category.label
@@ -175,6 +177,7 @@ fun CaptureSheet(
                 }
                 for (custom in customCategories) {
                     FilterChip(
+                        modifier = Modifier.heightIn(min = 36.dp),
                         selected = categoryLabel == custom.label,
                         onClick = { categoryLabel = custom.label },
                         label = { Text(custom.label) },
@@ -188,8 +191,9 @@ fun CaptureSheet(
                     )
                 }
                 AssistChip(
+                    modifier = Modifier.heightIn(min = 36.dp),
                     onClick = { showAddCategory = true },
-                    label = { Text("+ Kategori") },
+                    label = { Text("Kategori") },
                     leadingIcon = {
                         Icon(
                             painterResource(R.drawable.ic_dashboard_add),
@@ -214,6 +218,7 @@ fun CaptureSheet(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 AssistChip(
+                    modifier = Modifier.heightIn(min = 36.dp),
                     onClick = {
                         val target = LocalDateTime.now(zone).plusHours(1)
                         dueDateEpochDay = target.toLocalDate().toEpochDay()
@@ -222,6 +227,7 @@ fun CaptureSheet(
                     label = { Text("1 jam lagi") }
                 )
                 AssistChip(
+                    modifier = Modifier.heightIn(min = 36.dp),
                     onClick = {
                         val now = LocalDateTime.now(zone)
                         // Nanti malam = 19.00; kalau sudah lewat, besok malam.
@@ -232,6 +238,7 @@ fun CaptureSheet(
                     label = { Text("Nanti malam") }
                 )
                 AssistChip(
+                    modifier = Modifier.heightIn(min = 36.dp),
                     onClick = {
                         dueDateEpochDay = LocalDate.now(zone).plusDays(1).toEpochDay()
                         dueTimeMinutes = 7 * 60
@@ -241,8 +248,8 @@ fun CaptureSheet(
             }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Card(onClick = { showDatePicker = true }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
-                    Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(painterResource(R.drawable.ic_dashboard_calendar_today), null, Modifier.size(28.dp), tint = MaterialTheme.colorScheme.primary)
+                    Row(Modifier.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(painterResource(R.drawable.ic_dashboard_calendar_today), null, Modifier.size(22.dp), tint = MaterialTheme.colorScheme.primary)
                         Column(Modifier.padding(start = 8.dp)) {
                             Text("Tanggal", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             Text(LocalDate.ofEpochDay(dueDateEpochDay).format(DateTimeFormatter.ofPattern("d MMM yyyy", Locale("id", "ID"))), fontWeight = FontWeight.Bold)
@@ -250,8 +257,8 @@ fun CaptureSheet(
                     }
                 }
                 Card(onClick = { showTimePicker = true }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
-                    Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(painterResource(R.drawable.ic_dashboard_timer), null, Modifier.size(28.dp), tint = MaterialTheme.colorScheme.primary)
+                    Row(Modifier.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(painterResource(R.drawable.ic_dashboard_timer), null, Modifier.size(22.dp), tint = MaterialTheme.colorScheme.primary)
                         Column(Modifier.padding(start = 8.dp)) {
                             Text("Pengingat", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             Text(if (dueTimeMinutes >= 0) "%02d:%02d".format(dueTimeMinutes / 60, dueTimeMinutes % 60) else "Tambah jam", fontWeight = FontWeight.Bold)
@@ -264,16 +271,19 @@ fun CaptureSheet(
             Text("ULANGI", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilterChip(
+                    modifier = Modifier.heightIn(min = 36.dp),
                     selected = recurrence == Task.RECURRENCE_NONE,
                     onClick = { recurrence = Task.RECURRENCE_NONE },
                     label = { Text("Sekali") }
                 )
                 FilterChip(
+                    modifier = Modifier.heightIn(min = 36.dp),
                     selected = recurrence == Task.RECURRENCE_HARIAN,
                     onClick = { recurrence = Task.RECURRENCE_HARIAN },
                     label = { Text("Harian") }
                 )
                 FilterChip(
+                    modifier = Modifier.heightIn(min = 36.dp),
                     selected = recurrence == Task.RECURRENCE_MINGGUAN,
                     onClick = { recurrence = Task.RECURRENCE_MINGGUAN },
                     label = { Text("Mingguan") }
@@ -344,7 +354,7 @@ fun CaptureSheet(
                 }
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(12.dp))
         }
     }
 
@@ -425,6 +435,7 @@ private fun PriorityChip(label: String, value: Int, selected: Int, onSelect: (In
         else -> scheme.primaryContainer to scheme.onPrimaryContainer
     }
     FilterChip(
+        modifier = Modifier.heightIn(min = 36.dp),
         selected = selected == value,
         onClick = { onSelect(value) },
         label = { Text(label) },
@@ -479,13 +490,13 @@ private fun AddCategoryDialog(
                                 )
                             ) {
                                 Box(
-                                    Modifier.size(48.dp),
+                                    Modifier.size(44.dp),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Icon(
                                         painterResource(option.res),
                                         contentDescription = option.label,
-                                        modifier = Modifier.size(26.dp),
+                                        modifier = Modifier.size(23.dp),
                                         tint = if (isSelected) {
                                             MaterialTheme.colorScheme.onPrimaryContainer
                                         } else {
