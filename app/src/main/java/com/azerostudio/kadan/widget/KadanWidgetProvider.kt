@@ -38,7 +38,7 @@ import kotlinx.coroutines.launch
  *    marks it done right from the widget (DB write + alarm cancel +
  *    widget refresh), and a "+N lagi" line when there are more
  *  - quick actions: "+ Tugas" opens CaptureSheet (same intent as the
- *    PR nudge), "Note" opens the notes screen, "Buka" opens the app
+ *    PR nudge), "Knote" opens the Knote screen, "Buka" opens the app
  *
  * Refresh: every 30 min by the system (updatePeriodMillis, the
  * platform minimum) AND immediately whenever task data changes —
