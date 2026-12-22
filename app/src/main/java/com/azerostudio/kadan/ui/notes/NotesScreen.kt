@@ -66,14 +66,17 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -157,7 +160,8 @@ import kotlin.math.sin
  * template Rapat/Jurnal/Ide/PR/Belanja.
  * Editor: mode Baca (WYSIWYG-lite, simbol markdown disembunyikan,
  * heading/tebal/miring/kutipan/kode/checkbox terformat) vs Tulis
- * (markdown + toolbar), panel properti (warna royal, ikon cover,
+ * (markdown + toolbar), properti di bottom sheet terpisah
+ * (v2.0.9, bukan panel inline di atas editor; warna royal, ikon cover,
  * label, pengingat, gambar galeri lokal), statistik kata/waktu baca/
  * progres checklist, backlinks + tautan keluar, duplikat,
  * bagikan/ekspor .md & .txt, arsip & sampah (pulihkan/hapus permanen).
@@ -1662,6 +1666,7 @@ private data class KnoteSnapshot(
     val imagePath: String
 )
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun NoteEditor(
     notes: List<Note>,
@@ -1827,7 +1832,9 @@ private fun NoteEditor(
         ).show()
     }
 
-    BackHandler { leave(onBackToList) }
+    BackHandler {
+        if (showProperties) showProperties = false else leave(onBackToList)
+    }
 
     // Buka langsung nulis: masuk mode Edit = fokus ke isi, kursor di akhir.
     LaunchedEffect(preview) {
@@ -1853,8 +1860,11 @@ private fun NoteEditor(
             },
             onBack = { leave(onBackToList) }
         ) {
-            // Mode Baca/Tulis/Properti (v2.0.7): ikon saja, pill ringkas
-            // sejajar header — tanpa kotak segmented selebar layar.
+            // Mode Baca/Tulis (v2.0.7) + Properti (v2.0.9): ikon saja,
+            // pill ringkas sejajar header. Properti BUKAN mode inline
+            // lagi — ikon info membuka bottom sheet terpisah, editor
+            // tetap bersih judul + toolbar + isi, tanpa panel nyampur
+            // di atas editor.
             Row(
                 modifier = Modifier
                     .clip(RoundedCornerShape(999.dp))
@@ -1874,10 +1884,10 @@ private fun NoteEditor(
                     selected = !preview
                 ) { preview = false }
                 KnoteModeIcon(
-                    description = "Properti knote",
+                    description = "Properti knote — buka panel properti",
                     iconRes = R.drawable.ic_kadan_info,
                     selected = showProperties
-                ) { showProperties = !showProperties }
+                ) { showProperties = true }
             }
             if (existing != null) {
                 IconButton(onClick = { onTogglePinned(existing) }, modifier = Modifier.size(44.dp)) {
@@ -1986,192 +1996,6 @@ private fun NoteEditor(
                             onBackToList()
                         }
                     }
-                }
-            }
-        }
-
-        if (showProperties) {
-            Column(
-                modifier = Modifier.fillMaxWidth()
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(MaterialTheme.colorScheme.surfaceContainerLow)
-                    .padding(12.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Text(
-                    "Warna knote",
-                    style = MaterialTheme.typography.bodySmall,
-                    fontWeight = FontWeight.ExtraBold,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    // Otomatis (hash judul/tag)
-                    Box(
-                        Modifier.size(34.dp).clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.surfaceContainerHighest)
-                            .border(
-                                if (colorIndex == -1) 2.5.dp else 1.dp,
-                                if (colorIndex == -1) MaterialTheme.colorScheme.primary
-                                else MaterialTheme.colorScheme.outlineVariant,
-                                CircleShape
-                            )
-                            .clickable { colorIndex = -1 },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            "A",
-                            fontWeight = FontWeight.ExtraBold,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                    KnoteAccents.forEachIndexed { index, pair ->
-                        Box(
-                            Modifier.size(34.dp).clip(CircleShape)
-                                .background(
-                                    Brush.linearGradient(listOf(pair.first, pair.second))
-                                )
-                                .border(
-                                    if (colorIndex == index) 2.5.dp else 0.dp,
-                                    MaterialTheme.colorScheme.onSurface,
-                                    CircleShape
-                                )
-                                .clickable { colorIndex = index },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            if (colorIndex == index) {
-                                Icon(
-                                    painterResource(R.drawable.ic_dashboard_check),
-                                    contentDescription = "Warna terpilih",
-                                    tint = DashboardIce,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                            }
-                        }
-                    }
-                }
-                Text(
-                    "Ikon cover",
-                    style = MaterialTheme.typography.bodySmall,
-                    fontWeight = FontWeight.ExtraBold,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Row(
-                    modifier = Modifier.horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    KnoteIconKeys.forEach { (key, _) ->
-                        val selected = icon == key
-                        Box(
-                            Modifier.size(36.dp).clip(RoundedCornerShape(11.dp))
-                                .background(
-                                    if (selected) MaterialTheme.colorScheme.primaryContainer
-                                    else MaterialTheme.colorScheme.surfaceContainerHighest
-                                )
-                                .border(
-                                    if (selected) 2.dp else 0.dp,
-                                    MaterialTheme.colorScheme.primary,
-                                    RoundedCornerShape(11.dp)
-                                )
-                                .clickable { icon = key },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                painterResource(knoteIconRes(key)),
-                                contentDescription = key.ifBlank { "knote" },
-                                tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                modifier = Modifier.size(19.dp)
-                            )
-                        }
-                    }
-                }
-                OutlinedTextField(
-                    value = label,
-                    onValueChange = { label = it.take(32) },
-                    modifier = Modifier.fillMaxWidth(),
-                    singleLine = true,
-                    label = { Text("Label / folder") },
-                    placeholder = { Text("mis. Sekolah, Ide, Pribadi") },
-                    shape = RoundedCornerShape(14.dp)
-                )
-                Row(
-                    modifier = Modifier.horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    KnoteLabelSuggestions.forEach { suggestion ->
-                        KnoteFilterChip(
-                            label = suggestion,
-                            selected = label.equals(suggestion, ignoreCase = true)
-                        ) { label = suggestion }
-                    }
-                }
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Icon(
-                        painterResource(R.drawable.ic_kadan_notifications),
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(19.dp)
-                    )
-                    Text(
-                        if (reminderAt > System.currentTimeMillis()) {
-                            "Pengingat ${noteDateLabel(reminderAt)}"
-                        } else {
-                            "Tanpa pengingat"
-                        },
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.weight(1f)
-                    )
-                    if (reminderAt != 0L) {
-                        TextButton(onClick = { reminderAt = 0L }) { Text("Hapus") }
-                    }
-                    OutlinedButton(
-                        onClick = { pickReminder() },
-                        shape = RoundedCornerShape(12.dp)
-                    ) { Text("Atur") }
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    KnoteFilterChip(label = "+1 jam", selected = false) {
-                        reminderAt = System.currentTimeMillis() + 3_600_000
-                    }
-                    KnoteFilterChip(label = "Besok 08.00", selected = false) {
-                        reminderAt = LocalDate.now(NoteZone).plusDays(1)
-                            .atTime(8, 0).atZone(NoteZone).toInstant().toEpochMilli()
-                    }
-                    KnoteFilterChip(
-                        label = if (imagePath.isBlank()) "Lampirkan gambar" else "Ganti gambar",
-                        selected = false,
-                        icon = R.drawable.ic_kadan_visibility
-                    ) { imagePicker.launch("image/*") }
-                }
-                // Metadata rapi (v2.0.7): dibuat/diubah/kata/tautan.
-                HorizontalDivider(
-                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
-                )
-                val metaNote = notes.firstOrNull { it.id == editingId }
-                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    if (metaNote != null) {
-                        EditorMetaItem(
-                            R.drawable.ic_dashboard_calendar_today,
-                            "Dibuat ${noteDateLabel(metaNote.createdAt)}"
-                        )
-                        EditorMetaItem(
-                            R.drawable.ic_kadan_edit,
-                            "Diubah ${noteDateLabel(metaNote.updatedAt)}"
-                        )
-                        EditorMetaItem(
-                            R.drawable.ic_kadan_graph,
-                            "Tautan keluar ${outgoingLinksOf(linkNotes, metaNote).size}" +
-                                " · Backlinks ${backlinksOf(linkNotes, metaNote).size}"
-                        )
-                    }
-                    EditorMetaItem(
-                        R.drawable.ic_kadan_text,
-                        "$liveWords kata · ~${readingMinutes(liveWords)} mnt baca" +
-                            if (totalChecks > 0) " · Checklist $doneChecks/$totalChecks" else ""
-                    )
                 }
             }
         }
@@ -2562,6 +2386,262 @@ private fun NoteEditor(
                     shape = RoundedCornerShape(16.dp)
                 ) {
                     Text("Hapus permanen", color = MaterialTheme.colorScheme.error)
+                }
+            }
+        }
+    }
+
+    // Properti knote (v2.0.9): bottom sheet terpisah, BUKAN panel
+    // inline di atas editor. Editor selalu bersih — header, banner
+    // judul, meta ringkas, lalu isi/toolbar — properti hanya muncul
+    // saat ikon info diketuk, menutup lewat swipe/tombol Selesai/back,
+    // tanpa menggeser atau menimpa isi editor.
+    if (showProperties) {
+        ModalBottomSheet(
+            onDismissRequest = { showProperties = false },
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+            shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+        ) {
+            Column(
+                modifier = Modifier.fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp)
+                    .padding(bottom = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Box(
+                        Modifier.size(38.dp).clip(RoundedCornerShape(12.dp))
+                            .background(
+                                Brush.linearGradient(listOf(accent.first, accent.second))
+                            ),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            painterResource(knoteIconRes(icon)),
+                            contentDescription = null,
+                            tint = DashboardIce,
+                            modifier = Modifier.size(21.dp)
+                        )
+                    }
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            "Properti knote",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            title.ifBlank { "(tanpa judul)" },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    IconButton(
+                        onClick = { showProperties = false },
+                        modifier = Modifier.size(40.dp)
+                    ) {
+                        Icon(
+                            painterResource(R.drawable.ic_kadan_close),
+                            contentDescription = "Tutup properti",
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                }
+                Text(
+                    "Warna knote",
+                    style = MaterialTheme.typography.bodySmall,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    // Otomatis (hash judul/tag)
+                    Box(
+                        Modifier.size(34.dp).clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+                            .border(
+                                if (colorIndex == -1) 2.5.dp else 1.dp,
+                                if (colorIndex == -1) MaterialTheme.colorScheme.primary
+                                else MaterialTheme.colorScheme.outlineVariant,
+                                CircleShape
+                            )
+                            .clickable { colorIndex = -1 },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            "A",
+                            fontWeight = FontWeight.ExtraBold,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    KnoteAccents.forEachIndexed { index, pair ->
+                        Box(
+                            Modifier.size(34.dp).clip(CircleShape)
+                                .background(
+                                    Brush.linearGradient(listOf(pair.first, pair.second))
+                                )
+                                .border(
+                                    if (colorIndex == index) 2.5.dp else 0.dp,
+                                    MaterialTheme.colorScheme.onSurface,
+                                    CircleShape
+                                )
+                                .clickable { colorIndex = index },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            if (colorIndex == index) {
+                                Icon(
+                                    painterResource(R.drawable.ic_dashboard_check),
+                                    contentDescription = "Warna terpilih",
+                                    tint = DashboardIce,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+                        }
+                    }
+                }
+                Text(
+                    "Ikon cover",
+                    style = MaterialTheme.typography.bodySmall,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Row(
+                    modifier = Modifier.horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    KnoteIconKeys.forEach { (key, _) ->
+                        val selected = icon == key
+                        Box(
+                            Modifier.size(36.dp).clip(RoundedCornerShape(11.dp))
+                                .background(
+                                    if (selected) MaterialTheme.colorScheme.primaryContainer
+                                    else MaterialTheme.colorScheme.surfaceContainerHighest
+                                )
+                                .border(
+                                    if (selected) 2.dp else 0.dp,
+                                    MaterialTheme.colorScheme.primary,
+                                    RoundedCornerShape(11.dp)
+                                )
+                                .clickable { icon = key },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                painterResource(knoteIconRes(key)),
+                                contentDescription = key.ifBlank { "knote" },
+                                tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                modifier = Modifier.size(19.dp)
+                            )
+                        }
+                    }
+                }
+                OutlinedTextField(
+                    value = label,
+                    onValueChange = { label = it.take(32) },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    label = { Text("Label / folder") },
+                    placeholder = { Text("mis. Sekolah, Ide, Pribadi") },
+                    shape = RoundedCornerShape(14.dp)
+                )
+                Row(
+                    modifier = Modifier.horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    KnoteLabelSuggestions.forEach { suggestion ->
+                        KnoteFilterChip(
+                            label = suggestion,
+                            selected = label.equals(suggestion, ignoreCase = true)
+                        ) { label = suggestion }
+                    }
+                }
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Icon(
+                        painterResource(R.drawable.ic_kadan_notifications),
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(19.dp)
+                    )
+                    Text(
+                        if (reminderAt > System.currentTimeMillis()) {
+                            "Pengingat ${noteDateLabel(reminderAt)}"
+                        } else {
+                            "Tanpa pengingat"
+                        },
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.weight(1f)
+                    )
+                    if (reminderAt != 0L) {
+                        TextButton(onClick = { reminderAt = 0L }) { Text("Hapus") }
+                    }
+                    OutlinedButton(
+                        onClick = { pickReminder() },
+                        shape = RoundedCornerShape(12.dp)
+                    ) { Text("Atur") }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    KnoteFilterChip(label = "+1 jam", selected = false) {
+                        reminderAt = System.currentTimeMillis() + 3_600_000
+                    }
+                    KnoteFilterChip(label = "Besok 08.00", selected = false) {
+                        reminderAt = LocalDate.now(NoteZone).plusDays(1)
+                            .atTime(8, 0).atZone(NoteZone).toInstant().toEpochMilli()
+                    }
+                    KnoteFilterChip(
+                        label = if (imagePath.isBlank()) "Lampirkan gambar" else "Ganti gambar",
+                        selected = false,
+                        icon = R.drawable.ic_kadan_visibility
+                    ) { imagePicker.launch("image/*") }
+                }
+                // Metadata rapi (v2.0.7): dibuat/diubah/kata/tautan.
+                HorizontalDivider(
+                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
+                )
+                val metaNote = notes.firstOrNull { it.id == editingId }
+                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    if (metaNote != null) {
+                        EditorMetaItem(
+                            R.drawable.ic_dashboard_calendar_today,
+                            "Dibuat ${noteDateLabel(metaNote.createdAt)}"
+                        )
+                        EditorMetaItem(
+                            R.drawable.ic_kadan_edit,
+                            "Diubah ${noteDateLabel(metaNote.updatedAt)}"
+                        )
+                        EditorMetaItem(
+                            R.drawable.ic_kadan_graph,
+                            "Tautan keluar ${outgoingLinksOf(linkNotes, metaNote).size}" +
+                                " · Backlinks ${backlinksOf(linkNotes, metaNote).size}"
+                        )
+                    }
+                    EditorMetaItem(
+                        R.drawable.ic_kadan_text,
+                        "$liveWords kata · ~${readingMinutes(liveWords)} mnt baca" +
+                            if (totalChecks > 0) " · Checklist $doneChecks/$totalChecks" else ""
+                    )
+                }
+                Button(
+                    onClick = { showProperties = false },
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 46.dp),
+                    shape = RoundedCornerShape(14.dp)
+                ) {
+                    Icon(
+                        painterResource(R.drawable.ic_dashboard_check),
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text("Selesai", fontWeight = FontWeight.ExtraBold)
                 }
             }
         }

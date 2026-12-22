@@ -51,11 +51,11 @@ internal fun KadanUpdateCard(onDismiss: () -> Unit) {
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    "Fix kecil: halaman Tugas terjadwal tidak lagi " +
-                        "membuka kalender sendiri.",
+                    "Editor Knote dibersihkan: Properti tidak lagi " +
+                        "nyampur di atas editor.",
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                UpdateRow(R.drawable.ic_dashboard_calendar_today, "Kalender tidak kebuka sendiri", "Masuk Tugas terjadwal sekarang langsung menampilkan daftarnya. Dialog Pilih tanggal hanya terbuka saat tanggalnya diketuk")
+                UpdateRow(R.drawable.ic_kadan_info, "Properti Knote jadi bottom sheet", "Editor sekarang langsung judul, meta, isi, dan toolbar. Ketuk ikon info di header buat warna, ikon cover, label, pengingat, gambar, dan metadata — muncul sebagai sheet terpisah, tutup pakai swipe/Selesai/back, isi tidak bergeser")
                 UpdateRow(R.drawable.ic_kadan_text, "Tambah tugas mode Teks tetap ada", "Switch Biasa | Teks di atas form Tambah tugas. Tulis \"PR matematika besok jam 7 malam prioritas tinggi\" — tanggal, jam, prioritas, kategori, dan ulangi dibaca otomatis, tampil sebagai chip, dan tetap bisa diubah sebelum Simpan")
                 UpdateRow(R.drawable.ic_kadan_focus, "Layar kunci fokus tidak glitch", "Overlay blokir naik dan stabil sebelum aplikasi pilihan kebuka penuh, tanpa kedip launcher dan tanpa naik lagi sesudah kamu menekan tombol keluar")
                 UpdateRow(R.drawable.ic_dashboard_timer, "Lebih ringan", "Animasi pulse dan countdown tidak lagi menggambar ulang seluruh layar tiap frame/detik; scroll Knote dan daftar tugas lebih mulus")

@@ -1,4 +1,4 @@
-# Kadan — v2.0.8
+# Kadan — v2.0.9
 
 <p align="center"><img src="kadan-logo.png" alt="Logo Kadan" width="160"></p>
 
@@ -16,6 +16,19 @@ aplikasi yang nyamperin lewat notifikasi.
 - **Data:** Room, lokal saja. Tanpa login, tanpa sync, tanpa iklan.
 - **Ringan:** tanpa backend, tanpa gambar berat, target HP mid-range
   dengan storage terbatas.
+
+## Baru di v2.0.9 — Properti Knote pindah ke bottom sheet
+
+- Panel Properti tidak lagi nyampur inline di atas editor. Editor
+  sekarang selalu bersih: header (ikon Baca/Tulis/Properti), banner
+  judul, meta ringkas, lalu isi + toolbar format.
+- Ketuk ikon info di header buat membuka **Properti knote** sebagai
+  bottom sheet Material 3 terpisah (warna royal, ikon cover,
+  label/folder, pengingat, lampiran gambar, metadata
+  dibuat/diubah/kata/tautan). Tutup lewat swipe, tombol Selesai,
+  ikon tutup, atau back — isi editor tidak bergeser/tertindih.
+- Semua kontrol properti yang lama dipertahankan apa adanya,
+  autosave tetap jalan. Tanpa migrasi DB.
 
 ## Baru di v2.0.8 — Knote kerasa app catatan beneran
 
