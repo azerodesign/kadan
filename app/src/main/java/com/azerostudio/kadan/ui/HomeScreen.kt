@@ -107,7 +107,7 @@ fun HomeScreen(
                     sessions.completeQuietMode(current)
                     break
                 }
-                delay(200L)
+                delay(500L) // v2.0.2: tampilan per detik, 200 ms cuma bangunkan loop
             }
         }
     }
