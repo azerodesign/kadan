@@ -64,6 +64,8 @@ internal fun KadanSettingsSheet(
     onOpenExactAlarmSettings: () -> Unit,
     onOpenNotificationSettings: () -> Unit,
     onOpenDeviceInfo: () -> Unit,
+    onOpenNotes: () -> Unit = {},
+    onOpenData: () -> Unit = {},
     onDismiss: () -> Unit
 ) {
     ModalBottomSheet(onDismissRequest = onDismiss) {
@@ -128,6 +130,36 @@ internal fun KadanSettingsSheet(
                 onOpenExactAlarmSettings = onOpenExactAlarmSettings,
                 onOpenNotificationSettings = onOpenNotificationSettings
             )
+
+            Card(
+                onClick = onOpenNotes,
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(20.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
+            ) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Vault note", fontWeight = FontWeight.Bold)
+                        Text("Note markdown gaya Obsidian: #tag, [[link]], pin, cari", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    Text("›", style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.primary)
+                }
+            }
+
+            Card(
+                onClick = onOpenData,
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(20.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
+            ) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Struktur data", fontWeight = FontWeight.Bold)
+                        Text("Tabel, kolom, jumlah record, ukuran kadan.db", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    Text("›", style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.primary)
+                }
+            }
 
             Card(
                 onClick = onOpenDeviceInfo,
