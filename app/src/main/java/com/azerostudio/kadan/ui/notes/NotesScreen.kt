@@ -79,7 +79,7 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 /*
- * NotesScreen (v1.6.0) — Obsidian-style notes for Kadan.
+ * NotesScreen (v1.6.0, nama fitur Knote sejak v1.6.1) — Obsidian-style knote for Kadan.
  *
  * Three destinations in one full-screen dialog (same pattern as
  * DeviceInfoScreen): list (+ search), editor/preview, graph.
@@ -118,9 +118,9 @@ internal fun NotesScreen(
     onSaveNote: (note: Note, title: String, body: String) -> Unit,
     onTogglePinned: (Note) -> Unit,
     onDeleteNote: (Note) -> Unit,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    startWithNewNote: Boolean = false
 ) {
-    var destination by remember { mutableStateOf<NotesDestination>(NotesDestination.List) }
 
     fun openNote(note: Note) {
         destination = NotesDestination.Editor(note.id, note.title, startInPreview = true)
@@ -134,10 +134,21 @@ internal fun NotesScreen(
 
     fun uniqueNewTitle(): String {
         val taken = notes.map { noteTitleKey(it.title) }.toSet()
-        if (noteTitleKey("Note baru") !in taken) return "Note baru"
+        if (noteTitleKey("Knote baru") !in taken) return "Knote baru"
         var n = 2
-        while (noteTitleKey("Note baru $n") in taken) n++
-        return "Note baru $n"
+        while (noteTitleKey("Knote baru $n") in taken) n++
+        return "Knote baru $n"
+    }
+
+    // Kartu Knote di halaman depan bisa langsung masuk editor knote baru.
+    var destination by remember {
+        mutableStateOf<NotesDestination>(
+            if (startWithNewNote) {
+                NotesDestination.Editor(null, uniqueNewTitle(), false)
+            } else {
+                NotesDestination.List
+            }
+        )
     }
 
     BackHandler {
@@ -210,7 +221,7 @@ private fun NotesHeader(
             Icon(
                 painterResource(R.drawable.ic_kadan_arrow_back),
                 contentDescription = "Kembali",
-                tint = MaterialTheme.colorScheme.primary,
+                tint = MaterialTheme.colorScheme.onPrimaryContainer,
                 modifier = Modifier.size(26.dp)
             )
         }
@@ -251,14 +262,14 @@ private fun NotesList(
     ) {
         NotesHeader(
             title = "Knote",
-            subtitle = "${notes.size} note · $totalLinks koneksi wikilink",
+            subtitle = "${notes.size} knote · $totalLinks koneksi wikilink",
             onBack = onBack
         ) {
             IconButton(onClick = onOpenGraph, modifier = Modifier.size(48.dp)) {
                 Icon(
                     painterResource(R.drawable.ic_kadan_graph),
-                    contentDescription = "Graph note",
-                    tint = MaterialTheme.colorScheme.primary,
+                    contentDescription = "Graph Knote",
+                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
                     modifier = Modifier.size(26.dp)
                 )
             }
@@ -269,7 +280,7 @@ private fun NotesList(
             onValueChange = { query = it },
             modifier = Modifier.fillMaxWidth(),
             singleLine = true,
-            placeholder = { Text("Cari note…") },
+            placeholder = { Text("Cari knote…") },
             leadingIcon = {
                 Icon(
                     painterResource(R.drawable.ic_kadan_search),
@@ -287,7 +298,7 @@ private fun NotesList(
         ) {
             Icon(painterResource(R.drawable.ic_dashboard_add), null, Modifier.size(20.dp))
             Spacer(Modifier.width(8.dp))
-            Text("Note baru", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text("Knote baru", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         }
 
         if (notes.isEmpty()) {
@@ -299,17 +310,17 @@ private fun NotesList(
                 )
             ) {
                 Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("Belum ada note", fontWeight = FontWeight.ExtraBold)
+                    Text("Belum ada knote", fontWeight = FontWeight.ExtraBold)
                     Text(
-                        "Tulis markdown, lalu hubungkan note pakai [[Judul Note]] " +
-                            "seperti Obsidian. Ketuk wikilink buat pindah note.",
+                        Tulis markdown, lalu hubungkan knote pakai [[Judul Knote]] " +
+                            "seperti Obsidian. Ketuk wikilink buat pindah knote.",
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
         } else if (visible.isEmpty()) {
             Text(
-                "Tidak ada note yang cocok dengan \"$query\".",
+                "Tidak ada knote yang cocok dengan \"$query\".",
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = 8.dp)
             )
@@ -333,7 +344,7 @@ private fun NotesList(
                             Icon(
                                 painterResource(R.drawable.ic_kadan_pin),
                                 contentDescription = "Disematkan",
-                                tint = MaterialTheme.colorScheme.primary,
+                                tint = MaterialTheme.colorScheme.onPrimaryContainer,
                                 modifier = Modifier.size(18.dp)
                             )
                             Spacer(Modifier.width(6.dp))
@@ -433,13 +444,13 @@ private fun NoteEditor(
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         NotesHeader(
-            title = if (preview) "Knote" else "Edit Knote",
+            title = if (preview) "Knote" else "Edit knote",
             subtitle = when {
-                duplicateTitle -> "Judul sudah dipakai note lain"
+                duplicateTitle -> "Judul sudah dipakai knote lain"
                 dirty -> "Belum disimpan"
                 savedOnce -> "Tersimpan"
                 existing != null -> "Diubah ${noteDateLabel(existing.updatedAt)}"
-                else -> "Note baru"
+                else -> "Knote baru"
             },
             onBack = { leave(onBackToList) }
         ) {
@@ -449,7 +460,7 @@ private fun NoteEditor(
                         painterResource(R.drawable.ic_kadan_pin),
                         contentDescription = if (existing.pinned) "Lepas sematan" else "Sematkan",
                         tint = if (existing.pinned) {
-                            MaterialTheme.colorScheme.primary
+                            MaterialTheme.colorScheme.onPrimaryContainer
                         } else {
                             MaterialTheme.colorScheme.onSurfaceVariant
                         },
@@ -463,7 +474,7 @@ private fun NoteEditor(
                         if (preview) R.drawable.ic_kadan_note else R.drawable.ic_kadan_visibility
                     ),
                     contentDescription = if (preview) "Edit" else "Pratinjau",
-                    tint = MaterialTheme.colorScheme.primary,
+                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
                     modifier = Modifier.size(26.dp)
                 )
             }
@@ -481,7 +492,7 @@ private fun NoteEditor(
                 )
                 if (bodyValue.text.isBlank()) {
                     Text(
-                        "Note ini masih kosong. Ketuk ikon pensil buat menulis.",
+                        "Knote ini masih kosong. Ketuk ikon pensil buat menulis.",
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 } else {
@@ -536,7 +547,7 @@ private fun NoteEditor(
                     if (backlinks.isNotEmpty()) {
                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                         Text(
-                            "Backlinks — note yang menaut ke sini",
+                            "Backlinks — knote yang menaut ke sini",
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.ExtraBold,
                             color = MaterialTheme.colorScheme.primary
@@ -577,7 +588,7 @@ private fun NoteEditor(
                 placeholder = {
                     Text(
                         "Tulis markdown di sini…\n\n# Judul\n**tebal** *miring*\n" +
-                            "- [ ] tugas\nHubungkan: [[Judul Note Lain]]"
+                            "- [ ] tugas\nHubungkan: [[Judul Knote Lain]]"
                     )
                 },
                 shape = RoundedCornerShape(16.dp)
@@ -612,7 +623,7 @@ private fun NoteEditor(
                 shape = RoundedCornerShape(16.dp)
             ) {
                 Text(
-                    if (preview) "Simpan" else "Simpan note",
+                    if (preview) "Simpan" else "Simpan knote",
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold
                 )
@@ -623,11 +634,11 @@ private fun NoteEditor(
     if (confirmDelete && existing != null) {
         AlertDialog(
             onDismissRequest = { confirmDelete = false },
-            title = { Text("Hapus note ini?") },
+            title = { Text("Hapus knote ini?") },
             text = {
                 Text(
                     "\"${existing.title}\" akan dihapus permanen dari database lokal. " +
-                        "Wikilink ke note ini jadi tidak terhubung."
+                        "Wikilink ke knote ini jadi tidak terhubung."
                 )
             },
             confirmButton = {
@@ -659,7 +670,7 @@ private fun LinkRow(label: String, exists: Boolean, onClick: () -> Unit) {
                 painterResource(R.drawable.ic_kadan_note),
                 contentDescription = null,
                 tint = if (exists) {
-                    MaterialTheme.colorScheme.primary
+                    MaterialTheme.colorScheme.onPrimaryContainer
                 } else {
                     MaterialTheme.colorScheme.onSurfaceVariant
                 },
@@ -725,6 +736,9 @@ private fun applyToolbarAction(value: TextFieldValue, action: ToolbarAction): Te
     val selection = value.selection
     val selected = if (selection.collapsed) "" else text.substring(selection.min, selection.max)
 
+    fun wrap(marker: String, placeholder: String): TextFieldValue =
+        wrapPair(marker, marker, placeholder)
+
     fun wrapPair(open: String, close: String, placeholder: String): TextFieldValue {
         val inner = selected.ifEmpty { placeholder }
         val replacement = "$open$inner$close"
@@ -736,9 +750,6 @@ private fun applyToolbarAction(value: TextFieldValue, action: ToolbarAction): Te
         }
         return TextFieldValue(newText, TextRange(cursor))
     }
-
-    fun wrap(marker: String, placeholder: String): TextFieldValue =
-        wrapPair(marker, marker, placeholder)
 
     fun linePrefix(prefix: String, placeholder: String): TextFieldValue {
         val lineStart = text.lastIndexOf('\n', (selection.min - 1).coerceAtLeast(0)) + 1
@@ -756,7 +767,7 @@ private fun applyToolbarAction(value: TextFieldValue, action: ToolbarAction): Te
         ToolbarAction.BOLD -> wrap("**", "tebal")
         ToolbarAction.ITALIC -> wrap("*", "miring")
         ToolbarAction.CODE -> wrap("`", "kode")
-        ToolbarAction.WIKILINK -> wrapPair("[[", "]]", "Judul Note")
+        ToolbarAction.WIKILINK -> wrapPair("[[", "]]", "Judul Knote")
         ToolbarAction.HEADING -> linePrefix("## ", "Judul")
         ToolbarAction.BULLET -> linePrefix("- ", "poin")
         ToolbarAction.CHECKBOX -> linePrefix("- [ ] ", "tugas")
@@ -852,7 +863,7 @@ private fun MarkdownBody(
                                     Icon(
                                         painterResource(R.drawable.ic_dashboard_check),
                                         contentDescription = "Selesai",
-                                        tint = MaterialTheme.colorScheme.primary,
+                                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
                                         modifier = Modifier.size(16.dp)
                                     )
                                 }
@@ -1040,7 +1051,7 @@ private fun NotesGraph(
         notes.sortedByDescending { degree[it.id] ?: 0 }.take(40)
     }
     val byId = remember(notes) { notes.associateBy { it.id } }
-    val edgeColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)
+    val edgeColor = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.45f)
 
     Column(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())
@@ -1048,14 +1059,14 @@ private fun NotesGraph(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         NotesHeader(
-            title = "Graph note",
-            subtitle = "${notes.size} note · ${edges.size} koneksi wikilink",
+            title = "Graph Knote",
+            subtitle = "${notes.size} knote · ${edges.size} koneksi wikilink",
             onBack = onBack
         )
 
         if (notes.isEmpty()) {
             Text(
-                "Belum ada note. Bikin note dan hubungkan pakai [[Judul]] — " +
+                Belum ada knote. Bikin knote dan hubungkan pakai [[Judul]] — " +
                     "graph-nya muncul di sini.",
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -1116,7 +1127,7 @@ private fun NotesGraph(
                                     .clip(CircleShape)
                                     .background(
                                         if (connections > 0) {
-                                            MaterialTheme.colorScheme.primary
+                                            MaterialTheme.colorScheme.primaryContainer
                                         } else {
                                             MaterialTheme.colorScheme.surfaceContainerHighest
                                         }
@@ -1126,7 +1137,7 @@ private fun NotesGraph(
                                 Text(
                                     note.title.trim().firstOrNull()?.uppercase() ?: "?",
                                     color = if (connections > 0) {
-                                        MaterialTheme.colorScheme.onPrimary
+                                        MaterialTheme.colorScheme.onPrimaryContainer
                                     } else {
                                         MaterialTheme.colorScheme.onSurfaceVariant
                                     },
@@ -1148,7 +1159,7 @@ private fun NotesGraph(
 
             if (notes.size > graphNotes.size) {
                 Text(
-                    "Menampilkan ${graphNotes.size} note paling terhubung dari ${notes.size} note.",
+                    "Menampilkan ${graphNotes.size} knote paling terhubung dari ${notes.size} knote.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -1161,7 +1172,7 @@ private fun NotesGraph(
             )
             if (edges.isEmpty()) {
                 Text(
-                    "Belum ada koneksi. Tulis [[Judul Note Lain]] di dalam note " +
+                    Belum ada koneksi. Tulis [[Judul Knote Lain]] di dalam knote " +
                         "buat menghubungkannya.",
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
