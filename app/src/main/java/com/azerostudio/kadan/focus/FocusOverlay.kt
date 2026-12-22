@@ -14,6 +14,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.animation.DecelerateInterpolator
 import android.widget.FrameLayout
+import android.util.Log
 import android.view.WindowManager
 import android.widget.Button
 import android.widget.ImageView
@@ -51,6 +52,25 @@ internal class FocusOverlay(private val context: Context, private val windowType
         fullScreen: Boolean,
         actions: List<Pair<String, () -> Unit>>,
         blockedAppPackage: String? = null
+    ): TextView? {
+        // Seluruh pembangunan view + addView dibungkus: exception apa pun
+        // di sini (resource, ikon app, token jendela) tidak boleh crash
+        // proses, karena overlay ini juga dipakai accessibility service.
+        return try {
+            showInternal(heading, detail, fullScreen, actions, blockedAppPackage)
+        } catch (error: Exception) {
+            Log.e("KadanFocus", "Gagal menampilkan overlay fokus", error)
+            window = null
+            null
+        }
+    }
+
+    private fun showInternal(
+        heading: String,
+        detail: String,
+        fullScreen: Boolean,
+        actions: List<Pair<String, () -> Unit>>,
+        blockedAppPackage: String?
     ): TextView? {
         hide()
         val (content, detailView) = if (fullScreen) {
