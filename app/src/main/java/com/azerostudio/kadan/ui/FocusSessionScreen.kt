@@ -121,6 +121,8 @@ fun FocusSessionScreen(
     totalSeconds: Int = 0,
     endsAtMillis: Long = 0L,
     blockedPackages: Set<String> = emptySet(),
+    accessibilityGranted: Boolean = true,
+    onOpenAccessibilitySettings: () -> Unit = {},
     quietModeActive: Boolean = false,
     onStartFocus: () -> Unit = {},
     onPauseFocus: () -> Unit = {},
@@ -154,6 +156,7 @@ fun FocusSessionScreen(
     }
     val canSnooze = state == FocusUiState.NotStarted && task != null && !task.isDone
     var showEndConfirm by remember { mutableStateOf(false) }
+    var accessibilityCardDismissed by remember { mutableStateOf(false) }
 
     // Ikon + nama asli aplikasi terkunci. Paket yang sudah ter-uninstall
     // jatuh ke nama paketnya saja, tanpa ikon — bukan crash.
@@ -566,6 +569,33 @@ fun FocusSessionScreen(
                                                 modifier = Modifier.widthIn(max = 140.dp)
                                             )
                                         }
+                                    }
+                                }
+                            }
+                        }
+                        // Aksesibilitas hanya diminta di sini, saat blokir
+                        // aplikasi memang membutuhkannya — tidak mengunci
+                        // sesi: tanpa akses ini sesi tetap jalan, aplikasi
+                        // pilihan saja yang tidak terblokir.
+                        if (!accessibilityGranted && lockedApps.isNotEmpty() &&
+                            !accessibilityCardDismissed &&
+                            (state == FocusUiState.NotStarted || state == FocusUiState.Running)
+                        ) {
+                            Surface(
+                                shape = RoundedCornerShape(16.dp),
+                                color = MaterialTheme.colorScheme.secondaryContainer,
+                                contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                                modifier = Modifier.fillMaxWidth().padding(top = 12.dp)
+                            ) {
+                                Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
+                                    Text(
+                                        "Blokir aplikasi butuh Aksesibilitas Kadan. Tanpa itu sesi tetap bisa jalan, " +
+                                            "tapi aplikasi pilihan tidak akan terblokir.",
+                                        style = MaterialTheme.typography.bodySmall
+                                    )
+                                    Row {
+                                        TextButton(onClick = onOpenAccessibilitySettings) { Text("Atur") }
+                                        TextButton(onClick = { accessibilityCardDismissed = true }) { Text("Nanti saja") }
                                     }
                                 }
                             }
