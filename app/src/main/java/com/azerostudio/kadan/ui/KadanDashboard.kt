@@ -129,7 +129,11 @@ internal fun KadanDashboard(
     onOpenTask: (Task) -> Unit,
     onToggleTask: (Task) -> Unit,
     onFocusTask: (Task) -> Unit,
-    onOpenFocus: () -> Unit
+    onOpenFocus: () -> Unit,
+    notificationsGranted: Boolean = true,
+    onOpenNotificationSettings: () -> Unit = {},
+    allTasks: List<Task> = visibleTasks,
+    reduceMotion: Boolean = false
 ) {
     val colors = if (darkTheme) DarkDashboardColors else LightDashboardColors
     var showCompleted by rememberSaveable { mutableStateOf(false) }
