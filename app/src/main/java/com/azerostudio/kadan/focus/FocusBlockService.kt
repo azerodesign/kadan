@@ -79,6 +79,49 @@ internal fun focusAccessibilityStatus(context: Context): FocusAccessibilityStatu
 internal fun isFocusAccessibilityEnabled(context: Context): Boolean =
     focusAccessibilityStatus(context) == FocusAccessibilityStatus.RUNNING
 
+/**
+ * Paket sistem yang ikut dijeda HANYA selama sesi + mode ketat:
+ * Pengaturan, installer paket (dialog uninstall), pengelola izin,
+ * dan pusat keamanan OEM. Tanpa ini jalan bypass termudah adalah
+ * buka Pengaturan -> force-stop / uninstall / matikan aksesibilitas
+ * di tengah sesi. Di luar sesi paket-paket ini tidak disentuh.
+ */
+internal fun strictPackages(context: Context): Set<String> {
+    val known = setOf(
+        "com.android.settings",
+        "com.android.packageinstaller",
+        "com.google.android.packageinstaller",
+        "com.android.permissioncontroller",
+        "com.google.android.permissioncontroller",
+        "com.miui.securitycenter",
+        "com.miui.packageinstaller",
+        "com.samsung.android.packageinstaller"
+    )
+    val installed = known.filter { pkg ->
+        runCatching { context.packageManager.getApplicationInfo(pkg, 0) }.isSuccess
+    }.toMutableSet()
+    runCatching {
+        context.packageManager.resolveActivity(
+            Intent(android.provider.Settings.ACTION_SETTINGS), 0
+        )?.activityInfo?.packageName
+    }.getOrNull()?.let { installed += it }
+    installed.remove(context.packageName)
+    return installed
+}
+
+/** Paket yang benar-benar dijeda sekarang: pilihan user + (mode ketat ? sistem : kosong). */
+internal fun effectiveBlockedPackages(context: Context, sessions: FocusSessions): Set<String> {
+    val chosen = sessions.blocked.value - context.packageName
+    return if (sessions.strictMode.value) chosen + strictPackages(context) else chosen
+}
+
+internal fun appLabelOf(context: Context, packageName: String): String =
+    runCatching {
+        context.packageManager.getApplicationLabel(
+            context.packageManager.getApplicationInfo(packageName, 0)
+        ).toString()
+    }.getOrDefault(packageName)
+
 class FocusBlockService : AccessibilityService() {
     // Exception tak tertangkap di coroutine Main = proses crash = service
     // mati dan HyperOS menandai "tidak berfungsi" sampai toggle diulang.
@@ -138,7 +181,10 @@ class FocusBlockService : AccessibilityService() {
         scanWindows()
         observer?.cancel()
         observer = scope.launch {
-            sessions.session.combine(sessions.blocked) { session, _ -> session }.collectLatest { session ->
+            sessions.session
+                .combine(sessions.blocked) { session, _ -> session }
+                .combine(sessions.strictMode) { session, _ -> session }
+                .collectLatest { session ->
                 refreshOverlay()
                 if (session == null) return@collectLatest
                 while (true) {
@@ -220,9 +266,10 @@ class FocusBlockService : AccessibilityService() {
         val live = sessions.session.value
         if (live == null || live.isPaused || live.secondsRemaining() == 0) return
         if (packageName == this.packageName) return // overlay/activity sendiri
-        val blocked = sessions.blocked.value
+        val blocked = effectiveBlockedPackages(this, sessions)
         when {
-            packageName in blocked && packageName !in excludedPackages -> {
+            packageName in blocked &&
+                (packageName !in excludedPackages || packageName in strictPackages(this)) -> {
                 val alreadyUp = remainingView != null && foregroundPackage == packageName
                 foregroundPackage = packageName
                 if (!alreadyUp) {
@@ -250,14 +297,16 @@ class FocusBlockService : AccessibilityService() {
     private fun scanWindows() {
         val live = sessions.session.value
         if (live == null || live.isPaused || live.secondsRemaining() == 0) return
-        val blocked = sessions.blocked.value
+        val blocked = effectiveBlockedPackages(this, sessions)
         if (blocked.isEmpty()) return
         val visible = runCatching {
             windows.orEmpty().mapNotNull { window ->
                 runCatching { window.root?.packageName?.toString() }.getOrNull()
             }
         }.getOrDefault(emptyList())
-        val hit = visible.firstOrNull { it in blocked && it !in excludedPackages }
+        val hit = visible.firstOrNull {
+            it in blocked && (it !in excludedPackages || it in strictPackages(this))
+        }
         if (hit != null) onForegroundPackage(hit)
     }
 
@@ -278,14 +327,18 @@ class FocusBlockService : AccessibilityService() {
         val seconds = active?.secondsRemaining() ?: 0
         val packageName = foregroundPackage
         if (active == null || active.isPaused || seconds == 0 || packageName == null ||
-            packageName in excludedPackages || packageName !in sessions.blocked.value
+            packageName !in effectiveBlockedPackages(this, sessions)
         ) {
             // Jangan turunkan overlay yang sudah naik hanya karena
             // foreground sesaat pindah ke permukaan sistem/launcher.
             if (remainingView == null) dismissOverlay()
             return
         }
-        if (remainingView != null) return
+        if (remainingView != null && overlay.isAttached() &&
+            FocusOverlay.showingPackage == packageName
+        ) return
+        // Penjaga cadangan sedang menampilkan layar kunci yang sama.
+        if (remainingView == null && FocusOverlay.showingPackage == packageName) return
         val label = appLabel(packageName)
         overlayAppLabel = label
         remainingView = overlay.show(
