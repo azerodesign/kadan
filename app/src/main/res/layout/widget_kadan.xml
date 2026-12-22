@@ -4,7 +4,7 @@
   RemoteViews only (LinearLayout + TextView). Warna dari colors.xml
   (kadan_royal_*) karena RemoteViews tidak bisa membaca Compose theme.
   Isi: header + hitungan, kartu pengingat berikutnya, sampai 4 tugas
-  hari ini (tombol ✓ = tandai selesai langsung dari widget), lalu
+  hari ini (tombol centang = tandai selesai langsung dari widget), lalu
   quick add / note / buka aplikasi. Baris tugas predefined 4 dan
   di-toggle visibility-nya oleh KadanWidgetProvider.
 -->
@@ -13,7 +13,7 @@
     android:layout_height="match_parent"
     android:background="@drawable/widget_bg"
     android:orientation="vertical"
-    android:padding="16dp">
+    android:padding="14dp">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -26,7 +26,7 @@
             android:layout_height="wrap_content"
             android:text="Kadan"
             android:textColor="@color/kadan_royal_ice"
-            android:textSize="18sp"
+            android:textSize="15sp"
             android:textStyle="bold" />
         <TextView
             android:id="@+id/widget_date"
@@ -49,10 +49,10 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="12dp"
+        android:layout_marginTop="10dp"
         android:background="@drawable/widget_card_bg"
         android:orientation="vertical"
-        android:padding="12dp">
+        android:padding="10dp">
         <TextView
             android:id="@+id/widget_next_label"
             android:layout_width="match_parent"
@@ -85,7 +85,7 @@
     <TextView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="14dp"
+        android:layout_marginTop="10dp"
         android:letterSpacing="0.08"
         android:text="TUGAS HARI INI"
         android:textColor="@color/kadan_royal_pale"
@@ -101,16 +101,15 @@
         android:paddingTop="5dp"
         android:paddingBottom="5dp"
         android:visibility="gone">
-        <TextView
+        <ImageView
             android:id="@+id/widget_check_1"
-            android:layout_width="30dp"
-            android:layout_height="30dp"
+            android:layout_width="32dp"
+            android:layout_height="32dp"
             android:background="@drawable/widget_check_bg"
-            android:gravity="center"
-            android:text="✓"
-            android:textColor="@color/kadan_royal_pale"
-            android:textSize="15sp"
-            android:textStyle="bold" />
+            android:contentDescription="Tandai selesai"
+            android:padding="7dp"
+            android:src="@drawable/ic_dashboard_check"
+            android:tint="@color/kadan_royal_pale" />
         <TextView
             android:id="@+id/widget_task_1"
             android:layout_width="0dp"
@@ -139,16 +138,15 @@
         android:paddingTop="5dp"
         android:paddingBottom="5dp"
         android:visibility="gone">
-        <TextView
+        <ImageView
             android:id="@+id/widget_check_2"
-            android:layout_width="30dp"
-            android:layout_height="30dp"
+            android:layout_width="32dp"
+            android:layout_height="32dp"
             android:background="@drawable/widget_check_bg"
-            android:gravity="center"
-            android:text="✓"
-            android:textColor="@color/kadan_royal_pale"
-            android:textSize="15sp"
-            android:textStyle="bold" />
+            android:contentDescription="Tandai selesai"
+            android:padding="7dp"
+            android:src="@drawable/ic_dashboard_check"
+            android:tint="@color/kadan_royal_pale" />
         <TextView
             android:id="@+id/widget_task_2"
             android:layout_width="0dp"
@@ -177,16 +175,15 @@
         android:paddingTop="5dp"
         android:paddingBottom="5dp"
         android:visibility="gone">
-        <TextView
+        <ImageView
             android:id="@+id/widget_check_3"
-            android:layout_width="30dp"
-            android:layout_height="30dp"
+            android:layout_width="32dp"
+            android:layout_height="32dp"
             android:background="@drawable/widget_check_bg"
-            android:gravity="center"
-            android:text="✓"
-            android:textColor="@color/kadan_royal_pale"
-            android:textSize="15sp"
-            android:textStyle="bold" />
+            android:contentDescription="Tandai selesai"
+            android:padding="7dp"
+            android:src="@drawable/ic_dashboard_check"
+            android:tint="@color/kadan_royal_pale" />
         <TextView
             android:id="@+id/widget_task_3"
             android:layout_width="0dp"
@@ -215,16 +212,15 @@
         android:paddingTop="5dp"
         android:paddingBottom="5dp"
         android:visibility="gone">
-        <TextView
+        <ImageView
             android:id="@+id/widget_check_4"
-            android:layout_width="30dp"
-            android:layout_height="30dp"
+            android:layout_width="32dp"
+            android:layout_height="32dp"
             android:background="@drawable/widget_check_bg"
-            android:gravity="center"
-            android:text="✓"
-            android:textColor="@color/kadan_royal_pale"
-            android:textSize="15sp"
-            android:textStyle="bold" />
+            android:contentDescription="Tandai selesai"
+            android:padding="7dp"
+            android:src="@drawable/ic_dashboard_check"
+            android:tint="@color/kadan_royal_pale" />
         <TextView
             android:id="@+id/widget_task_4"
             android:layout_width="0dp"
@@ -268,7 +264,7 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="14dp"
+        android:layout_marginTop="10dp"
         android:orientation="horizontal">
         <TextView
             android:id="@+id/widget_add"
@@ -277,8 +273,8 @@
             android:layout_weight="1.2"
             android:background="@drawable/widget_button_bg"
             android:gravity="center"
-            android:paddingTop="11dp"
-            android:paddingBottom="11dp"
+            android:paddingTop="9dp"
+            android:paddingBottom="9dp"
             android:text="+ Tugas"
             android:textColor="#FFFFFF"
             android:textSize="14sp"
@@ -291,8 +287,8 @@
             android:layout_weight="1"
             android:background="@drawable/widget_button_ghost_bg"
             android:gravity="center"
-            android:paddingTop="11dp"
-            android:paddingBottom="11dp"
+            android:paddingTop="9dp"
+            android:paddingBottom="9dp"
             android:text="Knote"
             android:textColor="@color/kadan_royal_ice"
             android:textSize="14sp"
@@ -305,8 +301,8 @@
             android:layout_weight="1"
             android:background="@drawable/widget_button_ghost_bg"
             android:gravity="center"
-            android:paddingTop="11dp"
-            android:paddingBottom="11dp"
+            android:paddingTop="9dp"
+            android:paddingBottom="9dp"
             android:text="Buka"
             android:textColor="@color/kadan_royal_ice"
             android:textSize="14sp"
