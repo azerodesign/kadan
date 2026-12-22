@@ -152,3 +152,16 @@ internal val DashboardIce = Color(0xFFEEF2FF)
 // Ujung terang gradient tombol utama: royal pekat #1D44C8, teks ice
 // di atasnya ±6,8:1; ujung dalamnya DashboardDeepOcean lebih pekat lagi.
 internal val DashboardOceanButton = Color(0xFF1D44C8)
+
+// Aksen kartu Knote (v1.8.0): pasangan gradient keluarga royal blue.
+// Dipilih deterministik dari #tag pertama / hash judul di NotesScreen,
+// jadi knote yang sama selalu dapat warna yang sama. Dekoratif saja
+// (strip gradient), tidak pernah jadi warna teks.
+internal val KnoteAccents: List<Pair<Color, Color>> = listOf(
+    RoyalBlueBright to RoyalBlueDeep,
+    Color(0xFF5B7FFF) to Color(0xFF1D44C8),
+    Color(0xFF7A5CFF) to Color(0xFF3A2EA8),
+    Color(0xFF2E9BE6) to Color(0xFF1450B4),
+    Color(0xFF8FA9FF) to Color(0xFF3355D8),
+    Color(0xFF4A6CF7) to Color(0xFF122E7A)
+)
