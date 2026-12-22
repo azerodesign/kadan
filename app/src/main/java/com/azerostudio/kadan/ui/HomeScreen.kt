@@ -320,7 +320,7 @@ fun HomeScreen(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .windowInsetsPadding(WindowInsets.safeDrawing)
-                .padding(bottom = if (focusVisible) 16.dp else 120.dp)
+                .padding(bottom = if (focusVisible) 16.dp else 104.dp)
         )
     }
 
