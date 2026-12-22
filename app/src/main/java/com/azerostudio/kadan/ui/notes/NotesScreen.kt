@@ -2111,8 +2111,8 @@ private fun NotesGraph(
                                 horizontalAlignment = Alignment.CenterHorizontally,
                                 modifier = Modifier
                                     .offset(
-                                        x = maxWidth / 2 + pos.x.dp - 55.dp,
-                                        y = maxHeight / 2 + pos.y.dp - dotSize / 2
+                                        x = (widthDp / 2).dp + pos.x.dp - 55.dp,
+                                        y = (heightDp / 2).dp + pos.y.dp - dotSize / 2
                                     )
                                     .width(110.dp)
                                     .clickable {
