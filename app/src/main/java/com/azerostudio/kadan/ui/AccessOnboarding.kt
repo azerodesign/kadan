@@ -64,7 +64,7 @@ internal fun AccessOnboarding(
                 ) {
                     Column(Modifier.padding(16.dp)) {
                         Text(
-                            "Xiaomi/HyperOS dapat membatasi aksesibilitas untuk APK yang dipasang dari luar Play Store. Jika muncul ‘Aplikasi ditolak aksesnya’ atau ‘Dikontrol oleh Setelan Terbatas’, buka Info aplikasi Kadan, tekan ⋮, lalu pilih Izinkan setelan terbatas. Setelah itu, coba aktifkan Fokus Kadan lagi.",
+                            "Xiaomi/HyperOS dapat membatasi aksesibilitas untuk APK yang dipasang dari luar Play Store. Jika muncul ‘Aplikasi ditolak aksesnya’ atau ‘Dikontrol oleh Setelan Terbatas’, buka Info aplikasi Kadan, tekan ⋮, lalu pilih Izinkan setelan terbatas. Setelah itu, coba aktifkan Fokus Kadan lagi. Kalau toggle sudah nyala tapi tertulis ‘Layanan ini tidak berfungsi’, matikan toggle Fokus Kadan lalu nyalakan lagi — itu yang mengikat ulang layanannya setelah update APK.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSecondaryContainer
                         )
