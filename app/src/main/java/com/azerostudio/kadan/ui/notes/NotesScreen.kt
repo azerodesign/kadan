@@ -111,6 +111,14 @@ private val NoteZone: ZoneId = ZoneId.of("Asia/Jakarta")
 private fun noteDateLabel(epochMillis: Long): String =
     Instant.ofEpochMilli(epochMillis).atZone(NoteZone).format(NoteDateFormat)
 
+private fun uniqueNewNoteTitle(notes: List<Note>): String {
+    val taken = notes.map { noteTitleKey(it.title) }.toSet()
+    if (noteTitleKey("Knote baru") !in taken) return "Knote baru"
+    var n = 2
+    while (noteTitleKey("Knote baru $n") in taken) n++
+    return "Knote baru $n"
+}
+
 @Composable
 internal fun NotesScreen(
     notes: List<Note>,
@@ -121,6 +129,16 @@ internal fun NotesScreen(
     onBack: () -> Unit,
     startWithNewNote: Boolean = false
 ) {
+    // Kartu Knote di halaman depan bisa langsung masuk editor knote baru.
+    var destination by remember {
+        mutableStateOf<NotesDestination>(
+            if (startWithNewNote) {
+                NotesDestination.Editor(null, uniqueNewNoteTitle(notes), false)
+            } else {
+                NotesDestination.List
+            }
+        )
+    }
 
     fun openNote(note: Note) {
         destination = NotesDestination.Editor(note.id, note.title, startInPreview = true)
@@ -132,24 +150,7 @@ internal fun NotesScreen(
         }
     }
 
-    fun uniqueNewTitle(): String {
-        val taken = notes.map { noteTitleKey(it.title) }.toSet()
-        if (noteTitleKey("Knote baru") !in taken) return "Knote baru"
-        var n = 2
-        while (noteTitleKey("Knote baru $n") in taken) n++
-        return "Knote baru $n"
-    }
-
-    // Kartu Knote di halaman depan bisa langsung masuk editor knote baru.
-    var destination by remember {
-        mutableStateOf<NotesDestination>(
-            if (startWithNewNote) {
-                NotesDestination.Editor(null, uniqueNewTitle(), false)
-            } else {
-                NotesDestination.List
-            }
-        )
-    }
+    fun uniqueNewTitle(): String = uniqueNewNoteTitle(notes)
 
     BackHandler {
         when (destination) {
@@ -736,9 +737,6 @@ private fun applyToolbarAction(value: TextFieldValue, action: ToolbarAction): Te
     val selection = value.selection
     val selected = if (selection.collapsed) "" else text.substring(selection.min, selection.max)
 
-    fun wrap(marker: String, placeholder: String): TextFieldValue =
-        wrapPair(marker, marker, placeholder)
-
     fun wrapPair(open: String, close: String, placeholder: String): TextFieldValue {
         val inner = selected.ifEmpty { placeholder }
         val replacement = "$open$inner$close"
@@ -750,6 +748,9 @@ private fun applyToolbarAction(value: TextFieldValue, action: ToolbarAction): Te
         }
         return TextFieldValue(newText, TextRange(cursor))
     }
+
+    fun wrap(marker: String, placeholder: String): TextFieldValue =
+        wrapPair(marker, marker, placeholder)
 
     fun linePrefix(prefix: String, placeholder: String): TextFieldValue {
         val lineStart = text.lastIndexOf('\n', (selection.min - 1).coerceAtLeast(0)) + 1
