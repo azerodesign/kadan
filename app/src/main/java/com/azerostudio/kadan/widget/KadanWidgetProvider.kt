@@ -35,7 +35,7 @@ import kotlinx.coroutines.launch
  *  - header counts: due today / overdue / unfinished, plus the date
  *  - the next reminder (earliest future due time; if none, the most
  *    overdue unfinished task, labelled TELAT so it is never disguised)
- *  - up to 4 unfinished tasks due today, each with a ✓ button that
+ *  - up to 4 unfinished tasks due today, each with a check button that
  *    marks it done right from the widget (DB write + alarm cancel +
  *    widget refresh), and a "+N lagi" line when there are more
  *  - quick actions: "+ Tugas" opens CaptureSheet (same intent as the
@@ -272,7 +272,7 @@ class KadanWidgetProvider : AppWidgetProvider() {
         val intent = Intent(context, KadanWidgetProvider::class.java).apply {
             action = ACTION_COMPLETE_TASK
             // Extras are not part of PendingIntent identity, so the task
-            // id also goes in the data URI to keep each ✓ distinct.
+            // id also goes in the data URI to keep each check distinct.
             data = Uri.parse("kadan://widget/complete/${task.id}")
             putExtra(EXTRA_TASK_ID, task.id)
         }
