@@ -51,6 +51,16 @@ class FocusGuardService : Service() {
     private var warnedPackage: String? = null
     private var warnedAt: Long = 0L
     private var lastNotificationSecond: Int = -1
+    private var lastForegroundAt: Long = 0L
+    private var leftAt: Long = 0L
+    private val launcherPackages: Set<String> by lazy {
+        runCatching {
+            packageManager.queryIntentActivities(
+                Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME),
+                android.content.pm.PackageManager.MATCH_DEFAULT_ONLY
+            ).map { it.activityInfo.packageName }.toSet()
+        }.getOrDefault(emptySet())
+    }
 
     private val tick = object : Runnable {
         override fun run() {
@@ -115,21 +125,46 @@ class FocusGuardService : Service() {
         }
         val foreground = foregroundPackage() ?: return
         val blockedNow = effectiveBlockedPackages(this, sessions)
-        if (foreground == packageName || foreground !in blockedNow) {
-            dismissOverlay()
+        if (foreground !in blockedNow) {
+            // Launcher/transient/Kadan sendiri BUKAN alasan menurunkan
+            // layar kunci: service aksesibilitas memang melempar user
+            // ke HOME setelah layar kunci naik, jadi foreground
+            // launcher adalah keadaan normal saat terkunci. Dulu
+            // penjaga menurunkan layar kuncinya sendiri di sini
+            // (<=700 ms setelah HOME) — UI cuma berkedip lalu hilang,
+            // persis laporan glitch di HyperOS. Hanya app biasa yang
+            // diizinkan yang menurunkan layar kunci penjaga.
+            if (foreground != packageName &&
+                foreground !in launcherPackages &&
+                foreground !in TRANSIENT_PACKAGES
+            ) {
+                dismissOverlay()
+            }
             return
         }
-        if (showingFor == foreground && overlay.isAttached()) {
+        if (showingFor == foreground && overlay.isWindowStale()) {
+            // Sistem mencabut jendela penjaga; bersihkan penanda
+            // supaya layar kunci dibangun ulang di bawah, bukan
+            // dipercaya tampil selamanya.
+            dismissOverlay()
+        }
+        if (showingFor == foreground && overlay.hasWindow()) {
             detailView?.text = "${appLabelOf(this, foreground)} terkunci · sisa ${countdownLabel(seconds)}"
             overlay.updateCountdown(seconds, live.totalSeconds)
             return
         }
         // Layar kunci aksesibilitas sudah tampil untuk paket ini.
-        if (showingFor == null && FocusOverlay.showingPackage == foreground) return
+        if (FocusOverlay.showingPackage == foreground) return
+        // User baru saja keluar lewat tombol layar kunci dan
+        // UsageStats masih melaporkan app terkunci yang lama
+        // (timestamp resume sebelum keluar): jangan naikkan lagi.
+        // Pembukaan baru punya timestamp resume setelah leftAt.
+        if (lastForegroundAt in 1..leftAt) return
         if (!Settings.canDrawOverlays(this)) {
             warnBlockedAppOpened(foreground)
             return
         }
+        sessions.recordBlockedAttemptIfFresh(foreground)
         dismissOverlay()
         val label = appLabelOf(this, foreground)
         detailView = overlay.show(
@@ -141,8 +176,8 @@ class FocusGuardService : Service() {
             totalSeconds = live.totalSeconds,
             blockedAttempts = sessions.blockedAttempts,
             actions = focusBlockActions(this) {
-                leaveGraceUntil = System.currentTimeMillis() + 1_500L
-                lastForeground = null
+                leaveGraceUntil = System.currentTimeMillis() + 4_000L
+                leftAt = System.currentTimeMillis()
                 dismissOverlay()
             }
         )
@@ -165,6 +200,7 @@ class FocusGuardService : Service() {
             events.getNextEvent(event)
             if (event.eventType == UsageEvents.Event.ACTIVITY_RESUMED) {
                 lastForeground = event.packageName
+                lastForegroundAt = event.timeStamp
             }
         }
         return lastForeground
@@ -237,6 +273,14 @@ class FocusGuardService : Service() {
         private const val WARNING_ID = 921_107
         private const val TICK_MS = 700L
         private const val QUERY_WINDOW_MS = 15_000L
+        private val TRANSIENT_PACKAGES = setOf(
+            "android",
+            "com.android.systemui",
+            "com.android.permissioncontroller",
+            "com.google.android.permissioncontroller",
+            "com.android.packageinstaller",
+            "com.google.android.packageinstaller"
+        )
 
         internal fun start(context: Context) {
             try {

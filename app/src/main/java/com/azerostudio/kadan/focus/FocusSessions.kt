@@ -175,6 +175,23 @@ internal class FocusSessions private constructor(private val context: Context) {
         return next
     }
 
+    // Satu percobaan membuka app terkunci dideteksi dua service
+    // (aksesibilitas + penjaga cadangan) plus polling 4x/detik.
+    // Tanpa cooldown bersama, satu kali buka tercatat berkali-kali.
+    private var lastAttemptPackage: String? = null
+    private var lastAttemptAt: Long = 0L
+
+    /** Catat percobaan hanya kalau ini percobaan baru (bukan deteksi ulang). */
+    @Synchronized
+    fun recordBlockedAttemptIfFresh(packageName: String): Boolean {
+        val now = System.currentTimeMillis()
+        if (packageName == lastAttemptPackage && now - lastAttemptAt < 2_500L) return false
+        lastAttemptPackage = packageName
+        lastAttemptAt = now
+        recordBlockedAttempt()
+        return true
+    }
+
     val blockedAttempts: Int get() = prefs.getInt("blocked_attempts", 0)
     val tamperCount: Int get() = prefs.getInt("tamper_count", 0)
 

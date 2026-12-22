@@ -52,11 +52,35 @@ internal class FocusOverlay(private val context: Context, private val windowType
     private val windows = context.getSystemService(WindowManager::class.java)
     private var window: View? = null
     private var ownsBlock: Boolean = false
+    private var ownBlockPackage: String? = null
+    private var detailView: TextView? = null
+    private var shownAtMillis: Long = 0L
     private var ringView: FocusRingView? = null
     private var countdownView: TextView? = null
 
     /** True kalau jendela overlay ini benar-benar masih menempel. */
     fun isAttached(): Boolean = window?.isAttachedToWindow == true
+
+    /**
+     * True kalau overlay ini sudah punya jendela (sudah addView),
+     * walau belum attach ke window manager. INI penjaga "sudah
+     * tampil" yang benar: jendela yang baru ditambahkan belum
+     * isAttachedToWindow sampai frame berikutnya, dan event
+     * aksesibilitas beruntun di celah itu dulu membangun ulang
+     * seluruh layar kunci tiap event (hide+show+animasi dari alpha
+     * 0) — kedip/glitch, UI tidak pernah stabil tampil.
+     */
+    fun hasWindow(): Boolean = window != null
+
+    /**
+     * Jendela ada tapi tidak attach lebih dari 1,5 detik = sistem
+     * sudah mencabutnya (OEM/token basi). Penanda "sedang tampil"
+     * tidak boleh dipercaya selamanya; pemanggil harus membangun
+     * ulang. Di bawah 1,5 detik belum-attach adalah normal.
+     */
+    fun isWindowStale(): Boolean =
+        window != null && window?.isAttachedToWindow != true &&
+            System.currentTimeMillis() - shownAtMillis > 1_500L
 
     /** Update countdown detik + progress ring tanpa membangun ulang overlay. */
     fun updateCountdown(remainingSeconds: Int, totalSeconds: Int) {
@@ -78,6 +102,12 @@ internal class FocusOverlay(private val context: Context, private val windowType
         totalSeconds: Int = 0,
         blockedAttempts: Int = 0
     ): TextView? {
+        // Idempoten untuk layar kunci yang sama: panggilan beruntun
+        // (event aksesibilitas + polling + penjaga cadangan) tidak
+        // boleh membongkar-pasang jendela yang sudah naik.
+        if (fullScreen && blockedAppPackage != null && window != null &&
+            ownBlockPackage == blockedAppPackage && !isWindowStale()
+        ) return detailView
         // Seluruh pembangunan view + addView dibungkus: exception apa pun
         // di sini (resource, ikon app, token jendela) tidak boleh crash
         // proses, karena overlay ini juga dipakai accessibility service.
@@ -86,6 +116,10 @@ internal class FocusOverlay(private val context: Context, private val windowType
         } catch (error: Exception) {
             Log.e("KadanFocus", "Gagal menampilkan overlay fokus", error)
             window = null
+            detailView = null
+            if (ownsBlock && showingPackage == ownBlockPackage) showingPackage = null
+            ownsBlock = false
+            ownBlockPackage = null
             null
         }
     }
@@ -130,8 +164,11 @@ internal class FocusOverlay(private val context: Context, private val windowType
         try {
             windows.addView(content, params)
             window = content
+            shownAtMillis = System.currentTimeMillis()
+            this.detailView = detailView
             if (fullScreen && blockedAppPackage != null) {
                 ownsBlock = true
+                ownBlockPackage = blockedAppPackage
                 showingPackage = blockedAppPackage
                 content.requestFocus()
             }
@@ -383,11 +420,23 @@ internal class FocusOverlay(private val context: Context, private val windowType
     fun hide() {
         ringView = null
         countdownView = null
-        val attached = window ?: return
+        detailView = null
+        val attached = window ?: run {
+            // Tidak ada jendela, tapi penanda milik sendiri jangan
+            // tertinggal (penanda basi = service lain mengira layar
+            // kunci masih tampil dan tidak pernah menampilkannya).
+            if (ownsBlock && showingPackage == ownBlockPackage) showingPackage = null
+            ownsBlock = false
+            ownBlockPackage = null
+            return
+        }
         window = null
         if (ownsBlock) {
             ownsBlock = false
-            showingPackage = null
+            // Hanya hapus penanda kalau memang milik overlay ini;
+            // jangan menghapus penanda layar kunci service lain.
+            if (showingPackage == ownBlockPackage) showingPackage = null
+            ownBlockPackage = null
         }
         try {
             windows.removeViewImmediate(attached)

@@ -1,4 +1,4 @@
-# Kadan — v2.0.0
+# Kadan — v2.0.1
 
 <p align="center"><img src="kadan-logo.png" alt="Logo Kadan" width="160"></p>
 
@@ -16,6 +16,21 @@ aplikasi yang nyamperin lewat notifikasi.
 - **Data:** Room, lokal saja. Tanpa login, tanpa sync, tanpa iklan.
 - **Ringan:** tanpa backend, tanpa gambar berat, target HP mid-range
   dengan storage terbatas.
+
+## Baru di v2.0.1 — fix glitch layar kunci sesi fokus
+
+- Membuka aplikasi pilihan saat sesi fokus berjalan tidak lagi
+  berkedip/glitch tanpa UI: layar kunci fokus sekarang naik sekali
+  dan stabil. Akar masalahnya race antar deteksi aksesibilitas,
+  polling jendela, dan penjaga cadangan — event beruntun membangun
+  ulang overlay yang belum sempat attach, penjaga cadangan
+  menurunkan layar kuncinya sendiri setelah user dilempar ke HOME,
+  dan HOME/pencatatan percobaan berulang tiap polling.
+- Tombol "Kembali ke sesi" dan "Ke layar utama" tetap jalan dan
+  tidak lagi memicu layar kunci naik lagi selama transisi keluar;
+  membuka lagi aplikasi terkunci tetap langsung diblokir. Kalau
+  overlay gagal tampil, Kadan membuka layar sesi sebagai gantinya,
+  bukan cuma melempar ke HOME tanpa penjelasan.
 
 ## Baru di v2.0.0 — Knote jauh lebih kaya
 

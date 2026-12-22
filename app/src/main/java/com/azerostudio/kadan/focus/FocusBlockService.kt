@@ -86,7 +86,23 @@ internal fun isFocusAccessibilityEnabled(context: Context): Boolean =
  * buka Pengaturan -> force-stop / uninstall / matikan aksesibilitas
  * di tengah sesi. Di luar sesi paket-paket ini tidak disentuh.
  */
+// strictPackages() dulu menjalankan query PackageManager di SETIAP
+// event aksesibilitas + tiap polling 250 ms di thread utama —
+// beban yang memperparah kedip saat app terkunci dibuka. Hasilnya
+// praktis tidak berubah dalam satu sesi, jadi di-cache 30 detik.
+@Volatile private var strictCache: Set<String>? = null
+@Volatile private var strictCacheAt: Long = 0L
+
 internal fun strictPackages(context: Context): Set<String> {
+    val now = System.currentTimeMillis()
+    strictCache?.let { if (now - strictCacheAt < 30_000L) return it }
+    val computed = computeStrictPackages(context)
+    strictCache = computed
+    strictCacheAt = now
+    return computed
+}
+
+private fun computeStrictPackages(context: Context): Set<String> {
     val known = setOf(
         "com.android.settings",
         "com.android.packageinstaller",
@@ -145,6 +161,16 @@ class FocusBlockService : AccessibilityService() {
     private var launcherPackages: Set<String> = emptySet()
     private var lastContentEventAt = 0L
     private var lastHomeAt = 0L
+    private var lastFallbackAt = 0L
+    // Setelah user menekan tombol keluar di layar kunci, jendela app
+    // terkunci masih sesaat terlihat selama transisi. Polling/event
+    // konten dalam masa tenggang ini tidak boleh menaikkan lagi
+    // layar kunci (loop keluar -> naik lagi). Event window-state
+    // baru (user benar-benar membuka lagi) tetap langsung diblokir.
+    private var exitGraceUntil = 0L
+    private var exitGracePackage: String? = null
+    private val handler = android.os.Handler(android.os.Looper.getMainLooper())
+    private var pendingDismiss: Runnable? = null
 
     override fun onServiceConnected() {
         super.onServiceConnected()
@@ -233,19 +259,39 @@ class FocusBlockService : AccessibilityService() {
             if (live?.isPaused == true) dismissOverlay()
             return
         }
+        val packageName = event.packageName?.toString()
         when (event.eventType) {
-            AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED,
-            AccessibilityEvent.TYPE_WINDOWS_CHANGED -> Unit
+            AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED -> {
+                if (packageName == null) return
+                // Pembukaan sungguhan mengakhiri masa tenggang keluar.
+                if (packageName == exitGracePackage) {
+                    exitGracePackage = null
+                    exitGraceUntil = 0L
+                }
+                onForegroundPackage(packageName)
+            }
+            AccessibilityEvent.TYPE_WINDOWS_CHANGED -> {
+                // Event ini juga terpicu oleh overlay Kadan sendiri
+                // naik/turun dan paketnya sering null/sistem. Jangan
+                // jadikan dasar menurunkan layar kunci; cukup pindai
+                // jendela yang tampil untuk app terkunci.
+                scanWindows()
+            }
             AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED -> {
-                // Event ini banjir; cukup periksa paketnya berkala.
+                // Event ini banjir dan datang juga dari app di latar
+                // (widget, PiP, app terkunci di belakang overlay).
+                // Hanya peduli kalau paketnya app terkunci (split/
+                // floating); tidak pernah menurunkan layar kunci.
                 val now = System.currentTimeMillis()
                 if (now - lastContentEventAt < 200L) return
                 lastContentEventAt = now
+                if (packageName == null) return
+                if (packageName in effectiveBlockedPackages(this, sessions)) {
+                    onForegroundPackage(packageName)
+                }
             }
             else -> return
         }
-        val packageName = event.packageName?.toString() ?: return
-        onForegroundPackage(packageName)
     }
 
     /**
@@ -270,25 +316,48 @@ class FocusBlockService : AccessibilityService() {
         when {
             packageName in blocked &&
                 (packageName !in excludedPackages || packageName in strictPackages(this)) -> {
-                val alreadyUp = remainingView != null && foregroundPackage == packageName
+                cancelPendingDismiss()
+                // Layar kunci dianggap sudah naik siapa pun pemiliknya
+                // (service ini atau penjaga cadangan). Dulu kalau
+                // penjaga yang menampilkan, remainingView di sini
+                // tetap null sehingga tiap polling mencatat percobaan
+                // baru + HOME berulang tiap 600 ms = glitch.
+                val alreadyUp = FocusOverlay.showingPackage == packageName &&
+                    !overlay.isWindowStale()
                 foregroundPackage = packageName
                 if (!alreadyUp) {
-                    sessions.recordBlockedAttempt()
-                    refreshOverlay()
-                    goHome()
-                } else {
-                    refreshOverlay()
+                    sessions.recordBlockedAttemptIfFresh(packageName)
+                    if (refreshOverlay()) {
+                        goHome()
+                    } else {
+                        // Overlay gagal tampil (token/izin OEM):
+                        // jangan cuma HOME tanpa UI. Buka layar sesi
+                        // Kadan sekali per percobaan sebagai UI yang
+                        // jujur, bukan kedip tanpa penjelasan.
+                        openSessionFallback()
+                    }
                 }
+                // Sudah naik: tidak ada yang perlu dilakukan. Jangan
+                // refresh/HOME berulang — itulah sumber kedipnya.
             }
             packageName in TRANSIENT_PACKAGES -> Unit // overlay tetap naik
             packageName in launcherPackages -> {
                 // Home ditekan saat overlay naik: overlay tetap
                 // menutupi launcher. Tanpa overlay, tidak ada urusan.
-                if (remainingView == null) foregroundPackage = packageName
+                cancelPendingDismiss()
+                if (remainingView == null && FocusOverlay.showingPackage == null) {
+                    foregroundPackage = packageName
+                }
             }
             else -> {
+                // App biasa yang diizinkan ke depan: turunkan layar
+                // kunci, tapi beri jeda singkat. Paket perantara OEM
+                // yang sesaat muncul saat app terkunci dibuka dulu
+                // langsung menurunkan overlay lalu event berikutnya
+                // menaikkannya lagi (flicker). Kalau dalam jeda ini
+                // app terkunci/launcher terdeteksi, penurunan batal.
                 foregroundPackage = packageName
-                dismissOverlay()
+                scheduleDismiss()
             }
         }
     }
@@ -307,7 +376,11 @@ class FocusBlockService : AccessibilityService() {
         val hit = visible.firstOrNull {
             it in blocked && (it !in excludedPackages || it in strictPackages(this))
         }
-        if (hit != null) onForegroundPackage(hit)
+        if (hit == null) return
+        if (hit == exitGracePackage &&
+            System.currentTimeMillis() < exitGraceUntil
+        ) return
+        onForegroundPackage(hit)
     }
 
     private fun goHome() {
@@ -317,12 +390,13 @@ class FocusBlockService : AccessibilityService() {
         runCatching { performGlobalAction(GLOBAL_ACTION_HOME) }
     }
 
-    private fun refreshOverlay() {
+    /** True kalau layar kunci (milik siapa pun) tampil untuk app foreground. */
+    private fun refreshOverlay(): Boolean =
         runCatching { refreshOverlayInternal() }
             .onFailure { Log.e(TAG, "Error memperbarui overlay fokus", it) }
-    }
+            .getOrDefault(false)
 
-    private fun refreshOverlayInternal() {
+    private fun refreshOverlayInternal(): Boolean {
         val active = sessions.session.value
         val seconds = active?.secondsRemaining() ?: 0
         val packageName = foregroundPackage
@@ -332,13 +406,15 @@ class FocusBlockService : AccessibilityService() {
             // Jangan turunkan overlay yang sudah naik hanya karena
             // foreground sesaat pindah ke permukaan sistem/launcher.
             if (remainingView == null) dismissOverlay()
-            return
+            return FocusOverlay.showingPackage != null
         }
-        if (remainingView != null && overlay.isAttached() &&
-            FocusOverlay.showingPackage == packageName
-        ) return
-        // Penjaga cadangan sedang menampilkan layar kunci yang sama.
-        if (remainingView == null && FocusOverlay.showingPackage == packageName) return
+        // Sudah tampil (jendela ada, attach menyusul frame berikutnya)
+        // atau penjaga cadangan sedang menampilkan yang sama:
+        // jangan bangun ulang.
+        if (FocusOverlay.showingPackage == packageName &&
+            (overlay.hasWindow() || remainingView == null) &&
+            !overlay.isWindowStale()
+        ) return true
         val label = appLabel(packageName)
         overlayAppLabel = label
         remainingView = overlay.show(
@@ -351,6 +427,7 @@ class FocusBlockService : AccessibilityService() {
             blockedAttempts = sessions.blockedAttempts,
             actions = listOf(
                 "Kembali ke sesi" to {
+                    markExitGrace(packageName)
                     startActivity(focusActivityIntent(this))
                     dismissOverlay()
                 },
@@ -358,6 +435,7 @@ class FocusBlockService : AccessibilityService() {
                 // diam-diam membuka aplikasi yang terkunci. Membuka
                 // aplikasi itu lagi tetap memunculkan layar kunci.
                 "Ke layar utama" to {
+                    markExitGrace(packageName)
                     foregroundPackage = null
                     dismissOverlay()
                     startActivity(
@@ -369,6 +447,36 @@ class FocusBlockService : AccessibilityService() {
             )
         )
         if (remainingView == null) overlayAppLabel = null
+        return remainingView != null
+    }
+
+    private fun markExitGrace(packageName: String) {
+        exitGracePackage = packageName
+        exitGraceUntil = System.currentTimeMillis() + 2_000L
+    }
+
+    private fun openSessionFallback() {
+        val now = System.currentTimeMillis()
+        if (now - lastFallbackAt < 3_000L) return
+        lastFallbackAt = now
+        runCatching { startActivity(focusActivityIntent(this)) }
+            .onFailure { Log.e(TAG, "Fallback layar sesi gagal", it) }
+    }
+
+    private fun scheduleDismiss() {
+        if (remainingView == null && !overlay.hasWindow()) return
+        cancelPendingDismiss()
+        val runnable = Runnable {
+            pendingDismiss = null
+            dismissOverlay()
+        }
+        pendingDismiss = runnable
+        handler.postDelayed(runnable, 400L)
+    }
+
+    private fun cancelPendingDismiss() {
+        pendingDismiss?.let { handler.removeCallbacks(it) }
+        pendingDismiss = null
     }
 
     private fun appLabel(packageName: String): String =
@@ -384,6 +492,7 @@ private fun lockedDetail(label: String, seconds: Int): String =
         "$label terkunci · sisa ${countdownLabel(seconds)}"
 
     private fun dismissOverlay() {
+        cancelPendingDismiss()
         runCatching { overlay.hide() }
             .onFailure { Log.e(TAG, "Error menyembunyikan overlay fokus", it) }
         remainingView = null
