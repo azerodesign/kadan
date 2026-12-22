@@ -60,6 +60,18 @@ internal class FocusSessions private constructor(private val context: Context) {
     private val _quietMode = MutableStateFlow(prefs.getBoolean("quiet_mode", false))
     val quietMode = _quietMode.asStateFlow()
 
+    /**
+     * Mode ketat (default ON): selama sesi berjalan, Pengaturan,
+     * installer paket, dan pengelola izin ikut dijeda — jalan pintas
+     * force-stop / uninstall / matikan aksesibilitas ditutup selama
+     * sesi. Di luar sesi tidak ada yang diblokir. Bukan kunci mutlak:
+     * aplikasi pihak ketiga tidak bisa mencegah force-stop atau
+     * pencabutan aksesibilitas secara total (catatan jujur ada di
+     * pengaturan Fokus).
+     */
+    private val _strictMode = MutableStateFlow(prefs.getBoolean("strict_mode", true))
+    val strictMode = _strictMode.asStateFlow()
+
     val isDebuggable: Boolean
         get() = (context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
 
@@ -72,6 +84,11 @@ internal class FocusSessions private constructor(private val context: Context) {
         val updated = if (blocked) _blocked.value + packageName else _blocked.value - packageName
         prefs.edit().putStringSet("blocked", updated).apply()
         _blocked.value = updated
+    }
+
+    fun setStrictMode(enabled: Boolean) {
+        prefs.edit().putBoolean("strict_mode", enabled).apply()
+        _strictMode.value = enabled
     }
 
     fun setQuietMode(enabled: Boolean) {
@@ -99,6 +116,7 @@ internal class FocusSessions private constructor(private val context: Context) {
         notifications.cancel(NotificationHelper.FOCUS_FINISHED_ID)
         applyQuietMode()
         setEndAlarm(newSession)
+        FocusGuardService.start(context)
     }
 
     fun clear(expected: FocusSession) {
@@ -113,6 +131,7 @@ internal class FocusSessions private constructor(private val context: Context) {
             .apply()
         _session.value = null
         notifications.cancel(NotificationHelper.FOCUS_FINISHED_ID)
+        FocusGuardService.stop(context)
     }
 
     /**
@@ -129,6 +148,7 @@ internal class FocusSessions private constructor(private val context: Context) {
         restoreQuietMode()
         prefs.edit().putInt("paused_remaining", remaining).apply()
         _session.value = current.copy(pausedRemainingSeconds = remaining)
+        FocusGuardService.stop(context)
     }
 
     fun resume() {
@@ -145,6 +165,7 @@ internal class FocusSessions private constructor(private val context: Context) {
         _session.value = resumed
         applyQuietMode()
         setEndAlarm(resumed)
+        FocusGuardService.start(context)
     }
 
     /** Catat percobaan membuka app terkunci; kembalikan nomor percobaan sesi ini. */
@@ -158,24 +179,22 @@ internal class FocusSessions private constructor(private val context: Context) {
     val tamperCount: Int get() = prefs.getInt("tamper_count", 0)
 
     /**
-     * Aksesibilitas dimatikan di tengah sesi aktif: tanpa service,
-     * enforcement memang berhenti (Android tidak mengizinkan app biasa
-     * mencegahnya) — jadi sesi dinyatakan BATAL, dicatat permanen, dan
-     * user diperingatkan lewat notifikasi. Bukan diam-diam lolos.
+     * Aksesibilitas dimatikan di tengah sesi aktif: Android memang
+     * tidak mengizinkan app biasa mencegahnya, tapi sesi TIDAK batal —
+     * ia tetap berjalan, kejadian dicatat permanen, user diperingatkan,
+     * dan penjaga cadangan (UsageStats + overlay) mengambil alih
+     * enforcement selama izinnya ada. Bukan diam-diam lolos, dan
+     * mematikan aksesibilitas tidak lagi jadi jalan keluar sesi.
      */
     fun markAccessibilityTampered() {
         val current = _session.value ?: return
         if (current.isPaused || current.secondsRemaining() == 0) return
         val count = prefs.getInt("tamper_count", 0) + 1
-        alarms.cancel(endIntent(current))
-        restoreQuietMode()
         prefs.edit()
             .putInt("tamper_count", count)
             .putLong("last_tamper_at", System.currentTimeMillis())
-            .remove("ends_at").remove("task_id")
-            .remove("total_seconds").remove("paused_remaining")
             .apply()
-        _session.value = null
+        FocusGuardService.start(context)
         NotificationHelper.showFocusTampered(context, count)
     }
 
@@ -190,6 +209,7 @@ internal class FocusSessions private constructor(private val context: Context) {
             onEndAlarm(current.endsAtMillis)
         } else {
             setEndAlarm(current)
+            FocusGuardService.start(context)
         }
     }
 
@@ -201,6 +221,7 @@ internal class FocusSessions private constructor(private val context: Context) {
             return
         }
         completeQuietMode(current)
+        FocusGuardService.stop(context)
         NotificationHelper.showFocusFinished(context, current.taskId)
     }
 
