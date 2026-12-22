@@ -127,9 +127,23 @@ private fun computeStrictPackages(context: Context): Set<String> {
 
 /** Paket yang benar-benar dijeda sekarang: pilihan user + (mode ketat ? sistem : kosong). */
 internal fun effectiveBlockedPackages(context: Context, sessions: FocusSessions): Set<String> {
-    val chosen = sessions.blocked.value - context.packageName
-    return if (sessions.strictMode.value) chosen + strictPackages(context) else chosen
+    // Dipanggil dari tiap event aksesibilitas + polling 500 ms.
+    // Set pilihan hanya berubah identitasnya saat user mengubah
+    // daftar, jadi hasil gabungan di-cache per identitas + mode
+    // ketat — tidak ada alokasi set baru di jalur panas.
+    val chosenRaw = sessions.blocked.value
+    val strict = sessions.strictMode.value
+    effectiveCache?.let { (raw, cachedStrict, result) ->
+        if (raw === chosenRaw && cachedStrict == strict) return result
+    }
+    val chosen = chosenRaw - context.packageName
+    val result = if (strict) chosen + strictPackages(context) else chosen
+    effectiveCache = Triple(chosenRaw, strict, result)
+    return result
 }
+
+@Volatile
+private var effectiveCache: Triple<Set<String>, Boolean, Set<String>>? = null
 
 internal fun appLabelOf(context: Context, packageName: String): String =
     runCatching {
@@ -173,6 +187,7 @@ class FocusBlockService : AccessibilityService() {
     private var exitGracePackage: String? = null
     private val handler = android.os.Handler(android.os.Looper.getMainLooper())
     private var pendingDismiss: Runnable? = null
+    private var pendingHome: Runnable? = null
 
     override fun onServiceConnected() {
         super.onServiceConnected()
@@ -280,7 +295,7 @@ class FocusBlockService : AccessibilityService() {
                     exitGracePackage = null
                     exitGraceUntil = 0L
                 }
-                onForegroundPackage(packageName)
+                onForegroundPackage(packageName, fromWindowState = true)
             }
             AccessibilityEvent.TYPE_WINDOWS_CHANGED -> {
                 // Event ini juga terpicu oleh overlay Kadan sendiri
@@ -295,11 +310,15 @@ class FocusBlockService : AccessibilityService() {
                 // Hanya peduli kalau paketnya app terkunci (split/
                 // floating); tidak pernah menurunkan layar kunci.
                 val now = System.currentTimeMillis()
-                if (now - lastContentEventAt < 200L) return
+                if (now - lastContentEventAt < 350L) return
                 lastContentEventAt = now
                 if (packageName == null) return
+                // Layar kunci sudah naik untuk paket ini: event
+                // konten dari app di belakang overlay tidak perlu
+                // diproses sama sekali (banjir event = jank).
+                if (packageName == FocusOverlay.showingPackage) return
                 if (packageName in effectiveBlockedPackages(this, sessions)) {
-                    onForegroundPackage(packageName)
+                    onForegroundPackage(packageName, fromWindowState = false)
                 }
             }
             else -> return
@@ -320,10 +339,20 @@ class FocusBlockService : AccessibilityService() {
      *   Settings/Kadan) benar-benar jadi foreground, atau user
      *   menekan tombol di layar kunci.
      */
-    private fun onForegroundPackage(packageName: String) {
+    private fun onForegroundPackage(packageName: String, fromWindowState: Boolean = true) {
         val live = sessions.session.value
         if (live == null || live.isPaused || live.secondsRemaining() == 0) return
         if (packageName == this.packageName) return // overlay/activity sendiri
+        // Masa tenggang keluar (v2.0.4): sesudah tombol layar kunci
+        // ditekan, app terkunci masih sesaat hidup di belakang
+        // transisi. Dulu hanya polling yang menghormati tenggang
+        // ini — event konten menaikkan lagi layar kunci seketika,
+        // jadi user seperti tidak bisa keluar (re-trigger loop).
+        // Event window-state adalah pembukaan sungguhan dan tetap
+        // langsung diblokir.
+        if (!fromWindowState && packageName == exitGracePackage &&
+            System.currentTimeMillis() < exitGraceUntil
+        ) return
         val blocked = effectiveBlockedPackages(this, sessions)
         when {
             packageName in blocked &&
@@ -340,7 +369,17 @@ class FocusBlockService : AccessibilityService() {
                 if (!alreadyUp) {
                     sessions.recordBlockedAttemptIfFresh(packageName)
                     if (refreshOverlay()) {
-                        goHome()
+                        // HOME ditunda sampai overlay benar-benar
+                        // tergambar (v2.0.4). Dulu HOME dikirim
+                        // seketika sesudah addView: transisi launcher
+                        // jalan sebelum frame pertama overlay, splash
+                        // app/launcher berkedip di celahnya — glitch
+                        // yang dilaporkan. Selama penundaan app
+                        // terkunci tertutup overlay focusable penuh,
+                        // jadi tidak bisa dipakai; HOME sesudahnya
+                        // tetap jadi pertahanan kedua kalau jendela
+                        // overlay dicabut sistem.
+                        scheduleGoHome(packageName)
                     } else {
                         // Overlay gagal tampil (token/izin OEM):
                         // jangan cuma HOME tanpa UI. Buka layar sesi
@@ -392,7 +431,21 @@ class FocusBlockService : AccessibilityService() {
         if (hit == exitGracePackage &&
             System.currentTimeMillis() < exitGraceUntil
         ) return
-        onForegroundPackage(hit)
+        onForegroundPackage(hit, fromWindowState = false)
+    }
+
+    private fun scheduleGoHome(packageName: String) {
+        pendingHome?.let { handler.removeCallbacks(it) }
+        val runnable = Runnable {
+            pendingHome = null
+            // Hanya kalau layar kunci yang sama masih naik; kalau
+            // user sudah menekan tombol keluar, jangan HOME lagi.
+            if (FocusOverlay.showingPackage == packageName && overlay.hasWindow()) {
+                goHome()
+            }
+        }
+        pendingHome = runnable
+        handler.postDelayed(runnable, 450L)
     }
 
     private fun goHome() {
@@ -505,6 +558,8 @@ private fun lockedDetail(label: String, seconds: Int): String =
 
     private fun dismissOverlay() {
         cancelPendingDismiss()
+        pendingHome?.let { handler.removeCallbacks(it) }
+        pendingHome = null
         runCatching { overlay.hide() }
             .onFailure { Log.e(TAG, "Error menyembunyikan overlay fokus", it) }
         remainingView = null

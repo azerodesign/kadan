@@ -51,16 +51,14 @@ internal fun KadanUpdateCard(onDismiss: () -> Unit) {
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    "Mode pengingat sekarang tiga: Notifikasi saja, Mode teks " +
-                        "(layar teks penuh senyap), dan Alarm suara.",
+                    "Tambah tugas sekarang bisa mode Teks: satu baris " +
+                        "bahasa natural langsung jadi tugas terjadwal.",
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                UpdateRow(R.drawable.ic_kadan_text, "Mode teks", "Pilih di Tambah/edit tugas: saat jatuh tempo tampil teks layar penuh (judul besar + catatan) tanpa suara alarm, tombol Selesai dan Tunda 5/10 menit")
-                UpdateRow(R.drawable.ic_kadan_alarm, "Alarm suara", "Mode pengingat baru per tugas: layar alarm penuh + bunyi berulang, tombol Selesai dan Tunda 5/10 menit. Default tetap notifikasi biasa")
-                UpdateRow(R.drawable.ic_cat_grid, "Kategori lebih banyak", "Client, Pribadi, Kesehatan, Ibadah, Belanja, dan Lainnya — masing-masing ikon vektor + warna aksen")
-                UpdateRow(R.drawable.ic_cat_repeat, "Ulangi lebih variatif", "Hari kerja (Sen-Jum), tiap 2 hari, tiap 3 hari, dan bulanan, selain harian/mingguan")
-                UpdateRow(R.drawable.ic_dashboard_timer, "Set jam pengingat jelas", "Jam terpilih tampil sebagai jam WIB, bisa diganti atau dihapus; pilih Alarm suara langsung membuka pemilih jam")
-                UpdateRow(R.drawable.ic_kadan_visibility, "Animasi lebih ringan", "Durasi transisi dipendekkan supaya tidak terasa lag; toggle Kurangi animasi tetap dihormati")
+                UpdateRow(R.drawable.ic_kadan_text, "Tambah tugas mode Teks", "Switch Biasa | Teks di atas form Tambah tugas. Tulis \"PR matematika besok jam 7 malam prioritas tinggi\" — tanggal, jam, prioritas, kategori, dan ulangi dibaca otomatis, tampil sebagai chip, dan tetap bisa diubah sebelum Simpan")
+                UpdateRow(R.drawable.ic_kadan_focus, "Layar kunci fokus tidak glitch", "Overlay blokir naik dan stabil sebelum aplikasi pilihan kebuka penuh, tanpa kedip launcher dan tanpa naik lagi sesudah kamu menekan tombol keluar")
+                UpdateRow(R.drawable.ic_dashboard_timer, "Lebih ringan", "Animasi pulse dan countdown tidak lagi menggambar ulang seluruh layar tiap frame/detik; scroll Knote dan daftar tugas lebih mulus")
+                UpdateRow(R.drawable.ic_kadan_notifications, "Mode teks pengingat tetap ada", "Pengingat layar teks penuh senyap dari v2.0.3 tidak berubah — beda dari mode Teks untuk menambah tugas di atas")
             }
         },
         confirmButton = {

@@ -56,7 +56,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.StrokeCap
@@ -261,7 +261,12 @@ private fun AboutKadanCard() {
     ) {
         Column(Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Image(painterResource(R.drawable.kadan_logo), null, Modifier.size(44.dp).clip(RoundedCornerShape(12.dp)))
+                DownsampledImage(
+                    resId = R.drawable.kadan_logo,
+                    contentDescription = null,
+                    modifier = Modifier.size(44.dp).clip(RoundedCornerShape(12.dp)),
+                    targetPx = 160
+                )
                 Column(Modifier.weight(1f).padding(start = 14.dp)) {
                     Text(
                         "Kadan",
@@ -530,7 +535,7 @@ private fun UpdateSection() {
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 val pulse = rememberInfiniteTransition(label = "updatePulse")
-                val pulseAlpha by pulse.animateFloat(
+                val pulseAlpha = pulse.animateFloat(
                     initialValue = 0.35f,
                     targetValue = 1f,
                     animationSpec = infiniteRepeatable(
@@ -540,9 +545,11 @@ private fun UpdateSection() {
                     label = "updatePulseAlpha"
                 )
                 Box(
-                    Modifier.size(11.dp).alpha(
-                        if (phase == UpdateUiPhase.READY) 1f else pulseAlpha
-                    ).clip(CircleShape)
+                    Modifier.size(11.dp).graphicsLayer {
+                        // Fase layer (v2.0.4): pulse tidak lagi
+                        // me-recompose baris progres tiap frame.
+                        alpha = if (phase == UpdateUiPhase.READY) 1f else pulseAlpha.value
+                    }.clip(CircleShape)
                         .background(MaterialTheme.colorScheme.onPrimaryContainer)
                 )
                 Text(

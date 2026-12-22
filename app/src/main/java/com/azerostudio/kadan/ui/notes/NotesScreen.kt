@@ -50,7 +50,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
-import androidx.compose.foundation.lazy.staggeredgrid.items
+import androidx.compose.foundation.lazy.staggeredgrid.itemsIndexed
 import androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -296,14 +296,24 @@ private fun loadNoteBitmap(file: File, maxSide: Int = 1024): ImageBitmap? {
  * sumber jank scroll grid Knote. Sekarang di Dispatchers.IO,
  * kartu tampil dulu dengan cover gradien lalu gambar menyusul.
  */
+// Cache bitmap knote (v2.0.4): dulu kartu yang keluar-masuk
+// viewport saat scroll men-decode ulang gambarnya dari disk
+// (flicker cover + churn IO). Kunci path+maxSide; file lampiran
+// tidak pernah diubah di tempat (nama file baru tiap ganti).
+private val noteBitmapCache = object : android.util.LruCache<String, ImageBitmap>(32) {}
+
 @Composable
 private fun rememberNoteBitmap(imagePath: String, maxSide: Int): ImageBitmap? {
     val context = LocalContext.current
-    val bitmap by produceState<ImageBitmap?>(initialValue = null, imagePath, maxSide) {
-        value = if (imagePath.isBlank()) null
-        else withContext(Dispatchers.IO) {
+    val cacheKey = "$imagePath@$maxSide"
+    val bitmap by produceState<ImageBitmap?>(
+        initialValue = if (imagePath.isBlank()) null else noteBitmapCache.get(cacheKey),
+        imagePath, maxSide
+    ) {
+        if (imagePath.isBlank() || value != null) return@produceState
+        value = withContext(Dispatchers.IO) {
             loadNoteBitmap(noteImageFile(context, imagePath), maxSide = maxSide)
-        }
+        }?.also { noteBitmapCache.put(cacheKey, it) }
     }
     return bitmap
 }
@@ -586,6 +596,15 @@ private fun NotesList(
     val archived = remember(notes) { notes.filter { it.archived && it.trashedAt == 0L } }
     val trashed = remember(notes) { notes.filter { it.trashedAt != 0L } }
     val totalLinks = remember(active) { graphEdges(active).size }
+    // Jumlah link per knote dihitung sekali (v2.0.4). Dulu dihitung
+    // di dalam item grid: tiap kartu menjalankan regex wikilink +
+    // resolve ke semua knote (O(n^2)) di main thread saat scroll.
+    val linkCounts = remember(active) {
+        active.associate { note ->
+            note.id to (outgoingLinksOf(active, note).size +
+                unresolvedLinksOf(active, note).size)
+        }
+    }
     val pinnedCount = remember(active) { active.count { it.pinned } }
     val allTags = remember(active) {
         active.flatMap { extractTags(it.body) }
@@ -951,15 +970,14 @@ private fun NotesList(
                         }
                     }
                 }
-                items(sectionNotes, key = { it.id }) { note ->
+                itemsIndexed(sectionNotes, key = { _, note -> note.id }) { index, note ->
                     KnoteCard(
                         note = note,
-                        entranceIndex = sectionNotes.indexOf(note),
+                        entranceIndex = index,
                         now = now,
                         query = query,
                         listMode = viewMode == KnoteViewMode.LIST,
-                        linkCount = outgoingLinksOf(active, note).size +
-                            unresolvedLinksOf(active, note).size,
+                        linkCount = linkCounts[note.id] ?: 0,
                         onOpen = { onOpenNote(note) },
                         onTagTap = { tag -> filter = KnoteFilter.Tag(tag) },
                         onLabelTap = { label -> filter = KnoteFilter.Label(label) },

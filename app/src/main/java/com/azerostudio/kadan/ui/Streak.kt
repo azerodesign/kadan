@@ -42,7 +42,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -271,19 +272,27 @@ internal fun StreakCard(tasks: List<Task>, reduceMotion: Boolean = false) {
         animationSpec = if (reduceMotion) tween(0) else tween(220),
         label = "streakCount"
     )
-    val flameScale = if (info.current > 0 && !reduceMotion) {
-        val milestone = info.pendingMilestone != null
-        val pulse = rememberInfiniteTransition(label = "flamePulse")
-        val s by pulse.animateFloat(
-            initialValue = 1f, targetValue = if (milestone) 1.16f else 1.07f,
-            animationSpec = infiniteRepeatable(
-                animation = tween(durationMillis = if (milestone) 650 else 1000),
-                repeatMode = RepeatMode.Reverse
+    // Pulse api (v2.0.4): state animasi TIDAK dibaca saat komposisi.
+    // Dulu `flameScale` dibaca di Modifier.scale() di badan kartu,
+    // jadi seluruh StreakCard me-recompose tiap frame selamanya
+    // selama streak > 0 — sumber lag Home yang paling konstan.
+    // Sekarang dibaca di graphicsLayer (fase layer saja).
+    val flamePulse = rememberInfiniteTransition(label = "flamePulse")
+    val flameScale = flamePulse.animateFloat(
+        initialValue = 1f,
+        targetValue = when {
+            info.current <= 0 || reduceMotion -> 1f
+            info.pendingMilestone != null -> 1.16f
+            else -> 1.07f
+        },
+        animationSpec = infiniteRepeatable(
+            animation = tween(
+                durationMillis = if (info.pendingMilestone != null) 650 else 1000
             ),
-            label = "flameScale"
-        )
-        s
-    } else 1f
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "flameScale"
+    )
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Card(
@@ -304,7 +313,11 @@ internal fun StreakCard(tasks: List<Task>, reduceMotion: Boolean = false) {
                             painterResource(R.drawable.ic_kadan_flame),
                             contentDescription = "Streak",
                             tint = MaterialTheme.colorScheme.onPrimary,
-                            modifier = Modifier.size(24.dp).scale(flameScale)
+                            modifier = Modifier.size(24.dp).graphicsLayer {
+                                val value = flameScale.value
+                                scaleX = value
+                                scaleY = value
+                            }
                         )
                     }
                     Column(Modifier.weight(1f).padding(start = 12.dp)) {
@@ -408,7 +421,7 @@ internal fun StreakCard(tasks: List<Task>, reduceMotion: Boolean = false) {
                 if (next != null && info.current > 0) {
                     Spacer(Modifier.height(8.dp))
                     val target = info.current.toFloat() / next
-                    val animated by animateFloatAsState(
+                    val animated = animateFloatAsState(
                         targetValue = target,
                         animationSpec = if (reduceMotion) tween(0)
                         else spring(dampingRatio = 0.85f),
@@ -419,8 +432,13 @@ internal fun StreakCard(tasks: List<Task>, reduceMotion: Boolean = false) {
                             .background(MaterialTheme.colorScheme.surfaceContainerLow)
                     ) {
                         Box(
-                            Modifier.fillMaxWidth(animated.coerceIn(0.02f, 1f))
-                                .height(6.dp).clip(CircleShape)
+                            Modifier.fillMaxWidth()
+                                .height(6.dp)
+                                .graphicsLayer {
+                                    scaleX = animated.value.coerceIn(0.02f, 1f)
+                                    transformOrigin = TransformOrigin(0f, 0.5f)
+                                }
+                                .clip(CircleShape)
                                 .background(MaterialTheme.colorScheme.primary)
                         )
                     }
@@ -461,7 +479,11 @@ internal fun StreakCard(tasks: List<Task>, reduceMotion: Boolean = false) {
                             painterResource(R.drawable.ic_kadan_trophy),
                             contentDescription = "Milestone",
                             tint = MaterialTheme.colorScheme.onPrimary,
-                            modifier = Modifier.size(23.dp).scale(flameScale)
+                            modifier = Modifier.size(23.dp).graphicsLayer {
+                                val value = flameScale.value
+                                scaleX = value
+                                scaleY = value
+                            }
                         )
                     }
                     Column(Modifier.weight(1f).padding(start = 12.dp)) {

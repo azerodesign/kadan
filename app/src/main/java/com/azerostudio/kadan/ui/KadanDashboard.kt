@@ -65,7 +65,8 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -446,7 +447,7 @@ private fun KnoteCard(allNotes: List<Note>, onOpenNotes: () -> Unit, onCreateNot
 private fun TodaySummary(today: LocalDate, completed: Int, total: Int, reduceMotion: Boolean = false) {
     val colors = DashboardPalette.current
     val progress = if (total == 0) 0f else completed.toFloat() / total
-    val animatedProgress by animateFloatAsState(
+    val animatedProgress = animateFloatAsState(
         targetValue = progress,
         animationSpec = if (reduceMotion) tween(0) else spring(dampingRatio = 0.85f, stiffness = 400f),
         label = "todayProgress"
@@ -471,12 +472,17 @@ private fun TodaySummary(today: LocalDate, completed: Int, total: Int, reduceMot
                     .background(colors.progressTrack)
                     .semantics { progressBarRangeInfo = ProgressBarRangeInfo(progress, 0f..1f) }
             ) {
-                if (animatedProgress > 0f) {
-                    Box(
-                        Modifier.fillMaxWidth(animatedProgress.coerceIn(0f, 1f)).height(6.dp).clip(CircleShape)
-                            .background(Brush.verticalGradient(listOf(DashboardOcean, DashboardDeepOcean)))
-                    )
-                }
+                // Lebar bar lewat scaleX fase layer (v2.0.4), bukan
+                // fillMaxWidth(fraction) yang memicu layout tiap frame.
+                Box(
+                    Modifier.fillMaxWidth().height(6.dp)
+                        .graphicsLayer {
+                            scaleX = animatedProgress.value.coerceIn(0f, 1f)
+                            transformOrigin = TransformOrigin(0f, 0.5f)
+                        }
+                        .clip(CircleShape)
+                        .background(Brush.verticalGradient(listOf(DashboardOcean, DashboardDeepOcean)))
+                )
             }
         }
     }
@@ -567,8 +573,8 @@ private fun EmptyTasksCard(firstTask: Boolean, shape: RoundedCornerShape, onAddT
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Image(
-                painter = painterResource(R.drawable.kadan_cat_launcher),
+            DownsampledImage(
+                resId = R.drawable.kadan_cat_launcher,
                 contentDescription = null,
                 modifier = Modifier.size(if (firstTask) 84.dp else 52.dp)
             )
@@ -845,7 +851,7 @@ private fun DashboardTask(
 @Composable
 private fun CompletedToggle(count: Int, expanded: Boolean, onToggle: () -> Unit, reduceMotion: Boolean = false) {
     val colors = DashboardPalette.current
-    val chevronRotation by animateFloatAsState(
+    val chevronRotation = animateFloatAsState(
         targetValue = if (expanded) 180f else 0f,
         animationSpec = if (reduceMotion) tween(0) else spring(dampingRatio = 0.8f, stiffness = 400f),
         label = "completedChevron"
@@ -866,7 +872,9 @@ private fun CompletedToggle(count: Int, expanded: Boolean, onToggle: () -> Unit,
             DashboardIcon(
                 R.drawable.ic_dashboard_keyboard_arrow_down,
                 colors.accent,
-                modifier = Modifier.size(20.dp).rotate(chevronRotation)
+                modifier = Modifier.size(20.dp).graphicsLayer {
+                    rotationZ = chevronRotation.value
+                }
             )
         }
     }
@@ -1024,7 +1032,13 @@ private fun AddTaskAction(onAddTask: () -> Unit, modifier: Modifier = Modifier, 
 @Composable
 private fun Mascot(modifier: Modifier) {
     // kadan_cat_launcher = kucing yang sama, latar transparan (bukan PNG kotak biru).
-    Image(painterResource(R.drawable.kadan_cat_launcher), contentDescription = null, modifier = modifier)
+    // Di-downsample + cache (v2.0.4), bukan decode 512px penuh.
+    DownsampledImage(
+        resId = R.drawable.kadan_cat_launcher,
+        contentDescription = null,
+        modifier = modifier,
+        targetPx = 192
+    )
 }
 
 @Composable

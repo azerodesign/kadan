@@ -3,6 +3,8 @@ package com.azerostudio.kadan.focus
 import android.animation.ObjectAnimator
 import android.animation.ValueAnimator
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
@@ -10,6 +12,7 @@ import android.graphics.PixelFormat
 import android.graphics.RadialGradient
 import android.graphics.Typeface
 import android.graphics.Shader
+import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.view.Gravity
 import android.view.KeyEvent
@@ -57,6 +60,10 @@ internal class FocusOverlay(private val context: Context, private val windowType
     private var shownAtMillis: Long = 0L
     private var ringView: FocusRingView? = null
     private var countdownView: TextView? = null
+    // Ikon app terkunci di-cache per paket: getApplicationIcon itu
+    // IPC + decode, dan dulu jalan di main thread tepat saat layar
+    // kunci harus naik secepatnya (menunda frame pertama overlay).
+    private val iconCache = mutableMapOf<String, Drawable?>()
 
     /** True kalau jendela overlay ini benar-benar masih menempel. */
     fun isAttached(): Boolean = window?.isAttachedToWindow == true
@@ -247,9 +254,18 @@ internal class FocusOverlay(private val context: Context, private val windowType
         // Kucing Kadan yang nemenin, bukan perisai yang ngancam.
         // Bernapas pelan (scale 1.0 -> 1.045, 2,4 detik bolak-balik).
         val cat = ImageView(context).apply {
-            setImageResource(R.drawable.kadan_cat_launcher)
+            // Bitmap 512px di-downsample ke ~256px dan di-cache
+            // antar-overlay (v2.0.4): decode penuh di main thread
+            // saat layar kunci naik menunda frame pertama, dan
+            // animasi bernapas menggambar ulang tekstur 1 MB.
+            val bitmap = catBitmap(context)
+            if (bitmap != null) setImageBitmap(bitmap)
+            else setImageResource(R.drawable.kadan_cat_launcher)
             scaleType = ImageView.ScaleType.FIT_CENTER
             contentDescription = "Kucing Kadan menemani sesi fokusmu"
+            // Scale bernapas lewat hardware layer: transform GPU,
+            // bukan redraw bitmap tiap frame.
+            setLayerType(View.LAYER_TYPE_HARDWARE, null)
         }
         content.addView(
             cat,
@@ -307,7 +323,9 @@ internal class FocusOverlay(private val context: Context, private val windowType
         // detailView dikembalikan ke pemanggil untuk di-update tiap detik.
         val detailView = text(detail, 19f, bold = true, color = Color.rgb(220, 231, 245))
         val appIcon = blockedAppPackage?.let { pkg ->
-            runCatching { context.packageManager.getApplicationIcon(pkg) }.getOrNull()
+            if (pkg in iconCache) iconCache[pkg]
+            else runCatching { context.packageManager.getApplicationIcon(pkg) }
+                .getOrNull().also { iconCache[pkg] = it }
         }
         // Kartu aplikasi terblokir: ikon + nama dalam panel tembus
         // pandang berbingkai, bukan baris teks melayang.
@@ -371,16 +389,17 @@ internal class FocusOverlay(private val context: Context, private val windowType
             FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
         )
 
-        // Masuk fade + slide singkat. Latar tetap diam (aplikasi terblokir
-        // tidak pernah kelihatan), dan animasi tidak menonaktifkan sentuhan:
-        // CTA bisa ditekan sejak frame pertama.
-        content.alpha = 0f
-        content.translationY = dp(24).toFloat()
+        // Masuk slide singkat TANPA fade dari alpha 0 (v2.0.4):
+        // dulu frame pertama cuma gradien kosong lalu konten
+        // fade-in 280 ms — terbaca sebagai kedip/glitch, apalagi
+        // barengan transisi app yang dibuka. Sekarang konten
+        // terlihat penuh sejak frame pertama, cuma bergeser
+        // 14dp -> 0 dalam 200 ms. CTA bisa ditekan sejak awal.
+        content.translationY = dp(14).toFloat()
         content.post {
             content.animate()
-                .alpha(1f)
                 .translationY(0f)
-                .setDuration(280L)
+                .setDuration(200L)
                 .setInterpolator(DecelerateInterpolator())
                 .start()
         }
@@ -515,6 +534,31 @@ internal class FocusOverlay(private val context: Context, private val windowType
         var showingPackage: String? = null
             private set
 
+        @Volatile
+        private var cachedCatBitmap: Bitmap? = null
+
+        /** Kucing overlay ter-downsample (~256px), decode sekali. */
+        private fun catBitmap(context: Context): Bitmap? {
+            cachedCatBitmap?.let { return it }
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            BitmapFactory.decodeResource(
+                context.resources, R.drawable.kadan_cat_launcher, bounds
+            )
+            var sample = 1
+            while (bounds.outWidth / sample > 256 || bounds.outHeight / sample > 256) {
+                sample *= 2
+            }
+            val decoded = runCatching {
+                BitmapFactory.decodeResource(
+                    context.resources,
+                    R.drawable.kadan_cat_launcher,
+                    BitmapFactory.Options().apply { inSampleSize = sample }
+                )
+            }.getOrNull()
+            cachedCatBitmap = decoded
+            return decoded
+        }
+
         private val MOTIVATIONS = listOf(
             "Sebentar lagi selesai. Kamu bisa, pelan-pelan saja.",
             "Fokusmu lagi dijaga. Satu hal dulu, sampai tuntas.",
@@ -527,27 +571,39 @@ internal class FocusOverlay(private val context: Context, private val windowType
 
 private class FocusGlowView(context: Context) : View(context) {
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+    // Shader dibuat sekali per ukuran (v2.0.4), bukan dua
+    // RadialGradient baru tiap onDraw — overlay digambar ulang
+    // tiap detik countdown + animasi bernapas.
+    private var topShader: RadialGradient? = null
+    private var bottomShader: RadialGradient? = null
+    private var radius = 0f
 
-    override fun onDraw(canvas: Canvas) {
-        super.onDraw(canvas)
-        val radius = width * 0.54f
-        paint.shader = RadialGradient(
-            width * 0.04f,
-            height * 0.08f,
+    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+        super.onSizeChanged(w, h, oldw, oldh)
+        radius = w * 0.54f
+        topShader = RadialGradient(
+            w * 0.04f,
+            h * 0.08f,
             radius,
             intArrayOf(Color.argb(105, 80, 115, 255), Color.argb(42, 46, 86, 232), Color.TRANSPARENT),
             floatArrayOf(0f, 0.48f, 1f),
             Shader.TileMode.CLAMP
         )
-        canvas.drawCircle(width * 0.04f, height * 0.08f, radius, paint)
-        paint.shader = RadialGradient(
-            width * 0.96f,
-            height * 0.90f,
+        bottomShader = RadialGradient(
+            w * 0.96f,
+            h * 0.90f,
             radius * 0.85f,
             intArrayOf(Color.argb(95, 110, 140, 255), Color.argb(35, 51, 85, 216), Color.TRANSPARENT),
             floatArrayOf(0f, 0.5f, 1f),
             Shader.TileMode.CLAMP
         )
+    }
+
+    override fun onDraw(canvas: Canvas) {
+        super.onDraw(canvas)
+        paint.shader = topShader
+        canvas.drawCircle(width * 0.04f, height * 0.08f, radius, paint)
+        paint.shader = bottomShader
         canvas.drawCircle(width * 0.96f, height * 0.90f, radius * 0.85f, paint)
         paint.shader = null
     }

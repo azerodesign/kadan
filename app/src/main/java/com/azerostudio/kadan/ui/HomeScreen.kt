@@ -32,6 +32,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -98,7 +99,14 @@ fun HomeScreen(
     val sessions = remember(context) { FocusSessions.get(context) }
     val session by sessions.session.collectAsState()
     val blockedApps by sessions.blocked.collectAsState()
-    val secondsRemaining by key(session) {
+    // State countdown TIDAK dibaca di root (v2.0.4): dulu
+    // `by produceState` + pembacaan di badan HomeScreen membuat
+    // seluruh pohon (dashboard + LazyColumn) me-recompose tiap
+    // detik selama sesi fokus. Sekarang hanya cabang layar fokus
+    // yang membaca nilainya; dialog durasi memakai derivedState
+    // yang hanya berubah saat boolean-nya berubah. Tick juga
+    // diselaraskan ke batas detik (1x/detik, bukan polling 500 ms).
+    val secondsRemainingState = key(session) {
         produceState(session?.secondsRemaining() ?: 0) {
             val current = session ?: return@produceState
             while (true) {
@@ -107,7 +115,7 @@ fun HomeScreen(
                     sessions.completeQuietMode(current)
                     break
                 }
-                delay(500L) // v2.0.2: tampilan per detik, 200 ms cuma bangunkan loop
+                delay(1_000L - (System.currentTimeMillis() % 1_000L))
             }
         }
     }
@@ -125,16 +133,23 @@ fun HomeScreen(
     val today = now.toLocalDate()
     val todayEpoch = today.toEpochDay()
     val nowMinutes = now.hour * 60 + now.minute
-    val overdue: (Task) -> Boolean = { task ->
-        !task.isDone && (task.dueDate < todayEpoch ||
-            (task.dueDate == todayEpoch && task.dueTimeMinutes?.let { it < nowMinutes } == true))
+    // Lambda + hasil turunan di-remember (v2.0.4): dulu dibuat baru
+    // tiap recompose, jadi parameter dashboard/row selalu dianggap
+    // berubah dan list tugas tidak pernah bisa skip recomposition.
+    val overdue: (Task) -> Boolean = remember(todayEpoch, nowMinutes) {
+        { task ->
+            !task.isDone && (task.dueDate < todayEpoch ||
+                (task.dueDate == todayEpoch && task.dueTimeMinutes?.let { it < nowMinutes } == true))
+        }
     }
-    val nextTask = tasks.asSequence()
-        .filterNot { it.isDone }
-        .map { it to ReminderScheduler.dueReminderTime(it) }
-        .filter { (_, reminderTime) -> !reminderTime.isBefore(now.withSecond(0).withNano(0)) }
-        .minByOrNull { (_, reminderTime) -> reminderTime }
-        ?.first
+    val nextTask = remember(tasks, todayEpoch, nowMinutes) {
+        tasks.asSequence()
+            .filterNot { it.isDone }
+            .map { it to ReminderScheduler.dueReminderTime(it) }
+            .filter { (_, reminderTime) -> !reminderTime.isBefore(now.withSecond(0).withNano(0)) }
+            .minByOrNull { (_, reminderTime) -> reminderTime }
+            ?.first
+    }
 
     var page by rememberSaveable { mutableStateOf(DashboardPage.Home) }
     var calendarDay by rememberSaveable { mutableStateOf(todayEpoch) }
@@ -206,6 +221,27 @@ fun HomeScreen(
         }
     }
 
+    // Daftar terfilter di-remember (v2.0.4): filter inline di
+    // cabang dashboard membuat List baru tiap recompose, yang
+    // membatalkan remember(visibleTasks) + skip di LazyColumn.
+    val todayTasks = remember(tasks, todayEpoch) {
+        tasks.filter { it.dueDate == todayEpoch }
+    }
+    val visibleTasks = remember(tasks, page, todayEpoch, calendarDay, selectedCategory) {
+        val dated = when (page) {
+            DashboardPage.Home -> tasks.filter { it.dueDate <= todayEpoch }
+            DashboardPage.Tasks -> tasks
+            DashboardPage.Calendar -> tasks.filter { it.dueDate == calendarDay }
+        }
+        dated.filter { selectedCategory == null || it.category == selectedCategory }
+    }
+    val showDurationDialog by remember(chooseDuration, persistedSession) {
+        derivedStateOf {
+            chooseDuration &&
+                (persistedSession == null || secondsRemainingState.value == 0)
+        }
+    }
+
     Box(Modifier.fillMaxSize()) {
         AnimatedContent(
             targetState = focusVisible,
@@ -217,6 +253,7 @@ fun HomeScreen(
         ) { showFocusScreen ->
         if (showFocusScreen) {
             key(focusTask?.id) {
+                val secondsRemaining = secondsRemainingState.value
                 FocusSessionScreen(
                     task = focusTask,
                     tasksCount = tasks.count { !it.isDone },
@@ -256,19 +293,14 @@ fun HomeScreen(
                 )
             }
         } else {
-            val datedTasks = when (page) {
-                DashboardPage.Home -> tasks.filter { it.dueDate <= todayEpoch }
-                DashboardPage.Tasks -> tasks
-                DashboardPage.Calendar -> tasks.filter { it.dueDate == calendarDay }
-            }
             dashboardState.SaveableStateProvider("dashboard") {
                 KadanDashboard(
                     page = page,
                     today = today,
                     calendarDate = LocalDate.ofEpochDay(calendarDay),
-                    todayTasks = tasks.filter { it.dueDate == todayEpoch },
+                    todayTasks = todayTasks,
                     nextTask = nextTask,
-                    visibleTasks = datedTasks.filter { selectedCategory == null || it.category == selectedCategory },
+                    visibleTasks = visibleTasks,
                     isOverdue = overdue,
                     selectedCategory = selectedCategory,
                     exactAlarmGranted = exactAlarmGranted,
@@ -393,7 +425,7 @@ fun HomeScreen(
         DataStructureScreen(onBack = { showDataStructure = false })
     }
 
-    if (chooseDuration && (persistedSession == null || secondsRemaining == 0)) {
+    if (showDurationDialog) {
         AlertDialog(
             onDismissRequest = { chooseDuration = false },
             title = { Text("Pilih durasi fokus") },

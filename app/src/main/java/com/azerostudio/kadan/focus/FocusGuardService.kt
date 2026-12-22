@@ -53,6 +53,13 @@ class FocusGuardService : Service() {
     private var lastNotificationSecond: Int = -1
     private var lastForegroundAt: Long = 0L
     private var leftAt: Long = 0L
+    // Cache label + detik terakhir yang digambar: tick 700 ms dulu
+    // memanggil getApplicationLabel (IPC PackageManager) dan
+    // menulis teks yang sama tiap tick di main thread.
+    private var showingLabel: String? = null
+    private var lastDrawnSecond: Int = -1
+    private var usageAccessCache: Boolean? = null
+    private var usageAccessCacheAt: Long = 0L
     private val launcherPackages: Set<String> by lazy {
         runCatching {
             packageManager.queryIntentActivities(
@@ -119,7 +126,7 @@ class FocusGuardService : Service() {
             return
         }
         if (System.currentTimeMillis() < leaveGraceUntil) return
-        if (!hasUsageAccess(this)) {
+        if (!hasUsageAccessCached()) {
             // Tanpa izin ini penjaga buta; notifikasi sudah bilang begitu.
             return
         }
@@ -149,8 +156,13 @@ class FocusGuardService : Service() {
             dismissOverlay()
         }
         if (showingFor == foreground && overlay.hasWindow()) {
-            detailView?.text = "${appLabelOf(this, foreground)} terkunci · sisa ${countdownLabel(seconds)}"
-            overlay.updateCountdown(seconds, live.totalSeconds)
+            if (seconds != lastDrawnSecond) {
+                lastDrawnSecond = seconds
+                val label = showingLabel ?: appLabelOf(this, foreground)
+                    .also { showingLabel = it }
+                detailView?.text = "$label terkunci · sisa ${countdownLabel(seconds)}"
+                overlay.updateCountdown(seconds, live.totalSeconds)
+            }
             return
         }
         // Layar kunci aksesibilitas sudah tampil untuk paket ini.
@@ -167,6 +179,8 @@ class FocusGuardService : Service() {
         sessions.recordBlockedAttemptIfFresh(foreground)
         dismissOverlay()
         val label = appLabelOf(this, foreground)
+        showingLabel = label
+        lastDrawnSecond = seconds
         detailView = overlay.show(
             heading = "Waktunya belum selesai",
             detail = "$label terkunci · sisa ${countdownLabel(seconds)}",
@@ -258,6 +272,18 @@ class FocusGuardService : Service() {
             .onFailure { Log.e(TAG, "Error menyembunyikan overlay penjaga", it) }
         detailView = null
         showingFor = null
+        showingLabel = null
+        lastDrawnSecond = -1
+    }
+
+    /** AppOps check itu IPC; hasilnya tidak berubah per 700 ms. */
+    private fun hasUsageAccessCached(): Boolean {
+        val now = System.currentTimeMillis()
+        usageAccessCache?.let { if (now - usageAccessCacheAt < 5_000L) return it }
+        val result = hasUsageAccess(this)
+        usageAccessCache = result
+        usageAccessCacheAt = now
+        return result
     }
 
     override fun onDestroy() {

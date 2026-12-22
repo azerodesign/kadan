@@ -113,10 +113,17 @@ fun Modifier.pressScale(
     pressedScale: Float = 0.97f
 ): Modifier {
     val pressed by interactionSource.collectIsPressedAsState()
-    val scale by animateFloatAsState(
+    val scale = animateFloatAsState(
         targetValue = if (pressed && !reduceMotion) pressedScale else 1f,
         animationSpec = spring(dampingRatio = 0.9f, stiffness = Spring.StiffnessMedium),
         label = "pressScale"
     )
-    return graphicsLayer(scaleX = scale, scaleY = scale)
+    // Nilai animasi dibaca di fase layer (v2.0.4), bukan saat
+    // komposisi: dulu tiap frame press-scale me-recompose elemen
+    // pemanggilnya (kartu/tombol + isinya).
+    return graphicsLayer {
+        val value = scale.value
+        scaleX = value
+        scaleY = value
+    }
 }

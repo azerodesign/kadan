@@ -53,7 +53,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -131,11 +131,13 @@ fun FocusSessionScreen(
     onSnooze: (minutes: Int) -> Unit = {},
     onCompleteTask: (Task) -> Unit = {}
 ) {
-    val focusFont = FontFamily(
-        Font(R.font.jakarta_medium, FontWeight.Medium),
-        Font(R.font.jakarta_bold, FontWeight.Bold),
-        Font(R.font.jakarta_extra_bold, FontWeight.ExtraBold)
-    )
+    val focusFont = remember {
+        FontFamily(
+            Font(R.font.jakarta_medium, FontWeight.Medium),
+            Font(R.font.jakarta_bold, FontWeight.Bold),
+            Font(R.font.jakarta_extra_bold, FontWeight.ExtraBold)
+        )
+    }
     val focusColors = com.azerostudio.kadan.ui.theme.DashboardColors(
         background = MaterialTheme.colorScheme.background,
         panel = MaterialTheme.colorScheme.surfaceContainerLow,
@@ -167,13 +169,20 @@ fun FocusSessionScreen(
             val label = runCatching {
                 pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString()
             }.getOrDefault(pkg)
-            val icon = runCatching { pm.getApplicationIcon(pkg).toBitmap().asImageBitmap() }.getOrNull()
+            // Ikon ditampilkan 28dp: raster 96px cukup, jangan
+            // bitmap ukuran penuh dari launcher (bisa 512px).
+            val icon = runCatching {
+                pm.getApplicationIcon(pkg).toBitmap(96, 96).asImageBitmap()
+            }.getOrNull()
             LockedApp(pkg, label, icon)
         }.sortedBy { it.label.lowercase() }
     }
 
     val infiniteTransition = rememberInfiniteTransition(label = "pulse")
-    val pulseAlpha by infiniteTransition.animateFloat(
+    // Dibaca di graphicsLayer saja (v2.0.4): dulu dibaca saat
+    // komposisi untuk warna titik status, jadi SELURUH layar sesi
+    // me-recompose tiap frame selama sesi berjalan.
+    val pulseAlpha = infiniteTransition.animateFloat(
         initialValue = 0.35f,
         targetValue = 1f,
         animationSpec = infiniteRepeatable(
@@ -185,11 +194,11 @@ fun FocusSessionScreen(
 
     val startInteraction = remember { MutableInteractionSource() }
     val isStartPressed by startInteraction.collectIsPressedAsState()
-    val startScale by animateFloatAsState(if (isStartPressed) 0.96f else 1f, label = "startScale")
+    val startScale = animateFloatAsState(if (isStartPressed) 0.96f else 1f, label = "startScale")
 
     val snoozeInteraction = remember { MutableInteractionSource() }
     val isSnoozePressed by snoozeInteraction.collectIsPressedAsState()
-    val snoozeScale by animateFloatAsState(if (isSnoozePressed) 0.92f else 1f, label = "snoozeScale")
+    val snoozeScale = animateFloatAsState(if (isSnoozePressed) 0.92f else 1f, label = "snoozeScale")
 
     // Ring menunjukkan sisa: penuh saat mulai, menyusut sampai kosong.
     val effectiveTotal = if (totalSeconds > 0) totalSeconds else remainingSeconds
@@ -271,12 +280,15 @@ fun FocusSessionScreen(
                             Box(
                                 modifier = Modifier
                                     .size(8.dp)
+                                    .graphicsLayer {
+                                        alpha = if (state == FocusUiState.Running) {
+                                            pulseAlpha.value
+                                        } else {
+                                            0.4f
+                                        }
+                                    }
                                     .clip(CircleShape)
-                                    .background(
-                                        DashboardOcean.copy(
-                                            alpha = if (state == FocusUiState.Running) pulseAlpha else 0.4f
-                                        )
-                                    )
+                                    .background(DashboardOcean)
                             )
                             Text(
                                 text = "KADAN SESSION",
@@ -455,12 +467,13 @@ fun FocusSessionScreen(
                                         .fillMaxWidth()
                                         .padding(horizontal = 28.dp)
                                 ) {
-                                    Image(
-                                        painter = painterResource(R.drawable.kadan_cat_launcher),
+                                    DownsampledImage(
+                                        resId = R.drawable.kadan_cat_launcher,
                                         contentDescription = null,
                                         modifier = Modifier
                                             .padding(bottom = 4.dp)
-                                            .size(46.dp)
+                                            .size(46.dp),
+                                        targetPx = 192
                                     )
                                     Text(
                                         text = stateLabel,
@@ -620,7 +633,11 @@ fun FocusSessionScreen(
                                 modifier = Modifier
                                     .weight(1f)
                                     .height(56.dp)
-                                    .scale(startScale)
+                                    .graphicsLayer {
+                                        val value = startScale.value
+                                        scaleX = value
+                                        scaleY = value
+                                    }
                                     .shadow(
                                         elevation = 12.dp,
                                         shape = RoundedCornerShape(percent = 50),
@@ -686,7 +703,11 @@ fun FocusSessionScreen(
                                 Box(
                                     modifier = Modifier
                                         .size(48.dp)
-                                        .scale(snoozeScale)
+                                        .graphicsLayer {
+                                            val value = snoozeScale.value
+                                            scaleX = value
+                                            scaleY = value
+                                        }
                                         .clip(CircleShape)
                                         .background(focusColors.panel.copy(alpha = 0.65f))
                                         .border(1.dp, focusColors.divider, CircleShape)

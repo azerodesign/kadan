@@ -1,4 +1,4 @@
-# Kadan — v2.0.3
+# Kadan — v2.0.4
 
 <p align="center"><img src="kadan-logo.png" alt="Logo Kadan" width="160"></p>
 
@@ -16,6 +16,36 @@ aplikasi yang nyamperin lewat notifikasi.
 - **Data:** Room, lokal saja. Tanpa login, tanpa sync, tanpa iklan.
 - **Ringan:** tanpa backend, tanpa gambar berat, target HP mid-range
   dengan storage terbatas.
+
+## Baru di v2.0.4 — tambah tugas mode Teks, anti-glitch & anti-lag
+
+- **Tambah tugas mode Teks** (switch **Biasa | Teks** di atas form
+  Tambah tugas): tulis satu baris bahasa natural, misalnya
+  "PR matematika besok jam 7 malam prioritas tinggi" — judul,
+  tanggal (hari ini/besok/lusa/nama hari/tanggal N), jam
+  (19:30, 19.30, jam 7 malam, setengah 8), prioritas
+  tinggi/sedang/rendah, kategori (kata kunci atau "kategori X"),
+  dan ulangi (harian/mingguan/tiap hari/…) dibaca otomatis.
+  Hasil bacaan tampil sebagai chip pratinjau dan mengisi form
+  detail di bawahnya, jadi tetap bisa diubah sebelum Simpan.
+  Contoh bisa diketuk untuk mencoba; mode terakhir diingat.
+  Ini beda dari **Mode teks** pengingat v2.0.3 (layar teks penuh
+  saat jatuh tempo) — keduanya ada dan bisa dipakai bareng.
+- **Glitch layar kunci fokus**: HOME sekarang dikirim sesudah
+  overlay benar-benar tergambar (dulu seketika sesudah addView,
+  transisi launcher berkedip di celah frame pertama); animasi
+  masuk tidak lagi fade dari kosong; event konten app terkunci
+  sesudah tombol keluar ditekan tidak lagi menaikkan ulang layar
+  kunci (re-trigger loop); ikon app + gambar kucing di-cache/
+  di-downsample supaya overlay naik lebih cepat.
+- **Lag**: animasi pulse api streak, titik status sesi fokus, dan
+  press-scale tidak lagi me-recompose layarnya tiap frame (nilai
+  animasi dibaca di fase layer); countdown sesi tidak lagi
+  me-recompose seluruh dashboard tiap detik; daftar tugas
+  terfilter di-remember; jumlah link Knote dihitung sekali, bukan
+  O(n²) per kartu saat scroll; bitmap Knote di-cache; gambar
+  kucing/logo 512px di-downsample mendekati ukuran tampil;
+  penjaga fokus tidak lagi memanggil PackageManager tiap tick.
 
 ## Baru di v2.0.3 — Mode teks
 

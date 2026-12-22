@@ -7,6 +7,8 @@ import android.provider.Settings
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -34,13 +36,19 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimePicker
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.rememberTimePickerState
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -52,6 +60,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import com.azerostudio.kadan.R
 import com.azerostudio.kadan.data.Category
@@ -78,6 +87,14 @@ import java.util.Locale
  * kategori custom + pilih ikon; hint "isi judul dulu" saat Simpan
  * masih abu-abu; catatan bisa link Knote pakai [[Judul]].
  *
+ * v2.0.4: mode teks Tambah tugas. Switch Biasa|Teks di atas form;
+ * mode Teks = satu baris bahasa natural ("PR matematika besok jam
+ * 7 malam prioritas tinggi") yang dibaca TaskTextParser jadi
+ * judul/tanggal/jam/prioritas/kategori/ulangi, ditampilkan sebagai
+ * chip pratinjau, dan mengisi form detail di bawahnya — jadi hasil
+ * bacaan tetap bisa diubah manual sebelum Simpan. Mode terakhir
+ * diingat (SharedPreferences kadan_capture_ui).
+ *
  * v1.9.12: kategori bawaan diperbanyak (Client, Pribadi, Kesehatan,
  * Ibadah, Belanja, Lainnya) masing-masing ikon vektor + aksen; Ulangi
  * jadi Sekali/Harian/Hari kerja/Tiap 2 hari/Tiap 3 hari/Mingguan/
@@ -102,7 +119,7 @@ import java.util.Locale
  *    with epochDay = millis / 86_400_000 is the standard way to get the
  *    calendar day the user actually picked, without a timezone shift.
  */
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun CaptureSheet(
     initialCategoryLabel: String,
@@ -144,6 +161,43 @@ fun CaptureSheet(
     var reminderMode by remember {
         mutableIntStateOf(editingTask?.reminderMode ?: Task.REMINDER_NOTIFIKASI)
     }
+    // Mode teks (v2.0.4): hanya untuk tugas baru; edit tugas tetap
+    // form Biasa supaya field tersimpan tidak ditafsir ulang.
+    val captureContext = LocalContext.current
+    val capturePrefs = remember(captureContext) {
+        captureContext.getSharedPreferences("kadan_capture_ui", android.content.Context.MODE_PRIVATE)
+    }
+    var textMode by remember {
+        mutableStateOf(editingTask == null && capturePrefs.getBoolean("text_mode", false))
+    }
+    var textInput by remember { mutableStateOf("") }
+    val parsedText = remember(textInput, customCategories) {
+        TaskTextParser.parse(
+            textInput,
+            LocalDate.now(zone),
+            customCategories.map { it.label }
+        )
+    }
+    // Hasil bacaan mengisi form detail di bawah. Jalan hanya saat
+    // teks berubah, jadi koreksi manual lewat chip/picker sesudah
+    // selesai mengetik tidak ditimpa.
+    LaunchedEffect(parsedText) {
+        if (textMode && textInput.isNotBlank()) {
+            title = parsedText.title
+            parsedText.dueDateEpochDay?.let { dueDateEpochDay = it }
+            parsedText.dueTimeMinutes?.let { dueTimeMinutes = it }
+            parsedText.priority?.let { priority = it }
+            parsedText.categoryLabel?.let { categoryLabel = it }
+            parsedText.recurrence?.let { recurrence = it }
+        }
+    }
+    fun setTextMode(enabled: Boolean) {
+        if (enabled && textInput.isBlank() && title.isNotBlank()) {
+            textInput = title
+        }
+        textMode = enabled
+        capturePrefs.edit().putBoolean("text_mode", enabled).apply()
+    }
     var showDatePicker by remember { mutableStateOf(false) }
     var showTimePicker by remember { mutableStateOf(false) }
     var showAddCategory by remember { mutableStateOf(false) }
@@ -175,14 +229,142 @@ fun CaptureSheet(
                 }
             }
 
-            OutlinedTextField(
-                value = title,
-                onValueChange = { title = it },
-                label = { Text("Apa yang harus dilakukan?") },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(18.dp)
-            )
+            if (editingTask == null) {
+                SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+                    SegmentedButton(
+                        selected = !textMode,
+                        onClick = { setTextMode(false) },
+                        shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
+                        icon = {
+                            Icon(
+                                painterResource(R.drawable.ic_kadan_checklist),
+                                contentDescription = null,
+                                modifier = Modifier.size(17.dp)
+                            )
+                        },
+                        label = { Text("Biasa") }
+                    )
+                    SegmentedButton(
+                        selected = textMode,
+                        onClick = { setTextMode(true) },
+                        shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
+                        icon = {
+                            Icon(
+                                painterResource(R.drawable.ic_kadan_text),
+                                contentDescription = null,
+                                modifier = Modifier.size(17.dp)
+                            )
+                        },
+                        label = { Text("Teks") }
+                    )
+                }
+            }
+
+            if (textMode && editingTask == null) {
+                OutlinedTextField(
+                    value = textInput,
+                    onValueChange = { textInput = it },
+                    label = { Text("Tulis tugasnya dalam satu baris") },
+                    placeholder = { Text("PR matematika besok jam 7 malam") },
+                    supportingText = {
+                        Text("Tanggal, jam, prioritas, kategori & ulangi dibaca otomatis")
+                    },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(18.dp)
+                )
+                if (textInput.isBlank()) {
+                    Text(
+                        "CONTOH — KETUK UNTUK COBA",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.primary,
+                        fontWeight = FontWeight.Bold
+                    )
+                    for (example in TEXT_MODE_EXAMPLES) {
+                        Surface(
+                            onClick = { textInput = example },
+                            shape = RoundedCornerShape(14.dp),
+                            color = MaterialTheme.colorScheme.surfaceContainerLow,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Row(
+                                Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(
+                                    painterResource(R.drawable.ic_kadan_text),
+                                    contentDescription = null,
+                                    modifier = Modifier.size(16.dp),
+                                    tint = MaterialTheme.colorScheme.primary
+                                )
+                                Text(
+                                    example,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    modifier = Modifier.padding(start = 8.dp)
+                                )
+                            }
+                        }
+                    }
+                } else {
+                    // Pratinjau hasil bacaan = nilai efektif yang
+                    // akan disimpan; detail di bawah bisa diubah.
+                    Text(
+                        "HASIL BACAAN",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.primary,
+                        fontWeight = FontWeight.Bold
+                    )
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(7.dp),
+                        verticalArrangement = Arrangement.spacedBy(7.dp)
+                    ) {
+                        ParsedChip(
+                            R.drawable.ic_kadan_checklist,
+                            title.ifBlank { "Judul belum kebaca" }
+                        )
+                        ParsedChip(
+                            R.drawable.ic_dashboard_calendar_today,
+                            LocalDate.ofEpochDay(dueDateEpochDay).format(
+                                DateTimeFormatter.ofPattern("EEE, d MMM", Locale("id", "ID"))
+                            )
+                        )
+                        ParsedChip(
+                            R.drawable.ic_dashboard_timer,
+                            if (dueTimeMinutes >= 0) {
+                                "%02d.%02d WIB".format(dueTimeMinutes / 60, dueTimeMinutes % 60)
+                            } else {
+                                "Tanpa jam · 08.00"
+                            }
+                        )
+                        ParsedChip(
+                            builtinCategoryIconRes(categoryLabel),
+                            categoryLabel
+                        )
+                        ParsedChip(
+                            R.drawable.ic_kadan_flag,
+                            "Prioritas " + Task.priorityLabel(priority).lowercase()
+                        )
+                        Task.recurrenceLabel(recurrence)?.let { label ->
+                            ParsedChip(R.drawable.ic_cat_repeat, label)
+                        }
+                    }
+                    Text(
+                        "Detail di bawah sudah terisi dari teks. Ada yang meleset? Ubah chip, tanggal, atau jamnya dulu, baru Simpan.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            } else {
+                OutlinedTextField(
+                    value = title,
+                    onValueChange = { title = it },
+                    label = { Text("Apa yang harus dilakukan?") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(18.dp)
+                )
+            }
 
             Text("KATEGORI", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
             Row(
@@ -513,7 +695,7 @@ fun CaptureSheet(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     if (title.isBlank()) {
                         Text(
-                            "isi judul dulu",
+                            if (textMode) "tulis tugasnya dulu" else "isi judul dulu",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -722,4 +904,40 @@ private fun AddCategoryDialog(
             TextButton(onClick = onDismiss) { Text("Batal") }
         }
     )
+}
+
+/* Contoh mode teks: ketuk untuk mengisi, hasil bacaannya langsung
+ * kelihatan sebagai chip. Contoh sengaja menutup semua field. */
+private val TEXT_MODE_EXAMPLES = listOf(
+    "PR matematika besok jam 7 malam prioritas tinggi",
+    "Beli susu hari ini jam 16.30 kategori belanja",
+    "Olahraga lari tiap hari jam 5 pagi",
+    "Meeting client lusa jam 10.00 ulangi mingguan"
+)
+
+/* Chip pratinjau mode teks: ikon vektor + nilai efektif. */
+@Composable
+private fun ParsedChip(iconRes: Int, label: String) {
+    Surface(
+        shape = RoundedCornerShape(999.dp),
+        color = MaterialTheme.colorScheme.primaryContainer,
+        contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+    ) {
+        Row(
+            Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                painterResource(iconRes),
+                contentDescription = null,
+                modifier = Modifier.size(15.dp)
+            )
+            Text(
+                label,
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.padding(start = 6.dp)
+            )
+        }
+    }
 }
