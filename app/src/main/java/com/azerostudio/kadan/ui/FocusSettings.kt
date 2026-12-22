@@ -96,7 +96,7 @@ internal fun FocusSettings(
         }
     }
     Text("AKSES APLIKASI", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-    PermissionCard("Notifikasi", NotificationManagerCompat.from(context).areNotificationsEnabled(), R.drawable.ic_kadan_notifications, onOpenNotificationSettings)
+    PermissionCard("Notifikasi", NotificationManagerCompat.from(context).areNotificationsEnabled(), R.drawable.ic_kadan_notifications, onClick = onOpenNotificationSettings)
     PermissionCard("Tampil di atas aplikasi lain", overlayGranted, R.drawable.ic_kadan_layers, onClick = {
         context.startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${context.packageName}")))
     })
@@ -155,7 +155,7 @@ internal fun FocusSettings(
             }
         }
     }
-    if (android.os.Build.VERSION.SDK_INT >= 31) PermissionCard("Alarm & pengingat", exactAlarmGranted, R.drawable.ic_kadan_alarm, onOpenExactAlarmSettings)
+    if (android.os.Build.VERSION.SDK_INT >= 31) PermissionCard("Alarm & pengingat", exactAlarmGranted, R.drawable.ic_kadan_alarm, onClick = onOpenExactAlarmSettings)
     PermissionCard("Akses Jangan Ganggu", quietGranted, R.drawable.ic_kadan_dark_mode, onClick = {
         context.startActivity(Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS))
     })
