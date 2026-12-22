@@ -152,15 +152,16 @@ object NotificationHelper {
         val notification = NotificationCompat.Builder(context, FOCUS_FINISHED_CHANNEL_ID)
             .setSmallIcon(com.azerostudio.kadan.R.drawable.ic_stat_kadan)
             .setColor(ROYAL_BLUE)
-            .setContentTitle("Sesi fokus batal")
+            .setContentTitle("Aksesibilitas dimatikan — sesi tetap jalan")
             .setContentText(
-                "Aksesibilitas Fokus Kadan dimatikan di tengah sesi, jadi " +
-                    "sesi dianggap batal dan dicatat (kejadian ke-$tamperCount)."
+                "Aksesibilitas Fokus Kadan dimatikan di tengah sesi (kejadian ke-$tamperCount). " +
+                    "Sesi tetap berjalan dan dijaga penjaga cadangan."
             )
             .setStyle(NotificationCompat.BigTextStyle().bigText(
-                "Aksesibilitas Fokus Kadan dimatikan di tengah sesi, jadi " +
-                    "sesi dianggap batal dan dicatat (kejadian ke-$tamperCount). " +
-                    "Nyalakan lagi aksesibilitasnya di Kadan buat sesi berikutnya."
+                "Aksesibilitas Fokus Kadan dimatikan di tengah sesi (kejadian ke-$tamperCount). " +
+                    "Sesi tidak batal: penjaga cadangan mengambil alih selama izin " +
+                    "Akses penggunaan + overlay aktif. Nyalakan lagi aksesibilitasnya " +
+                    "di Kadan supaya blokir kembali penuh."
             ))
             .setContentIntent(opening)
             .setAutoCancel(true)
