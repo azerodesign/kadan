@@ -1,4 +1,4 @@
-# Kadan — v2.0.4
+# Kadan — v2.0.5
 
 <p align="center"><img src="kadan-logo.png" alt="Logo Kadan" width="160"></p>
 
@@ -16,6 +16,15 @@ aplikasi yang nyamperin lewat notifikasi.
 - **Data:** Room, lokal saja. Tanpa login, tanpa sync, tanpa iklan.
 - **Ringan:** tanpa backend, tanpa gambar berat, target HP mid-range
   dengan storage terbatas.
+
+## Baru di v2.0.5 — kalender tidak kebuka sendiri
+
+- Masuk halaman **Tugas terjadwal** tidak lagi langsung membuka
+  dialog **Pilih tanggal**. Dialog kalender hanya terbuka saat
+  tanggalnya (mis. "Selasa, 22 Desember" dengan chevron) diketuk.
+  Akar masalahnya: handler navigasi halaman ikut menyalakan state
+  dialog setiap tujuan halamannya Calendar; state dialog juga tidak
+  lagi disimpan melewati rotasi/rekreasi activity.
 
 ## Baru di v2.0.4 — tambah tugas mode Teks, anti-glitch & anti-lag
 

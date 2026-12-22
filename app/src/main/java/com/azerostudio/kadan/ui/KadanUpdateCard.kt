@@ -51,11 +51,12 @@ internal fun KadanUpdateCard(onDismiss: () -> Unit) {
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    "Tambah tugas sekarang bisa mode Teks: satu baris " +
-                        "bahasa natural langsung jadi tugas terjadwal.",
+                    "Fix kecil: halaman Tugas terjadwal tidak lagi " +
+                        "membuka kalender sendiri.",
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                UpdateRow(R.drawable.ic_kadan_text, "Tambah tugas mode Teks", "Switch Biasa | Teks di atas form Tambah tugas. Tulis \"PR matematika besok jam 7 malam prioritas tinggi\" — tanggal, jam, prioritas, kategori, dan ulangi dibaca otomatis, tampil sebagai chip, dan tetap bisa diubah sebelum Simpan")
+                UpdateRow(R.drawable.ic_dashboard_calendar_today, "Kalender tidak kebuka sendiri", "Masuk Tugas terjadwal sekarang langsung menampilkan daftarnya. Dialog Pilih tanggal hanya terbuka saat tanggalnya diketuk")
+                UpdateRow(R.drawable.ic_kadan_text, "Tambah tugas mode Teks tetap ada", "Switch Biasa | Teks di atas form Tambah tugas. Tulis \"PR matematika besok jam 7 malam prioritas tinggi\" — tanggal, jam, prioritas, kategori, dan ulangi dibaca otomatis, tampil sebagai chip, dan tetap bisa diubah sebelum Simpan")
                 UpdateRow(R.drawable.ic_kadan_focus, "Layar kunci fokus tidak glitch", "Overlay blokir naik dan stabil sebelum aplikasi pilihan kebuka penuh, tanpa kedip launcher dan tanpa naik lagi sesudah kamu menekan tombol keluar")
                 UpdateRow(R.drawable.ic_dashboard_timer, "Lebih ringan", "Animasi pulse dan countdown tidak lagi menggambar ulang seluruh layar tiap frame/detik; scroll Knote dan daftar tugas lebih mulus")
                 UpdateRow(R.drawable.ic_kadan_notifications, "Mode teks pengingat tetap ada", "Pengingat layar teks penuh senyap dari v2.0.3 tidak berubah — beda dari mode Teks untuk menambah tugas di atas")

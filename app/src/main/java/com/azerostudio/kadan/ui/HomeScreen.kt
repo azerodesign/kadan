@@ -153,7 +153,9 @@ fun HomeScreen(
 
     var page by rememberSaveable { mutableStateOf(DashboardPage.Home) }
     var calendarDay by rememberSaveable { mutableStateOf(todayEpoch) }
-    var showCalendar by rememberSaveable { mutableStateOf(false) }
+    // Bukan rememberSaveable (v2.0.5): dialog tidak boleh hidup lagi
+    // sendiri sesudah rotasi/rekreasi activity.
+    var showCalendar by remember { mutableStateOf(false) }
     var showSettings by rememberSaveable { mutableStateOf(false) }
     var showDeviceInfo by rememberSaveable { mutableStateOf(false) }
     var showNotes by rememberSaveable { mutableStateOf(false) }
@@ -309,10 +311,10 @@ fun HomeScreen(
                     onOpenExactAlarmSettings = onOpenExactAlarmSettings,
                     onOpenNotificationSettings = onOpenNotificationSettings,
                     onChooseCategory = viewModel::selectCategory,
-                    onChangePage = { destination ->
-                        page = destination
-                        if (destination == DashboardPage.Calendar) showCalendar = true
-                    },
+                    // v2.0.5: masuk halaman Tugas terjadwal TIDAK
+                    // membuka dialog kalender. Picker hanya terbuka
+                    // saat tanggalnya diketuk (onChooseDate di bawah).
+                    onChangePage = { destination -> page = destination },
                     onChooseDate = { showCalendar = true },
                     onOpenSettings = { showSettings = true },
                     onOpenNotes = {
