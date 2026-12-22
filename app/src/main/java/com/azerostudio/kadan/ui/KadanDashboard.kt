@@ -130,8 +130,10 @@ internal fun KadanDashboard(
     isOverdue: (Task) -> Boolean,
     selectedCategory: String?,
     exactAlarmGranted: Boolean,
+    notificationsGranted: Boolean = true,
     darkTheme: Boolean,
     onOpenExactAlarmSettings: () -> Unit,
+    onOpenNotificationSettings: () -> Unit = {},
     onChooseCategory: (String?) -> Unit,
     onChangePage: (DashboardPage) -> Unit,
     onChooseDate: () -> Unit,
@@ -241,7 +243,10 @@ internal fun KadanDashboard(
                                 )
                             }
                         }
-                        if (!exactAlarmGranted) {
+                        // Banner kecil hanya kalau pengingat berisiko
+                        // (notifikasi/alarm mati) — aksesibilitas mati
+                        // tidak pernah memunculkan banner di Home.
+                        if (!exactAlarmGranted || !notificationsGranted) {
                             item {
                                 Surface(
                                     shape = PanelShape,
@@ -251,10 +256,26 @@ internal fun KadanDashboard(
                                 ) {
                                     Column(Modifier.padding(horizontal = 13.dp, vertical = 5.dp)) {
                                         Text(
-                                            "Izin alarm tepat belum aktif",
+                                            "Pengingat mungkin tidak tepat waktu",
                                             style = MaterialTheme.typography.titleMedium
                                         )
-                                        TextButton(onClick = onOpenExactAlarmSettings) { Text("Aktifkan alarm") }
+                                        Text(
+                                            when {
+                                                !notificationsGranted && !exactAlarmGranted ->
+                                                    "Notifikasi dan alarm tepat belum aktif."
+                                                !notificationsGranted -> "Notifikasi belum aktif."
+                                                else -> "Izin alarm tepat belum aktif."
+                                            },
+                                            style = MaterialTheme.typography.bodySmall
+                                        )
+                                        Row {
+                                            if (!notificationsGranted) {
+                                                TextButton(onClick = onOpenNotificationSettings) { Text("Aktifkan notifikasi") }
+                                            }
+                                            if (!exactAlarmGranted) {
+                                                TextButton(onClick = onOpenExactAlarmSettings) { Text("Aktifkan alarm") }
+                                            }
+                                        }
                                     }
                                 }
                             }
