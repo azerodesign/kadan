@@ -93,6 +93,7 @@ internal class FocusSessions private constructor(private val context: Context) {
             .putLong("task_id", taskId ?: -1L)
             .putInt("total_seconds", seconds)
             .remove("paused_remaining")
+            .putInt("blocked_attempts", 0)
             .apply()
         _session.value = newSession
         notifications.cancel(NotificationHelper.FOCUS_FINISHED_ID)
@@ -144,6 +145,38 @@ internal class FocusSessions private constructor(private val context: Context) {
         _session.value = resumed
         applyQuietMode()
         setEndAlarm(resumed)
+    }
+
+    /** Catat percobaan membuka app terkunci; kembalikan nomor percobaan sesi ini. */
+    fun recordBlockedAttempt(): Int {
+        val next = prefs.getInt("blocked_attempts", 0) + 1
+        prefs.edit().putInt("blocked_attempts", next).apply()
+        return next
+    }
+
+    val blockedAttempts: Int get() = prefs.getInt("blocked_attempts", 0)
+    val tamperCount: Int get() = prefs.getInt("tamper_count", 0)
+
+    /**
+     * Aksesibilitas dimatikan di tengah sesi aktif: tanpa service,
+     * enforcement memang berhenti (Android tidak mengizinkan app biasa
+     * mencegahnya) — jadi sesi dinyatakan BATAL, dicatat permanen, dan
+     * user diperingatkan lewat notifikasi. Bukan diam-diam lolos.
+     */
+    fun markAccessibilityTampered() {
+        val current = _session.value ?: return
+        if (current.isPaused || current.secondsRemaining() == 0) return
+        val count = prefs.getInt("tamper_count", 0) + 1
+        alarms.cancel(endIntent(current))
+        restoreQuietMode()
+        prefs.edit()
+            .putInt("tamper_count", count)
+            .putLong("last_tamper_at", System.currentTimeMillis())
+            .remove("ends_at").remove("task_id")
+            .remove("total_seconds").remove("paused_remaining")
+            .apply()
+        _session.value = null
+        NotificationHelper.showFocusTampered(context, count)
     }
 
     fun completeQuietMode(expected: FocusSession) {

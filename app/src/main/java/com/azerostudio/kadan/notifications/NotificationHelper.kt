@@ -142,6 +142,37 @@ object NotificationHelper {
         }
     }
 
+    /** Aksesibilitas Fokus dimatikan di tengah sesi: sesi batal + tercatat. */
+    internal fun showFocusTampered(context: Context, tamperCount: Int) {
+        if (!hasNotificationPermission(context)) return
+        val opening = PendingIntent.getActivity(
+            context, FOCUS_FINISHED_ID + 1, focusActivityIntent(context),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        val notification = NotificationCompat.Builder(context, FOCUS_FINISHED_CHANNEL_ID)
+            .setSmallIcon(com.azerostudio.kadan.R.drawable.ic_stat_kadan)
+            .setColor(ROYAL_BLUE)
+            .setContentTitle("Sesi fokus batal")
+            .setContentText(
+                "Aksesibilitas Fokus Kadan dimatikan di tengah sesi, jadi " +
+                    "sesi dianggap batal dan dicatat (kejadian ke-$tamperCount)."
+            )
+            .setStyle(NotificationCompat.BigTextStyle().bigText(
+                "Aksesibilitas Fokus Kadan dimatikan di tengah sesi, jadi " +
+                    "sesi dianggap batal dan dicatat (kejadian ke-$tamperCount). " +
+                    "Nyalakan lagi aksesibilitasnya di Kadan buat sesi berikutnya."
+            ))
+            .setContentIntent(opening)
+            .setAutoCancel(true)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .build()
+        try {
+            NotificationManagerCompat.from(context)
+                .notify(FOCUS_FINISHED_ID + 1, notification)
+        } catch (_: SecurityException) {
+        }
+    }
+
     fun showPrNudge(context: Context) {
         if (!hasNotificationPermission(context)) return
 

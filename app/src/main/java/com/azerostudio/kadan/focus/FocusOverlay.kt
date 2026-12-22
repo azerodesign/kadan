@@ -10,6 +10,7 @@ import android.graphics.Typeface
 import android.graphics.Shader
 import android.graphics.drawable.GradientDrawable
 import android.view.Gravity
+import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup
 import android.view.animation.DecelerateInterpolator
@@ -45,19 +46,34 @@ import kotlin.math.roundToInt
 internal class FocusOverlay(private val context: Context, private val windowType: Int) {
     private val windows = context.getSystemService(WindowManager::class.java)
     private var window: View? = null
+    private var ringView: FocusRingView? = null
+    private var countdownView: TextView? = null
+
+    /** Update countdown detik + progress ring tanpa membangun ulang overlay. */
+    fun updateCountdown(remainingSeconds: Int, totalSeconds: Int) {
+        countdownView?.text = countdownLabel(remainingSeconds)
+        ringView?.setProgress(
+            if (totalSeconds > 0) {
+                1f - remainingSeconds.toFloat() / totalSeconds.toFloat()
+            } else 0f
+        )
+    }
 
     fun show(
         heading: String,
         detail: String,
         fullScreen: Boolean,
         actions: List<Pair<String, () -> Unit>>,
-        blockedAppPackage: String? = null
+        blockedAppPackage: String? = null,
+        remainingSeconds: Int = 0,
+        totalSeconds: Int = 0,
+        blockedAttempts: Int = 0
     ): TextView? {
         // Seluruh pembangunan view + addView dibungkus: exception apa pun
         // di sini (resource, ikon app, token jendela) tidak boleh crash
         // proses, karena overlay ini juga dipakai accessibility service.
         return try {
-            showInternal(heading, detail, fullScreen, actions, blockedAppPackage)
+            showInternal(heading, detail, fullScreen, actions, blockedAppPackage, remainingSeconds, totalSeconds, blockedAttempts)
         } catch (error: Exception) {
             Log.e("KadanFocus", "Gagal menampilkan overlay fokus", error)
             window = null
@@ -70,11 +86,14 @@ internal class FocusOverlay(private val context: Context, private val windowType
         detail: String,
         fullScreen: Boolean,
         actions: List<Pair<String, () -> Unit>>,
-        blockedAppPackage: String?
+        blockedAppPackage: String?,
+        remainingSeconds: Int = 0,
+        totalSeconds: Int = 0,
+        blockedAttempts: Int = 0
     ): TextView? {
         hide()
         val (content, detailView) = if (fullScreen) {
-            focusBlockScreen(heading, detail, actions, blockedAppPackage)
+            focusBlockScreen(heading, detail, actions, blockedAppPackage, remainingSeconds, totalSeconds, blockedAttempts)
         } else {
             reminderScreen(heading, detail, actions)
         }
@@ -85,7 +104,15 @@ internal class FocusOverlay(private val context: Context, private val windowType
             match,
             if (fullScreen) match else wrap,
             windowType,
-            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
+            // Layar kunci HARUS focusable: kalau tidak, back gesture/key
+            // lolos ke aplikasi terkunci di belakang overlay (celah
+            // bypass). Banner pengingat tetap tidak focusable.
+            if (fullScreen) {
+                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
+                    WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS
+            } else {
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+            },
             PixelFormat.TRANSLUCENT
         ).apply {
             gravity = if (fullScreen) Gravity.CENTER else Gravity.TOP
@@ -134,9 +161,20 @@ internal class FocusOverlay(private val context: Context, private val windowType
         heading: String,
         detail: String,
         actions: List<Pair<String, () -> Unit>>,
-        blockedAppPackage: String?
+        blockedAppPackage: String?,
+        remainingSeconds: Int = 0,
+        totalSeconds: Int = 0,
+        blockedAttempts: Int = 0
     ): Pair<View, TextView> {
         val root = FrameLayout(context).apply {
+            // Telan back/menu: satu-satunya jalan keluar adalah tombol
+            // di layar ini. (Home/recents ditangani service: overlay
+            // tetap naik di atasnya.)
+            isFocusable = true
+            isFocusableInTouchMode = true
+            setOnKeyListener { _, keyCode, _ ->
+                keyCode == KeyEvent.KEYCODE_BACK || keyCode == KeyEvent.KEYCODE_MENU
+            }
             background = GradientDrawable(
                 GradientDrawable.Orientation.TL_BR,
                 intArrayOf(Color.rgb(3, 6, 28), Color.rgb(10, 26, 92), Color.rgb(5, 12, 52))
@@ -162,7 +200,7 @@ internal class FocusOverlay(private val context: Context, private val windowType
                 scaleType = ImageView.ScaleType.FIT_CENTER
                 contentDescription = "Kucing Kadan menemani sesi fokusmu"
             },
-            LinearLayout.LayoutParams(dp(140), dp(140)).apply { bottomMargin = dp(20) }
+            LinearLayout.LayoutParams(dp(104), dp(104)).apply { bottomMargin = dp(12) }
         )
 
         content.addView(text(heading, 28f, bold = true, color = Color.rgb(245, 246, 252)))
@@ -174,6 +212,41 @@ internal class FocusOverlay(private val context: Context, private val windowType
             ).apply { setPadding(0, dp(10), 0, 0) }
         )
 
+        // Progress ring sesi + countdown live per detik di tengahnya.
+        val ring = FocusRingView(context).also { ringView = it }
+        val countdown = text(
+            countdownLabel(remainingSeconds), 34f, bold = true,
+            color = Color.rgb(245, 246, 252)
+        ).also { countdownView = it }
+        val ringBox = FrameLayout(context)
+        ringBox.addView(
+            ring,
+            FrameLayout.LayoutParams(dp(152), dp(152), Gravity.CENTER)
+        )
+        ringBox.addView(
+            countdown,
+            FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER
+            )
+        )
+        content.addView(
+            ringBox,
+            LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = dp(18); gravity = Gravity.CENTER_HORIZONTAL }
+        )
+        updateCountdown(remainingSeconds, totalSeconds)
+        if (blockedAttempts > 1) {
+            content.addView(
+                text(
+                    "Percobaan membuka app terkunci ke-$blockedAttempts di sesi ini.",
+                    13f, color = Color.rgb(185, 200, 229)
+                ).apply { setPadding(0, dp(8), 0, 0) }
+            )
+        }
+
         // Ikon asli + "[Nama app] terkunci X menit lagi" sebagai satu baris.
         // detailView dikembalikan ke pemanggil untuk di-update tiap detik.
         val detailView = text(detail, 19f, bold = true, color = Color.rgb(220, 231, 245))
@@ -183,7 +256,7 @@ internal class FocusOverlay(private val context: Context, private val windowType
         val appRow = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
-            setPadding(0, dp(28), 0, dp(32))
+            setPadding(0, dp(20), 0, dp(24))
         }
         if (appIcon != null) {
             appRow.addView(
@@ -278,6 +351,8 @@ internal class FocusOverlay(private val context: Context, private val windowType
     }
 
     fun hide() {
+        ringView = null
+        countdownView = null
         val attached = window ?: return
         window = null
         try {
@@ -328,5 +403,38 @@ private class FocusGlowView(context: Context) : View(context) {
         )
         canvas.drawCircle(width * 0.96f, height * 0.90f, radius * 0.85f, paint)
         paint.shader = null
+    }
+}
+
+/** Ring progress sesi fokus: busur royal blue di atas track redup. */
+private class FocusRingView(context: Context) : View(context) {
+    private val trackPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeCap = Paint.Cap.ROUND
+        color = Color.argb(70, 143, 169, 255)
+    }
+    private val arcPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeCap = Paint.Cap.ROUND
+        color = Color.rgb(46, 86, 232)
+    }
+    private var progress = 0f
+
+    fun setProgress(value: Float) {
+        progress = value.coerceIn(0f, 1f)
+        invalidate()
+    }
+
+    override fun onDraw(canvas: Canvas) {
+        super.onDraw(canvas)
+        val stroke = width * 0.075f
+        trackPaint.strokeWidth = stroke
+        arcPaint.strokeWidth = stroke
+        val inset = stroke / 2f + 2f
+        val rect = android.graphics.RectF(inset, inset, width - inset, height - inset)
+        canvas.drawArc(rect, 0f, 360f, false, trackPaint)
+        if (progress > 0f) {
+            canvas.drawArc(rect, -90f, 360f * progress, false, arcPaint)
+        }
     }
 }

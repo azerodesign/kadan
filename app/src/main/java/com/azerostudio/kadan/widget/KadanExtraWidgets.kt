@@ -1,0 +1,401 @@
+package com.azerostudio.kadan.widget
+
+import android.app.PendingIntent
+import android.appwidget.AppWidgetManager
+import android.appwidget.AppWidgetProvider
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.view.View
+import android.widget.RemoteViews
+import com.azerostudio.kadan.MainActivity
+import com.azerostudio.kadan.R
+import com.azerostudio.kadan.data.KadanDatabase
+import com.azerostudio.kadan.data.Task
+import com.azerostudio.kadan.notifications.NotificationHelper
+import com.azerostudio.kadan.notifications.ReminderScheduler
+import com.azerostudio.kadan.ui.KadanViewModel
+import com.azerostudio.kadan.ui.StreakPreferences
+import com.azerostudio.kadan.ui.computeStreak
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.LocalTime
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+
+/*
+ * Widget tambahan Kadan v1.9.7 — selain widget "Hari Ini" yang lama:
+ * Streak, Pengingat Berikutnya (compact), Tugas Hari Ini (besar,
+ * checkbox tap-selesai), Aksi Cepat, Knote Terakhir, Progress Hari
+ * Ini. Semua data nyata dari Room/DataStore yang sama dengan app,
+ * royal blue konsisten, resize bebas, refresh berkala 30 menit +
+ * langsung tiap data berubah (KadanWidgets.requestUpdateAll dipanggil
+ * dari KadanWidgetProvider.requestUpdate yang sudah dipakai di mana-mana).
+ */
+object KadanWidgets {
+    val ALL: List<Class<out AppWidgetProvider>> = listOf(
+        KadanWidgetProvider::class.java,
+        StreakWidgetProvider::class.java,
+        NextReminderWidgetProvider::class.java,
+        TodayTasksWidgetProvider::class.java,
+        QuickActionsWidgetProvider::class.java,
+        KnoteWidgetProvider::class.java,
+        ProgressWidgetProvider::class.java
+    )
+
+    fun requestUpdateAll(context: Context) {
+        val manager = AppWidgetManager.getInstance(context)
+        for (cls in ALL) {
+            val ids = manager.getAppWidgetIds(ComponentName(context, cls))
+            if (ids.isNotEmpty()) {
+                context.sendBroadcast(
+                    Intent(context, cls).apply {
+                        action = AppWidgetManager.ACTION_APPWIDGET_UPDATE
+                        putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, ids)
+                    }
+                )
+            }
+        }
+    }
+
+    internal fun activityIntent(
+        context: Context, requestCode: Int, extra: String? = null,
+        category: String? = null
+    ): PendingIntent {
+        val intent = Intent(context, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+            if (extra != null) putExtra(extra, true)
+            if (category != null) putExtra("kadan_capture_category", category)
+        }
+        return PendingIntent.getActivity(
+            context, requestCode, intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+    }
+
+    internal fun completeIntent(context: Context, task: Task): PendingIntent {
+        val intent = Intent(context, KadanWidgetProvider::class.java).apply {
+            action = KadanWidgetProvider.ACTION_COMPLETE_TASK
+            data = Uri.parse("kadan://widget/complete/${task.id}")
+            putExtra("kadan_widget_task_id", task.id)
+        }
+        return PendingIntent.getBroadcast(
+            context, 730_000 + (task.id % 100_000).toInt(), intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+    }
+
+    internal val ID_LOCALE: Locale = Locale.forLanguageTag("id-ID")
+    internal val TIME_FORMAT: DateTimeFormatter =
+        DateTimeFormatter.ofPattern("HH.mm", ID_LOCALE)
+    internal val DAY_FORMAT: DateTimeFormatter =
+        DateTimeFormatter.ofPattern("EEE, d MMM", ID_LOCALE)
+
+    internal fun nextTask(tasks: List<Task>): Pair<Task, LocalDateTime>? {
+        val now = LocalDateTime.now(KadanViewModel.ZONE).withSecond(0).withNano(0)
+        val unfinished = tasks.filter { !it.isDone }
+            .map { it to ReminderScheduler.dueReminderTime(it) }
+        return unfinished.filter { (_, t) -> !t.isBefore(now) }
+            .minByOrNull { (_, t) -> t }
+            ?: unfinished.filter { (_, t) -> t.isBefore(now) }
+                .minByOrNull { (_, t) -> t }
+    }
+
+    internal fun nextDetail(time: LocalDateTime, task: Task): String {
+        val today = LocalDate.now(KadanViewModel.ZONE)
+        val day = when (time.toLocalDate()) {
+            today -> "Hari ini"
+            today.plusDays(1) -> "Besok"
+            else -> time.format(DAY_FORMAT)
+        }
+        return "$day · ${time.format(TIME_FORMAT)} WIB · ${task.category}"
+    }
+}
+
+abstract class KadanBaseWidget : AppWidgetProvider() {
+    protected abstract suspend fun buildViews(context: Context): RemoteViews
+
+    override fun onUpdate(
+        context: Context, manager: AppWidgetManager, ids: IntArray
+    ) {
+        val pending = goAsync()
+        CoroutineScope(Dispatchers.IO).launch {
+            try {
+                val views = buildViews(context)
+                for (id in ids) manager.updateAppWidget(id, views)
+            } catch (_: Exception) {
+                // Widget lama tetap tampil; jangan crash proses.
+            } finally {
+                pending.finish()
+            }
+        }
+    }
+}
+
+/** Streak kecil: api + hari beruntun + freeze + rekor + 7 hari terakhir. */
+class StreakWidgetProvider : KadanBaseWidget() {
+    override suspend fun buildViews(context: Context): RemoteViews {
+        val views = RemoteViews(context.packageName, R.layout.widget_streak)
+        views.setOnClickPendingIntent(
+            R.id.wstreak_root, KadanWidgets.activityIntent(context, 741_001)
+        )
+        try {
+            val tasks = KadanDatabase.get(context).taskDao().getAll()
+            val prefs = StreakPreferences.flow(context).first()
+            val info = computeStreak(tasks, prefs)
+            views.setTextViewText(R.id.wstreak_days, "${info.current}")
+            views.setTextViewText(
+                R.id.wstreak_label,
+                if (info.current == 1) "hari streak" else "hari streak beruntun"
+            )
+            views.setTextViewText(
+                R.id.wstreak_detail,
+                "Rekor ${info.best} hari · Freeze x${info.freezeStock}" +
+                    if (info.doneToday > 0) " · hari ini sudah jalan" else ""
+            )
+            views.setTextViewText(
+                R.id.wstreak_week,
+                info.last7.joinToString(" ") { (_, state) ->
+                    when (state.name) {
+                        "DONE" -> "●"
+                        "FROZEN" -> "◆"
+                        "TODAY_PENDING" -> "◎"
+                        else -> "○"
+                    }
+                }
+            )
+        } catch (_: Exception) {
+            views.setTextViewText(R.id.wstreak_days, "–")
+            views.setTextViewText(R.id.wstreak_detail, "Buka Kadan buat lihat streak")
+        }
+        return views
+    }
+}
+
+/** Pengingat berikutnya, compact 2x1. */
+class NextReminderWidgetProvider : KadanBaseWidget() {
+    override suspend fun buildViews(context: Context): RemoteViews {
+        val views = RemoteViews(context.packageName, R.layout.widget_next)
+        views.setOnClickPendingIntent(
+            R.id.wnext_root, KadanWidgets.activityIntent(context, 742_001)
+        )
+        views.setOnClickPendingIntent(
+            R.id.wnext_add,
+            KadanWidgets.activityIntent(
+                context, 742_002, NotificationHelper.EXTRA_OPEN_CAPTURE, "PR"
+            )
+        )
+        try {
+            val tasks = KadanDatabase.get(context).taskDao().getAll()
+            val next = KadanWidgets.nextTask(tasks)
+            if (next == null) {
+                views.setTextViewText(R.id.wnext_title, "Belum ada pengingat")
+                views.setTextViewText(R.id.wnext_detail, "Semua tugas beres. Santai.")
+            } else {
+                val (task, time) = next
+                val overdue = time.isBefore(
+                    LocalDateTime.now(KadanViewModel.ZONE).withSecond(0).withNano(0)
+                )
+                views.setTextViewText(
+                    R.id.wnext_label,
+                    if (overdue) "TELAT — SEGERA KERJAKAN" else "PENGINGAT BERIKUTNYA"
+                )
+                views.setTextViewText(R.id.wnext_title, task.title)
+                views.setTextViewText(
+                    R.id.wnext_detail, KadanWidgets.nextDetail(time, task)
+                )
+            }
+        } catch (_: Exception) {
+            views.setTextViewText(R.id.wnext_title, "Tidak bisa membaca data")
+        }
+        return views
+    }
+}
+
+/** Daftar tugas hari ini besar, checkbox tap = selesai dari widget. */
+class TodayTasksWidgetProvider : KadanBaseWidget() {
+    override suspend fun buildViews(context: Context): RemoteViews {
+        val views = RemoteViews(context.packageName, R.layout.widget_today)
+        views.setOnClickPendingIntent(
+            R.id.wtoday_title, KadanWidgets.activityIntent(context, 743_001)
+        )
+        views.setOnClickPendingIntent(
+            R.id.wtoday_add,
+            KadanWidgets.activityIntent(
+                context, 743_002, NotificationHelper.EXTRA_OPEN_CAPTURE, "PR"
+            )
+        )
+        val rowIds = listOf(
+            R.id.wtoday_row_1, R.id.wtoday_row_2, R.id.wtoday_row_3,
+            R.id.wtoday_row_4, R.id.wtoday_row_5, R.id.wtoday_row_6
+        )
+        val checkIds = listOf(
+            R.id.wtoday_check_1, R.id.wtoday_check_2, R.id.wtoday_check_3,
+            R.id.wtoday_check_4, R.id.wtoday_check_5, R.id.wtoday_check_6
+        )
+        val taskIds = listOf(
+            R.id.wtoday_task_1, R.id.wtoday_task_2, R.id.wtoday_task_3,
+            R.id.wtoday_task_4, R.id.wtoday_task_5, R.id.wtoday_task_6
+        )
+        val timeIds = listOf(
+            R.id.wtoday_time_1, R.id.wtoday_time_2, R.id.wtoday_time_3,
+            R.id.wtoday_time_4, R.id.wtoday_time_5, R.id.wtoday_time_6
+        )
+        try {
+            val today = LocalDate.now(KadanViewModel.ZONE)
+            val tasks = KadanDatabase.get(context).taskDao().getAll()
+            val due = tasks.filter { !it.isDone && it.dueDate <= today.toEpochDay() }
+                .sortedWith(compareBy({ it.dueDate }, { it.dueTimeMinutes ?: 480 }))
+            val doneToday = tasks.count {
+                it.isDone && it.dueDate == today.toEpochDay()
+            }
+            views.setTextViewText(
+                R.id.wtoday_subtitle,
+                "${today.format(KadanWidgets.DAY_FORMAT)} · $doneToday selesai" +
+                    if (due.any { it.dueDate < today.toEpochDay() }) {
+                        " · ${due.count { it.dueDate < today.toEpochDay() }} telat"
+                    } else ""
+            )
+            rowIds.indices.forEach { i ->
+                val task = due.getOrNull(i)
+                if (task == null) {
+                    views.setViewVisibility(rowIds[i], View.GONE)
+                } else {
+                    views.setViewVisibility(rowIds[i], View.VISIBLE)
+                    views.setTextViewText(taskIds[i], task.title)
+                    views.setTextViewText(
+                        timeIds[i],
+                        task.dueTimeMinutes?.let {
+                            LocalTime.of(it / 60, it % 60)
+                                .format(KadanWidgets.TIME_FORMAT)
+                        } ?: ""
+                    )
+                    views.setOnClickPendingIntent(
+                        checkIds[i], KadanWidgets.completeIntent(context, task)
+                    )
+                    views.setOnClickPendingIntent(
+                        taskIds[i], KadanWidgets.activityIntent(context, 743_001)
+                    )
+                }
+            }
+            views.setViewVisibility(
+                R.id.wtoday_empty, if (due.isEmpty()) View.VISIBLE else View.GONE
+            )
+            val more = due.size - rowIds.size
+            views.setViewVisibility(
+                R.id.wtoday_more, if (more > 0) View.VISIBLE else View.GONE
+            )
+            if (more > 0) {
+                views.setTextViewText(R.id.wtoday_more, "+$more tugas lagi")
+            }
+        } catch (_: Exception) {
+            views.setTextViewText(R.id.wtoday_subtitle, "Tidak bisa membaca data")
+            rowIds.forEach { views.setViewVisibility(it, View.GONE) }
+        }
+        return views
+    }
+}
+
+/** Aksi cepat: tambah tugas / knote / fokus. */
+class QuickActionsWidgetProvider : KadanBaseWidget() {
+    override suspend fun buildViews(context: Context): RemoteViews {
+        val views = RemoteViews(context.packageName, R.layout.widget_actions)
+        views.setOnClickPendingIntent(
+            R.id.wact_task,
+            KadanWidgets.activityIntent(
+                context, 744_001, NotificationHelper.EXTRA_OPEN_CAPTURE, "PR"
+            )
+        )
+        views.setOnClickPendingIntent(
+            R.id.wact_note,
+            KadanWidgets.activityIntent(
+                context, 744_002, NotificationHelper.EXTRA_OPEN_NOTES
+            )
+        )
+        views.setOnClickPendingIntent(
+            R.id.wact_focus,
+            KadanWidgets.activityIntent(
+                context, 744_003, NotificationHelper.EXTRA_OPEN_FOCUS
+            )
+        )
+        return views
+    }
+}
+
+/** Knote pinned/terakhir diubah + jumlah knote. */
+class KnoteWidgetProvider : KadanBaseWidget() {
+    override suspend fun buildViews(context: Context): RemoteViews {
+        val views = RemoteViews(context.packageName, R.layout.widget_knote)
+        views.setOnClickPendingIntent(
+            R.id.wknote_root,
+            KadanWidgets.activityIntent(
+                context, 745_001, NotificationHelper.EXTRA_OPEN_NOTES
+            )
+        )
+        try {
+            val notes = KadanDatabase.get(context).noteDao().getAll()
+            val note = notes.firstOrNull()
+            if (note == null) {
+                views.setTextViewText(R.id.wknote_title, "Belum ada knote")
+                views.setTextViewText(
+                    R.id.wknote_body, "Tap buat bikin knote pertamamu."
+                )
+                views.setTextViewText(R.id.wknote_meta, "KNOTE")
+            } else {
+                views.setTextViewText(
+                    R.id.wknote_meta,
+                    (if (note.pinned) "KNOTE PINNED" else "KNOTE TERAKHIR") +
+                        " · ${notes.size} knote"
+                )
+                views.setTextViewText(R.id.wknote_title, note.title)
+                val snippet = note.body
+                    .replace(Regex("[#>*`_\\[\\]]"), "")
+                    .replace(Regex("\\s+"), " ").trim()
+                views.setTextViewText(
+                    R.id.wknote_body,
+                    snippet.ifEmpty { "(knote kosong)" }.take(140)
+                )
+            }
+        } catch (_: Exception) {
+            views.setTextViewText(R.id.wknote_title, "Tidak bisa membaca data")
+        }
+        return views
+    }
+}
+
+/** Progress hari ini: bar + persen + sisa tugas. */
+class ProgressWidgetProvider : KadanBaseWidget() {
+    override suspend fun buildViews(context: Context): RemoteViews {
+        val views = RemoteViews(context.packageName, R.layout.widget_progress)
+        views.setOnClickPendingIntent(
+            R.id.wprog_root, KadanWidgets.activityIntent(context, 746_001)
+        )
+        try {
+            val today = LocalDate.now(KadanViewModel.ZONE).toEpochDay()
+            val tasks = KadanDatabase.get(context).taskDao().getAll()
+                .filter { it.dueDate == today }
+            val done = tasks.count { it.isDone }
+            val total = tasks.size
+            val pct = if (total == 0) 100 else done * 100 / total
+            views.setTextViewText(R.id.wprog_pct, "$pct%")
+            views.setProgressBar(R.id.wprog_bar, 100, pct, false)
+            views.setTextViewText(
+                R.id.wprog_detail,
+                when {
+                    total == 0 -> "Tidak ada tugas hari ini. Santai."
+                    done == total -> "Semua $total tugas hari ini selesai."
+                    else -> "$done dari $total tugas selesai · " +
+                        "sisa ${total - done}"
+                }
+            )
+        } catch (_: Exception) {
+            views.setTextViewText(R.id.wprog_detail, "Tidak bisa membaca data")
+        }
+        return views
+    }
+}

@@ -301,17 +301,9 @@ class KadanWidgetProvider : AppWidgetProvider() {
             DateTimeFormatter.ofPattern("HH.mm", INDONESIAN)
 
         fun requestUpdate(context: Context) {
-            val manager = AppWidgetManager.getInstance(context)
-            val ids = manager.getAppWidgetIds(
-                ComponentName(context, KadanWidgetProvider::class.java)
-            )
-            if (ids.isNotEmpty()) {
-                val intent = Intent(context, KadanWidgetProvider::class.java).apply {
-                    action = AppWidgetManager.ACTION_APPWIDGET_UPDATE
-                    putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, ids)
-                }
-                context.sendBroadcast(intent)
-            }
+            // Semua widget (lama + tambahan v1.9.7) ikut refresh tiap
+            // data berubah; pemanggil lama tidak perlu berubah.
+            KadanWidgets.requestUpdateAll(context)
         }
 
         private suspend fun refreshAll(context: Context) {
@@ -319,11 +311,11 @@ class KadanWidgetProvider : AppWidgetProvider() {
             val ids = manager.getAppWidgetIds(
                 ComponentName(context, KadanWidgetProvider::class.java)
             )
-            if (ids.isEmpty()) return
-            val views = KadanWidgetProvider().buildViews(context)
-            for (id in ids) {
-                manager.updateAppWidget(id, views)
+            if (ids.isNotEmpty()) {
+                val views = KadanWidgetProvider().buildViews(context)
+                for (id in ids) manager.updateAppWidget(id, views)
             }
+            KadanWidgets.requestUpdateAll(context)
         }
     }
 }

@@ -1,4 +1,4 @@
-# Kadan — v1.9.5
+# Kadan — v1.9.7
 
 Kadan adalah aplikasi pengingat pribadi, full Kotlin, untuk satu masalah
 spesifik: Wildan sering lupa apa yang harus dikerjakan hari itu. Bukan
@@ -14,6 +14,33 @@ aplikasi yang nyamperin lewat notifikasi.
 - **Data:** Room, lokal saja. Tanpa login, tanpa sync, tanpa iklan.
 - **Ringan:** tanpa backend, tanpa gambar berat, target HP mid-range
   dengan storage terbatas.
+
+## Baru di v1.9.7 — Fokus lebih ketat, Graph Knote hidup, 6 widget baru (patch saja)
+
+- **Fokus Kadan diperketat**: layar kunci sekarang focusable (back
+  gesture/key tidak lagi lolos ke app terkunci), overlay tidak turun
+  saat recents/shade notifikasi/launcher muncul, deteksi app terkunci
+  lewat event window-state + content-changed + polling daftar jendela
+  4x/detik (split-screen/floating/deep link notifikasi ketahuan),
+  app terkunci langsung dilempar ke home, percobaan membuka app
+  terkunci dicatat. Mematikan aksesibilitas di tengah sesi = sesi
+  batal + tercatat + notifikasi peringatan. Sesi yang masih jalan
+  setelah restart HP lanjut dan langsung diperiksa saat service
+  terhubung. Jujur: tanpa device owner, Android tetap mengizinkan
+  user mematikan aksesibilitas, force-stop, uninstall, atau safe
+  mode — itu tidak bisa dicegah app biasa, sekarang minimal tercatat.
+- **Layar kunci Fokus**: countdown live per detik, progress ring
+  sesi, ikon + nama app terkunci, maskot Kadan, tombol jelas.
+- **Graph Knote**: sedikit node berkumpul rapat di tengah, banyak
+  node layout force-directed, node bisa diseret, pinch zoom + pan,
+  ukuran node mengikuti koneksi, tap node = highlight koneksinya
+  (tap lagi / tombol Buka Knote buat membuka), 0 koneksi ada hint
+  contoh [[Judul]] pakai judul knote asli + garis putus-putus,
+  kartu graph proporsional jumlah node.
+- **6 widget baru** (total 7): Streak, Pengingat Berikutnya compact,
+  Tugas Hari Ini besar dengan checkbox selesai, Aksi Cepat
+  (Tugas/Knote/Fokus), Knote pinned/terakhir, Progress Hari Ini.
+  Data nyata Room/DataStore, refresh saat data berubah, resize bebas.
 
 ## Baru di v1.9.5 — density beneran ringkas (patch saja)
 

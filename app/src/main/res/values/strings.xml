@@ -4,4 +4,10 @@
     <string name="kadan_focus_accessibility">Fokus Kadan</string>
     <string name="kadan_focus_accessibility_description">Saat sesi fokus berjalan, Kadan mencocokkan nama paket aplikasi yang dibuka dengan daftar pilihanmu. Layanan ini tidak membaca isi layar.</string>
     <string name="widget_description">Pengingat berikutnya, tugas hari ini, dan Knote, dengan tombol selesai dan tambah cepat</string>
+    <string name="widget_desc_streak">Streak harian: api, hari beruntun, freeze, dan 7 hari terakhir</string>
+    <string name="widget_desc_next">Pengingat berikutnya secara ringkas, dengan tombol tambah tugas</string>
+    <string name="widget_desc_today">Daftar tugas hari ini dan yang telat, centang langsung dari widget</string>
+    <string name="widget_desc_actions">Aksi cepat: tambah tugas, buka Knote, mulai Fokus</string>
+    <string name="widget_desc_knote">Knote pinned atau terakhir diubah, tap buat membuka Knote</string>
+    <string name="widget_desc_progress">Progress tugas hari ini: persen, bar, dan sisa tugas</string>
 </resources>

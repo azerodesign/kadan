@@ -99,6 +99,9 @@ class FocusBlockService : AccessibilityService() {
     private val labelCache = mutableMapOf<String, String>()
     private var observer: Job? = null
     private var excludedPackages: Set<String> = emptySet()
+    private var launcherPackages: Set<String> = emptySet()
+    private var lastContentEventAt = 0L
+    private var lastHomeAt = 0L
 
     override fun onServiceConnected() {
         super.onServiceConnected()
@@ -109,8 +112,13 @@ class FocusBlockService : AccessibilityService() {
         // supaya TYPE_WINDOWS_CHANGED benar-benar dikirim sistem.
         runCatching {
             serviceInfo = (serviceInfo ?: AccessibilityServiceInfo()).apply {
+                // Content-changed ikut didengar (hanya nama paketnya,
+                // isi layar tidak dibaca) supaya split-screen/floating
+                // window app terkunci tetap ketahuan walau fokus
+                // jendelanya di app lain.
                 eventTypes = AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED or
-                    AccessibilityEvent.TYPE_WINDOWS_CHANGED
+                    AccessibilityEvent.TYPE_WINDOWS_CHANGED or
+                    AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED
                 feedbackType = AccessibilityServiceInfo.FEEDBACK_GENERIC
                 flags = AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS
                 notificationTimeout = 0L
@@ -118,6 +126,16 @@ class FocusBlockService : AccessibilityService() {
         }.onFailure { Log.e(TAG, "Gagal memasang serviceInfo", it) }
         excludedPackages = runCatching { protectedPackages(this) }
             .getOrDefault(setOf(packageName, "android", "com.android.settings", "com.android.systemui"))
+        launcherPackages = runCatching {
+            packageManager.queryIntentActivities(
+                Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME),
+                PackageManager.MATCH_DEFAULT_ONLY
+            ).map { it.activityInfo.packageName }.toSet()
+        }.getOrDefault(emptySet())
+        // Sesi yang masih jalan setelah restart HP / service baru
+        // terhubung: langsung periksa jendela yang sedang tampil,
+        // jangan menunggu event berikutnya.
+        scanWindows()
         observer?.cancel()
         observer = scope.launch {
             sessions.session.combine(sessions.blocked) { session, _ -> session }.collectLatest { session ->
@@ -144,7 +162,14 @@ class FocusBlockService : AccessibilityService() {
                     overlayAppLabel?.let { label ->
                         remainingView?.text = lockedDetail(label, remaining)
                     }
-                    delay((live.endsAtMillis - System.currentTimeMillis()).coerceIn(1L, 250L))
+                    if (remainingView != null) {
+                        overlay.updateCountdown(remaining, live.totalSeconds)
+                    }
+                    // Polling cadangan ~4x/detik: event bisa hilang
+                    // (ganti app cepat, floating window, deep link
+                    // notifikasi), daftar jendela interaktif tidak.
+                    scanWindows()
+                    delay(250L)
                 }
             }
         }
@@ -157,21 +182,90 @@ class FocusBlockService : AccessibilityService() {
     }
 
     private fun handleAccessibilityEvent(event: AccessibilityEvent) {
-        if (event.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED &&
-            event.eventType != AccessibilityEvent.TYPE_WINDOWS_CHANGED
-        ) return
         val live = sessions.session.value
         if (live == null || live.isPaused || live.secondsRemaining() == 0) {
-            // Paused = aplikasi dibuka sementara; layar kunci turun.
             if (live?.isPaused == true) dismissOverlay()
             return
         }
+        when (event.eventType) {
+            AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED,
+            AccessibilityEvent.TYPE_WINDOWS_CHANGED -> Unit
+            AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED -> {
+                // Event ini banjir; cukup periksa paketnya berkala.
+                val now = System.currentTimeMillis()
+                if (now - lastContentEventAt < 200L) return
+                lastContentEventAt = now
+            }
+            else -> return
+        }
         val packageName = event.packageName?.toString() ?: return
-        // Showing our accessibility overlay can itself produce a windows-changed
-        // event attributed to Kadan. Keep tracking the app that caused the block.
-        if (packageName == this.packageName && remainingView != null) return
-        foregroundPackage = packageName
-        refreshOverlay()
+        onForegroundPackage(packageName)
+    }
+
+    /**
+     * Satu pintu keputusan enforcement, dipakai event + polling.
+     * Aturan ketatnya:
+     * - App terkunci terdeteksi (termasuk split/floating/deep link):
+     *   layar kunci naik SEKETIKA dan user dilempar ke home, jadi app
+     *   terkunci tidak sempat dipakai walau overlay gagal tampil.
+     * - Permukaan transien sistem (recents, shade notifikasi, dialog
+     *   izin, launcher saat overlay naik) TIDAK menurunkan overlay —
+     *   dulu di sinilah bypass-nya: tekan recents/shade, overlay
+     *   turun, app terkunci kelihatan lagi.
+     * - Overlay hanya turun kalau app biasa yang diizinkan (atau
+     *   Settings/Kadan) benar-benar jadi foreground, atau user
+     *   menekan tombol di layar kunci.
+     */
+    private fun onForegroundPackage(packageName: String) {
+        val live = sessions.session.value
+        if (live == null || live.isPaused || live.secondsRemaining() == 0) return
+        if (packageName == this.packageName) return // overlay/activity sendiri
+        val blocked = sessions.blocked.value
+        when {
+            packageName in blocked && packageName !in excludedPackages -> {
+                val alreadyUp = remainingView != null && foregroundPackage == packageName
+                foregroundPackage = packageName
+                if (!alreadyUp) {
+                    sessions.recordBlockedAttempt()
+                    refreshOverlay()
+                    goHome()
+                } else {
+                    refreshOverlay()
+                }
+            }
+            packageName in TRANSIENT_PACKAGES -> Unit // overlay tetap naik
+            packageName in launcherPackages -> {
+                // Home ditekan saat overlay naik: overlay tetap
+                // menutupi launcher. Tanpa overlay, tidak ada urusan.
+                if (remainingView == null) foregroundPackage = packageName
+            }
+            else -> {
+                foregroundPackage = packageName
+                dismissOverlay()
+            }
+        }
+    }
+
+    /** Polling cadangan: periksa semua jendela interaktif yang tampil. */
+    private fun scanWindows() {
+        val live = sessions.session.value
+        if (live == null || live.isPaused || live.secondsRemaining() == 0) return
+        val blocked = sessions.blocked.value
+        if (blocked.isEmpty()) return
+        val visible = runCatching {
+            windows.orEmpty().mapNotNull { window ->
+                runCatching { window.root?.packageName?.toString() }.getOrNull()
+            }
+        }.getOrDefault(emptyList())
+        val hit = visible.firstOrNull { it in blocked && it !in excludedPackages }
+        if (hit != null) onForegroundPackage(hit)
+    }
+
+    private fun goHome() {
+        val now = System.currentTimeMillis()
+        if (now - lastHomeAt < 600L) return
+        lastHomeAt = now
+        runCatching { performGlobalAction(GLOBAL_ACTION_HOME) }
     }
 
     private fun refreshOverlay() {
@@ -186,7 +280,9 @@ class FocusBlockService : AccessibilityService() {
         if (active == null || active.isPaused || seconds == 0 || packageName == null ||
             packageName in excludedPackages || packageName !in sessions.blocked.value
         ) {
-            dismissOverlay()
+            // Jangan turunkan overlay yang sudah naik hanya karena
+            // foreground sesaat pindah ke permukaan sistem/launcher.
+            if (remainingView == null) dismissOverlay()
             return
         }
         if (remainingView != null) return
@@ -197,6 +293,9 @@ class FocusBlockService : AccessibilityService() {
             detail = lockedDetail(label, seconds),
             fullScreen = true,
             blockedAppPackage = packageName,
+            remainingSeconds = seconds,
+            totalSeconds = active.totalSeconds,
+            blockedAttempts = sessions.blockedAttempts,
             actions = listOf(
                 "Kembali ke sesi" to {
                     startActivity(focusActivityIntent(this))
@@ -228,15 +327,8 @@ class FocusBlockService : AccessibilityService() {
             }.getOrDefault(packageName)
         }
 
-    private fun lockedDetail(label: String, seconds: Int): String {
-        val wait = if (seconds >= 60) {
-            val minutes = (seconds + 59) / 60
-            "$minutes menit lagi"
-        } else {
-            "$seconds detik lagi"
-        }
-        return "$label terkunci $wait"
-    }
+private fun lockedDetail(label: String, seconds: Int): String =
+        "$label terkunci · sisa ${countdownLabel(seconds)}"
 
     private fun dismissOverlay() {
         runCatching { overlay.hide() }
@@ -251,6 +343,9 @@ class FocusBlockService : AccessibilityService() {
 
     override fun onUnbind(intent: Intent?): Boolean {
         Log.i(TAG, "Fokus Kadan dilepas sistem (onUnbind)")
+        // Dimatikan di tengah sesi aktif = sesi batal + tercatat +
+        // notifikasi peringatan (lihat FocusSessions).
+        runCatching { sessions.markAccessibilityTampered() }
         dismissOverlay()
         return super.onUnbind(intent)
     }
@@ -263,5 +358,17 @@ class FocusBlockService : AccessibilityService() {
 
     private companion object {
         const val TAG = "KadanFocus"
+
+        // Permukaan sistem sesaat: recents/shade (systemui), dialog
+        // izin & installer. Kemunculannya tidak boleh menurunkan
+        // layar kunci.
+        val TRANSIENT_PACKAGES = setOf(
+            "android",
+            "com.android.systemui",
+            "com.android.permissioncontroller",
+            "com.google.android.permissioncontroller",
+            "com.android.packageinstaller",
+            "com.google.android.packageinstaller"
+        )
     }
 }

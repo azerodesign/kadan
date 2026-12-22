@@ -18,7 +18,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -69,6 +71,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -1881,17 +1884,29 @@ private fun NotesGraph(
         }
         map
     }
-    // Most-connected first; cap the drawing so labels stay readable.
     val graphNotes = remember(notes, degree) {
         notes.sortedByDescending { degree[it.id] ?: 0 }.take(40)
     }
     val byId = remember(notes) { notes.associateBy { it.id } }
-    val edgeColor = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.45f)
+    val density = androidx.compose.ui.platform.LocalDensity.current
+
+    // Interaksi graph: node bisa diseret, kanvas bisa di-pinch zoom +
+    // pan, tap node memilih (highlight koneksi), tap lagi membuka.
+    var selectedId by remember { mutableStateOf<Long?>(null) }
+    var dragOffsets by remember { mutableStateOf<Map<Long, Offset>>(emptyMap()) }
+    var scale by remember { mutableFloatStateOf(1f) }
+    var pan by remember { mutableStateOf(Offset.Zero) }
+    val neighbors = remember(selectedId, edges) {
+        val sel = selectedId ?: return@remember emptySet<Long>()
+        edges.flatMap { (a, b) ->
+            when (sel) { a -> listOf(b); b -> listOf(a); else -> emptyList() }
+        }.toSet()
+    }
 
     Column(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         NotesHeader(
             title = "Graph Knote",
@@ -1900,12 +1915,40 @@ private fun NotesGraph(
         )
 
         if (notes.isEmpty()) {
-            Text(
-                "Belum ada knote. Bikin knote dan hubungkan pakai [[Judul]] — " +
-                    "graph-nya muncul di sini.",
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(20.dp),
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+                )
+            ) {
+                Column(
+                    Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Text(
+                        "Graph masih kosong",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.ExtraBold
+                    )
+                    Text(
+                        "Bikin dua knote, lalu hubungkan dengan menulis " +
+                            "[[Judul Knote Lain]] di dalam isinya. Node dan " +
+                            "garis koneksinya muncul di sini.",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                }
+            }
         } else {
+            // Tinggi kartu proporsional jumlah node — 2 knote tidak
+            // butuh kartu raksasa yang hampa.
+            val cardHeight = when {
+                graphNotes.size <= 2 -> 208.dp
+                graphNotes.size <= 4 -> 248.dp
+                graphNotes.size <= 8 -> 300.dp
+                else -> 360.dp
+            }
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(24.dp),
@@ -1914,106 +1957,290 @@ private fun NotesGraph(
                 )
             ) {
                 BoxWithConstraints(
-                    modifier = Modifier.fillMaxWidth().height(if (graphNotes.size <= 4) 280.dp else 360.dp).padding(10.dp)
+                    modifier = Modifier.fillMaxWidth().height(cardHeight)
                 ) {
-                    val centerX = maxWidth / 2
-                    val centerY = maxHeight / 2
-                    // Sedikit knote = cluster rapat di tengah, bukan
-                    // terpencar ke tepi kartu (keluhan graph kosong).
-                    val spread = when {
-                        graphNotes.size <= 2 -> 0.34f
-                        graphNotes.size <= 4 -> 0.55f
-                        graphNotes.size <= 8 -> 0.78f
-                        else -> 1f
-                    }
-                    val radiusX = ((maxWidth / 2 - 58.dp) * spread).coerceAtLeast(40.dp)
-                    val radiusY = ((maxHeight / 2 - 40.dp) * spread).coerceAtLeast(40.dp)
-                    val positions = graphNotes.mapIndexed { index, note ->
-                        val angle = if (graphNotes.size == 1) {
-                            -PI / 2
-                        } else {
-                            2 * PI * index / graphNotes.size - PI / 2
-                        }
-                        val x = if (graphNotes.size == 1) centerX
-                        else centerX + radiusX * cos(angle).toFloat()
-                        val y = if (graphNotes.size == 1) centerY
-                        else centerY + radiusY * sin(angle).toFloat()
-                        note.id to (x to y)
-                    }.toMap()
-
-                    val dotColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.14f)
-                    val ringColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.10f)
-                    Canvas(Modifier.fillMaxSize()) {
-                        // Dot grid + ring panduan biar kanvas nggak kerasa kosong.
-                        val step = 28.dp.toPx()
-                        var gx = step / 2
-                        while (gx < size.width) {
-                            var gy = step / 2
-                            while (gy < size.height) {
-                                drawCircle(dotColor, radius = 1.6f, center = Offset(gx, gy))
-                                gy += step
+                    val widthDp = maxWidth.value
+                    val heightDp = maxHeight.value
+                    // Layout adaptif (satuan dp, relatif titik tengah):
+                    // sedikit node = cluster rapat di tengah; banyak
+                    // node = lingkaran awal lalu relaksasi force-directed
+                    // deterministik (tolak antar-node + pegas wikilink +
+                    // gravitasi tengah), jadi yang terhubung berkumpul.
+                    val basePositions = remember(graphNotes, edges, widthDp, heightDp) {
+                        val n = graphNotes.size
+                        val pts = MutableList(n) { i ->
+                            when {
+                                n == 1 -> Offset.Zero
+                                n == 2 -> Offset(if (i == 0) -64f else 64f, 0f)
+                                else -> {
+                                    val spread = when {
+                                        n <= 4 -> 78f
+                                        n <= 8 -> minOf(widthDp, heightDp) * 0.34f
+                                        else -> minOf(widthDp, heightDp) * 0.40f
+                                    }
+                                    val angle = 2 * PI * i / n - PI / 2
+                                    Offset(
+                                        (spread * cos(angle)).toFloat(),
+                                        (spread * sin(angle)).toFloat()
+                                    )
+                                }
                             }
-                            gx += step
                         }
-                        drawCircle(
-                            ringColor,
-                            radius = minOf(radiusX.toPx(), radiusY.toPx()),
-                            center = Offset(centerX.toPx(), centerY.toPx()),
-                            style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.5f)
-                        )
-                        edges.forEach { (from, to) ->
-                            val a = positions[from] ?: return@forEach
-                            val b = positions[to] ?: return@forEach
-                            drawLine(
-                                color = edgeColor,
-                                start = Offset(a.first.toPx(), a.second.toPx()),
-                                end = Offset(b.first.toPx(), b.second.toPx()),
-                                strokeWidth = 2.5f
-                            )
+                        if (n > 4) {
+                            val indexOf = graphNotes.withIndex()
+                                .associate { (i, note) -> note.id to i }
+                            val links = edges.mapNotNull { (a, b) ->
+                                val ia = indexOf[a]; val ib = indexOf[b]
+                                if (ia != null && ib != null) ia to ib else null
+                            }
+                            val maxX = widthDp / 2 - 52f
+                            val maxY = heightDp / 2 - 44f
+                            repeat(90) {
+                                val force = MutableList(n) { Offset.Zero }
+                                for (i in 0 until n) {
+                                    for (j in i + 1 until n) {
+                                        var dx = pts[i].x - pts[j].x
+                                        var dy = pts[i].y - pts[j].y
+                                        var distSq = dx * dx + dy * dy
+                                        if (distSq < 1f) { dx = (i - j).toFloat(); dy = 1f; distSq = dx * dx + 1f }
+                                        val repulse = 5200f / distSq
+                                        val dist = kotlin.math.sqrt(distSq)
+                                        val fx = dx / dist * repulse
+                                        val fy = dy / dist * repulse
+                                        force[i] += Offset(fx, fy)
+                                        force[j] -= Offset(fx, fy)
+                                    }
+                                }
+                                links.forEach { (a, b) ->
+                                    val dx = pts[b].x - pts[a].x
+                                    val dy = pts[b].y - pts[a].y
+                                    val dist = kotlin.math.sqrt(dx * dx + dy * dy)
+                                        .coerceAtLeast(1f)
+                                    val pull = (dist - 108f) * 0.045f
+                                    val fx = dx / dist * pull
+                                    val fy = dy / dist * pull
+                                    force[a] += Offset(fx, fy)
+                                    force[b] -= Offset(fx, fy)
+                                }
+                                for (i in 0 until n) {
+                                    val gravity = Offset(-pts[i].x, -pts[i].y) * 0.012f
+                                    val moved = pts[i] + (force[i] + gravity)
+                                        .let { Offset(it.x.coerceIn(-9f, 9f), it.y.coerceIn(-9f, 9f)) }
+                                    pts[i] = Offset(
+                                        moved.x.coerceIn(-maxX, maxX),
+                                        moved.y.coerceIn(-maxY, maxY)
+                                    )
+                                }
+                            }
                         }
+                        graphNotes.mapIndexed { i, note -> note.id to pts[i] }.toMap()
+                    }
+                    fun finalPos(id: Long): Offset {
+                        val base = basePositions[id] ?: Offset.Zero
+                        val drag = dragOffsets[id] ?: Offset.Zero
+                        return (base + drag) * scale + pan
                     }
 
-                    graphNotes.forEach { note ->
-                        val (x, y) = positions[note.id] ?: return@forEach
-                        val connections = degree[note.id] ?: 0
-                        val dotSize = (30 + connections * 4).coerceAtMost(52).dp
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            modifier = Modifier
-                                .offset(x = x - 55.dp, y = y - dotSize / 2)
-                                .width(110.dp)
-                                .clickable { onOpenNote(note) }
-                        ) {
-                            Box(
-                                Modifier.size(dotSize)
-                                    .clip(CircleShape)
-                                    .background(
-                                        if (connections > 0) {
-                                            MaterialTheme.colorScheme.primaryContainer
-                                        } else {
-                                            MaterialTheme.colorScheme.surfaceContainerHighest
-                                        }
-                                    ),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    note.title.trim().firstOrNull()?.uppercase() ?: "?",
-                                    color = if (connections > 0) {
-                                        MaterialTheme.colorScheme.onPrimaryContainer
-                                    } else {
-                                        MaterialTheme.colorScheme.onSurfaceVariant
+                    val dotColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.13f)
+                    val edgeColor = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.40f)
+                    val edgeDim = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.16f)
+                    val edgeHot = MaterialTheme.colorScheme.primary
+                    Box(
+                        Modifier.fillMaxSize().pointerInput(Unit) {
+                            detectTransformGestures { _, panChange, zoom, _ ->
+                                scale = (scale * zoom).coerceIn(0.55f, 2.6f)
+                                pan += panChange / density.density
+                            }
+                        }
+                    ) {
+                        Canvas(Modifier.fillMaxSize()) {
+                            val step = 26.dp.toPx()
+                            var gx = step / 2
+                            while (gx < size.width) {
+                                var gy = step / 2
+                                while (gy < size.height) {
+                                    drawCircle(dotColor, radius = 1.5f, center = Offset(gx, gy))
+                                    gy += step
+                                }
+                                gx += step
+                            }
+                            val cx = size.width / 2
+                            val cy = size.height / 2
+                            edges.forEach { (from, to) ->
+                                if (from !in basePositions || to !in basePositions) return@forEach
+                                val a = finalPos(from)
+                                val b = finalPos(to)
+                                val hot = selectedId != null &&
+                                    (from == selectedId || to == selectedId)
+                                drawLine(
+                                    color = when {
+                                        hot -> edgeHot
+                                        selectedId != null -> edgeDim
+                                        else -> edgeColor
                                     },
-                                    fontWeight = FontWeight.ExtraBold
+                                    start = Offset(cx + a.x.dp.toPx(), cy + a.y.dp.toPx()),
+                                    end = Offset(cx + b.x.dp.toPx(), cy + b.y.dp.toPx()),
+                                    strokeWidth = if (hot) 4.5f else 2.5f
                                 )
                             }
+                            // 0 koneksi: garis putus-putus penghubung
+                            // bayangan antar dua node pertama, biar hint
+                            // wikilink-nya kebayang, bukan kartu melompong.
+                            if (edges.isEmpty() && graphNotes.size >= 2) {
+                                val a = finalPos(graphNotes[0].id)
+                                val b = finalPos(graphNotes[1].id)
+                                drawLine(
+                                    color = edgeDim,
+                                    start = Offset(cx + a.x.dp.toPx(), cy + a.y.dp.toPx()),
+                                    end = Offset(cx + b.x.dp.toPx(), cy + b.y.dp.toPx()),
+                                    strokeWidth = 2.5f,
+                                    pathEffect = androidx.compose.ui.graphics.PathEffect
+                                        .dashPathEffect(floatArrayOf(10f, 10f))
+                                )
+                            }
+                        }
+
+                        graphNotes.forEach { note ->
+                            val pos = finalPos(note.id)
+                            val connections = degree[note.id] ?: 0
+                            val isSelected = note.id == selectedId
+                            val isNeighbor = note.id in neighbors
+                            val dimmed = selectedId != null && !isSelected && !isNeighbor
+                            val dotSize = (32 + connections * 5).coerceAtMost(56).dp
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                modifier = Modifier
+                                    .offset(
+                                        x = maxWidth / 2 + pos.x.dp - 55.dp,
+                                        y = maxHeight / 2 + pos.y.dp - dotSize / 2
+                                    )
+                                    .width(110.dp)
+                                    .clickable {
+                                        if (isSelected) onOpenNote(note)
+                                        else selectedId = note.id
+                                    }
+                                    .pointerInput(note.id) {
+                                        detectDragGestures { change, dragAmount ->
+                                            change.consume()
+                                            val delta = dragAmount / density.density / scale
+                                            dragOffsets = dragOffsets +
+                                                (note.id to ((dragOffsets[note.id] ?: Offset.Zero) + delta))
+                                        }
+                                    }
+                            ) {
+                                Box(
+                                    Modifier.size(dotSize)
+                                        .clip(CircleShape)
+                                        .background(
+                                            when {
+                                                isSelected -> MaterialTheme.colorScheme.primary
+                                                connections > 0 ->
+                                                    MaterialTheme.colorScheme.primaryContainer
+                                                else ->
+                                                    MaterialTheme.colorScheme.surfaceContainerHighest
+                                            }.copy(alpha = if (dimmed) 0.45f else 1f)
+                                        )
+                                        .border(
+                                            width = if (isSelected || isNeighbor) 2.5.dp else 1.dp,
+                                            color = if (isSelected || isNeighbor) {
+                                                MaterialTheme.colorScheme.primary
+                                            } else {
+                                                MaterialTheme.colorScheme.outlineVariant
+                                            },
+                                            shape = CircleShape
+                                        ),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        note.title.trim().firstOrNull()?.uppercase() ?: "?",
+                                        color = when {
+                                            isSelected -> MaterialTheme.colorScheme.onPrimary
+                                            connections > 0 ->
+                                                MaterialTheme.colorScheme.onPrimaryContainer
+                                            else -> MaterialTheme.colorScheme.onSurfaceVariant
+                                        },
+                                        fontWeight = FontWeight.ExtraBold,
+                                        style = MaterialTheme.typography.titleMedium
+                                    )
+                                }
+                                Text(
+                                    note.title,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                        .copy(alpha = if (dimmed) 0.45f else 1f),
+                                    modifier = Modifier.widthIn(max = 110.dp)
+                                        .padding(top = 3.dp)
+                                        .clip(RoundedCornerShape(8.dp))
+                                        .background(
+                                            MaterialTheme.colorScheme.surface
+                                                .copy(alpha = 0.72f)
+                                        )
+                                        .padding(horizontal = 6.dp, vertical = 1.dp)
+                                )
+                            }
+                        }
+
+                        if (scale != 1f || pan != Offset.Zero || dragOffsets.isNotEmpty()) {
+                            Surface(
+                                onClick = {
+                                    scale = 1f; pan = Offset.Zero
+                                    dragOffsets = emptyMap()
+                                },
+                                shape = RoundedCornerShape(999.dp),
+                                color = MaterialTheme.colorScheme.surfaceContainerHighest,
+                                modifier = Modifier.align(Alignment.TopEnd)
+                                    .padding(8.dp)
+                            ) {
+                                Text(
+                                    "Reset posisi",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    modifier = Modifier.padding(
+                                        horizontal = 10.dp, vertical = 6.dp
+                                    )
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            Text(
+                "Seret node buat mindahin · cubit buat zoom · tap node " +
+                    "buat lihat koneksinya, tap lagi buat buka knote-nya.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+
+            val selected = selectedId?.let { byId[it] }
+            if (selected != null) {
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = MaterialTheme.colorScheme.primaryContainer,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(Modifier.weight(1f)) {
                             Text(
-                                note.title,
-                                style = MaterialTheme.typography.bodySmall,
-                                fontWeight = FontWeight.Bold,
+                                selected.title,
+                                fontWeight = FontWeight.ExtraBold,
                                 maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.widthIn(max = 110.dp).padding(top = 3.dp)
+                                overflow = TextOverflow.Ellipsis
                             )
+                            Text(
+                                "${degree[selected.id] ?: 0} koneksi wikilink",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer
+                            )
+                        }
+                        Button(onClick = { onOpenNote(selected) }) {
+                            Text("Buka Knote")
                         }
                     }
                 }
@@ -2027,32 +2254,87 @@ private fun NotesGraph(
                 )
             }
 
-            Text(
-                "Daftar koneksi",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.ExtraBold
-            )
             if (edges.isEmpty()) {
-                Text(
-                    "Belum ada koneksi. Tulis [[Judul Knote Lain]] di dalam knote " +
-                        "buat menghubungkannya.",
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                // Empty state 0 koneksi: contoh konkret pakai judul
+                // knote asli user, bukan teks generik doang.
+                val example = graphNotes.getOrNull(1)?.title ?: "Judul Knote Lain"
+                val host = graphNotes.getOrNull(0)?.title
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(16.dp),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+                    )
+                ) {
+                    Column(
+                        Modifier.padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            "Belum ada koneksi wikilink",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.ExtraBold
+                        )
+                        Text(
+                            if (host != null) {
+                                "Buka knote \"$host\", lalu tulis ini di isinya " +
+                                    "buat menghubungkannya:"
+                            } else {
+                                "Tulis ini di dalam sebuah knote buat " +
+                                    "menghubungkannya ke knote lain:"
+                            },
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Surface(
+                            shape = RoundedCornerShape(10.dp),
+                            color = MaterialTheme.colorScheme.primaryContainer
+                        ) {
+                            Text(
+                                "[[$example]]",
+                                fontWeight = FontWeight.ExtraBold,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                modifier = Modifier.padding(
+                                    horizontal = 12.dp, vertical = 8.dp
+                                )
+                            )
+                        }
+                        Text(
+                            "Garis putus-putus di graph nunjukin koneksi " +
+                                "yang bakal terbentuk.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
             } else {
+                Text(
+                    "Daftar koneksi",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.ExtraBold
+                )
                 edges.forEach { (from, to) ->
                     val fromNote = byId[from]
                     val toNote = byId[to]
                     if (fromNote != null && toNote != null) {
+                        val hot = selectedId != null &&
+                            (from == selectedId || to == selectedId)
                         Surface(
                             onClick = { onOpenNote(fromNote) },
                             shape = RoundedCornerShape(12.dp),
-                            color = MaterialTheme.colorScheme.surfaceContainerLow,
+                            color = if (hot) {
+                                MaterialTheme.colorScheme.primaryContainer
+                            } else {
+                                MaterialTheme.colorScheme.surfaceContainerLow
+                            },
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Text(
                                 "${fromNote.title}  ke  ${toNote.title}",
                                 fontWeight = FontWeight.Bold,
-                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 11.dp)
+                                modifier = Modifier.padding(
+                                    horizontal = 14.dp, vertical = 11.dp
+                                )
                             )
                         }
                     }
