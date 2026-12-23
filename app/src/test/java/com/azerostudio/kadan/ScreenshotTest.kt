@@ -1,10 +1,8 @@
 package com.azerostudio.kadan
 
-import android.graphics.Bitmap
-import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.test.SemanticsMatcher
-import androidx.compose.ui.test.captureToImage
+import com.github.takahirom.roborazzi.captureRoboImage
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import com.azerostudio.kadan.data.CustomCategory
@@ -129,18 +127,19 @@ class ScreenshotTest {
         val biggest = roots.maxByOrNull {
             it.boundsInRoot.width * it.boundsInRoot.height
         }!!
-        val bitmap: Bitmap = compose
-            .onNode(SemanticsMatcher("largestRoot") { it.id == biggest.id },
-                useUnmergedTree = true)
-            .captureToImage()
-            .asAndroidBitmap()
         val dir = File(
             System.getProperty("kadan.screenshots.dir") ?: "build/screenshots"
         )
         dir.mkdirs()
         val out = File(dir, name)
-        out.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
-        println("SCREENSHOT $name ${bitmap.width}x${bitmap.height} ${out.length()} bytes -> ${out.absolutePath}")
+        // Roborazzi menggambar view langsung (native graphics), tidak
+        // menunggu idle seperti captureToImage — animasi tak-berujung
+        // Kadan bikin captureToImage ComposeTimeoutException di CI.
+        compose
+            .onNode(SemanticsMatcher("largestRoot") { it.id == biggest.id },
+                useUnmergedTree = true)
+            .captureRoboImage(out)
+        println("SCREENSHOT $name ${out.length()} bytes -> ${out.absolutePath}")
         assertTrue("screenshot $name terlalu kecil: ${out.length()} bytes",
             out.length() > 10_000)
     }
