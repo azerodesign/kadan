@@ -175,7 +175,8 @@ fun CaptureSheet(
         TaskTextParser.parse(
             textInput,
             LocalDate.now(zone),
-            customCategories.map { it.label }
+            customCategoryLabels = customCategories.map { it.label },
+            now = LocalDateTime.now(zone)
         )
     }
     // Hasil bacaan mengisi form detail di bawah. Jalan hanya saat
@@ -265,9 +266,9 @@ fun CaptureSheet(
                     value = textInput,
                     onValueChange = { textInput = it },
                     label = { Text("Tulis tugasnya dalam satu baris") },
-                    placeholder = { Text("PR matematika besok jam 7 malam") },
+                    placeholder = { Text("Ingetin bawa buku besok jam 7") },
                     supportingText = {
-                        Text("Tanggal, jam, prioritas, kategori & ulangi dibaca otomatis")
+                        Text("Tulis kayak ngobrol: tanggal, jam, prioritas & ulangi dibaca otomatis")
                     },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
@@ -934,7 +935,7 @@ private val TEXT_MODE_EXAMPLES = listOf(
     "PR matematika besok jam 7 malam prioritas tinggi",
     "Beli susu hari ini jam 16.30 kategori belanja",
     "Olahraga lari tiap hari jam 5 pagi",
-    "Meeting client lusa jam 10.00 ulangi mingguan"
+    "Beli kopi 30 menit lagi"
 )
 
 /* Chip pratinjau mode teks: ikon vektor + nilai efektif. */
