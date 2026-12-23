@@ -20,6 +20,7 @@ ksp = "2.0.21-1.0.25"
 junit = "4.13.2"
 robolectric = "4.13"
 androidxTestExtJunit = "1.2.1"
+androidxTestCore = "1.6.1"
 roborazzi = "1.32.0"
 
 [libraries]
@@ -46,8 +47,11 @@ androidx-compose-ui-test-manifest = { group = "androidx.compose.ui", name = "ui-
 roborazzi = { group = "io.github.takahirom.roborazzi", name = "roborazzi", version.ref = "roborazzi" }
 roborazzi-compose = { group = "io.github.takahirom.roborazzi", name = "roborazzi-compose", version.ref = "roborazzi" }
 
+androidx-test-core-ktx = { group = "androidx.test", name = "core-ktx", version.ref = "androidxTestCore" }
+
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
 kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
 kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
+

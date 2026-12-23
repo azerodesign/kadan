@@ -4,9 +4,14 @@
 # 1. unit-screenshot: Robolectric + Compose screenshot test di JVM
 #    (layar utama light/dark + Knote) dan unit test TaskTextParser.
 #    PNG hasil render di-upload sebagai artefak "robolectric-screenshots".
-# 2. emulator: build APK debug, install + launch di emulator API 34
+# 2. emulator: install + launch di emulator API 34
 #    (android-emulator-runner), screenshot otomatis onboarding/home/
-#    Knote sebagai artefak "emulator-screenshots".
+#    Knote sebagai artefak "emulator-screenshots". Tiap release
+#    terbit, APK yang di-install adalah APK dari release itu sendiri
+#    (bukan build ulang) dan screenshot dilampirkan ke release-nya;
+#    push/PR/dispatch biasa build APK debug dari source. Dispatch
+#    manual bisa memilih apk_source=release-latest untuk membuktikan
+#    jalur APK rilis tanpa menunggu rilis berikutnya.
 #
 # Workflow build APK yang lama (android.yml) tidak diubah.
 
@@ -17,11 +22,24 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+  release:
+    types: [published]
   workflow_dispatch:
+    inputs:
+      apk_source:
+        description: "APK emulator: build dari source atau unduh release terbaru"
+        type: choice
+        options: [build, release-latest]
+        default: build
+
+permissions:
+  contents: write
 
 jobs:
   unit-screenshot:
     name: Robolectric unit + screenshot tests
+    # Sudah jalan di push commit yang sama; release tidak perlu ulang.
+    if: github.event_name != 'release'
     runs-on: ubuntu-latest
     steps:
       - name: Check out
@@ -98,7 +116,27 @@ jobs:
           gradle-version: "8.7"
 
       - name: Build debug APK
+        if: github.event_name != 'release' && inputs.apk_source != 'release-latest'
         run: gradle assembleDebug --stacktrace || gradle assembleDebug --stacktrace
+
+      # Jalur rilis: install APK persis seperti yang diunduh user.
+      # Ditaruh di path yang sama dengan hasil assembleDebug supaya
+      # script emulator tidak perlu tahu sumbernya.
+      - name: Download release APK
+        if: github.event_name == 'release' || inputs.apk_source == 'release-latest'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "${{ github.event_name }}" = "release" ]; then
+            TAG="${{ github.event.release.tag_name }}"
+          else
+            TAG="$(gh release view --json tagName -q .tagName)"
+          fi
+          echo "TAG=$TAG" >> "$GITHUB_ENV"
+          mkdir -p app/build/outputs/apk/debug release-apk
+          gh release download "$TAG" -p '*.apk' -D release-apk
+          cp release-apk/*.apk app/build/outputs/apk/debug/app-debug.apk
+          ls -la app/build/outputs/apk/debug/
 
       - name: Enable KVM
         run: |
@@ -124,3 +162,13 @@ jobs:
           name: emulator-screenshots
           path: emulator-screenshots/
           if-no-files-found: warn
+
+      - name: Attach screenshots to release
+        if: github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for f in emulator-screenshots/*.png; do
+            [ -f "$f" ] && gh release upload "$TAG" "$f" --clobber
+          done
+
