@@ -44,6 +44,16 @@ suspend fun rollNextOccurrence(
 ) {
     val base = maxOf(completed.dueDate, todayEpochDay)
     val nextDate = nextOccurrenceEpochDay(completed.recurrence, base) ?: return
+    // Anti-duplikat (v2.0.10): batal-centang lalu centang lagi (atau
+    // dua jalur selesai yang balapan) tidak boleh melahirkan kemunculan
+    // kembar. Kalau kemunculan berikutnya sudah ada dan masih terbuka,
+    // pakai yang itu saja — onCreated tetap dipanggil supaya alarmnya
+    // dipastikan terjadwal.
+    val existing = dao.findOpenOccurrence(completed.title, completed.recurrence, nextDate)
+    if (existing != null) {
+        onCreated(existing)
+        return
+    }
     val next = completed.copy(
         id = 0,
         dueDate = nextDate,
