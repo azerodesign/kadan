@@ -437,37 +437,59 @@ fun CaptureSheet(
 
             Text("JADWAL", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
             // Quick chip jam: set tanggal+jam sekali ketuk, tanpa picker.
+            // v2.0.10: FilterChip dengan status terpilih + jam hasil di
+            // label, jadi kelihatan chip mana yang aktif dan jam berapa
+            // yang bakal kepakai. Label malam jujur: lewat jam 19.00
+            // tulisannya "Besok malam", bukan "Nanti malam".
+            val quickNow = LocalDateTime.now(zone)
+            val oneHourTarget = quickNow.plusHours(1)
+            val nightDate = if (quickNow.hour < 19) quickNow.toLocalDate()
+                else quickNow.toLocalDate().plusDays(1)
+            val tomorrowDate = quickNow.toLocalDate().plusDays(1)
+            fun quickLabel(name: String, minutes: Int) =
+                "%s \u00b7 %02d.%02d".format(name, minutes / 60, minutes % 60)
             Row(
                 modifier = Modifier.horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                AssistChip(
+                FilterChip(
                     modifier = Modifier.heightIn(min = 36.dp),
+                    selected = dueDateEpochDay == oneHourTarget.toLocalDate().toEpochDay() &&
+                        dueTimeMinutes == oneHourTarget.hour * 60 + oneHourTarget.minute,
                     onClick = {
-                        val target = LocalDateTime.now(zone).plusHours(1)
-                        dueDateEpochDay = target.toLocalDate().toEpochDay()
-                        dueTimeMinutes = target.hour * 60 + target.minute
+                        dueDateEpochDay = oneHourTarget.toLocalDate().toEpochDay()
+                        dueTimeMinutes = oneHourTarget.hour * 60 + oneHourTarget.minute
                     },
-                    label = { Text("1 jam lagi") }
+                    label = {
+                        Text(quickLabel("1 jam lagi", oneHourTarget.hour * 60 + oneHourTarget.minute))
+                    }
                 )
-                AssistChip(
+                FilterChip(
                     modifier = Modifier.heightIn(min = 36.dp),
+                    selected = dueDateEpochDay == nightDate.toEpochDay() &&
+                        dueTimeMinutes == 19 * 60,
                     onClick = {
-                        val now = LocalDateTime.now(zone)
-                        // Nanti malam = 19.00; kalau sudah lewat, besok malam.
-                        val target = if (now.hour < 19) now.toLocalDate() else now.toLocalDate().plusDays(1)
-                        dueDateEpochDay = target.toEpochDay()
+                        dueDateEpochDay = nightDate.toEpochDay()
                         dueTimeMinutes = 19 * 60
                     },
-                    label = { Text("Nanti malam") }
+                    label = {
+                        Text(
+                            quickLabel(
+                                if (nightDate == quickNow.toLocalDate()) "Nanti malam" else "Besok malam",
+                                19 * 60
+                            )
+                        )
+                    }
                 )
-                AssistChip(
+                FilterChip(
                     modifier = Modifier.heightIn(min = 36.dp),
+                    selected = dueDateEpochDay == tomorrowDate.toEpochDay() &&
+                        dueTimeMinutes == 7 * 60,
                     onClick = {
-                        dueDateEpochDay = LocalDate.now(zone).plusDays(1).toEpochDay()
+                        dueDateEpochDay = tomorrowDate.toEpochDay()
                         dueTimeMinutes = 7 * 60
                     },
-                    label = { Text("Besok pagi") }
+                    label = { Text(quickLabel("Besok pagi", 7 * 60)) }
                 )
             }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
