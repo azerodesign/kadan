@@ -102,6 +102,62 @@ internal fun FocusSettings(
             Text("Pilih", color = MaterialTheme.colorScheme.primary)
         }
     }
+    // Aksesibilitas + overlay baru diminta di sini, saat pengguna
+    // memilih blokir aplikasi Fokus — bukan di onboarding. Panduan
+    // HyperOS nempel di langkah yang membutuhkannya.
+    val accessibilityRunning =
+        accessibilityStatus == com.azerostudio.kadan.focus.FocusAccessibilityStatus.RUNNING
+    if (blocked.isNotEmpty() && (!overlayGranted || !accessibilityRunning)) {
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(18.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)
+        ) {
+            Column(Modifier.padding(12.dp)) {
+                Text(
+                    "Blokir aplikasi butuh dua akses lagi",
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onSecondaryContainer
+                )
+                Text(
+                    "Aksesibilitas Kadan mengenali aplikasi yang sedang dibuka (tanpa membaca isi layar), " +
+                        "dan \"Tampil di atas aplikasi lain\" menutupi aplikasi pilihanmu selama sesi. " +
+                        "Tanpa keduanya sesi tetap bisa jalan, tapi aplikasi pilihan tidak terblokir.\n\n" +
+                        "Di Xiaomi/HyperOS, APK dari luar Play Store bisa ditolak aksesibilitasnya " +
+                        "(\"Dikontrol oleh Setelan Terbatas\"): buka Info aplikasi Kadan, tekan menu tiga titik, " +
+                        "pilih Izinkan setelan terbatas, lalu aktifkan Fokus Kadan. Kalau toggle sudah nyala " +
+                        "tapi tertulis \"Layanan ini tidak berfungsi\", matikan toggle-nya lalu nyalakan lagi.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSecondaryContainer
+                )
+                Row {
+                    if (!accessibilityRunning) {
+                        TextButton(onClick = {
+                            context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+                        }) { Text("Atur aksesibilitas") }
+                    }
+                    if (!overlayGranted) {
+                        TextButton(onClick = {
+                            context.startActivity(
+                                Intent(
+                                    Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                                    Uri.parse("package:${context.packageName}")
+                                )
+                            )
+                        }) { Text("Atur tampil di atas") }
+                    }
+                }
+                TextButton(onClick = {
+                    context.startActivity(
+                        Intent(
+                            Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                            Uri.parse("package:${context.packageName}")
+                        )
+                    )
+                }) { Text("Buka Info aplikasi Kadan") }
+            }
+        }
+    }
     Text("AKSES APLIKASI", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
     PermissionCard("Notifikasi", NotificationManagerCompat.from(context).areNotificationsEnabled(), R.drawable.ic_kadan_notifications, onClick = onOpenNotificationSettings)
     PermissionCard("Tampil di atas aplikasi lain", overlayGranted, R.drawable.ic_kadan_layers, onClick = {

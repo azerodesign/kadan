@@ -1,4 +1,4 @@
-# Kadan — v2.2.3
+# Kadan — v2.3.0
 
 <p align="center"><img src="kadan-logo.png" alt="Logo Kadan" width="160"></p>
 
@@ -16,6 +16,24 @@ aplikasi yang nyamperin lewat notifikasi.
 - **Data:** Room, lokal saja. Tanpa login, tanpa sync, tanpa iklan.
 - **Ringan:** tanpa backend, tanpa gambar berat, target HP mid-range
   dengan storage terbatas.
+
+## Baru di v2.3.0 — pengingat pertama lebih cepat, siap muncul
+
+- **Onboarding ringkas:** hanya izin notifikasi + alarm tepat waktu,
+  dijelaskan singkat, tombol **Lanjut** selalu terlihat tanpa scroll.
+  Aksesibilitas + tampil di atas aplikasi lain baru diminta saat
+  memilih blokir aplikasi di Fokus, lengkap dengan panduan HyperOS
+  (setelan terbatas) di langkah itu.
+- **Home:** kartu **Pengingat berikutnya** di atas streak. Home kosong
+  = satu tombol utama **Tambah pengingat pertama**; label **Tambah**
+  di navigasi bawah tidak lagi keluar batas pill.
+- **Sesudah simpan** (form maupun Chat, jalur simpan/jadwal yang
+  sama): ditampilkan tanggal, jam WIB, dan mode efektif. Notifikasi
+  mati / alarm tidak tepat dijelaskan dampaknya + tombol ke
+  pengaturan yang relevan — tidak ada klaim tepat waktu palsu.
+- **Label dibedakan:** input bahasa natural = **Tulis satu kalimat**,
+  mode layar penuh = **Pengingat layar penuh** (dulu sama-sama
+  "Mode teks").
 
 ## Baru di v2.2.3 — logo balik ke yang dulu
 

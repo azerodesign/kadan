@@ -588,7 +588,8 @@ fun FocusSessionScreen(
                         // aplikasi memang membutuhkannya — tidak mengunci
                         // sesi: tanpa akses ini sesi tetap jalan, aplikasi
                         // pilihan saja yang tidak terblokir.
-                        if (!accessibilityGranted && lockedApps.isNotEmpty() &&
+                        val overlayGranted = android.provider.Settings.canDrawOverlays(context)
+                        if ((!accessibilityGranted || !overlayGranted) && lockedApps.isNotEmpty() &&
                             !accessibilityCardDismissed &&
                             (state == FocusUiState.NotStarted || state == FocusUiState.Running)
                         ) {
@@ -600,12 +601,32 @@ fun FocusSessionScreen(
                             ) {
                                 Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
                                     Text(
-                                        "Blokir aplikasi butuh Aksesibilitas Kadan. Tanpa itu sesi tetap bisa jalan, " +
-                                            "tapi aplikasi pilihan tidak akan terblokir.",
+                                        "Blokir aplikasi butuh Aksesibilitas Kadan" +
+                                            (if (!overlayGranted) " dan izin tampil di atas aplikasi lain" else "") +
+                                            ". Tanpa itu sesi tetap bisa jalan, tapi aplikasi pilihan tidak akan terblokir." +
+                                            (if (!accessibilityGranted) {
+                                                " Di HyperOS, kalau muncul \"Dikontrol oleh Setelan Terbatas\", " +
+                                                    "buka Info aplikasi Kadan > menu tiga titik > Izinkan setelan terbatas, " +
+                                                    "lalu aktifkan Fokus Kadan."
+                                            } else {
+                                                ""
+                                            }),
                                         style = MaterialTheme.typography.bodySmall
                                     )
                                     Row {
-                                        TextButton(onClick = onOpenAccessibilitySettings) { Text("Atur") }
+                                        if (!accessibilityGranted) {
+                                            TextButton(onClick = onOpenAccessibilitySettings) { Text("Atur aksesibilitas") }
+                                        }
+                                        if (!overlayGranted) {
+                                            TextButton(onClick = {
+                                                context.startActivity(
+                                                    android.content.Intent(
+                                                        android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                                                        android.net.Uri.parse("package:${context.packageName}")
+                                                    )
+                                                )
+                                            }) { Text("Atur tampil di atas") }
+                                        }
                                         TextButton(onClick = { accessibilityCardDismissed = true }) { Text("Nanti saja") }
                                     }
                                 }
