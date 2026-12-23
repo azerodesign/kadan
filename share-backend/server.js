@@ -145,9 +145,45 @@ function send(res, status, body, type) {
 }
 const sendJson = (res, status, obj) => send(res, status, JSON.stringify(obj));
 
+// Rate limit per IP (jendela geser 60 detik): tulis/hapus 30/menit,
+// baca halaman publik 120/menit. Di belakang Cloudflare + Caddy, IP
+// asli dari CF-Connecting-IP (fallback X-Forwarded-For hop pertama,
+// lalu alamat socket). Map dibersihkan berkala supaya tidak tumbuh.
+const RATE_WINDOW_MS = 60 * 1000;
+const rateBuckets = new Map(); // kunci -> array timestamp
+function clientIp(req) {
+  const cf = req.headers["cf-connecting-ip"];
+  if (cf) return String(cf).trim();
+  const xff = req.headers["x-forwarded-for"];
+  if (xff) return String(xff).split(",")[0].trim();
+  return req.socket.remoteAddress || "?";
+}
+function rateLimited(key, limit) {
+  const now = Date.now();
+  const hits = (rateBuckets.get(key) || []).filter((t) => now - t < RATE_WINDOW_MS);
+  hits.push(now);
+  rateBuckets.set(key, hits);
+  return hits.length > limit;
+}
+setInterval(() => {
+  const now = Date.now();
+  for (const [key, hits] of rateBuckets) {
+    const fresh = hits.filter((t) => now - t < RATE_WINDOW_MS);
+    if (fresh.length) rateBuckets.set(key, fresh);
+    else rateBuckets.delete(key);
+  }
+}, RATE_WINDOW_MS).unref();
+
 const server = http.createServer((req, res) => {
   const url = new URL(req.url, "http://127.0.0.1");
   const parts = url.pathname.split("/").filter(Boolean);
+
+  const isWrite = parts.length === 3 && parts[0] === "api" && parts[1] === "share";
+  const isRead = req.method === "GET" && parts.length === 2 && parts[0] === "s";
+  if ((isWrite && rateLimited("w:" + clientIp(req), 30)) ||
+      (isRead && rateLimited("r:" + clientIp(req), 120))) {
+    return sendJson(res, 429, { error: "terlalu banyak permintaan, coba lagi sebentar" });
+  }
 
   if (req.method === "GET" && url.pathname === "/health") {
     return sendJson(res, 200, { ok: true, service: "kadan-share" });
