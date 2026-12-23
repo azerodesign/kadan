@@ -56,7 +56,9 @@ internal data class ParsedTaskText(
     /** Task.RECURRENCE_*, atau null kalau tidak disebut. */
     val recurrence: String? = null,
     /** Menit sebelum jam tugas pengingat bunyi, atau null. */
-    val reminderOffsetMinutes: Int? = null
+    val reminderOffsetMinutes: Int? = null,
+    /** Task.REMINDER_* ("notif aja"/"pakai alarm"/"mode teks"), atau null. */
+    val reminderMode: Int? = null
 )
 
 internal object TaskTextParser {
@@ -110,7 +112,11 @@ internal object TaskTextParser {
     ): ParsedTaskText {
         val original = input.trim()
         if (original.isEmpty()) return ParsedTaskText(title = "")
-        val lower = original.lowercase().replace("malem", "malam")
+        // "malem" = ejaan santai "malam" (panjang sama, jadi indeks
+        // rentang consumed tetap sejajar dengan teks asli). Tanpa
+        // ini "jam 8 malem" kebaca 08.00 — bug yang dilaporkan owner.
+        val lower = original.lowercase()
+            .replace(Regex("""\bmalem\b"""), "malam")
         // Rentang teks yang sudah "dimakan" parser (frasa tanggal,
         // jam, dst.) — dibuang dari judul di akhir.
         val consumed = mutableListOf<IntRange>()
@@ -480,6 +486,29 @@ internal object TaskTextParser {
             }
         }
 
+        // --- Mode pengingat (v2.2.0, mode chat): "notif aja",
+        // "pakai alarm", "tanpa alarm", "mode teks". Frasa dimakan
+        // supaya tidak bocor ke judul. Kata "alarm" telanjang di
+        // tengah judul ("beli alarm clock") tidak dianggap mode;
+        // harus ada kata perintah/penegas di sekitarnya.
+        var reminderMode: Int? = null
+        val modePatterns: List<Pair<String, Int>> = listOf(
+            """\btanpa\s+alarm\b""" to Task.REMINDER_NOTIFIKASI,
+            """\b(?:mode|layar)\s+teks\b""" to Task.REMINDER_TEKS,
+            """\b(?:pakai|pake|mode|jadi|ganti|bunyiin|nyalain|set)\s+(?:ke\s+)?alarm(?:\s+(?:aja|saja))?\b""" to Task.REMINDER_ALARM,
+            """\balarm\s+(?:aja|saja)\b""" to Task.REMINDER_ALARM,
+            """[,;]\s*alarm\s*$""" to Task.REMINDER_ALARM,
+            """\b(?:pakai|pake|mode|jadi|ganti|set)\s+(?:ke\s+)?(?:notif|notifikasi)(?:\s+(?:aja|saja))?\b""" to Task.REMINDER_NOTIFIKASI,
+            """\b(?:notif|notifikasi)\s+(?:aja|saja)\b""" to Task.REMINDER_NOTIFIKASI,
+            """[,;]\s*(?:notif|notifikasi)\s*$""" to Task.REMINDER_NOTIFIKASI
+        )
+        for ((pattern, value) in modePatterns) {
+            val match = find(pattern) ?: continue
+            reminderMode = value
+            consume(match)
+            break
+        }
+
         // --- Kategori ---
         var categoryLabel: String? = null
         // Eksplisit: "kategori belanja", "#belanja", "kategori PR".
@@ -532,7 +561,8 @@ internal object TaskTextParser {
             priority = priority,
             categoryLabel = categoryLabel,
             recurrence = recurrence,
-            reminderOffsetMinutes = reminderOffsetMinutes
+            reminderOffsetMinutes = reminderOffsetMinutes,
+            reminderMode = reminderMode
         )
     }
 

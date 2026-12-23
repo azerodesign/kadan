@@ -1,4 +1,4 @@
-# Kadan — v2.1.1
+# Kadan — v2.2.0
 
 <p align="center"><img src="kadan-logo.png" alt="Logo Kadan" width="160"></p>
 
@@ -16,6 +16,23 @@ aplikasi yang nyamperin lewat notifikasi.
 - **Data:** Room, lokal saja. Tanpa login, tanpa sync, tanpa iklan.
 - **Ringan:** tanpa backend, tanpa gambar berat, target HP mid-range
   dengan storage terbatas.
+
+## Baru di v2.2.0 — mode chat mini-AI lokal + fix "jam 8 malem"
+
+- **Mode chat** (ikon chat di header Home): bikin pengingat pakai
+  bahasa santai, mis. "ingetin gw nanti jam 8 malem update muse,
+  notif aja". Kadan membalas draft konfirmasi (judul, tanggal/jam
+  WIB, notif/alarm) dengan tombol Simpan / Ubah / Batal — belum
+  disimpan sebelum dikonfirmasi. Koreksi multi-turn jalan:
+  "ganti alarm", "majukan 30 menit", "bukan hari ini, besok",
+  "jam 9 aja". Ambigu ("nanti malem" tanpa jam) ditanya jamnya,
+  tidak ditebak. "Besok gue ada tugas apa?" dijawab dari data
+  tugas yang ada. Semua parser deterministik lokal, offline,
+  tanpa API AI; simpan lewat jalur reminder/alarm existing.
+- **Fix parser**: "malem" sekarang dikenali sama seperti "malam"
+  — "jam 8 malem" = 20.00 (sebelumnya salah baca 08.00). Berlaku
+  juga di mode Teks Tambah tugas, yang sekarang ikut membaca
+  "notif aja" / "pakai alarm" / "mode teks".
 
 ## Baru di v2.1.1 — splash kucing + Knote dibagusin
 

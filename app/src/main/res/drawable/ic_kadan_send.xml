@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Material Symbols Rounded "send" (Apache-2.0, Google) as vector drawable, tinted in Compose. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M3.4,20.4l17.45,-7.5c0.45,-0.18 0.45,-0.82 0,-1L3.4,4.4c-0.66,-0.29 -1.39,0.2 -1.39,0.91L2,9.12c0,0.5 0.37,0.93 0.87,1L17,12L2.87,13.88c-0.5,0.07 -0.87,0.5 -0.87,1l0.01,4.61C2,20.2 2.73,20.69 3.4,20.4z" />
+</vector>

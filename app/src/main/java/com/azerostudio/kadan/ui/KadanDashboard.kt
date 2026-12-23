@@ -140,6 +140,7 @@ internal fun KadanDashboard(
     onChooseDate: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenNotes: () -> Unit,
+    onOpenChat: () -> Unit = {},
     notes: List<Note>,
     onCreateNote: () -> Unit,
     onAddTask: () -> Unit,
@@ -180,7 +181,7 @@ internal fun KadanDashboard(
                         contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 6.dp, bottom = 8.dp)
                     ) {
                         item {
-                            DashboardHeader(onOpenSettings, onOpenNotes)
+                            DashboardHeader(onOpenSettings, onOpenNotes, onOpenChat)
                         }
                         when (currentPage) {
                             DashboardPage.Home -> {
@@ -291,7 +292,7 @@ internal fun KadanDashboard(
 }
 
 @Composable
-private fun DashboardHeader(onOpenSettings: () -> Unit, onOpenNotes: () -> Unit) {
+private fun DashboardHeader(onOpenSettings: () -> Unit, onOpenNotes: () -> Unit, onOpenChat: () -> Unit = {}) {
     Row(
         modifier = Modifier.fillMaxWidth().padding(start = 3.dp, end = 1.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -300,6 +301,21 @@ private fun DashboardHeader(onOpenSettings: () -> Unit, onOpenNotes: () -> Unit)
             Mascot(Modifier.size(38.dp))
         }
         DashboardText("Kadan", 21, FontWeight.ExtraBold, modifier = Modifier.weight(1f))
+        // Mode chat (v2.2.0): bikin pengingat pakai bahasa santai.
+        IconButton(onClick = onOpenChat) {
+            Box(
+                Modifier.size(38.dp).clip(RoundedCornerShape(12.dp))
+                    .background(MaterialTheme.colorScheme.primaryContainer),
+                contentAlignment = Alignment.Center
+            ) {
+                DashboardIcon(
+                    R.drawable.ic_kadan_chat,
+                    MaterialTheme.colorScheme.onPrimaryContainer,
+                    "Mode chat",
+                    Modifier.size(21.dp)
+                )
+            }
+        }
         IconButton(onClick = onOpenNotes) {
             Box(
                 Modifier.size(38.dp).clip(RoundedCornerShape(12.dp))

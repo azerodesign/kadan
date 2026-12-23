@@ -49,12 +49,12 @@ internal fun KadanUpdateCard(onDismiss: () -> Unit) {
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    "Splash baru + Knote dibagusin, tanpa mengubah " +
-                        "cara pakainya.",
+                    "Mode chat baru + fix jam malem. Dynamic Island " +
+                        "dan sisanya tetap sama.",
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                UpdateRow(R.drawable.ic_kadan_cat_happy, "Splash kucing Kadan", "Layar pembuka sekarang navy malam elegan dengan kucing Kadan varian hari ini (malam hari ngantuk) dan animasi halus singkat — ketuk buat langsung masuk, dan mati sendiri kalau Kurangi animasi aktif")
-                UpdateRow(R.drawable.ic_kadan_note, "Knote lebih rapi", "Header, chip filter, kartu, dan empty state Knote dirapikan; editor judulnya lebih tegas, isi lebih lega dibaca, toolbar format sekarang pill berikon yang tetap naik mengikuti keyboard")
+                UpdateRow(R.drawable.ic_kadan_chat, "Mode chat", "Ketuk ikon chat di header, lalu ketik kayak ngobrol: \"ingetin gw nanti jam 8 malem update muse, notif aja\". Kadan balas draft buat kamu cek — Simpan, Ubah (\"ganti alarm\", \"majukan 30 menit\", \"besok aja\"), atau Batal. Belum disimpan sebelum kamu konfirmasi, dan jam ambigu ditanya, nggak ditebak. Semua lokal/offline.")
+                UpdateRow(R.drawable.ic_kadan_alarm, "Fix jam 8 malem", "\"Jam 8 malem\" sekarang kebaca 20.00, bukan 08.00 lagi — di mode chat maupun mode Teks. Tanya \"besok gue ada tugas apa?\" juga bisa, dijawab dari tugasmu sendiri.")
             }
         },
         confirmButton = {

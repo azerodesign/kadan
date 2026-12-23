@@ -203,6 +203,7 @@ fun CaptureSheet(
             parsedText.reminderOffsetMinutes?.let {
                 reminderOffsetMinutes = it
             }
+            parsedText.reminderMode?.let { reminderMode = it }
         }
     }
     fun setTextMode(enabled: Boolean) {

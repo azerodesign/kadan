@@ -167,6 +167,7 @@ fun HomeScreen(
     var showSettings by rememberSaveable { mutableStateOf(false) }
     var showDeviceInfo by rememberSaveable { mutableStateOf(false) }
     var showNotes by rememberSaveable { mutableStateOf(false) }
+    var showChat by rememberSaveable { mutableStateOf(false) }
     var notesStartNew by rememberSaveable { mutableStateOf(false) }
     var notesOpenTitle by rememberSaveable { mutableStateOf<String?>(null) }
     var showDataStructure by rememberSaveable { mutableStateOf(false) }
@@ -331,6 +332,7 @@ fun HomeScreen(
                         showNotes = true
                     },
                     notes = notes,
+                    onOpenChat = { showChat = true },
                     onCreateNote = {
                         notesStartNew = true
                         notesOpenTitle = null
@@ -424,6 +426,26 @@ fun HomeScreen(
             },
             startWithNewNote = notesStartNew,
             openNoteTitle = notesOpenTitle
+        )
+    }
+
+    AnimatedVisibility(
+        visible = showChat,
+        enter = screenEnterTransition(reduceMotion),
+        exit = screenExitTransition(reduceMotion)
+    ) {
+        ChatScreen(
+            tasks = tasks,
+            customCategoryLabels = customCategories.map { it.label },
+            onSaveDraft = { draft ->
+                viewModel.saveTask(
+                    draft.title, draft.categoryLabel, "",
+                    draft.dueDateEpochDay, draft.dueTimeMinutes,
+                    draft.priority, draft.recurrence,
+                    draft.reminderMode, draft.reminderOffsetMinutes, null
+                )
+            },
+            onBack = { showChat = false }
         )
     }
 
