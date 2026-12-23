@@ -1,7 +1,7 @@
 package com.azerostudio.kadan
 
 import android.content.Context
-import androidx.compose.ui.graphics.get
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
@@ -74,7 +74,7 @@ class MainActivityLaunchTest {
             while (x < bitmap.width) {
                 var y = 0
                 while (y < bitmap.height) {
-                    colors.add(bitmap[x, y].value.toInt())
+                    colors.add(bitmap.asAndroidBitmap().getPixel(x, y))
                     y += 37
                 }
                 x += 37
