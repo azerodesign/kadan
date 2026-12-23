@@ -36,7 +36,10 @@ class KadanViewModel(
     private val onTaskSnoozed: (Task, Int) -> Unit = { _, _ -> },
     // v2.0.0: pengingat knote dijadwalkan/dibatalkan di MainActivity
     // (butuh Context), ViewModel tetap tanpa Android Context.
-    private val onNoteReminderChanged: (Note) -> Unit = {}
+    private val onNoteReminderChanged: (Note) -> Unit = {},
+    // v2.0.13: catat hari ke ledger streak saat tugas selesai
+    // (butuh Context, di-wire di MainActivity).
+    private val onTaskCompleted: () -> Unit = {}
 ) : ViewModel() {
 
     val tasks: StateFlow<List<Task>> = repository.observeAll()
@@ -273,6 +276,7 @@ class KadanViewModel(
             val updated = task.copy(isDone = !task.isDone, completedAt = if (!task.isDone) System.currentTimeMillis() else 0L)
             repository.update(updated)
             if (updated.isDone) {
+                onTaskCompleted()
                 onTaskRemoved(task.id)
                 rollNextOccurrence(task)
             } else {
@@ -291,6 +295,7 @@ class KadanViewModel(
             val task = repository.getById(taskId)
             if (task != null && !task.isDone) {
                 repository.update(task.copy(isDone = true, completedAt = System.currentTimeMillis()))
+                onTaskCompleted()
                 onTaskRemoved(task.id)
                 rollNextOccurrence(task)
             }

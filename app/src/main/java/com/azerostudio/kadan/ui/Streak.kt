@@ -67,8 +67,20 @@ import kotlinx.coroutines.launch
  * Sistem streak Kadan (v1.9.0).
  *
  * Aturan: 1 hari streak = menyelesaikan minimal 1 tugas di hari itu
- * (Asia/Jakarta), dihitung dari Task.completedAt asli. Hari ini yang
- * belum ada tugas selesai tidak memutus streak kemarin.
+ * (Asia/Jakarta). Hari ini yang belum ada tugas selesai tidak
+ * memutus streak kemarin.
+ *
+ * Ledger hari (fix v2.0.13): dulu hari streak dihitung murni dari
+ * Task.completedAt, jadi menghapus tugas yang sudah selesai ikut
+ * menghapus harinya dari streak. Sekarang setiap hari yang tercatat
+ * selesai disimpan di ledger terpisah (DataStore, key
+ * streak_ledger_days) saat tugas diselesaikan, dan streak dihitung
+ * dari gabungan ledger + completedAt tugas yang masih ada. Tugas
+ * dihapus / dibatalkan selesai sesudahnya tidak lagi mengurangi
+ * streak. Migrasi aman: sync() pertama sesudah update mem-backfill
+ * ledger dari semua completedAt yang masih ada, jadi streak lama
+ * utuh; hari yang tugasnya sudah terlanjur dihapus sebelum v2.0.13
+ * memang tidak bisa dipulihkan (datanya sudah tidak ada).
  *
  * Freeze/grace: stok awal 1. Kalau kemarin kosong padahal 2 hari lalu
  * streak jalan (>= 2 hari), 1 freeze otomatis dipakai untuk kemarin
@@ -77,17 +89,16 @@ import kotlinx.coroutines.launch
  * perayaan sekali (bisa ditutup).
  *
  * Persistensi: DataStore yang sama dengan tema (kadan_settings) —
- * best streak, hari freeze, stok freeze, milestone terakhir.
+ * ledger hari selesai, best streak, hari freeze, stok freeze,
+ * milestone terakhir.
  * Tidak ada migrasi Room, tidak ada data yang dihapus.
  */
 internal val StreakZone: ZoneId = ZoneId.of("Asia/Jakarta")
 internal val StreakMilestones = listOf(3, 7, 14, 30)
 
 internal data class StreakPrefs(
-    val best: Int = 0,
-    // Ledger hari streak (v2.0.13): hari yang pernah ada tugas selesai,
-    // disimpan terpisah supaya hapus tugas tidak menghapus streak.
     val ledgerDays: Set<Long> = emptySet(),
+    val best: Int = 0,
     val frozenDays: Set<Long> = emptySet(),
     val freezeStock: Int = 1,
     val lastMilestoneShown: Int = 0,
@@ -100,6 +111,7 @@ internal data class StreakInfo(
     val current: Int,
     val best: Int,
     val doneToday: Int,
+    val todayRecorded: Boolean,
     val last7: List<Pair<LocalDate, StreakDayState>>,
     val freezeStock: Int,
     val frozeYesterday: Boolean,
@@ -117,6 +129,8 @@ internal fun computeStreak(
     prefs: StreakPrefs,
     today: LocalDate = LocalDate.now(StreakZone)
 ): StreakInfo {
+    // Ledger + tugas yang masih ada: hari yang sudah tercatat tidak
+    // hilang walau tugasnya dihapus (v2.0.13).
     val days = streakDays(tasks) + prefs.ledgerDays
     val effective = days + prefs.frozenDays
     val todayEpoch = today.toEpochDay()
@@ -150,19 +164,21 @@ internal fun computeStreak(
         current = current,
         best = maxOf(bestRun, prefs.best),
         doneToday = doneToday,
+        todayRecorded = todayEpoch in days,
         last7 = last7,
         freezeStock = prefs.freezeStock,
         frozeYesterday = (todayEpoch - 1) in prefs.frozenDays && (todayEpoch - 1) !in days,
         pendingMilestone = StreakMilestones.lastOrNull {
-            current >= it && it > prefs.lastMilestoneShown && doneToday > 0
+            current >= it && it > prefs.lastMilestoneShown &&
+                (doneToday > 0 || todayEpoch in days)
         },
         nextMilestone = StreakMilestones.firstOrNull { it > current }
     )
 }
 
 internal object StreakPreferences {
-    private val BEST_KEY = intPreferencesKey("streak_best")
     private val LEDGER_KEY = stringPreferencesKey("streak_ledger_days")
+    private val BEST_KEY = intPreferencesKey("streak_best")
     private val FROZEN_KEY = stringPreferencesKey("streak_frozen_days")
     private val STOCK_KEY = intPreferencesKey("streak_freeze_stock")
     private val SHOWN_KEY = intPreferencesKey("streak_milestone_shown")
@@ -172,9 +188,9 @@ internal object StreakPreferences {
     fun flow(context: Context): Flow<StreakPrefs> =
         context.kadanDataStore.data.map { p ->
             StreakPrefs(
-                best = p[BEST_KEY] ?: 0,
                 ledgerDays = p[LEDGER_KEY]?.split(',')
                     ?.mapNotNull { it.trim().toLongOrNull() }?.toSet() ?: emptySet(),
+                best = p[BEST_KEY] ?: 0,
                 frozenDays = p[FROZEN_KEY]?.split(',')
                     ?.mapNotNull { it.trim().toLongOrNull() }?.toSet() ?: emptySet(),
                 freezeStock = p[STOCK_KEY] ?: 1,
@@ -191,18 +207,19 @@ internal object StreakPreferences {
      */
     suspend fun sync(context: Context, tasks: List<Task>) {
         val today = LocalDate.now(StreakZone).toEpochDay()
-        val days = streakDays(tasks)
+        val taskDays = streakDays(tasks)
         context.kadanDataStore.edit { p ->
-            // Ledger: gabung hari selesai dari tugas yang masih ada ke
-            // riwayat permanen; tugas dihapus sesudahnya tidak berpengaruh.
-            val ledger = ((p[LEDGER_KEY]?.split(',')
-                ?.mapNotNull { it.trim().toLongOrNull() }?.toSet() ?: emptySet()) + days)
-            p[LEDGER_KEY] = ledger.sorted().joinToString(",")
+            // Backfill migrasi v2.0.13: gabungkan hari dari tugas yang
+            // masih ada ke ledger. Sekali tercatat, hari tidak pernah
+            // dihapus dari ledger (tidak di-prune; CSV-nya kecil).
+            val ledger = (p[LEDGER_KEY]?.split(',')
+                ?.mapNotNull { it.trim().toLongOrNull() }?.toSet() ?: emptySet()) + taskDays
+            val days = ledger
             val frozen = (p[FROZEN_KEY]?.split(',')
                 ?.mapNotNull { it.trim().toLongOrNull() }?.toSet() ?: emptySet())
                 .filter { it >= today - 90 }.toMutableSet()
             var stock = p[STOCK_KEY] ?: 1
-            val effective = ledger + frozen
+            val effective = days + frozen
 
             // Auto-freeze: kemarin kosong, run yang berakhir 2 hari
             // lalu minimal 2 hari, stok tersedia.
@@ -217,7 +234,7 @@ internal object StreakPreferences {
                 }
             }
 
-            val eff2 = ledger + frozen
+            val eff2 = days + frozen
             var current = 0
             var cursor = if (today in eff2) today else today - 1
             while (cursor in eff2) { current++; cursor-- }
@@ -240,9 +257,25 @@ internal object StreakPreferences {
                 p[SHOWN_KEY] = 0
                 p[GRANTED_KEY] = 0
             }
+            p[LEDGER_KEY] = ledger.sorted().joinToString(",")
             p[FROZEN_KEY] = frozen.sorted().joinToString(",")
             p[STOCK_KEY] = stock
             p[LAST_SYNC_KEY] = today
+        }
+    }
+
+    /**
+     * Catat hari ini ke ledger tepat saat tugas diselesaikan, dari
+     * jalur mana pun (Home, fokus, alarm, notifikasi, widget) —
+     * supaya hari tetap terhitung walau tugasnya langsung dihapus
+     * sebelum kartu streak sempat tampil/sync.
+     */
+    suspend fun recordCompletion(context: Context) {
+        val today = LocalDate.now(StreakZone).toEpochDay()
+        context.kadanDataStore.edit { p ->
+            val ledger = (p[LEDGER_KEY]?.split(',')
+                ?.mapNotNull { it.trim().toLongOrNull() }?.toSet() ?: emptySet()) + today
+            p[LEDGER_KEY] = ledger.sorted().joinToString(",")
         }
     }
 
@@ -340,10 +373,12 @@ internal fun StreakCard(tasks: List<Task>, reduceMotion: Boolean = false) {
                         )
                         Text(
                             when {
-                                info.frozeYesterday && info.doneToday == 0 ->
+                                info.frozeYesterday && !info.todayRecorded ->
                                     "Kemarin diselamatkan freeze — selesaikan 1 tugas hari ini"
                                 info.doneToday > 0 ->
                                     "${info.doneToday} tugas selesai hari ini · rekor ${info.best} hari"
+                                info.todayRecorded ->
+                                    "Hari ini sudah tercatat · rekor ${info.best} hari"
                                 info.current > 0 ->
                                     "Selesaikan 1 tugas hari ini biar streak nggak putus · rekor ${info.best} hari"
                                 else -> "Selesaikan 1 tugas buat mulai streak"

@@ -1,6 +1,7 @@
 package com.azerostudio.kadan.notifications
 
 import android.app.NotificationManager
+import com.azerostudio.kadan.ui.StreakPreferences
 import android.content.Context
 import android.media.AudioAttributes
 import android.media.Ringtone
@@ -198,6 +199,7 @@ class AlarmActivity : ComponentActivity() {
                     dao.update(
                         task.copy(isDone = true, completedAt = System.currentTimeMillis())
                     )
+                    StreakPreferences.recordCompletion(appContext)
                     ReminderScheduler.cancelDue(appContext, taskId)
                     rollNextOccurrence(
                         dao, task, LocalDate.now(KadanViewModel.ZONE).toEpochDay()

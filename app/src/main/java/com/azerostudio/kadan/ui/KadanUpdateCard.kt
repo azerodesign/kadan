@@ -51,13 +51,12 @@ internal fun KadanUpdateCard(onDismiss: () -> Unit) {
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    "Patch kecil: tiga glitch yang kamu laporkan " +
-                        "diperbaiki.",
+                    "Fix streak: hari yang sudah tercatat selesai " +
+                        "tidak hilang lagi.",
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                UpdateRow(R.drawable.ic_kadan_layers, "Chip filter Knote tidak kepotong", "Baris chip Semua/Disematkan/label sekarang bisa digeser ke samping, tombol urut jadi ikon tetap di kanan, baris Template ikut bisa digeser, ada fade tipis di tepi kanan")
-                UpdateRow(R.drawable.ic_dashboard_timer, "Dialog durasi fokus stabil", "Pilihan 10/20/30 menit sekarang baris penuh setinggi sama, dialognya tidak menyusut mengikuti tombol lagi")
-                UpdateRow(R.drawable.ic_kadan_notifications, "Notifikasi saja benar-benar cuma notifikasi", "Mode Notifikasi saja tidak lagi memunculkan overlay layar fokus. Mode teks tetap layar penuh senyap, Alarm suara tetap layar penuh + bunyi")
+                UpdateRow(R.drawable.ic_kadan_flame, "Streak tidak hilang saat tugas dihapus", "Hari yang sudah tercatat selesai sekarang disimpan di ledger terpisah dari tugas — menghapus atau membatalkan tugas sesudahnya tidak mengurangi streak. Streak lamamu otomatis terbawa saat update")
+                UpdateRow(R.drawable.ic_dashboard_check, "Selesai dari widget & fokus ikut terhitung", "Menandai tugas selesai dari widget layar utama atau notifikasi fokus sekarang ikut tercatat ke streak, sama seperti dari Home, alarm, dan notifikasi pengingat")
             }
         },
         confirmButton = {

@@ -22,6 +22,8 @@ import androidx.lifecycle.lifecycleScope
 import com.azerostudio.kadan.ui.theme.ThemeMode
 import com.azerostudio.kadan.ui.theme.ThemePreferences
 import com.azerostudio.kadan.widget.KadanWidgetProvider
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import androidx.core.content.ContextCompat
 import androidx.core.app.NotificationManagerCompat
@@ -36,6 +38,7 @@ import com.azerostudio.kadan.focus.isFocusAccessibilityEnabled
 import com.azerostudio.kadan.notifications.NotificationHelper
 import com.azerostudio.kadan.notifications.ReminderScheduler
 import com.azerostudio.kadan.ui.KadanViewModel
+import com.azerostudio.kadan.ui.StreakPreferences
 import com.azerostudio.kadan.ui.HomeScreen
 import com.azerostudio.kadan.ui.AccessOnboarding
 import com.azerostudio.kadan.ui.theme.KadanTheme
@@ -97,6 +100,13 @@ class MainActivity : ComponentActivity() {
                     },
                     onNoteReminderChanged = { note ->
                         ReminderScheduler.scheduleNoteReminder(applicationContext, note)
+                    },
+                    onTaskCompleted = {
+                        // Scope sendiri: catatan ledger tidak boleh
+                        // batal hanya karena activity sedang ditutup.
+                        CoroutineScope(Dispatchers.IO).launch {
+                            StreakPreferences.recordCompletion(applicationContext)
+                        }
                     }
                 ) as T
             }

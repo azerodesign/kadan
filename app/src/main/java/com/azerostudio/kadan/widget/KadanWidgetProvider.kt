@@ -19,6 +19,7 @@ import com.azerostudio.kadan.data.rollNextOccurrence
 import com.azerostudio.kadan.notifications.NotificationHelper
 import com.azerostudio.kadan.notifications.ReminderScheduler
 import com.azerostudio.kadan.ui.KadanViewModel
+import com.azerostudio.kadan.ui.StreakPreferences
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
@@ -81,7 +82,10 @@ class KadanWidgetProvider : AppWidgetProvider() {
                     val dao = KadanDatabase.get(context).taskDao()
                     val task = dao.getById(taskId)
                     if (task != null && !task.isDone) {
-                        dao.update(task.copy(isDone = true))
+                        dao.update(
+                            task.copy(isDone = true, completedAt = System.currentTimeMillis())
+                        )
+                        StreakPreferences.recordCompletion(context)
                         ReminderScheduler.cancelDue(context, taskId)
                         // Auto-roll v1.7.0 untuk tugas berulang.
                         rollNextOccurrence(

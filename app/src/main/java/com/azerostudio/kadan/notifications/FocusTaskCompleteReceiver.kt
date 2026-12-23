@@ -6,6 +6,7 @@ import android.content.Intent
 import com.azerostudio.kadan.data.KadanDatabase
 import com.azerostudio.kadan.data.rollNextOccurrence
 import com.azerostudio.kadan.ui.KadanViewModel
+import com.azerostudio.kadan.ui.StreakPreferences
 import java.time.LocalDate
 import com.azerostudio.kadan.widget.KadanWidgetProvider
 import kotlinx.coroutines.CoroutineScope
@@ -22,7 +23,10 @@ class FocusTaskCompleteReceiver : BroadcastReceiver() {
                 val dao = KadanDatabase.get(context).taskDao()
                 val task = dao.getById(taskId)
                 if (task != null && !task.isDone) {
-                    dao.update(task.copy(isDone = true))
+                    dao.update(
+                        task.copy(isDone = true, completedAt = System.currentTimeMillis())
+                    )
+                    StreakPreferences.recordCompletion(context)
                     ReminderScheduler.cancelDue(context, taskId)
                     // Auto-roll v1.7.0 untuk tugas berulang.
                     rollNextOccurrence(

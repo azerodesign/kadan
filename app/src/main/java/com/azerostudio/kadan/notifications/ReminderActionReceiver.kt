@@ -7,6 +7,7 @@ import android.content.Intent
 import com.azerostudio.kadan.data.KadanDatabase
 import com.azerostudio.kadan.data.rollNextOccurrence
 import com.azerostudio.kadan.ui.KadanViewModel
+import com.azerostudio.kadan.ui.StreakPreferences
 import com.azerostudio.kadan.widget.KadanWidgetProvider
 import java.time.LocalDate
 import kotlinx.coroutines.CoroutineScope
@@ -41,6 +42,7 @@ class ReminderActionReceiver : BroadcastReceiver() {
                                 completedAt = System.currentTimeMillis()
                             )
                         )
+                        StreakPreferences.recordCompletion(context)
                         ReminderScheduler.cancelDue(context, taskId)
                         rollNextOccurrence(
                             dao, task, LocalDate.now(KadanViewModel.ZONE).toEpochDay()
