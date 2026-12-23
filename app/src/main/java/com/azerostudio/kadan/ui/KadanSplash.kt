@@ -47,7 +47,7 @@ import kotlinx.coroutines.delay
  * melanjutkan momen yang sama begitu Compose siap: kucing varian
  * hari ini (malam = ngantuk, sama seperti header/widget) muncul
  * halus di dalam ring tipis, wordmark "Kadan", tagline pendek,
- * dan garis progres tipis. Total ±640ms lalu fade keluar.
+ * dan garis progres tipis. Total ±800ms lalu fade keluar.
  *
  * Tidak memperlambat startup: konten di bawahnya tetap
  * ter-compose + memuat data selama splash tampil, ketuk layar
@@ -68,7 +68,7 @@ internal fun KadanSplash(reduceMotion: Boolean, onDone: () -> Unit) {
             return@LaunchedEffect
         }
         enter.animateTo(1f, tween(durationMillis = 260))
-        delay(220)
+        delay(380)
         if (!leaving) {
             leaving = true
             exit.animateTo(0f, tween(durationMillis = 160))

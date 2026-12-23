@@ -9,5 +9,6 @@
         <item name="android:windowLightStatusBar">false</item>
         <item name="android:windowSplashScreenBackground">#03061C</item>
         <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_kadan_cat_happy</item>
+        <item name="android:windowSplashScreenIconBackgroundColor">#122E9E</item>
     </style>
 </resources>

@@ -1,4 +1,4 @@
-# Kadan — v2.0.11
+# Kadan — v2.1.1
 
 <p align="center"><img src="kadan-logo.png" alt="Logo Kadan" width="160"></p>
 
@@ -16,6 +16,25 @@ aplikasi yang nyamperin lewat notifikasi.
 - **Data:** Room, lokal saja. Tanpa login, tanpa sync, tanpa iklan.
 - **Ringan:** tanpa backend, tanpa gambar berat, target HP mid-range
   dengan storage terbatas.
+
+## Baru di v2.1.1 — splash kucing + Knote dibagusin
+
+- **Splash screen baru**: layar pembuka navy malam `#03061C` dengan
+  kucing Kadan (splash sistem Android 12+), dilanjutkan lapisan
+  Compose singkat (±800 ms, ketuk buat langsung masuk) berisi kucing
+  varian hari ini — malam hari ngantuk — wordmark Kadan, dan tagline.
+  Tidak ada lagi flash putih sebelum app tampil, dan splash tidak
+  menghalangi buka-dari-notifikasi (capture/Knote/fokus langsung
+  terbuka) maupun onboarding. Aktifkan "Kurangi animasi" buat
+  melewatinya.
+- **Knote lebih rapi**: header Knote (kucing dalam ring, chip
+  statistik berikon), kartu Harian dengan tombol Tulis/Buka yang
+  jelas, chip filter terpilih bercentang, kolom cari dan kartu knote
+  lebih tegas hierarkinya, empty state dengan contoh format
+  (`[[wikilink]]`, checklist, `#tag`), editor judul lebih tegas,
+  isi lebih lega dibaca, meta jadi pill ringkas, dan toolbar format
+  jadi pill berikon. Tanpa perubahan data/logika — murni poles
+  visual, tanpa migrasi DB.
 
 ## Baru di v2.0.11 — Harian + streak nulis, teks makin natural
 

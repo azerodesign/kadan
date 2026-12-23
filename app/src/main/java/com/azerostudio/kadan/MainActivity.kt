@@ -39,12 +39,12 @@ import com.azerostudio.kadan.notifications.NotificationHelper
 import com.azerostudio.kadan.notifications.ReminderScheduler
 import com.azerostudio.kadan.ui.KadanViewModel
 import com.azerostudio.kadan.ui.StreakPreferences
-import com.azerostudio.kadan.ui.HomeScreen
-import com.azerostudio.kadan.ui.KadanSplash
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Modifier
 import com.azerostudio.kadan.ui.AccessOnboarding
+import com.azerostudio.kadan.ui.HomeScreen
+import com.azerostudio.kadan.ui.KadanSplash
 import com.azerostudio.kadan.ui.theme.KadanTheme
 
 /*
@@ -173,7 +173,7 @@ class MainActivity : ComponentActivity() {
                         onNotifications = {
                             val prefs = getSharedPreferences("kadan_access_setup", MODE_PRIVATE)
                             val permissionMissing = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-                                ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+                                ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
                             if (permissionMissing && !prefs.getBoolean("notification_requested", false)) {
                                 prefs.edit().putBoolean("notification_requested", true).apply()
                                 notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
@@ -181,7 +181,7 @@ class MainActivity : ComponentActivity() {
                                 startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName))
                             }
                         },
-                        onExactAlarm = { ReminderScheduler.openExactAlarmSettings(this) },
+                        onExactAlarm = { ReminderScheduler.openExactAlarmSettings(this@MainActivity) },
                         onOverlay = {
                             startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
                         },
@@ -199,7 +199,7 @@ class MainActivity : ComponentActivity() {
                     HomeScreen(
                         viewModel = viewModel,
                         onOpenExactAlarmSettings = {
-                            ReminderScheduler.openExactAlarmSettings(this)
+                            ReminderScheduler.openExactAlarmSettings(this@MainActivity)
                         },
                         onOpenNotificationSettings = {
                             startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)

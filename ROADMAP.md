@@ -1,5 +1,9 @@
 # Kadan — Roadmap next update
 
+> **Update v2.1.1 (2026-12-23): splash screen kucing Kadan
+> (sistem Android 12+ + lapisan Compose singkat) dan poles visual
+> Knote (header, chip, kartu, empty state, editor, toolbar).**
+>
 > **Status: semua item di bawah SELESAI di v1.7.0 (2026-12-22).**
 > Daftar ini dipertahankan sebagai catatan asal-usul fitur.
 
