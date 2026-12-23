@@ -406,9 +406,9 @@ private fun escapeHtml(text: String): String = text
 
 private fun inlineHtml(text: String): String {
     var out = escapeHtml(text)
-    out = out.replace(Regex("\[\[([^\]]+)\]\]"), "$1")
-    out = out.replace(Regex("\*\*([^*]+)\*\*"), "<strong>$1</strong>")
-    out = out.replace(Regex("(?<!\*)\*([^*]+)\*(?!\*)"), "<em>$1</em>")
+    out = out.replace(Regex("""\[\[([^\]]+)\]\]"""), "$1")
+    out = out.replace(Regex("""\*\*([^*]+)\*\*"""), "<strong>$1</strong>")
+    out = out.replace(Regex("""(?<!\*)\*([^*]+)\*(?!\*)"""), "<em>$1</em>")
     out = out.replace(Regex("~~([^~]+)~~"), "<del>$1</del>")
     out = out.replace(Regex("`([^`]+)`"), "<code>$1</code>")
     return out
