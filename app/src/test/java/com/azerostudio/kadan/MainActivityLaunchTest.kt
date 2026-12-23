@@ -1,9 +1,8 @@
 package com.azerostudio.kadan
 
 import android.content.Context
-import androidx.compose.ui.graphics.asAndroidBitmap
+import android.graphics.BitmapFactory
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onRoot
@@ -68,13 +67,16 @@ class MainActivityLaunchTest {
             assertTrue("screenshot mencurigakan kecil: ${out.length()} byte", out.length() > 10_000)
 
             // Piksel tidak seragam = bukan layar kosong/putih polos.
-            val bitmap = composeRule.onRoot().captureToImage()
+            // Dibaca dari file PNG-nya langsung: captureToImage
+            // menggantung karena mainClock dibekukan di atas.
+            val bitmap = BitmapFactory.decodeFile(out.absolutePath)
+            assertTrue("PNG tidak bisa dibaca", bitmap != null)
             val colors = HashSet<Int>()
             var x = 0
             while (x < bitmap.width) {
                 var y = 0
                 while (y < bitmap.height) {
-                    colors.add(bitmap.asAndroidBitmap().getPixel(x, y))
+                    colors.add(bitmap.getPixel(x, y))
                     y += 37
                 }
                 x += 37
