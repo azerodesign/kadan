@@ -119,8 +119,8 @@ class KadanWidgetProvider : AppWidgetProvider() {
             views.setImageViewResource(
                 R.id.widget_cat,
                 when {
-                    overdue > 0 -> R.drawable.ic_kadan_cat_focus
-                    unfinished.isEmpty() -> R.drawable.ic_kadan_cat_celebrate
+                    overdue > 0 -> R.drawable.kadan_logo
+                    unfinished.isEmpty() -> R.drawable.kadan_logo
                     else -> KadanWidgets.catResForNow()
                 }
             )

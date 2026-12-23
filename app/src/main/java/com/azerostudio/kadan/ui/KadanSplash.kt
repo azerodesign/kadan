@@ -3,7 +3,6 @@ package com.azerostudio.kadan.ui
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -15,7 +14,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -40,13 +38,11 @@ import com.azerostudio.kadan.ui.theme.RoyalBluePale
 import kotlinx.coroutines.delay
 
 /*
- * Splash Kadan (v2.1.1) — lapisan Compose di atas splash sistem.
+ * Splash Kadan (v2.2.1, logo C resmi) — lapisan Compose di atas splash sistem.
  *
- * Splash sistem (values-v31/themes.xml) sekarang navy malam
- * #03061C + kucing, bukan royal terang full-screen. Lapisan ini
- * melanjutkan momen yang sama begitu Compose siap: kucing varian
- * hari ini (malam = ngantuk, sama seperti header/widget) muncul
- * halus di dalam ring tipis, wordmark "Kadan", tagline pendek,
+ * Splash sistem (values-v31/themes.xml) navy malam #03061C +
+ * logo C resmi. Lapisan ini melanjutkan momen yang sama begitu
+ * Compose siap: logo C muncul halus, wordmark "Kadan", tagline pendek,
  * dan garis progres tipis. Total ±800ms lalu fade keluar.
  *
  * Tidak memperlambat startup: konten di bawahnya tetap
@@ -100,22 +96,13 @@ internal fun KadanSplash(reduceMotion: Boolean, onDone: () -> Unit) {
                     translationY = (1f - t) * 18f
                 }
         ) {
-            Box(contentAlignment = Alignment.Center) {
-                Box(
-                    Modifier.size(148.dp).clip(CircleShape)
-                        .background(RoyalBluePale.copy(alpha = 0.08f))
-                        .border(
-                            1.dp,
-                            RoyalBluePale.copy(alpha = 0.28f),
-                            CircleShape
-                        )
-                )
-                KadanCat(
-                    variant = kadanCatForNow(),
-                    modifier = Modifier.size(118.dp),
-                    contentDescription = "Kucing Kadan"
-                )
-            }
+            // Logo C resmi (v2.2.1): sama dengan ikon launcher.
+            DownsampledImage(
+                resId = com.azerostudio.kadan.R.drawable.kadan_logo,
+                contentDescription = "Logo Kadan",
+                modifier = Modifier.size(124.dp).clip(RoundedCornerShape(30.dp)),
+                targetPx = 372
+            )
             Text(
                 "Kadan",
                 style = MaterialTheme.typography.headlineLarge,

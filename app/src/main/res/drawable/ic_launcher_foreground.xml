@@ -1,26 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="108dp"
-    android:height="108dp"
-    android:viewportWidth="108"
-    android:viewportHeight="108">
-    <!-- Kadan launcher foreground (legacy reference).
-      Monogram K v1.9.11: desain sama (kuping kucing + ekor lengkung,
-      putih di royal blue #1D44C8), diperkecil masuk safe zone adaptive
-      icon: bbox K ~32.7..75.3 x 31.2..76.8 di kanvas 108, sudut
-      terjauh r~31 dari pusat < radius safe zone 33, jadi mask
-      lingkaran/squircle launcher tidak memotong K. Foto/maskot
-      kucing di konten aplikasi tetap, ini cuma logo brand. -->
-    <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M32.71,31.18 L35.70,34.25 L37.07,33.50 L38.44,34.25 L41.43,31.18 L41.43,76.83 L32.71,76.83 Z" />
-    <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M39.18,53.17 L58.11,34.08 L69.98,34.08 L46.65,57.32 L39.18,60.64 Z" />
-    <path
-        android:strokeColor="#FFFFFF"
-        android:strokeWidth="7.47"
-        android:strokeLineCap="round"
-        android:fillColor="#00000000"
-        android:pathData="M42.50,56.49 C48.31,57.73 52.46,60.64 55.78,64.79 C58.69,69.36 61.59,72.67 64.91,72.51 C69.06,72.26 71.55,68.53 70.56,63.55 C69.73,59.39 65.74,57.15 62.01,58.40" />
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <!-- Logo C resmi v2.2.1 foreground vektor (referensi legacy): K putih kuping kucing + ekor lengkung + titik cyan di royal blue. -->
+    <path android:fillColor="#FFFFFF" android:pathData="M28.32,43.17 L29.72,25.00 L34.61,34.78 L42.99,30.59 L40.90,43.17 Z" />
+    <path android:strokeColor="#FFFFFF" android:strokeWidth="12.58" android:strokeLineCap="round" android:fillColor="#00000000" android:pathData="M34.61,45.96 L34.61,75.31" />
+    <path android:strokeColor="#FFFFFF" android:strokeWidth="12.58" android:strokeLineCap="round" android:fillColor="#00000000" android:pathData="M39.50,53.65 L64.66,36.88" />
+    <path android:strokeColor="#FFFFFF" android:strokeWidth="12.58" android:strokeLineCap="round" android:fillColor="#00000000" android:pathData="M40.20,56.45 L60.46,72.52" />
+    <path android:strokeColor="#FFFFFF" android:strokeWidth="7.34" android:strokeLineCap="round" android:fillColor="#00000000" android:pathData="M60.46,72.52 C57.67,79.51 49.98,82.30 44.39,78.81" />
+    <path android:fillColor="#38E1FF" android:pathData="M70.60,29.89 a4.54,4.54 0 1,0 9.08,0 a4.54,4.54 0 1,0 -9.08,0" />
 </vector>

@@ -1,4 +1,4 @@
-# Kadan — v2.2.0
+# Kadan — v2.2.1
 
 <p align="center"><img src="kadan-logo.png" alt="Logo Kadan" width="160"></p>
 
@@ -16,6 +16,16 @@ aplikasi yang nyamperin lewat notifikasi.
 - **Data:** Room, lokal saja. Tanpa login, tanpa sync, tanpa iklan.
 - **Ringan:** tanpa backend, tanpa gambar berat, target HP mid-range
   dengan storage terbatas.
+
+## Baru di v2.2.1 — logo C jadi logo resmi Kadan
+
+- **Logo C resmi** (K putih kuping kucing + ekor lengkung + titik cyan
+  di gradasi royal blue) dipasang di semua tempat brand: ikon
+  launcher (adaptive + legacy + monochrome/themed + small icon
+  notifikasi), splash (sistem Android 12+ dan lapisan Compose),
+  header semua widget, kartu Tentang Kadan, dan `kadan-logo.png` repo.
+- Maskot kucing tetap hidup di dalam aplikasi (dashboard, mode chat,
+  sesi fokus, Knote) — yang diganti cuma logo brand, fitur tidak berubah.
 
 ## Baru di v2.2.0 — mode chat mini-AI lokal + fix "jam 8 malem"
 
