@@ -293,7 +293,7 @@ class KadanViewModel(
 
     // Auto-roll v1.7.0 (logika bersama di data/TaskRepository.kt).
     private suspend fun rollNextOccurrence(completed: Task) {
-        repository.rollNext(completed, todayEpochDay(), onTaskSaved)
+        repository.rollNext(completed, todayEpochDay()) { onTaskSaved(it) }
     }
 
     fun completeFocusedTask(taskId: Long, onComplete: () -> Unit) {
