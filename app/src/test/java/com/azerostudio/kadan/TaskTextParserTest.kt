@@ -53,4 +53,45 @@ class TaskTextParserTest {
         assertNull(parsed.dueTimeMinutes)
         assertEquals("Baca buku", parsed.title)
     }
+
+    @Test
+    fun `jam lewat menit judul bersih`() {
+        val parsed = TaskTextParser.parse(
+            "Rapat jam 2 siang lewat 2 menit", today
+        )
+        assertEquals(14 * 60 + 2, parsed.dueTimeMinutes)
+        assertEquals("Rapat", parsed.title)
+    }
+
+    @Test
+    fun `jam kurang menit`() {
+        val parsed = TaskTextParser.parse(
+            "PR matematika besok jam 7 malam kurang 10 menit", today
+        )
+        assertEquals(18 * 60 + 50, parsed.dueTimeMinutes)
+        assertEquals("PR matematika", parsed.title)
+    }
+
+    @Test
+    fun `ingatkan sebelumnya jadi offset`() {
+        val parsed = TaskTextParser.parse(
+            "Meeting client lusa jam 10.00 ingatkan 1 jam sebelumnya",
+            today
+        )
+        assertEquals(10 * 60, parsed.dueTimeMinutes)
+        assertEquals(60, parsed.reminderOffsetMinutes)
+        assertEquals("Meeting client", parsed.title)
+    }
+
+    @Test
+    fun `jam pengingat mutlak jadi offset`() {
+        val parsed = TaskTextParser.parse(
+            "Hari ini ada pertemuan di jam 7 pagi dan tolong " +
+                "reminder saya jam 6 pagi agar bisa bersiap",
+            today
+        )
+        assertEquals(7 * 60, parsed.dueTimeMinutes)
+        assertEquals(60, parsed.reminderOffsetMinutes)
+        assertEquals("Pertemuan", parsed.title)
+    }
 }

@@ -116,7 +116,10 @@ internal data class StreakInfo(
     val freezeStock: Int,
     val frozeYesterday: Boolean,
     val pendingMilestone: Int?,
-    val nextMilestone: Int?
+    val nextMilestone: Int?,
+    /** Hari tercatat selesai (epoch day) — buat grid/kalender widget. */
+    val doneDays: Set<Long> = emptySet(),
+    val frozenDaySet: Set<Long> = emptySet()
 )
 
 internal fun streakDays(tasks: List<Task>): Set<Long> =
@@ -172,7 +175,9 @@ internal fun computeStreak(
             current >= it && it > prefs.lastMilestoneShown &&
                 (doneToday > 0 || todayEpoch in days)
         },
-        nextMilestone = StreakMilestones.firstOrNull { it > current }
+        nextMilestone = StreakMilestones.firstOrNull { it > current },
+        doneDays = days,
+        frozenDaySet = prefs.frozenDays
     )
 }
 

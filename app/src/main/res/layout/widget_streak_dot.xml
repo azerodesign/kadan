@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/wdot" android:layout_width="15dp" android:layout_height="15dp"
+    android:layout_marginStart="3dp" android:background="@drawable/widget_dot_missed"
+    android:gravity="center" android:text="" android:textColor="#0A1E66"
+    android:textSize="8sp" android:textStyle="bold" />

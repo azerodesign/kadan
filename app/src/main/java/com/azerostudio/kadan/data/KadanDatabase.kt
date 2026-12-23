@@ -28,7 +28,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
  * Long -> INTEGER, String -> TEXT, @PrimaryKey(autoGenerate) ->
  * INTEGER PRIMARY KEY AUTOINCREMENT.
  */
-@Database(entities = [Task::class, Note::class, CustomCategory::class], version = 6, exportSchema = false)
+@Database(entities = [Task::class, Note::class, CustomCategory::class], version = 7, exportSchema = false)
 abstract class KadanDatabase : RoomDatabase() {
     abstract fun taskDao(): TaskDao
 
@@ -38,7 +38,7 @@ abstract class KadanDatabase : RoomDatabase() {
 
     companion object {
         const val DATABASE_NAME = "kadan.db"
-        const val DATABASE_VERSION = 6
+        const val DATABASE_VERSION = 7
 
         val MIGRATION_1_2 = object : Migration(1, 2) {
             override fun migrate(db: SupportSQLiteDatabase) {
@@ -110,13 +110,23 @@ abstract class KadanDatabase : RoomDatabase() {
             }
         }
 
+        // v7 (v2.1.0): + tasks.reminderOffsetMinutes. ADD COLUMN
+        // ber-default 0 saja; tugas lama tetap bunyi tepat di jamnya.
+        val MIGRATION_6_7 = object : Migration(6, 7) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "ALTER TABLE tasks ADD COLUMN reminderOffsetMinutes INTEGER NOT NULL DEFAULT 0"
+                )
+            }
+        }
+
         fun get(context: Context): KadanDatabase {
             return instance ?: synchronized(this) {
                 instance ?: Room.databaseBuilder(
                     context.applicationContext,
                     KadanDatabase::class.java,
                     DATABASE_NAME
-                ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
+                ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
                     .build().also { instance = it }
             }
         }

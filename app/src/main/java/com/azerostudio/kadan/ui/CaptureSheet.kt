@@ -140,7 +140,8 @@ fun CaptureSheet(
         dueTimeMinutes: Int?,
         priority: Int,
         recurrence: String,
-        reminderMode: Int
+        reminderMode: Int,
+        reminderOffsetMinutes: Int
     ) -> Unit,
     onDelete: () -> Unit
 ) {
@@ -165,6 +166,10 @@ fun CaptureSheet(
     }
     var reminderMode by remember {
         mutableIntStateOf(editingTask?.reminderMode ?: Task.REMINDER_NOTIFIKASI)
+    }
+    // v2.1.0: ingatkan X menit sebelum jam tugas (0 = tepat waktu).
+    var reminderOffsetMinutes by remember {
+        mutableIntStateOf(editingTask?.reminderOffsetMinutes ?: 0)
     }
     // Mode teks (v2.0.4): hanya untuk tugas baru; edit tugas tetap
     // form Biasa supaya field tersimpan tidak ditafsir ulang.
@@ -195,11 +200,20 @@ fun CaptureSheet(
             parsedText.priority?.let { priority = it }
             parsedText.categoryLabel?.let { categoryLabel = it }
             parsedText.recurrence?.let { recurrence = it }
+            parsedText.reminderOffsetMinutes?.let {
+                reminderOffsetMinutes = it
+            }
         }
     }
     fun setTextMode(enabled: Boolean) {
         if (enabled && textInput.isBlank() && title.isNotBlank()) {
             textInput = title
+        }
+        // Fallback mode Biasa (v2.1.0): teks asli tidak hilang.
+        // Kalau parser tidak menemukan judul, teks mentahnya yang
+        // jadi judul di form biasa, bukan kolom kosong.
+        if (!enabled && title.isBlank() && textInput.isNotBlank()) {
+            title = textInput.trim()
         }
         textMode = enabled
         capturePrefs.edit().putBoolean("text_mode", enabled).apply()
@@ -277,7 +291,7 @@ fun CaptureSheet(
                     label = { Text("Tulis tugasnya dalam satu baris") },
                     placeholder = { Text("Ingetin bawa buku besok jam 7") },
                     supportingText = {
-                        Text("Tulis kayak ngobrol: tanggal, jam, prioritas & ulangi dibaca otomatis")
+                        Text("Tulis kayak ngobrol: besok jam 2 siang lewat 15 menit, ingatkan 1 jam sebelumnya — semua dibaca otomatis")
                     },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
@@ -366,6 +380,13 @@ fun CaptureSheet(
                         )
                         Task.recurrenceLabel(recurrence)?.let { label ->
                             ParsedChip(R.drawable.ic_cat_repeat, label)
+                        }
+                        if (reminderOffsetMinutes > 0) {
+                            ParsedChip(
+                                R.drawable.ic_kadan_notifications,
+                                "Diingatkan " + offsetLabel(reminderOffsetMinutes) +
+                                    " sebelumnya"
+                            )
                         }
                     }
                     Text(
@@ -684,6 +705,44 @@ fun CaptureSheet(
             }
 
             if (!textMode || showDetail) {
+            Text("INGATKAN SEBELUMNYA", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+            Row(
+                modifier = Modifier.horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                for (offset in listOf(0, 5, 15, 30, 60)) {
+                    FilterChip(
+                        modifier = Modifier.heightIn(min = 38.dp),
+                        selected = reminderOffsetMinutes == offset,
+                        onClick = { reminderOffsetMinutes = offset },
+                        label = {
+                            Text(
+                                if (offset == 0) "Tepat waktu"
+                                else offsetLabel(offset) + " sebelumnya"
+                            )
+                        },
+                        leadingIcon = {
+                            Icon(
+                                painterResource(R.drawable.ic_kadan_notifications),
+                                contentDescription = null,
+                                modifier = Modifier.size(17.dp)
+                            )
+                        }
+                    )
+                }
+            }
+            if (reminderOffsetMinutes > 0 && dueTimeMinutes >= 0) {
+                val remindAt = ((dueTimeMinutes - reminderOffsetMinutes) % 1440 + 1440) % 1440
+                Text(
+                    "Pengingat bunyi jam %02d.%02d WIB, %s sebelum jam tugas.".format(
+                        remindAt / 60, remindAt % 60,
+                        offsetLabel(reminderOffsetMinutes)
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+
             Text("ULANGI", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
             Row(
                 modifier = Modifier.horizontalScroll(rememberScrollState()),
@@ -774,7 +833,8 @@ fun CaptureSheet(
                                 if (dueTimeMinutes >= 0) dueTimeMinutes else null,
                                 priority,
                                 recurrence,
-                                reminderMode
+                                reminderMode,
+                                reminderOffsetMinutes
                             )
                         }
                     ) {
@@ -972,10 +1032,18 @@ private fun AddCategoryDialog(
  * kelihatan sebagai chip. Contoh sengaja menutup semua field. */
 private val TEXT_MODE_EXAMPLES = listOf(
     "PR matematika besok jam 7 malam prioritas tinggi",
-    "Beli susu hari ini jam 16.30 kategori belanja",
-    "Olahraga lari tiap hari jam 5 pagi",
+    "Pertemuan besok jam 7 pagi ingatkan 1 jam sebelumnya",
+    "Rapat jam 2 siang lewat 15 menit",
+    "Olahraga lari tiap hari setengah 6 pagi",
     "Beli kopi 30 menit lagi"
 )
+
+/* Label offset pengingat: 60 -> "1 jam", 90 -> "1 jam 30 menit". */
+private fun offsetLabel(minutes: Int): String = when {
+    minutes < 60 -> "$minutes menit"
+    minutes % 60 == 0 -> "${minutes / 60} jam"
+    else -> "${minutes / 60} jam ${minutes % 60} menit"
+}
 
 /* Chip pratinjau mode teks: ikon vektor + nilai efektif. */
 @Composable

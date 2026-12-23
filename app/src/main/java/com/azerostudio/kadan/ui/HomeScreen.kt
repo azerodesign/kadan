@@ -513,10 +513,10 @@ fun HomeScreen(
             customCategories = customCategories,
             onAddCategory = viewModel::addCustomCategory,
             onDismiss = viewModel::closeCapture,
-            onSave = { title, categoryLabel, notes, dueDate, dueTime, priority, recurrence, reminderMode ->
+            onSave = { title, categoryLabel, notes, dueDate, dueTime, priority, recurrence, reminderMode, reminderOffset ->
                 viewModel.saveTask(
                     title, categoryLabel, notes, dueDate, dueTime,
-                    priority, recurrence, reminderMode, editingTask
+                    priority, recurrence, reminderMode, reminderOffset, editingTask
                 )
             },
             onDelete = { editingTask?.let(viewModel::delete) }

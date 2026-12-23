@@ -108,12 +108,21 @@ object ReminderScheduler {
         )
     }
 
-    internal fun dueReminderTime(task: Task): LocalDateTime {
+    /** Jam tugasnya sendiri (tanpa offset pengingat). */
+    internal fun taskDueTime(task: Task): LocalDateTime {
         // A date-only task is announced at 08:00 WIB.
         val time = task.dueTimeMinutes?.let { LocalTime.of(it / 60, it % 60) }
             ?: LocalTime.of(8, 0)
         return LocalDateTime.of(LocalDate.ofEpochDay(task.dueDate), time)
     }
+
+    /**
+     * Kapan pengingat benar-benar bunyi: jam tugas dikurangi
+     * reminderOffsetMinutes (v2.1.0, "ingatkan 1 jam sebelumnya").
+     * Offset 0 = perilaku lama persis.
+     */
+    internal fun dueReminderTime(task: Task): LocalDateTime =
+        taskDueTime(task).minusMinutes(task.reminderOffsetMinutes.toLong())
 
     /**
      * Schedules the due reminder for [task].

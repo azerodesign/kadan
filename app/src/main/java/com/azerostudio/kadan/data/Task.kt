@@ -29,6 +29,9 @@ import androidx.room.PrimaryKey
  *    tugas di sheet Tambah tugas; tugas lama otomatis 0 lewat migrasi
  *    DB 4->5. Mode teks memakai kolom yang sama, jadi tidak perlu
  *    migrasi DB baru dan pilihan lama tidak berubah.
+ *  reminderOffsetMinutes (v2.1.0): menit sebelum jam tugas
+ *    pengingat bunyi; 0 = tepat waktu. Tugas lama 0 lewat migrasi
+ *    DB 6->7, jadi jadwal lama tidak bergeser.
  *  createdAt: epoch millis, for stable ordering (newest last in lists
  *    only as a tie-breaker; due date/time is the primary sort).
  */
@@ -49,7 +52,12 @@ data class Task(
     @ColumnInfo(defaultValue = "''") val recurrence: String = RECURRENCE_NONE,
     @ColumnInfo(defaultValue = "0") val completedAt: Long = 0L,
     // defaultValue harus sama persis dengan DEFAULT di MIGRATION_4_5.
-    @ColumnInfo(defaultValue = "0") val reminderMode: Int = REMINDER_NOTIFIKASI
+    @ColumnInfo(defaultValue = "0") val reminderMode: Int = REMINDER_NOTIFIKASI,
+    // v2.1.0: pengingat bunyi sekian menit SEBELUM jam tugas
+    // ("ingatkan 1 jam sebelumnya" di mode teks, atau chip di form).
+    // 0 = tepat di jam tugas (perilaku lama). defaultValue sama
+    // persis dengan DEFAULT di MIGRATION_6_7.
+    @ColumnInfo(defaultValue = "0") val reminderOffsetMinutes: Int = 0
 ) {
     companion object {
         const val PRIORITY_RENDAH = 0

@@ -16,8 +16,6 @@ import com.azerostudio.kadan.data.Task
 import com.azerostudio.kadan.notifications.NotificationHelper
 import com.azerostudio.kadan.notifications.ReminderScheduler
 import com.azerostudio.kadan.ui.KadanViewModel
-import com.azerostudio.kadan.ui.StreakPreferences
-import com.azerostudio.kadan.ui.computeStreak
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
@@ -41,6 +39,8 @@ object KadanWidgets {
     val ALL: List<Class<out AppWidgetProvider>> = listOf(
         KadanWidgetProvider::class.java,
         StreakWidgetProvider::class.java,
+        StreakWeekWidgetProvider::class.java,
+        StreakCalendarWidgetProvider::class.java,
         NextReminderWidgetProvider::class.java,
         TodayTasksWidgetProvider::class.java,
         QuickActionsWidgetProvider::class.java,
@@ -171,54 +171,6 @@ abstract class KadanBaseWidget : AppWidgetProvider() {
                 pending.finish()
             }
         }
-    }
-}
-
-/** Streak kecil: api + hari beruntun + freeze + rekor + 7 hari terakhir. */
-class StreakWidgetProvider : KadanBaseWidget() {
-    override suspend fun buildViews(context: Context): RemoteViews {
-        val views = RemoteViews(context.packageName, R.layout.widget_streak)
-        views.setOnClickPendingIntent(
-            R.id.wstreak_root, KadanWidgets.activityIntent(context, 741_001)
-        )
-        try {
-            val tasks = KadanDatabase.get(context).taskDao().getAll()
-            val prefs = StreakPreferences.flow(context).first()
-            val info = computeStreak(tasks, prefs)
-            views.setTextViewText(R.id.wstreak_days, "${info.current}")
-            views.setTextViewText(
-                R.id.wstreak_label,
-                if (info.current == 1) "hari streak" else "hari streak beruntun"
-            )
-            views.setTextViewText(
-                R.id.wstreak_detail,
-                "Rekor ${info.best} hari · Freeze x${info.freezeStock}" +
-                    if (info.doneToday > 0) " · hari ini sudah jalan" else ""
-            )
-            views.setImageViewResource(
-                R.id.wstreak_cat,
-                when {
-                    info.current >= 7 -> R.drawable.ic_kadan_cat_celebrate
-                    info.current >= 1 -> R.drawable.ic_kadan_cat_happy
-                    else -> KadanWidgets.catResForNow()
-                }
-            )
-            views.setTextViewText(
-                R.id.wstreak_week,
-                info.last7.joinToString(" ") { (_, state) ->
-                    when (state.name) {
-                        "DONE" -> "●"
-                        "FROZEN" -> "◆"
-                        "TODAY_PENDING" -> "◎"
-                        else -> "○"
-                    }
-                }
-            )
-        } catch (_: Exception) {
-            views.setTextViewText(R.id.wstreak_days, "–")
-            views.setTextViewText(R.id.wstreak_detail, "Buka Kadan buat lihat streak")
-        }
-        return views
     }
 }
 

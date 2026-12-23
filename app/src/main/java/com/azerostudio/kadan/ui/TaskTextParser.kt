@@ -25,7 +25,12 @@ import java.time.LocalDateTime
  *   berikutnya, ketat sesudah hari ini) / tanggal N (bulan ini,
  *   atau bulan depan kalau sudah lewat).
  * - Jam: HH:MM, HH.MM, "jam 7", "jam 7 malam/pagi/siang/sore",
- *   "pukul 19.30", idiom "setengah 8" = 07.30.
+ *   "pukul 19.30", idiom "setengah 8" = 07.30, "jam 2 siang lewat
+ *   2 menit" = 14.02, "jam 7 malam kurang 10 menit" = 18.50
+ *   (v2.1.0). Sisa frasa waktu tidak bocor ke judul.
+ * - Ingatkan sebelumnya (v2.1.0): "ingatkan 1 jam sebelumnya",
+ *   "30 menit sebelumnya", "sejam sebelumnya", atau jam mutlak
+ *   "pertemuan jam 7 pagi, ingatkan jam 6 pagi" -> offset 60.
  * - Prioritas: "prioritas tinggi/sedang/rendah" (juga "prio …"),
  *   "urgent/mendesak" = Tinggi.
  * - Ulangi: "ulangi harian/mingguan/bulanan/hari kerja",
@@ -49,7 +54,9 @@ internal data class ParsedTaskText(
     /** Label kategori (bawaan/custom), atau null. */
     val categoryLabel: String? = null,
     /** Task.RECURRENCE_*, atau null kalau tidak disebut. */
-    val recurrence: String? = null
+    val recurrence: String? = null,
+    /** Menit sebelum jam tugas pengingat bunyi, atau null. */
+    val reminderOffsetMinutes: Int? = null
 )
 
 internal object TaskTextParser {
@@ -158,6 +165,64 @@ internal object TaskTextParser {
             }
         }
 
+        // --- Ingatkan sebelumnya (v2.1.0) ---
+        // "ingatkan 1 jam sebelumnya" / "30 menit sebelumnya" /
+        // "sejam sebelumnya" -> offset. Frasa ini dimakan utuh
+        // supaya tidak bocor ke judul dan tidak tertukar jam tugas.
+        var reminderOffsetMinutes: Int? = null
+        val offsetPatterns: List<Pair<String, (MatchResult) -> Int>> = listOf(
+            """\b(?:tolong\s+)?(?:ingatkan|ingetin|reminder|remind)(?:\s+(?:aku|saya|gw|gue))?\s+setengah\s+jam\s+sebelum(?:nya)?\b""" to { 30 },
+            """\b(?:tolong\s+)?(?:ingatkan|ingetin|reminder|remind)(?:\s+(?:aku|saya|gw|gue))?\s+sejam\s+sebelum(?:nya)?\b""" to { 60 },
+            """\b(?:tolong\s+)?(?:ingatkan|ingetin|reminder|remind)(?:\s+(?:aku|saya|gw|gue))?\s+(\d{1,3})\s+(menit|jam)\s+sebelum(?:nya)?\b""" to {
+                it.groupValues[1].toInt() * if (it.groupValues[2] == "jam") 60 else 1
+            },
+            """\bsetengah\s+jam\s+sebelumnya\b""" to { 30 },
+            """\bsejam\s+sebelumnya\b""" to { 60 },
+            """\b(\d{1,3})\s+(menit|jam)\s+sebelumnya\b""" to {
+                it.groupValues[1].toInt() * if (it.groupValues[2] == "jam") 60 else 1
+            }
+        )
+        for ((pattern, minutes) in offsetPatterns) {
+            val match = find(pattern) ?: continue
+            val mins = minutes(match)
+            if (mins in 1..(24 * 60)) {
+                reminderOffsetMinutes = mins
+                consume(match)
+            }
+            break
+        }
+        // Jam mutlak pengingat: "pertemuan jam 7 pagi dan tolong
+        // reminder saya jam 6 pagi agar bisa bersiap". Frasa
+        // ingatkan+jam dimakan di sini; offset dihitung sesudah jam
+        // tugas ketemu. Klausul tujuan sesudahnya ("agar/biar/
+        // supaya ...") ikut dimakan supaya judul bersih.
+        var reminderClockMinutes: Int? = null
+        if (reminderOffsetMinutes == null) {
+            val clockMatch = find(
+                """\b(?:tolong\s+)?(?:ingatkan|ingetin|reminder|remind)(?:\s+(?:aku|saya|gw|gue))?(?:\s+lagi)?\s+(?:di\s+|pada\s+)?(?:jam|pukul)\s+(\d{1,2})(?:[:.](\d{2}))?(?:\s+(pagi|siang|sore|malam))?\b"""
+            )
+            if (clockMatch != null) {
+                val h = clockMatch.groupValues[1].toInt()
+                val m = clockMatch.groupValues[2].toIntOrNull() ?: 0
+                val qual = clockMatch.groupValues[3]
+                if (h in 0..23 && m in 0..59 &&
+                    (qual.isEmpty() || h in 1..12)
+                ) {
+                    reminderClockMinutes =
+                        (if (qual.isNotEmpty()) applyDayPart(h, qual) else h) * 60 + m
+                    consume(clockMatch)
+                    val tail = lower.substring(clockMatch.range.last + 1)
+                    val purpose = Regex(
+                        """^\s+(?:agar|biar|supaya)\b.*$"""
+                    ).find(tail)
+                    if (purpose != null) {
+                        consumed += (clockMatch.range.last + 1)..
+                            (clockMatch.range.last + purpose.value.length)
+                    }
+                }
+            }
+        }
+
         // --- Relatif dari sekarang (v2.0.11): "30 menit lagi",
         // "dalam 2 jam", "sejam lagi", "setengah jam lagi". ---
         var relativeDue: LocalDateTime? = null
@@ -218,6 +283,7 @@ internal object TaskTextParser {
             """\bnanti\s+(pagi|siang|sore|malam)\b""" to { today },
             """\b(pagi|siang|sore|malam)\s+ini\b""" to { today },
             """\bhari\s+ini\b""" to { today },
+            """\bnanti\b""" to { today },
             """\b(?:tanggal|tgl\.?)\s+(\d{1,2})\b""" to { match ->
                 val day = match.groupValues[1].toInt().coerceIn(1, 31)
                 var candidate = today.withDayOfMonth(
@@ -273,8 +339,51 @@ internal object TaskTextParser {
             "dua belas" to 12
         )
         var dueTimeMinutes: Int? = null
+        // Lewat/kurang (v2.1.0): "jam 2 siang lewat 2 menit" =
+        // 14.02, "jam 7 malam kurang 10" = 18.50, "jam dua lewat
+        // lima menit", "2 siang lewat 15". Qualifier boleh sebelum
+        // atau sesudah menit. Frasa dimakan utuh: sisa "lewat 2
+        // menit" tidak boleh bocor ke judul.
+        val wordMinutes = mapOf(
+            "satu" to 1, "dua" to 2, "tiga" to 3, "empat" to 4,
+            "lima" to 5, "enam" to 6, "tujuh" to 7, "delapan" to 8,
+            "sembilan" to 9, "sepuluh" to 10, "sebelas" to 11,
+            "dua belas" to 12, "lima belas" to 15, "dua puluh" to 20,
+            "tiga puluh" to 30, "empat puluh lima" to 45
+        )
+        val minuteAlt = wordMinutes.keys.sortedByDescending { it.length }
+            .joinToString("|") { Regex.escape(it) }
+        val hourAlt = wordHours.keys.sortedByDescending { it.length }
+            .joinToString("|") { Regex.escape(it) }
+        val lewatKurang = find(
+            """\b(?:jam|pukul)\s+(\d{1,2})(?:\s+(pagi|siang|sore|malam))?\s+(lewat|kurang)\s+(\d{1,2}|$minuteAlt)(?:\s+menit)?(?:\s+(pagi|siang|sore|malam))?\b"""
+        ) ?: find(
+            """\b(?:jam|pukul)\s+($hourAlt)(?:\s+(pagi|siang|sore|malam))?\s+(lewat|kurang)\s+(\d{1,2}|$minuteAlt)(?:\s+menit)?(?:\s+(pagi|siang|sore|malam))?\b"""
+        ) ?: find(
+            """\b(\d{1,2})\s+(pagi|siang|sore|malam)\s+(lewat|kurang)\s+(\d{1,2}|$minuteAlt)(?:\s+menit)?\b"""
+        )
+        if (lewatKurang != null) {
+            val g = lewatKurang.groupValues
+            val hour12 = g[1].toIntOrNull() ?: wordHours[g[1]]
+            val qualifier = g[2].ifEmpty { g.getOrElse(5) { "" } }
+                .ifEmpty { pendingDayPart ?: "" }
+            val delta = g[4].toIntOrNull() ?: wordMinutes[g[4]]
+            if (hour12 != null && hour12 in 1..12 && delta != null &&
+                delta in 1..59
+            ) {
+                val base = if (qualifier.isNotEmpty()) {
+                    applyDayPart(hour12, qualifier)
+                } else {
+                    hour12
+                }
+                val total = base * 60 +
+                    if (g[3] == "lewat") delta else -delta
+                dueTimeMinutes = ((total % 1440) + 1440) % 1440
+                consume(lewatKurang)
+            }
+        }
         // Idiom "setengah 8" = 07.30, "setengah 8 malam" = 19.30.
-        val halfMatch = find(
+        val halfMatch = if (dueTimeMinutes != null) null else find(
             """\b(?:jam\s+|pukul\s+)?setengah\s+(\d{1,2})(?:\s+(pagi|siang|sore|malam))?\b"""
         )
         if (halfMatch != null) {
@@ -359,6 +468,18 @@ internal object TaskTextParser {
             dueTimeMinutes = relativeDue.hour * 60 + relativeDue.minute
         }
 
+        // Jam mutlak pengingat -> offset terhadap jam tugas. Kalau
+        // jam tugas tidak disebut, jam pengingat itu sendiri yang
+        // jadi jam tugas (offset 0), bukan ditebak.
+        if (reminderClockMinutes != null && reminderOffsetMinutes == null) {
+            val due = dueTimeMinutes
+            if (due != null && reminderClockMinutes < due) {
+                reminderOffsetMinutes = due - reminderClockMinutes
+            } else if (due == null) {
+                dueTimeMinutes = reminderClockMinutes
+            }
+        }
+
         // --- Kategori ---
         var categoryLabel: String? = null
         // Eksplisit: "kategori belanja", "#belanja", "kategori PR".
@@ -410,7 +531,8 @@ internal object TaskTextParser {
             dueTimeMinutes = dueTimeMinutes,
             priority = priority,
             categoryLabel = categoryLabel,
-            recurrence = recurrence
+            recurrence = recurrence,
+            reminderOffsetMinutes = reminderOffsetMinutes
         )
     }
 
@@ -429,6 +551,7 @@ internal object TaskTextParser {
         "tolong ingatkan aku", "tolong ingetin aku", "ingatkan aku",
         "ingetin aku", "ingatkan saya", "ingetin gw", "ingetin gue",
         "ingatkan gw", "ingatkan gue", "remind me to", "remind me",
+        "tolong reminder saya", "reminder saya", "tolong reminder",
         "jangan lupa", "tolong", "buatin tugas", "tambahin tugas",
         "catetin", "catat", "ingatkan", "ingetin", "aku mau",
         "saya mau", "mau"
@@ -456,7 +579,11 @@ internal object TaskTextParser {
         for (range in merged.sortedByDescending { it.first }) {
             val start = range.first.coerceIn(0, original.length)
             val end = (range.last + 1).coerceIn(start, original.length)
-            builder.delete(start, end)
+            // Marker, bukan hapus polos: kata penghubung yang
+            // mengapit frasa terhapus ("pertemuan di [jam 7] dan
+            // [reminder jam 6]") ikut dibuang di bawah, sedangkan
+            // "di" asli di judul ("Rapat di sekolah") tetap utuh.
+            builder.replace(start, end, " \u00A7 ")
         }
         var text = builder.toString()
             .replace(Regex("""\s+"""), " ")
@@ -475,6 +602,21 @@ internal object TaskTextParser {
         // Kata penghubung yatim di tepi ("PR matematika di" sisa
         // dari "di jam 7 malam", "pada besok" -> "pada").
         var words = text.split(' ').filter { it.isNotBlank() }
+        // Buang marker + konektor yatim yang menempel padanya.
+        val kept = mutableListOf<String>()
+        for (i in words.indices) {
+            val word = words[i]
+            if (word == "\u00A7") continue
+            val lowerWord = word.lowercase().trim(',', '.', ';')
+            val nearMarker = words.getOrNull(i - 1) == "\u00A7" ||
+                words.getOrNull(i + 1) == "\u00A7"
+            if (nearMarker && lowerWord in EDGE_CONNECTORS) continue
+            kept += word
+        }
+        words = kept
+        if (words.firstOrNull()?.lowercase() == "ada" && words.size > 1) {
+            words = words.drop(1)
+        }
         while (words.isNotEmpty() && words.first().lowercase() in EDGE_CONNECTORS) {
             words = words.drop(1)
         }

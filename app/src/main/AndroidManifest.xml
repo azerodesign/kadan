@@ -87,6 +87,17 @@
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="Shows a short-lived, user-enabled overlay when a scheduled task reminder fires" />
         </service>
+        <!-- Dynamic Island pill pengingat (v2.1.0): overlay pill
+             melayang saat pengingat notifikasi bunyi, hanya kalau
+             izin tampil-di-atas-aplikasi aktif. -->
+        <service
+            android:name=".notifications.DynamicIslandService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Shows a short-lived floating reminder pill when a scheduled task reminder fires" />
+        </service>
         <service
             android:name=".focus.FocusGuardService"
             android:exported="false"
@@ -148,16 +159,40 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/kadan_widget_info" />
         </receiver>
-            <receiver
+        <receiver
             android:name=".widget.StreakWidgetProvider"
             android:label="Kadan — Streak"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <!-- Tombol centang hari ini di widget streak. -->
+                <action android:name="com.azerostudio.kadan.action.WIDGET_STREAK_CHECK_TODAY" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/kadan_widget_streak_info" />
+        </receiver>
+        <receiver
+            android:name=".widget.StreakWeekWidgetProvider"
+            android:label="Kadan — Streak Mingguan"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
-                android:resource="@xml/kadan_widget_streak_info" />
+                android:resource="@xml/kadan_widget_streak_week_info" />
+        </receiver>
+        <receiver
+            android:name=".widget.StreakCalendarWidgetProvider"
+            android:label="Kadan — Streak Kalender"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/kadan_widget_streak_calendar_info" />
         </receiver>
         <receiver
             android:name=".widget.NextReminderWidgetProvider"

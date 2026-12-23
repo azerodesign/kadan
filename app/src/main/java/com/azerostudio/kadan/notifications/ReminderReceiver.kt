@@ -47,6 +47,11 @@ class ReminderReceiver : BroadcastReceiver() {
                         NotificationHelper.showDueReminder(
                             context, taskId, task.title, task.category
                         )
+                        // Dynamic Island pill (v2.1.0): lapisan
+                        // melayang di atas notifikasi biasa, hanya
+                        // kalau izin overlay aktif. Mode teks/alarm
+                        // tidak ditumpuk (sudah layar penuh).
+                        DynamicIslandService.show(context, task)
                     }
                 }
             } finally {
