@@ -13,8 +13,8 @@ android {
         applicationId = "com.azerostudio.kadan"
         minSdk = 26
         targetSdk = 34
-        versionCode = 57
-        versionName = "2.1.0"
+        versionCode = 56
+        versionName = "2.0.14"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -92,6 +92,10 @@ android {
         unitTests {
             isIncludeAndroidResources = true
             all {
+                // Roborazzi tanpa gradle plugin: record mode harus
+                // dinyalakan eksplisit, kalau tidak captureRoboImage
+                // tidak menulis file apa pun (0 bytes, ketahuan di CI).
+                it.systemProperty("roborazzi.test.record", "true")
                 it.systemProperty(
                     "kadan.screenshots.dir",
                     layout.buildDirectory.dir("screenshots").get().asFile.absolutePath
