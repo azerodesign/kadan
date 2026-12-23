@@ -2,11 +2,13 @@
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp" android:height="108dp"
     android:viewportWidth="108" android:viewportHeight="108">
-    <!-- Logo C resmi v2.2.1 monochrome (themed icon): K kuping kucing + ekor lengkung + titik, alpha mask putih, masuk safe zone adaptive. -->
-    <path android:fillColor="#FFFFFF" android:pathData="M28.32,43.17 L29.72,25.00 L34.61,34.78 L42.99,30.59 L40.90,43.17 Z" />
-    <path android:strokeColor="#FFFFFF" android:strokeWidth="12.58" android:strokeLineCap="round" android:fillColor="#00000000" android:pathData="M34.61,45.96 L34.61,75.31" />
-    <path android:strokeColor="#FFFFFF" android:strokeWidth="12.58" android:strokeLineCap="round" android:fillColor="#00000000" android:pathData="M39.50,53.65 L64.66,36.88" />
-    <path android:strokeColor="#FFFFFF" android:strokeWidth="12.58" android:strokeLineCap="round" android:fillColor="#00000000" android:pathData="M40.20,56.45 L60.46,72.52" />
-    <path android:strokeColor="#FFFFFF" android:strokeWidth="7.34" android:strokeLineCap="round" android:fillColor="#00000000" android:pathData="M60.46,72.52 C57.67,79.51 49.98,82.30 44.39,78.81" />
-    <path android:fillColor="#FFFFFF" android:pathData="M70.60,29.89 a4.54,4.54 0 1,0 9.08,0 a4.54,4.54 0 1,0 -9.08,0" />
+    <!-- Logo C varian ikon kecil v2.2.2 monochrome (themed icon): K gemuk
+         kuping tegas + ekor hook + titik, alpha mask putih, semua tinta
+         dalam radius 32.8 dari pusat (safe zone adaptive 33). -->
+    <path android:fillColor="#FFFFFF" android:pathData="M29,46 L34.5,28 L39.5,38.5 L45.5,27.5 L48.5,46 Z" />
+    <path android:strokeColor="#FFFFFF" android:strokeWidth="15" android:strokeLineCap="round" android:fillColor="#00000000" android:pathData="M37.5,42 L37.5,69" />
+    <path android:strokeColor="#FFFFFF" android:strokeWidth="14.5" android:strokeLineCap="round" android:fillColor="#00000000" android:pathData="M42.5,53 L66,41.5" />
+    <path android:strokeColor="#FFFFFF" android:strokeWidth="14.5" android:strokeLineCap="round" android:fillColor="#00000000" android:pathData="M42.5,55 L66.5,67.5" />
+    <path android:strokeColor="#FFFFFF" android:strokeWidth="9" android:strokeLineCap="round" android:fillColor="#00000000" android:pathData="M66.5,67.5 C73.5,71.5 71,79 62.5,81 C54.5,82 50,79 49.5,74" />
+    <path android:fillColor="#FFFFFF" android:pathData="M66.7,30.5 a3.8,3.8 0 1,0 7.6,0 a3.8,3.8 0 1,0 -7.6,0" />
 </vector>

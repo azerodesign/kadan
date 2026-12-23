@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Logo C resmi v2.2.1: K kuping kucing + ekor lengkung + titik cyan,
-     gradasi royal blue full-bleed (kadan_logo_foreground.png 432px),
-     mark masuk safe zone adaptive supaya tidak kepotong mask launcher.
-     Maskot kucing tetap dipakai di dalam aplikasi. -->
+<!-- Logo C varian ikon kecil v2.2.2: K gemuk kuping tegas + ekor hook
+     tebal + titik cyan, gradasi royal blue diperdalam full-bleed
+     (kadan_logo_foreground.png 432px), semua tinta dalam safe zone
+     adaptive (radius maks 32.8 < 33) supaya tidak kepotong mask
+     launcher. Konsep besar tetap di splash (kadan_logo.png). -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item
         android:drawable="@drawable/kadan_logo_foreground"

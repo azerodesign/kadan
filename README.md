@@ -1,4 +1,4 @@
-# Kadan — v2.2.1
+# Kadan — v2.2.2
 
 <p align="center"><img src="kadan-logo.png" alt="Logo Kadan" width="160"></p>
 
@@ -16,6 +16,23 @@ aplikasi yang nyamperin lewat notifikasi.
 - **Data:** Room, lokal saja. Tanpa login, tanpa sync, tanpa iklan.
 - **Ringan:** tanpa backend, tanpa gambar berat, target HP mid-range
   dengan storage terbatas.
+
+## Baru di v2.2.2 — varian ikon kecil logo C
+
+- **Ikon launcher diperbaiki buat ukuran kecil:** di v2.2.1 mark K di
+  launcher sempit, kuping kucing tidak terbaca, ekor nyatu sama kaki K,
+  dan gradiennya pudar di sudut. Varian ikon kecil sekarang: K lebih
+  gemuk dan besar, kuping dua spike tegas, ekor hook tebal dengan
+  lubang negatif yang jelas, titik cyan tetap (tanpa titik kuning),
+  gradasi royal blue diperdalam biar kontras naik.
+- **Safe zone adaptive benar:** semua tinta masuk radius 32,8 dari
+  pusat (batas safe zone 33), jadi tidak kepotong mask lingkaran /
+  squircle launcher. Terverifikasi render 48px (adaptive, legacy, dan
+  mask lingkaran).
+- Berlaku ke adaptive icon, ikon legacy, monochrome/themed icon, dan
+  small icon notifikasi. **Splash dan logo besar tidak berubah** —
+  konsep logo C ukuran besar tetap dipakai di splash, widget, dan
+  kartu Tentang. Fitur tidak berubah.
 
 ## Baru di v2.2.1 — logo C jadi logo resmi Kadan
 
