@@ -110,7 +110,7 @@ internal object TaskTextParser {
     ): ParsedTaskText {
         val original = input.trim()
         if (original.isEmpty()) return ParsedTaskText(title = "")
-        val lower = original.lowercase()
+        val lower = original.lowercase().replace("malem", "malam")
         // Rentang teks yang sudah "dimakan" parser (frasa tanggal,
         // jam, dst.) — dibuang dari judul di akhir.
         val consumed = mutableListOf<IntRange>()

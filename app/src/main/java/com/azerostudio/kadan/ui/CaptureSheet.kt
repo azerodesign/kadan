@@ -389,6 +389,101 @@ fun CaptureSheet(
                             )
                         }
                     }
+                    // Mode chat (v2.1.2): Kadan membalas kayak asisten,
+                    // draft bisa dikoreksi nyambung lewat chip tanpa
+                    // ngulang dari nol. Ambigu (tanpa jam) = nanya.
+                    Surface(
+                        shape = RoundedCornerShape(18.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainerLow,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(
+                            Modifier.padding(14.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Text(
+                                if (dueTimeMinutes < 0) {
+                                    "Siap, \"" + title.ifBlank { "tugasnya" } +
+                                        "\" — tapi jam berapa? Ketuk salah satu, atau tulis jamnya di teks."
+                                } else {
+                                    "Siap, " + LocalDate.ofEpochDay(dueDateEpochDay).format(
+                                        DateTimeFormatter.ofPattern("EEE, d MMM", Locale("id", "ID"))
+                                    ) + " " + "%02d.%02d WIB".format(dueTimeMinutes / 60, dueTimeMinutes % 60) +
+                                        " — " + title.ifBlank { "tugas" } + ", pengingat " +
+                                        if (reminderMode == Task.REMINDER_ALARM) "alarm" else "notifikasi" +
+                                        ". Simpan, atau koreksi dulu?"
+                                },
+                                style = MaterialTheme.typography.bodyMedium
+                            )
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(7.dp),
+                                verticalArrangement = Arrangement.spacedBy(7.dp)
+                            ) {
+                                if (dueTimeMinutes < 0) {
+                                    for ((label, mins) in listOf(
+                                        "07.00 pagi" to 420, "12.00 siang" to 720,
+                                        "19.00 malam" to 1140, "20.00 malam" to 1200
+                                    )) {
+                                        Surface(
+                                            onClick = { dueTimeMinutes = mins },
+                                            shape = RoundedCornerShape(999.dp),
+                                            color = MaterialTheme.colorScheme.primaryContainer
+                                        ) {
+                                            Text(label, Modifier.padding(horizontal = 11.dp, vertical = 7.dp),
+                                                style = MaterialTheme.typography.labelMedium)
+                                        }
+                                    }
+                                } else {
+                                    val todayEpoch = LocalDate.now(zone).toEpochDay()
+                                    Surface(
+                                        onClick = {
+                                            dueDateEpochDay =
+                                                if (dueDateEpochDay == todayEpoch) todayEpoch + 1 else todayEpoch
+                                        },
+                                        shape = RoundedCornerShape(999.dp),
+                                        color = MaterialTheme.colorScheme.primaryContainer
+                                    ) {
+                                        Text(
+                                            if (dueDateEpochDay == todayEpoch) "Geser besok" else "Hari ini aja",
+                                            Modifier.padding(horizontal = 11.dp, vertical = 7.dp),
+                                            style = MaterialTheme.typography.labelMedium
+                                        )
+                                    }
+                                    Surface(
+                                        onClick = { dueTimeMinutes = (dueTimeMinutes + 30).coerceAtMost(1439) },
+                                        shape = RoundedCornerShape(999.dp),
+                                        color = MaterialTheme.colorScheme.primaryContainer
+                                    ) {
+                                        Text("Mundur 30 mnt", Modifier.padding(horizontal = 11.dp, vertical = 7.dp),
+                                            style = MaterialTheme.typography.labelMedium)
+                                    }
+                                    Surface(
+                                        onClick = { dueTimeMinutes = (dueTimeMinutes - 30).coerceAtLeast(0) },
+                                        shape = RoundedCornerShape(999.dp),
+                                        color = MaterialTheme.colorScheme.primaryContainer
+                                    ) {
+                                        Text("Majukan 30 mnt", Modifier.padding(horizontal = 11.dp, vertical = 7.dp),
+                                            style = MaterialTheme.typography.labelMedium)
+                                    }
+                                    Surface(
+                                        onClick = {
+                                            reminderMode =
+                                                if (reminderMode == Task.REMINDER_ALARM) Task.REMINDER_NOTIFIKASI
+                                                else Task.REMINDER_ALARM
+                                        },
+                                        shape = RoundedCornerShape(999.dp),
+                                        color = MaterialTheme.colorScheme.primaryContainer
+                                    ) {
+                                        Text(
+                                            if (reminderMode == Task.REMINDER_ALARM) "Ganti notif aja" else "Ganti alarm",
+                                            Modifier.padding(horizontal = 11.dp, vertical = 7.dp),
+                                            style = MaterialTheme.typography.labelMedium
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
                     Text(
                         "Ada yang meleset? Ketuk Ubah detail di bawah untuk koreksi manual, baru Simpan.",
                         style = MaterialTheme.typography.bodySmall,
