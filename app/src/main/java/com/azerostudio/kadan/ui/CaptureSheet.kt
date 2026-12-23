@@ -87,6 +87,11 @@ import java.util.Locale
  * kategori custom + pilih ikon; hint "isi judul dulu" saat Simpan
  * masih abu-abu; catatan bisa link Knote pakai [[Judul]].
  *
+ * v2.0.14: contoh mode teks jadi chip kecil geser samping (bukan
+ * 4 baris penuh); di mode Teks form kategori/prioritas/jadwal/
+ * ulangi dilipat default karena sudah dibaca otomatis dari teks,
+ * dibuka lewat "Ubah detail" untuk koreksi manual.
+ *
  * v2.0.4: mode teks Tambah tugas. Switch Biasa|Teks di atas form;
  * mode Teks = satu baris bahasa natural ("PR matematika besok jam
  * 7 malam prioritas tinggi") yang dibaca TaskTextParser jadi
@@ -199,6 +204,10 @@ fun CaptureSheet(
         textMode = enabled
         capturePrefs.edit().putBoolean("text_mode", enabled).apply()
     }
+    // v2.0.14: di mode Teks, kategori/prioritas/jadwal/ulangi sudah
+    // dibaca otomatis dari teks, jadi form detailnya dilipat default
+    // (tidak dobel). Ketuk "Ubah detail" untuk koreksi manual.
+    var showDetail by remember { mutableStateOf(false) }
     var showDatePicker by remember { mutableStateOf(false) }
     var showTimePicker by remember { mutableStateOf(false) }
     var showAddCategory by remember { mutableStateOf(false) }
@@ -276,34 +285,43 @@ fun CaptureSheet(
                     shape = RoundedCornerShape(18.dp)
                 )
                 if (textInput.isBlank()) {
-                    Text(
-                        "CONTOH — KETUK UNTUK COBA",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.primary,
-                        fontWeight = FontWeight.Bold
-                    )
-                    for (example in TEXT_MODE_EXAMPLES) {
-                        Surface(
-                            onClick = { textInput = example },
-                            shape = RoundedCornerShape(14.dp),
-                            color = MaterialTheme.colorScheme.surfaceContainerLow,
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Row(
-                                Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
-                                verticalAlignment = Alignment.CenterVertically
+                    // v2.0.14: contoh jadi satu baris chip kecil yang
+                    // bisa digeser samping, bukan 4 baris penuh yang
+                    // makan sepertiga layar.
+                    Row(
+                        modifier = Modifier.horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(7.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            "Contoh:",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            fontWeight = FontWeight.Bold
+                        )
+                        for (example in TEXT_MODE_EXAMPLES) {
+                            Surface(
+                                onClick = { textInput = example },
+                                shape = RoundedCornerShape(999.dp),
+                                color = MaterialTheme.colorScheme.surfaceContainerLow
                             ) {
-                                Icon(
-                                    painterResource(R.drawable.ic_kadan_text),
-                                    contentDescription = null,
-                                    modifier = Modifier.size(16.dp),
-                                    tint = MaterialTheme.colorScheme.primary
-                                )
-                                Text(
-                                    example,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    modifier = Modifier.padding(start = 8.dp)
-                                )
+                                Row(
+                                    Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Icon(
+                                        painterResource(R.drawable.ic_kadan_text),
+                                        contentDescription = null,
+                                        modifier = Modifier.size(13.dp),
+                                        tint = MaterialTheme.colorScheme.primary
+                                    )
+                                    Text(
+                                        example,
+                                        style = MaterialTheme.typography.labelMedium,
+                                        maxLines = 1,
+                                        modifier = Modifier.padding(start = 5.dp)
+                                    )
+                                }
                             }
                         }
                     }
@@ -351,7 +369,7 @@ fun CaptureSheet(
                         }
                     }
                     Text(
-                        "Detail di bawah sudah terisi dari teks. Ada yang meleset? Ubah chip, tanggal, atau jamnya dulu, baru Simpan.",
+                        "Ada yang meleset? Ketuk Ubah detail di bawah untuk koreksi manual, baru Simpan.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -367,6 +385,24 @@ fun CaptureSheet(
                 )
             }
 
+            if (textMode && editingTask == null) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        "Kategori, prioritas & jadwal dibaca otomatis dari teks",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.weight(1f)
+                    )
+                    TextButton(onClick = { showDetail = !showDetail }) {
+                        Text(if (showDetail) "Sembunyikan detail" else "Ubah detail")
+                    }
+                }
+            }
+            if (!textMode || showDetail) {
             Text("KATEGORI", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
             Row(
                 modifier = Modifier.horizontalScroll(rememberScrollState()),
@@ -539,6 +575,7 @@ fun CaptureSheet(
                 }
             }
 
+            }
             Text("MODE PENGINGAT", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
             Row(
                 modifier = Modifier.horizontalScroll(rememberScrollState()),
@@ -646,6 +683,7 @@ fun CaptureSheet(
                 }
             }
 
+            if (!textMode || showDetail) {
             Text("ULANGI", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
             Row(
                 modifier = Modifier.horizontalScroll(rememberScrollState()),
@@ -686,6 +724,7 @@ fun CaptureSheet(
                 )
             }
 
+            }
             OutlinedTextField(
                 value = notes,
                 onValueChange = { notes = it },
