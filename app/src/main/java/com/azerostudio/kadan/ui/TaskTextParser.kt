@@ -487,14 +487,14 @@ internal object TaskTextParser {
         }
 
         // --- Mode pengingat (v2.2.0, mode chat): "notif aja",
-        // "pakai alarm", "tanpa alarm", "mode teks". Frasa dimakan
+        // "pakai alarm", "tanpa alarm", "layar penuh" (lama: "mode teks").
         // supaya tidak bocor ke judul. Kata "alarm" telanjang di
         // tengah judul ("beli alarm clock") tidak dianggap mode;
         // harus ada kata perintah/penegas di sekitarnya.
         var reminderMode: Int? = null
         val modePatterns: List<Pair<String, Int>> = listOf(
             """\btanpa\s+alarm\b""" to Task.REMINDER_NOTIFIKASI,
-            """\b(?:mode|layar)\s+teks\b""" to Task.REMINDER_TEKS,
+            """\b(?:(?:mode|layar)\s+teks|(?:pengingat\s+)?layar\s+penuh)\b""" to Task.REMINDER_TEKS,
             """\b(?:pakai|pake|mode|jadi|ganti|bunyiin|nyalain|set)\s+(?:ke\s+)?alarm(?:\s+(?:aja|saja))?\b""" to Task.REMINDER_ALARM,
             """\balarm\s+(?:aja|saja)\b""" to Task.REMINDER_ALARM,
             """[,;]\s*alarm\s*$""" to Task.REMINDER_ALARM,

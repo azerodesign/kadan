@@ -13,8 +13,8 @@ android {
         applicationId = "com.azerostudio.kadan"
         minSdk = 26
         targetSdk = 34
-        versionCode = 63
-        versionName = "2.2.3"
+        versionCode = 64
+        versionName = "2.2.4"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -92,6 +92,9 @@ android {
         unitTests {
             isIncludeAndroidResources = true
             all {
+                // Flow test Compose + Robolectric native graphics
+                // pernah OOM di heap default (ShadowTrace menumpuk).
+                it.maxHeapSize = "2g"
                 // Roborazzi tanpa gradle plugin: record mode harus
                 // dinyalakan eksplisit, kalau tidak captureRoboImage
                 // tidak menulis file apa pun (0 bytes, ketahuan di CI).

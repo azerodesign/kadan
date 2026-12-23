@@ -3,7 +3,12 @@ package com.azerostudio.kadan
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.test.SemanticsMatcher
 import com.github.takahirom.roborazzi.captureRoboImage
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.isRoot
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.junit4.createComposeRule
 import com.azerostudio.kadan.data.CustomCategory
 import com.azerostudio.kadan.data.CustomCategoryDao
@@ -14,6 +19,7 @@ import com.azerostudio.kadan.data.NoteRepository
 import com.azerostudio.kadan.data.Task
 import com.azerostudio.kadan.data.TaskDao
 import com.azerostudio.kadan.data.TaskRepository
+import com.azerostudio.kadan.ui.AccessOnboarding
 import com.azerostudio.kadan.ui.HomeScreen
 import com.azerostudio.kadan.ui.KadanViewModel
 import com.azerostudio.kadan.ui.notes.NotesScreen
@@ -80,16 +86,16 @@ class ScreenshotTest {
         )
     )
 
-    private fun fakeViewModel(): KadanViewModel {
+    private fun fakeViewModel(tasks: List<Task> = sampleTasks): KadanViewModel {
         val taskDao = object : TaskDao {
-            override fun observeAll(): Flow<List<Task>> = flowOf(sampleTasks)
-            override suspend fun getAll(): List<Task> = sampleTasks
+            override fun observeAll(): Flow<List<Task>> = flowOf(tasks)
+            override suspend fun getAll(): List<Task> = tasks
             override suspend fun findOpenOccurrence(
                 title: String, recurrence: String, dueDate: Long
             ): Task? = null
             override suspend fun getById(id: Long): Task? =
-                sampleTasks.firstOrNull { it.id == id }
-            override suspend fun insert(task: Task): Long = task.id
+                tasks.firstOrNull { it.id == id }
+            override suspend fun insert(task: Task): Long = 99L
             override suspend fun update(task: Task) {}
             override suspend fun delete(task: Task) {}
         }
@@ -206,5 +212,67 @@ class ScreenshotTest {
             }
         }
         captureLargestRoot("knote-list.png")
+    }
+
+    /** Onboarding instalasi baru: Lanjut terlihat tanpa scroll,
+     *  aksesibilitas/overlay tidak diminta di sini. */
+    @Test
+    fun onboardingFirstInstall() {
+        compose.mainClock.autoAdvance = false
+        var continued = false
+        compose.setContent {
+            KadanTheme(darkTheme = false) {
+                AccessOnboarding(
+                    notificationsGranted = false,
+                    exactAlarmGranted = false,
+                    onNotifications = {},
+                    onExactAlarm = {},
+                    onContinue = { continued = true }
+                )
+            }
+        }
+        compose.onNodeWithText("Lanjut").assertIsDisplayed()
+        compose.onNodeWithText("Notifikasi").assertIsDisplayed()
+        compose.onNodeWithText("Alarm tepat waktu").assertIsDisplayed()
+        compose.onAllNodesWithText("Aksesibilitas Kadan").assertCountEquals(0)
+        compose.onAllNodesWithText("Tampil di atas aplikasi lain").assertCountEquals(0)
+        captureLargestRoot("onboarding-first-install.png")
+        compose.onNodeWithText("Lanjut").performClick()
+        assertTrue("Lanjut harus bisa ditekan walau izin mati", continued)
+    }
+
+    /** Home kosong: pengingat berikutnya di atas streak, satu tombol
+     *  utama tambah pengingat pertama. */
+    @Test
+    fun homeEmptyFirstReminder() {
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            KadanTheme(darkTheme = false) {
+                HomeScreen(
+                    viewModel = fakeViewModel(emptyList()),
+                    onOpenExactAlarmSettings = {},
+                    onOpenNotificationSettings = {},
+                    exactAlarmGranted = false,
+                    notificationsGranted = false,
+                    themeMode = ThemeMode.LIGHT,
+                    darkTheme = false,
+                    showReleaseNotes = false,
+                    onThemeModeChange = {},
+                    onDismissReleaseNotes = {}
+                )
+            }
+        }
+        compose.mainClock.advanceTimeBy(1_000)
+        compose.onNodeWithText("Pengingat berikutnya").assertIsDisplayed()
+        compose.onAllNodesWithText("Tambah pengingat pertama").assertCountEquals(1)
+        val reminderY = compose.onNodeWithText("Pengingat berikutnya")
+            .fetchSemanticsNode().boundsInRoot.top
+        val streakY = compose.onNodeWithText("0 hari streak")
+            .fetchSemanticsNode().boundsInRoot.top
+        assertTrue(
+            "Pengingat berikutnya ($reminderY) harus di atas streak ($streakY)",
+            reminderY < streakY
+        )
+        captureLargestRoot("home-empty-first-reminder.png")
     }
 }

@@ -123,6 +123,9 @@ fun FocusSessionScreen(
     blockedPackages: Set<String> = emptySet(),
     accessibilityGranted: Boolean = true,
     onOpenAccessibilitySettings: () -> Unit = {},
+    overlayGranted: Boolean = true,
+    onOpenOverlaySettings: () -> Unit = {},
+    onOpenAppInfo: () -> Unit = {},
     quietModeActive: Boolean = false,
     onStartFocus: () -> Unit = {},
     onPauseFocus: () -> Unit = {},
@@ -584,11 +587,12 @@ fun FocusSessionScreen(
                                 }
                             }
                         }
-                        // Aksesibilitas hanya diminta di sini, saat blokir
-                        // aplikasi memang membutuhkannya — tidak mengunci
-                        // sesi: tanpa akses ini sesi tetap jalan, aplikasi
-                        // pilihan saja yang tidak terblokir.
-                        if (!accessibilityGranted && lockedApps.isNotEmpty() &&
+                        // Izin blokir hanya diminta di sini, saat pengguna
+                        // sudah memilih aplikasi yang diblokir — bukan di
+                        // onboarding. Tanpa keduanya sesi tetap jalan,
+                        // aplikasi pilihan saja yang tidak terblokir penuh.
+                        if ((!accessibilityGranted || !overlayGranted) &&
+                            lockedApps.isNotEmpty() &&
                             !accessibilityCardDismissed &&
                             (state == FocusUiState.NotStarted || state == FocusUiState.Running)
                         ) {
@@ -600,13 +604,60 @@ fun FocusSessionScreen(
                             ) {
                                 Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
                                     Text(
-                                        "Blokir aplikasi butuh Aksesibilitas Kadan. Tanpa itu sesi tetap bisa jalan, " +
-                                            "tapi aplikasi pilihan tidak akan terblokir.",
-                                        style = MaterialTheme.typography.bodySmall
+                                        "Blokir aplikasi butuh dua akses. Tanpa itu sesi tetap " +
+                                            "bisa jalan, tapi aplikasi pilihan tidak akan terblokir.",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        fontWeight = FontWeight.SemiBold
                                     )
+                                    if (!accessibilityGranted) {
+                                        Text(
+                                            "• Aksesibilitas Kadan — mengenali aplikasi yang " +
+                                                "sedang dibuka (nama paket saja, isi layar tidak dibaca).",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            modifier = Modifier.padding(top = 6.dp)
+                                        )
+                                    }
+                                    if (!overlayGranted) {
+                                        Text(
+                                            "• Tampil di atas aplikasi lain — menutupi aplikasi " +
+                                                "pilihan selama sesi fokus.",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            modifier = Modifier.padding(top = 4.dp)
+                                        )
+                                    }
+                                    if (!accessibilityGranted) {
+                                        Text(
+                                            "Di Xiaomi/HyperOS, APK dari luar Play Store bisa " +
+                                                "ditolak aksesibilitasnya (‘Dikontrol oleh Setelan " +
+                                                "Terbatas’): buka Info aplikasi Kadan → menu tiga " +
+                                                "titik → Izinkan setelan terbatas, lalu aktifkan " +
+                                                "Fokus Kadan lagi. Kalau toggle nyala tapi tertulis " +
+                                                "‘Layanan ini tidak berfungsi’, matikan lalu nyalakan lagi.",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            modifier = Modifier.padding(top = 6.dp)
+                                        )
+                                    }
                                     Row {
-                                        TextButton(onClick = onOpenAccessibilitySettings) { Text("Atur") }
-                                        TextButton(onClick = { accessibilityCardDismissed = true }) { Text("Nanti saja") }
+                                        if (!accessibilityGranted) {
+                                            TextButton(onClick = onOpenAccessibilitySettings) {
+                                                Text("Atur aksesibilitas")
+                                            }
+                                        }
+                                        if (!overlayGranted) {
+                                            TextButton(onClick = onOpenOverlaySettings) {
+                                                Text("Atur tampil di atas")
+                                            }
+                                        }
+                                    }
+                                    Row {
+                                        if (!accessibilityGranted) {
+                                            TextButton(onClick = onOpenAppInfo) {
+                                                Text("Info aplikasi Kadan")
+                                            }
+                                        }
+                                        TextButton(onClick = { accessibilityCardDismissed = true }) {
+                                            Text("Nanti saja")
+                                        }
                                     }
                                 }
                             }

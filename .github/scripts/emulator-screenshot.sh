@@ -44,7 +44,8 @@ PY
 }
 
 echo "== lewati onboarding (best-effort) =="
-# Tombol Lanjut di bawah fold (onboarding bisa di-scroll): swipe dulu.
+# Tombol Lanjut menempel di footer onboarding (v2.2.4): langsung
+# terlihat tanpa scroll. Swipe hanya cadangan kalau tap gagal.
 for i in 1 2 3; do
   if tap_text "Nanti saja" "Lanjut" "Mulai"; then break; fi
   adb shell input swipe 720 2000 720 700 300

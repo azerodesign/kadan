@@ -71,6 +71,9 @@ private sealed interface ChatMessage {
 
     /** Kartu draft aktif; hanya kartu terakhir yang tombolnya hidup. */
     data class DraftCard(val draft: ChatDraft, val note: String?) : ChatMessage
+
+    /** Konfirmasi sesudah simpan + aksi pengaturan bila izin mati. */
+    data class Saved(val confirmation: SaveConfirmation) : ChatMessage
 }
 
 private val CHAT_EXAMPLES = listOf(
@@ -89,8 +92,12 @@ private val CORRECTION_CHIPS = listOf(
 internal fun ChatScreen(
     tasks: List<Task>,
     customCategoryLabels: List<String>,
-    onSaveDraft: (ChatDraft) -> Unit,
-    onBack: () -> Unit
+    onSaveDraft: (ChatDraft, () -> Unit) -> Unit,
+    onBack: () -> Unit,
+    notificationsGranted: Boolean = true,
+    exactAlarmGranted: Boolean = true,
+    fullScreenGranted: Boolean = true,
+    onConfirmationAction: (SaveConfirmationAction) -> Unit = {}
 ) {
     androidx.activity.compose.BackHandler { onBack() }
     val engine = remember(customCategoryLabels) { ChatEngine(customCategoryLabels) }
@@ -103,6 +110,21 @@ internal fun ChatScreen(
     LaunchedEffect(messages.size) {
         if (messages.isNotEmpty()) listState.animateScrollToItem(messages.lastIndex)
     }
+
+    fun savedMessage(draft: ChatDraft): ChatMessage.Saved =
+        ChatMessage.Saved(
+            buildSaveConfirmation(
+                title = draft.title,
+                dueDateEpochDay = draft.dueDateEpochDay,
+                dueTimeMinutes = draft.dueTimeMinutes,
+                reminderOffsetMinutes = draft.reminderOffsetMinutes,
+                reminderMode = draft.reminderMode,
+                notificationsGranted = notificationsGranted,
+                exactAlarmGranted = exactAlarmGranted,
+                fullScreenGranted = fullScreenGranted,
+                now = LocalDateTime.now(KadanViewModel.ZONE)
+            )
+        )
 
     fun pushOutcome(outcome: ChatOutcome) {
         when (outcome) {
@@ -118,13 +140,7 @@ internal fun ChatScreen(
             }
             is ChatOutcome.Save -> {
                 draftActive = false
-                onSaveDraft(outcome.draft)
-                messages += ChatMessage.Kadan(
-                    "Kesimpan: \"${outcome.draft.title}\" — " +
-                        "${ChatEngine.formatDate(java.time.LocalDate.ofEpochDay(outcome.draft.dueDateEpochDay), LocalDateTime.now(KadanViewModel.ZONE).toLocalDate())}, " +
-                        "jam ${ChatEngine.formatTime(outcome.draft.dueTimeMinutes)} WIB " +
-                        "(${ChatEngine.modeLabel(outcome.draft.reminderMode).lowercase()})."
-                )
+                onSaveDraft(outcome.draft) { messages += savedMessage(outcome.draft) }
             }
         }
     }
@@ -223,6 +239,10 @@ internal fun ChatScreen(
                         is ChatMessage.Kadan -> ChatBubble(
                             text = message.text, fromUser = false
                         )
+                        is ChatMessage.Saved -> SavedBubble(
+                            confirmation = message.confirmation,
+                            onAction = onConfirmationAction
+                        )
                         is ChatMessage.DraftCard -> DraftCardView(
                             card = message,
                             // Tombol hanya hidup di kartu draft paling
@@ -231,13 +251,7 @@ internal fun ChatScreen(
                             onSave = {
                                 engine.takeDraftForSave()?.let { saved ->
                                     draftActive = false
-                                    onSaveDraft(saved)
-                                    messages += ChatMessage.Kadan(
-                                        "Kesimpan: \"${saved.title}\" — " +
-                                            "${ChatEngine.formatDate(java.time.LocalDate.ofEpochDay(saved.dueDateEpochDay), LocalDateTime.now(KadanViewModel.ZONE).toLocalDate())}, " +
-                                            "jam ${ChatEngine.formatTime(saved.dueTimeMinutes)} WIB " +
-                                            "(${ChatEngine.modeLabel(saved.reminderMode).lowercase()})."
-                                    )
+                                    onSaveDraft(saved) { messages += savedMessage(saved) }
                                 }
                             },
                             onEdit = {
@@ -435,6 +449,42 @@ private fun DraftCardView(
                             onClick = onCancel,
                             modifier = Modifier.heightIn(min = 44.dp)
                         ) { Text("Batal") }
+                    }
+                }
+            }
+        }
+    }
+}
+
+
+@Composable
+private fun SavedBubble(
+    confirmation: SaveConfirmation,
+    onAction: (SaveConfirmationAction) -> Unit
+) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Start) {
+        Surface(
+            shape = RoundedCornerShape(
+                topStart = 18.dp, topEnd = 18.dp,
+                bottomStart = 6.dp, bottomEnd = 18.dp
+            ),
+            color = MaterialTheme.colorScheme.surfaceContainerLow,
+            contentColor = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.widthIn(max = 320.dp)
+        ) {
+            Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
+                Text(
+                    confirmation.message,
+                    style = MaterialTheme.typography.bodyLarge
+                )
+                if (confirmation.action != SaveConfirmationAction.NONE &&
+                    confirmation.actionLabel != null
+                ) {
+                    Button(
+                        onClick = { onAction(confirmation.action) },
+                        modifier = Modifier.padding(top = 8.dp).heightIn(min = 44.dp)
+                    ) {
+                        Text(confirmation.actionLabel)
                     }
                 }
             }

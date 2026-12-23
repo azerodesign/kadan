@@ -55,13 +55,15 @@ import com.azerostudio.kadan.ui.theme.KadanTheme
  * Hari Ini home widget so the widget never shows stale counts.
  *
  * AccessOnboarding is shown once (first launch) and never locks the user
- * out of Home: "Lanjut"/"Nanti saja" is always enabled, even when HyperOS
- * refuses Accessibility, and the choice is remembered in
+ * out of Home: "Lanjut" sits in a fixed footer, always visible without
+ * scrolling and always enabled, and the choice is remembered in
  * SharedPreferences ("kadan_access_setup"/"complete") so setup does not
- * reappear on every launch. Afterwards access status lives in Pengaturan,
- * the Home banner only warns when notifications/exact alarm are off
- * (reminders at risk — never for Accessibility), and the Fokus screen
- * prompts for Accessibility only when app blocking actually needs it.
+ * reappear on every launch. Onboarding only asks for notifications +
+ * exact alarm (what makes the first reminder actually appear);
+ * Accessibility + overlay are asked when the user picks app blocking
+ * in Fokus, with the HyperOS guidance at that step. Afterwards access
+ * status lives in Pengaturan and the Home banner only warns when
+ * notifications/exact alarm are off (reminders at risk).
  * Android exposes these through a mix of a runtime prompt and system
  * settings, so each is opened separately and re-checked on resume.
  *
@@ -168,8 +170,6 @@ class MainActivity : ComponentActivity() {
                     AccessOnboarding(
                         notificationsGranted = notificationsGranted,
                         exactAlarmGranted = alarmGranted,
-                        overlayGranted = overlayGranted,
-                        accessibilityGranted = accessibilityGranted,
                         onNotifications = {
                             val prefs = getSharedPreferences("kadan_access_setup", MODE_PRIVATE)
                             val permissionMissing = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
@@ -182,13 +182,6 @@ class MainActivity : ComponentActivity() {
                             }
                         },
                         onExactAlarm = { ReminderScheduler.openExactAlarmSettings(this@MainActivity) },
-                        onOverlay = {
-                            startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
-                        },
-                        onAccessibility = { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) },
-                        onOpenAppInfo = {
-                            startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
-                        },
                         onContinue = {
                             getSharedPreferences("kadan_access_setup", MODE_PRIVATE).edit()
                                 .putBoolean("complete", true).apply()
@@ -210,6 +203,13 @@ class MainActivity : ComponentActivity() {
                         accessibilityGranted = accessibilityGranted,
                         onOpenAccessibilitySettings = {
                             startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+                        },
+                        overlayGranted = overlayGranted,
+                        onOpenOverlaySettings = {
+                            startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
+                        },
+                        onOpenAppInfo = {
+                            startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
                         },
                         themeMode = themeMode,
                         darkTheme = darkTheme,

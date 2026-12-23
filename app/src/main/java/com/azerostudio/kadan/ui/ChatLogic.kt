@@ -145,7 +145,7 @@ internal class ChatEngine(
             val time = task.dueTimeMinutes?.let { "jam ${formatTime(it)} WIB" } ?: "tanpa jam"
             val mode = when (task.reminderMode) {
                 Task.REMINDER_ALARM -> "alarm"
-                Task.REMINDER_TEKS -> "mode teks"
+                Task.REMINDER_TEKS -> "pengingat layar penuh"
                 else -> "notif"
             }
             "• ${task.title} — $time ($mode)"
@@ -341,11 +341,13 @@ internal class ChatEngine(
             return ChatOutcome.Confirm(updated, warn)
         }
 
-        // Ganti mode: "ganti alarm", "jadi notif aja", "mode teks".
+        // Ganti mode: "ganti alarm", "jadi notif aja", "layar penuh"
+        // (frasa lama "mode teks" tetap diterima).
         val mode = when {
             Regex("""\b(tanpa alarm|ganti (?:ke )?notif|jadi notif|notif(?:ikasi)? aja)\b""")
                 .containsMatchIn(lower) -> Task.REMINDER_NOTIFIKASI
-            Regex("""\b(mode|layar) teks\b""").containsMatchIn(lower) -> Task.REMINDER_TEKS
+            Regex("""\b((mode|layar) teks|layar penuh|pengingat layar penuh)\b""")
+                .containsMatchIn(lower) -> Task.REMINDER_TEKS
             Regex("""\b(ganti (?:ke )?alarm|jadi alarm|pakai alarm|pake alarm|alarm aja)\b""")
                 .containsMatchIn(lower) -> Task.REMINDER_ALARM
             else -> null
@@ -461,7 +463,7 @@ internal class ChatEngine(
 
         fun modeLabel(mode: Int): String = when (mode) {
             Task.REMINDER_ALARM -> "Alarm suara"
-            Task.REMINDER_TEKS -> "Mode teks"
+            Task.REMINDER_TEKS -> "Pengingat layar penuh"
             else -> "Notifikasi saja"
         }
 
