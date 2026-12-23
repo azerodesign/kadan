@@ -1,4 +1,4 @@
-# Kadan — v2.0.10
+# Kadan — v2.0.11
 
 <p align="center"><img src="kadan-logo.png" alt="Logo Kadan" width="160"></p>
 
@@ -16,6 +16,27 @@ aplikasi yang nyamperin lewat notifikasi.
 - **Data:** Room, lokal saja. Tanpa login, tanpa sync, tanpa iklan.
 - **Ringan:** tanpa backend, tanpa gambar berat, target HP mid-range
   dengan storage terbatas.
+
+## Baru di v2.0.11 — Harian + streak nulis, teks makin natural
+
+- **Knote Harian**: kartu "Harian hari ini" di atas daftar Knote.
+  Satu ketuk membuka (atau membuat) note harian hari itu berlabel
+  Harian; streak nulis dihitung dari hari beruntun yang note
+  hariannya benar-benar terisi (bukan cuma dibuka), lengkap dengan
+  titik 7 hari terakhir. Tanpa migrasi DB — memakai label + tanggal
+  buat yang sudah ada.
+- **Mode teks tugas lebih natural**: "ingetin bawa buku besok jam 7",
+  "beli kopi 30 menit lagi", "dalam 2 jam", "sejam lagi",
+  "jam tujuh malam", "25 desember", "pekan depan", "bulan depan"
+  sekarang terbaca jadi tanggal + jam. Hasil bacaan tetap tampil
+  sebagai chip yang bisa dikoreksi sebelum Simpan.
+- **Fondasi share note via link**: menu tahan-lama kartu knote ->
+  "Link bagikan…" — token link acak per knote tersimpan lokal
+  (bisa diganti/dimatikan; ganti token = link lama mati) dan knote
+  bisa dibagikan sebagai halaman HTML bersih satu file, format yang
+  sama yang nanti disajikan backend. Link publiknya sendiri baru
+  aktif setelah domain + backend dipasang; app tidak pura-pura
+  link-nya sudah hidup.
 
 ## Baru di v2.0.10 — poles quick chip, prioritas, ulangi
 
