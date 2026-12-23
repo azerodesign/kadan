@@ -947,9 +947,15 @@ private fun NotesList(
                 AnimatedVisibility(visible = entered, enter = statEnterTransition(140)) {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
+                            // v2.0.12: baris chip filter bisa digeser
+                            // horizontal; fade tepi kanan = petunjuk
+                            // masih ada chip di kanan. Tombol urut +
+                            // toggle tampilan tetap diam di kanan.
+                            Box(Modifier.weight(1f)) {
                             Row(
-                                modifier = Modifier.weight(1f)
-                                    .horizontalScroll(rememberScrollState()),
+                                modifier = Modifier.fillMaxWidth()
+                                    .horizontalScroll(rememberScrollState())
+                                    .padding(end = 28.dp),
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 KnoteFilterChip("Semua", filter == KnoteFilter.All) {
@@ -982,6 +988,19 @@ private fun NotesList(
                                     icon = R.drawable.ic_kadan_delete
                                 ) { filter = KnoteFilter.Trash }
                             }
+                            Box(
+                                Modifier.align(Alignment.CenterEnd)
+                                    .width(28.dp).height(38.dp)
+                                    .background(
+                                        Brush.horizontalGradient(
+                                            listOf(
+                                                Color.Transparent,
+                                                MaterialTheme.colorScheme.background
+                                            )
+                                        )
+                                    )
+                            )
+                            }
                             Spacer(Modifier.width(6.dp))
                             IconButton(
                                 onClick = {
@@ -1011,25 +1030,42 @@ private fun NotesList(
                                     modifier = Modifier.size(22.dp)
                                 )
                             }
-                            KnoteFilterChip(
-                                label = when (sort) {
-                                    KnoteSort.RECENT -> "Terbaru"
-                                    KnoteSort.OLDEST -> "Terlama"
-                                    KnoteSort.TITLE -> "A–Z"
+                            // v2.0.12: urutan = tombol ikon tetap di
+                            // kanan (label teksnya yang dulu bikin
+                            // baris chip sempit + kepotong). Urutan
+                            // aktif disebut di contentDescription.
+                            IconButton(
+                                onClick = {
+                                    sort = when (sort) {
+                                        KnoteSort.RECENT -> KnoteSort.OLDEST
+                                        KnoteSort.OLDEST -> KnoteSort.TITLE
+                                        KnoteSort.TITLE -> KnoteSort.RECENT
+                                    }
+                                    prefs.edit().putString("sort", sort.name).apply()
                                 },
-                                selected = false,
-                                icon = R.drawable.ic_kadan_arrow_down
+                                modifier = Modifier.size(40.dp)
+                                    .clip(CircleShape)
+                                    .background(
+                                        MaterialTheme.colorScheme.surfaceContainerLow
+                                    )
                             ) {
-                                sort = when (sort) {
-                                    KnoteSort.RECENT -> KnoteSort.OLDEST
-                                    KnoteSort.OLDEST -> KnoteSort.TITLE
-                                    KnoteSort.TITLE -> KnoteSort.RECENT
-                                }
-                                prefs.edit().putString("sort", sort.name).apply()
+                                Icon(
+                                    painterResource(R.drawable.ic_kadan_arrow_down),
+                                    contentDescription = "Urut: " + when (sort) {
+                                        KnoteSort.RECENT -> "Terbaru"
+                                        KnoteSort.OLDEST -> "Terlama"
+                                        KnoteSort.TITLE -> "A–Z"
+                                    } + ". Ketuk untuk ganti urutan",
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(20.dp)
+                                )
                             }
                         }
+                        Box(Modifier.fillMaxWidth()) {
                         Row(
-                            modifier = Modifier.horizontalScroll(rememberScrollState()),
+                            modifier = Modifier.fillMaxWidth()
+                                .horizontalScroll(rememberScrollState())
+                                .padding(end = 28.dp),
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
@@ -1046,6 +1082,19 @@ private fun NotesList(
                                     icon = knoteIconRes(template.icon)
                                 ) { onNewFromTemplate(template) }
                             }
+                        }
+                        Box(
+                            Modifier.align(Alignment.CenterEnd)
+                                .width(28.dp).height(38.dp)
+                                .background(
+                                    Brush.horizontalGradient(
+                                        listOf(
+                                            Color.Transparent,
+                                            MaterialTheme.colorScheme.background
+                                        )
+                                    )
+                                )
+                        )
                         }
                         if (query.isNotBlank()) {
                             Text(
@@ -1498,7 +1547,8 @@ private fun KnoteFilterChip(label: String, selected: Boolean, icon: Int? = null,
                 style = MaterialTheme.typography.bodyMedium,
                 fontWeight = FontWeight.ExtraBold,
                 color = content,
-                maxLines = 1
+                maxLines = 1,
+                softWrap = false
             )
         }
     }

@@ -51,15 +51,13 @@ internal fun KadanUpdateCard(onDismiss: () -> Unit) {
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    "Editor Knote dibersihkan: Properti tidak lagi " +
-                        "nyampur di atas editor.",
+                    "Patch kecil: tiga glitch yang kamu laporkan " +
+                        "diperbaiki.",
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                UpdateRow(R.drawable.ic_kadan_info, "Properti Knote jadi bottom sheet", "Editor sekarang langsung judul, meta, isi, dan toolbar. Ketuk ikon info di header buat warna, ikon cover, label, pengingat, gambar, dan metadata — muncul sebagai sheet terpisah, tutup pakai swipe/Selesai/back, isi tidak bergeser")
-                UpdateRow(R.drawable.ic_kadan_text, "Tambah tugas mode Teks tetap ada", "Switch Biasa | Teks di atas form Tambah tugas. Tulis \"PR matematika besok jam 7 malam prioritas tinggi\" — tanggal, jam, prioritas, kategori, dan ulangi dibaca otomatis, tampil sebagai chip, dan tetap bisa diubah sebelum Simpan")
-                UpdateRow(R.drawable.ic_kadan_focus, "Layar kunci fokus tidak glitch", "Overlay blokir naik dan stabil sebelum aplikasi pilihan kebuka penuh, tanpa kedip launcher dan tanpa naik lagi sesudah kamu menekan tombol keluar")
-                UpdateRow(R.drawable.ic_dashboard_timer, "Lebih ringan", "Animasi pulse dan countdown tidak lagi menggambar ulang seluruh layar tiap frame/detik; scroll Knote dan daftar tugas lebih mulus")
-                UpdateRow(R.drawable.ic_kadan_notifications, "Mode teks pengingat tetap ada", "Pengingat layar teks penuh senyap dari v2.0.3 tidak berubah — beda dari mode Teks untuk menambah tugas di atas")
+                UpdateRow(R.drawable.ic_kadan_layers, "Chip filter Knote tidak kepotong", "Baris chip Semua/Disematkan/label sekarang bisa digeser ke samping, tombol urut jadi ikon tetap di kanan, baris Template ikut bisa digeser, ada fade tipis di tepi kanan")
+                UpdateRow(R.drawable.ic_dashboard_timer, "Dialog durasi fokus stabil", "Pilihan 10/20/30 menit sekarang baris penuh setinggi sama, dialognya tidak menyusut mengikuti tombol lagi")
+                UpdateRow(R.drawable.ic_kadan_notifications, "Notifikasi saja benar-benar cuma notifikasi", "Mode Notifikasi saja tidak lagi memunculkan overlay layar fokus. Mode teks tetap layar penuh senyap, Alarm suara tetap layar penuh + bunyi")
             }
         },
         confirmButton = {

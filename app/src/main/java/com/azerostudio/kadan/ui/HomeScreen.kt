@@ -12,6 +12,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -25,6 +30,9 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.Surface
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
@@ -428,25 +436,50 @@ fun HomeScreen(
     }
 
     if (showDurationDialog) {
+        // v2.0.12: dialog durasi dibuat proporsional + stabil --
+        // lebar minimum tetap, tiap pilihan baris penuh setinggi
+        // sama. Dulu tinggi/lebar dialog wrap-content mengikuti
+        // tombol teks kecil, jadi layout-nya menyusut + glitch.
         AlertDialog(
             onDismissRequest = { chooseDuration = false },
-            title = { Text("Pilih durasi fokus") },
+            modifier = Modifier.widthIn(min = 300.dp, max = 420.dp),
+            title = { Text("Pilih durasi fokus", fontWeight = FontWeight.ExtraBold) },
             text = {
-                Column {
+                Column(
+                    modifier = Modifier.fillMaxWidth()
+                        .heightIn(min = 196.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
                     val durations = FocusDurations + if (sessions.isDebuggable) listOf(10) else emptyList()
                     durations.forEach { seconds ->
-                        TextButton(onClick = {
-                            sessions.start(focusTask?.id, seconds)
-                            chooseDuration = false
-                        }) {
-                            Text(if (seconds == 10) "10 detik (uji)" else durationLabel(seconds))
+                        Surface(
+                            onClick = {
+                                sessions.start(focusTask?.id, seconds)
+                                chooseDuration = false
+                            },
+                            shape = RoundedCornerShape(16.dp),
+                            color = MaterialTheme.colorScheme.surfaceContainerLow,
+                            modifier = Modifier.fillMaxWidth().height(56.dp)
+                        ) {
+                            Box(
+                                Modifier.fillMaxSize(),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    if (seconds == 10) "10 detik (uji)" else durationLabel(seconds),
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    textAlign = TextAlign.Center
+                                )
+                            }
                         }
                     }
                 }
             },
             confirmButton = {
                 TextButton(onClick = { chooseDuration = false }) { Text("Batal") }
-            }
+            },
+            shape = RoundedCornerShape(24.dp)
         )
     }
 

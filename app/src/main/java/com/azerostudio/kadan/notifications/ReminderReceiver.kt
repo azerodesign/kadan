@@ -5,7 +5,6 @@ import android.content.Context
 import android.content.Intent
 import com.azerostudio.kadan.data.KadanDatabase
 import com.azerostudio.kadan.data.Task
-import com.azerostudio.kadan.focus.ReminderOverlayService
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -40,10 +39,14 @@ class ReminderReceiver : BroadcastReceiver() {
                             context, taskId, task.title, task.category
                         )
                     } else {
+                        // Mode Notifikasi saja (fix v2.0.12): HANYA
+                        // notifikasi HP. Overlay layar fokus TIDAK
+                        // dimunculkan di mode ini -- itu bedanya dari
+                        // Mode teks (layar penuh senyap) dan Alarm
+                        // suara (layar penuh + bunyi).
                         NotificationHelper.showDueReminder(
                             context, taskId, task.title, task.category
                         )
-                        ReminderOverlayService.show(context, task)
                     }
                 }
             } finally {
