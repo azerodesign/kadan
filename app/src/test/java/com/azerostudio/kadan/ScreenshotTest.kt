@@ -7,8 +7,6 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onAllNodes
-import androidx.compose.ui.test.onNode
 import com.azerostudio.kadan.data.CustomCategory
 import com.azerostudio.kadan.data.CustomCategoryDao
 import com.azerostudio.kadan.data.CustomCategoryRepository
