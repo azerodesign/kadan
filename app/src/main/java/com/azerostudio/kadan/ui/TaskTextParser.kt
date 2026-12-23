@@ -4,6 +4,7 @@ import com.azerostudio.kadan.data.Category
 import com.azerostudio.kadan.data.Task
 import java.time.DayOfWeek
 import java.time.LocalDate
+import java.time.LocalDateTime
 
 /*
  * Mode teks Tambah tugas (v2.0.4): satu baris bahasa Indonesia
@@ -95,7 +96,10 @@ internal object TaskTextParser {
     fun parse(
         input: String,
         today: LocalDate,
-        customCategoryLabels: List<String> = emptyList()
+        customCategoryLabels: List<String> = emptyList(),
+        // Jam sekarang buat frasa relatif ("30 menit lagi").
+        // Null = frasa relatif tidak ditafsirkan (uji lama tetap).
+        now: LocalDateTime? = null
     ): ParsedTaskText {
         val original = input.trim()
         if (original.isEmpty()) return ParsedTaskText(title = "")
@@ -154,13 +158,57 @@ internal object TaskTextParser {
             }
         }
 
+        // --- Relatif dari sekarang (v2.0.11): "30 menit lagi",
+        // "dalam 2 jam", "sejam lagi", "setengah jam lagi". ---
+        var relativeDue: LocalDateTime? = null
+        if (now != null) {
+            val relPatterns: List<Pair<String, (MatchResult) -> Long>> = listOf(
+                """\bsetengah\s+jam\s+lagi\b""" to { 30L },
+                """\bsejam\s+lagi\b""" to { 60L },
+                """\b(?:dalam\s+)?(\d{1,3})\s+menit(?:\s+lagi)?\b""" to
+                    { it.groupValues[1].toLong() },
+                """\b(?:dalam\s+)?(\d{1,2})\s+jam\s+lagi\b""" to
+                    { it.groupValues[1].toLong() * 60 },
+                """\bdalam\s+(\d{1,2})\s+jam\b""" to
+                    { it.groupValues[1].toLong() * 60 }
+            )
+            for ((pattern, minutes) in relPatterns) {
+                val match = find(pattern) ?: continue
+                val mins = minutes(match)
+                if (mins in 1..(7 * 24 * 60)) {
+                    relativeDue = now.plusMinutes(mins)
+                    consume(match)
+                }
+                break
+            }
+        }
+
         // --- Tanggal ---
         var dueDate: LocalDate? = null
         // "besok malam jam 7" / "nanti malam": bagian hari dari
         // frasa tanggal dipakai untuk jam tanpa qualifier, atau
         // jadi jam default kalau jam tidak disebut sama sekali.
         var pendingDayPart: String? = null
+        val monthNames = listOf(
+            "januari", "februari", "maret", "april", "mei", "juni",
+            "juli", "agustus", "september", "oktober", "november", "desember"
+        )
         val datePatterns: List<Pair<String, (MatchResult) -> LocalDate>> = listOf(
+            """\b(\d{1,2})\s+(januari|februari|maret|april|mei|juni|juli|agustus|september|oktober|november|desember)(?:\s+(\d{4}))?\b""" to { match ->
+                val day = match.groupValues[1].toInt().coerceIn(1, 31)
+                val month = monthNames.indexOf(match.groupValues[2]) + 1
+                val year = match.groupValues[3].toIntOrNull()
+                var candidate = LocalDate.of(
+                    year ?: today.year, month,
+                    minOf(day, LocalDate.of(year ?: today.year, month, 1).lengthOfMonth())
+                )
+                if (year == null && candidate.isBefore(today)) {
+                    candidate = candidate.plusYears(1)
+                }
+                candidate
+            },
+            """\bpekan\s+depan\b""" to { today.plusDays(7) },
+            """\bbulan\s+depan\b""" to { today.plusMonths(1) },
             """\blusa(?:\s+(pagi|siang|sore|malam))?\b""" to { today.plusDays(2) },
             """\bbesok(?:\s+(pagi|siang|sore|malam))?\b""" to { today.plusDays(1) },
             """\bnanti\s+(pagi|siang|sore|malam)\b""" to { today },
@@ -213,6 +261,13 @@ internal object TaskTextParser {
         }
 
         // --- Jam ---
+        // Jam dieja (v2.0.11): "jam tujuh malam", "setengah delapan".
+        val wordHours = mapOf(
+            "satu" to 1, "dua" to 2, "tiga" to 3, "empat" to 4,
+            "lima" to 5, "enam" to 6, "tujuh" to 7, "delapan" to 8,
+            "sembilan" to 9, "sepuluh" to 10, "sebelas" to 11,
+            "dua belas" to 12
+        )
         var dueTimeMinutes: Int? = null
         // Idiom "setengah 8" = 07.30, "setengah 8 malam" = 19.30.
         val halfMatch = find(
@@ -224,6 +279,24 @@ internal object TaskTextParser {
                 val base = (hour - 1 + 24) % 24
                 dueTimeMinutes = applyDayPart(base, halfMatch.groupValues[2]) * 60 + 30
                 consume(halfMatch)
+            }
+        }
+        if (dueTimeMinutes == null) {
+            val spelled = find(
+                """\b(?:jam\s+)?setengah\s+(dua belas|sebelas|sepuluh|sembilan|delapan|tujuh|enam|lima|empat|tiga|dua|satu)(?:\s+(pagi|siang|sore|malam))?\b"""
+            ) ?: find(
+                """\bjam\s+(dua belas|sebelas|sepuluh|sembilan|delapan|tujuh|enam|lima|empat|tiga|dua|satu)(?:\s+(pagi|siang|sore|malam))?\b"""
+            )
+            if (spelled != null) {
+                val hour12 = wordHours[spelled.groupValues[1]]
+                if (hour12 != null) {
+                    val isHalf = spelled.value.contains("setengah")
+                    val base = if (isHalf) (hour12 - 1 + 24) % 24 else hour12
+                    dueTimeMinutes = applyDayPart(
+                        base, spelled.groupValues[2]
+                    ) * 60 + if (isHalf) 30 else 0
+                    consume(spelled)
+                }
             }
         }
         if (dueTimeMinutes == null) {
@@ -275,6 +348,11 @@ internal object TaskTextParser {
                 "sore" -> 16 * 60
                 else -> 19 * 60
             }
+        }
+
+        if (relativeDue != null) {
+            dueDate = relativeDue.toLocalDate()
+            dueTimeMinutes = relativeDue.hour * 60 + relativeDue.minute
         }
 
         // --- Kategori ---
@@ -345,12 +423,15 @@ internal object TaskTextParser {
 
     private val LEADING_FILLERS = listOf(
         "tolong ingatkan aku", "tolong ingetin aku", "ingatkan aku",
-        "ingetin aku", "ingatkan saya", "jangan lupa", "tolong",
-        "ingatkan", "ingetin", "aku mau", "saya mau", "mau"
+        "ingetin aku", "ingatkan saya", "ingetin gw", "ingetin gue",
+        "ingatkan gw", "ingatkan gue", "remind me to", "remind me",
+        "jangan lupa", "tolong", "buatin tugas", "tambahin tugas",
+        "catetin", "catat", "ingatkan", "ingetin", "aku mau",
+        "saya mau", "mau"
     )
     private val EDGE_CONNECTORS = setOf(
         "di", "pada", "jam", "pukul", "tanggal", "untuk", "buat",
-        "yang", "dan", "lalu", "terus", "ya", "dong", "deh", "ini"
+        "yang", "dan", "lalu", "terus", "ya", "dong", "deh", "ini", "lagi"
     )
 
     private fun cleanTitle(original: String, consumed: List<IntRange>): String {
