@@ -27,8 +27,10 @@ tap_text() {
 import re, subprocess, sys
 xml = open("/tmp/ui.xml", encoding="utf-8", errors="replace").read()
 for needle in sys.argv[1:]:
+    # Exact text saja: substring pernah kena kata "lanjut" di paragraf
+    # onboarding (tap no-op, screenshot home = onboarding lagi).
     m = re.search(
-        r'text="[^"]*' + re.escape(needle) + r'[^"]*"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',
+        r'text="' + re.escape(needle) + r'"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',
         xml, re.IGNORECASE)
     if m:
         x = (int(m.group(1)) + int(m.group(3))) // 2
@@ -42,7 +44,13 @@ PY
 }
 
 echo "== lewati onboarding (best-effort) =="
-if tap_text "Nanti saja" "Lanjut" "Mulai"; then sleep 4; fi
+# Tombol Lanjut di bawah fold (onboarding bisa di-scroll): swipe dulu.
+for i in 1 2 3; do
+  if tap_text "Nanti saja" "Lanjut" "Mulai"; then break; fi
+  adb shell input swipe 720 2000 720 700 300
+  sleep 1
+done
+sleep 4
 adb exec-out screencap -p > emulator-screenshots/02-home.png
 
 echo "== buka Knote (best-effort) =="
