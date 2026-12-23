@@ -1,6 +1,7 @@
 package com.azerostudio.kadan
 
 import android.content.Context
+import androidx.compose.ui.graphics.get
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
