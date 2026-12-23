@@ -249,8 +249,14 @@ class TodayTasksWidgetProvider : KadanBaseWidget() {
         try {
             val today = LocalDate.now(KadanViewModel.ZONE)
             val tasks = KadanDatabase.get(context).taskDao().getAll()
+            // v2.0.10: sama seperti daftar utama — tanggal, lalu
+            // prioritas Tinggi duluan, lalu jam (tanpa jam = 08.00).
             val due = tasks.filter { !it.isDone && it.dueDate <= today.toEpochDay() }
-                .sortedWith(compareBy({ it.dueDate }, { it.dueTimeMinutes ?: 480 }))
+                .sortedWith(
+                    compareBy<Task> { it.dueDate }
+                        .thenByDescending { it.priority }
+                        .thenBy { it.dueTimeMinutes ?: 480 }
+                )
             val doneToday = tasks.count {
                 it.isDone && it.dueDate == today.toEpochDay()
             }
