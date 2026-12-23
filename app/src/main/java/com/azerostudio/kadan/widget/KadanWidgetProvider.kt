@@ -146,10 +146,13 @@ class KadanWidgetProvider : AppWidgetProvider() {
                 )
             }
 
-            // Today's tasks, earliest first (date-only tasks sort as 08.00,
-            // matching when their reminder fires).
+            // Today's tasks (v2.0.10): prioritas Tinggi duluan seperti
+            // daftar utama, lalu jam terawal (tanpa jam = 08.00, jam
+            // pengingat default-nya).
             val todaySorted = dueToday.sortedWith(
-                compareBy({ it.dueTimeMinutes ?: 480 }, { it.createdAt })
+                compareByDescending<Task> { it.priority }
+                    .thenBy { it.dueTimeMinutes ?: 480 }
+                    .thenBy { it.createdAt }
             )
             val rowIds = listOf(
                 R.id.widget_row_1, R.id.widget_row_2, R.id.widget_row_3, R.id.widget_row_4
