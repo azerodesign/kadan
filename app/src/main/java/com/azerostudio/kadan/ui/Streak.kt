@@ -85,6 +85,9 @@ internal val StreakMilestones = listOf(3, 7, 14, 30)
 
 internal data class StreakPrefs(
     val best: Int = 0,
+    // Ledger hari streak (v2.0.13): hari yang pernah ada tugas selesai,
+    // disimpan terpisah supaya hapus tugas tidak menghapus streak.
+    val ledgerDays: Set<Long> = emptySet(),
     val frozenDays: Set<Long> = emptySet(),
     val freezeStock: Int = 1,
     val lastMilestoneShown: Int = 0,
@@ -114,7 +117,7 @@ internal fun computeStreak(
     prefs: StreakPrefs,
     today: LocalDate = LocalDate.now(StreakZone)
 ): StreakInfo {
-    val days = streakDays(tasks)
+    val days = streakDays(tasks) + prefs.ledgerDays
     val effective = days + prefs.frozenDays
     val todayEpoch = today.toEpochDay()
 
@@ -159,6 +162,7 @@ internal fun computeStreak(
 
 internal object StreakPreferences {
     private val BEST_KEY = intPreferencesKey("streak_best")
+    private val LEDGER_KEY = stringPreferencesKey("streak_ledger_days")
     private val FROZEN_KEY = stringPreferencesKey("streak_frozen_days")
     private val STOCK_KEY = intPreferencesKey("streak_freeze_stock")
     private val SHOWN_KEY = intPreferencesKey("streak_milestone_shown")
@@ -169,6 +173,8 @@ internal object StreakPreferences {
         context.kadanDataStore.data.map { p ->
             StreakPrefs(
                 best = p[BEST_KEY] ?: 0,
+                ledgerDays = p[LEDGER_KEY]?.split(',')
+                    ?.mapNotNull { it.trim().toLongOrNull() }?.toSet() ?: emptySet(),
                 frozenDays = p[FROZEN_KEY]?.split(',')
                     ?.mapNotNull { it.trim().toLongOrNull() }?.toSet() ?: emptySet(),
                 freezeStock = p[STOCK_KEY] ?: 1,
@@ -187,11 +193,16 @@ internal object StreakPreferences {
         val today = LocalDate.now(StreakZone).toEpochDay()
         val days = streakDays(tasks)
         context.kadanDataStore.edit { p ->
+            // Ledger: gabung hari selesai dari tugas yang masih ada ke
+            // riwayat permanen; tugas dihapus sesudahnya tidak berpengaruh.
+            val ledger = ((p[LEDGER_KEY]?.split(',')
+                ?.mapNotNull { it.trim().toLongOrNull() }?.toSet() ?: emptySet()) + days)
+            p[LEDGER_KEY] = ledger.sorted().joinToString(",")
             val frozen = (p[FROZEN_KEY]?.split(',')
                 ?.mapNotNull { it.trim().toLongOrNull() }?.toSet() ?: emptySet())
                 .filter { it >= today - 90 }.toMutableSet()
             var stock = p[STOCK_KEY] ?: 1
-            val effective = days + frozen
+            val effective = ledger + frozen
 
             // Auto-freeze: kemarin kosong, run yang berakhir 2 hari
             // lalu minimal 2 hari, stok tersedia.
@@ -206,7 +217,7 @@ internal object StreakPreferences {
                 }
             }
 
-            val eff2 = days + frozen
+            val eff2 = ledger + frozen
             var current = 0
             var cursor = if (today in eff2) today else today - 1
             while (cursor in eff2) { current++; cursor-- }
