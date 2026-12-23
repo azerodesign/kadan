@@ -11,7 +11,7 @@
             android:letterSpacing="0.08"
             android:text="AKSI CEPAT KADAN" android:textColor="@color/kadan_royal_pale"
             android:textSize="10sp" android:textStyle="bold" />
-        <ImageView android:id="@+id/wact_cat" android:layout_width="36dp" android:layout_height="36dp" android:layout_marginEnd="8dp" android:src="@drawable/kadan_logo" android:contentDescription="Logo Kadan" />
+        <ImageView android:id="@+id/wact_cat" android:layout_width="36dp" android:layout_height="36dp" android:layout_marginEnd="8dp" android:src="@drawable/ic_kadan_cat_happy" android:contentDescription="Kucing Kadan" />
     </LinearLayout>
     <LinearLayout android:layout_width="match_parent" android:layout_height="0dp"
         android:layout_marginTop="10dp" android:layout_weight="1"

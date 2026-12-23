@@ -9,8 +9,8 @@
         android:gravity="center_vertical" android:orientation="horizontal">
         <ImageView android:id="@+id/wsweek_cat" android:layout_width="36dp"
             android:layout_height="36dp" android:layout_marginEnd="8dp"
-            android:src="@drawable/kadan_logo"
-            android:contentDescription="Logo Kadan" />
+            android:src="@drawable/ic_kadan_cat_happy"
+            android:contentDescription="Kucing Kadan" />
         <TextView android:id="@+id/wsweek_title" android:layout_width="0dp"
             android:layout_height="wrap_content" android:layout_weight="1"
             android:text="Streak Mingguan" android:textColor="#FFFFFF"

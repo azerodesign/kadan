@@ -52,8 +52,8 @@ internal suspend fun loadStreak(context: Context): Pair<List<Task>, StreakInfo> 
 }
 
 internal fun streakCatRes(info: StreakInfo): Int = when {
-    info.current >= 7 -> R.drawable.kadan_logo
-    info.current >= 1 -> R.drawable.kadan_logo
+    info.current >= 7 -> R.drawable.ic_kadan_cat_celebrate
+    info.current >= 1 -> R.drawable.ic_kadan_cat_happy
     else -> KadanWidgets.catResForNow()
 }
 

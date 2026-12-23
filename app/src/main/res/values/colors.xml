@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Royal blue logo C v2.2.2: latar adaptive icon (tengah gradasi ikon kecil #2B63E8-#1B44C8-#0F2A8F, diperdalam biar kontras). -->
-    <color name="ic_launcher_background">#1B44C8</color>
+    <!-- Royal blue #1D44C8: latar adaptive icon monogram K. -->
+    <color name="ic_launcher_background">#1D44C8</color>
     <color name="ic_launcher_foreground">#FFFFFF</color>
 
     <!-- Royal blue v1.6.0 — cerminan palet di ui/theme/Color.kt untuk

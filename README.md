@@ -1,4 +1,4 @@
-# Kadan — v2.2.2
+# Kadan — v2.2.3
 
 <p align="center"><img src="kadan-logo.png" alt="Logo Kadan" width="160"></p>
 
@@ -16,6 +16,17 @@ aplikasi yang nyamperin lewat notifikasi.
 - **Data:** Room, lokal saja. Tanpa login, tanpa sync, tanpa iklan.
 - **Ringan:** tanpa backend, tanpa gambar berat, target HP mid-range
   dengan storage terbatas.
+
+## Baru di v2.2.3 — logo balik ke yang dulu
+
+- **Logo/ikon dikembalikan ke versi sebelum logo C** (logo v2.2.0:
+  monogram K royal blue, splash navy malam + kucing Kadan), atas
+  permintaan owner. Berlaku ke semua tempat: ikon launcher
+  (adaptive + legacy + monochrome/themed + small icon notifikasi),
+  splash (sistem Android 12+ dan lapisan Compose), header semua
+  widget, kartu Tentang Kadan, dan `kadan-logo.png` repo.
+- Logo C (v2.2.1) dan varian ikon kecilnya (v2.2.2) tidak dipakai
+  lagi. Fitur tidak berubah sama sekali dari v2.2.2.
 
 ## Baru di v2.2.2 — varian ikon kecil logo C
 

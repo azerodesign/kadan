@@ -115,30 +115,30 @@ object KadanWidgets {
      */
     internal fun catResForNow(): Int {
         val now = LocalDateTime.now(KadanViewModel.ZONE)
-        if (now.hour >= 22 || now.hour < 5) return R.drawable.kadan_logo
+        if (now.hour >= 22 || now.hour < 5) return R.drawable.ic_kadan_cat_sleepy
         val rotation = listOf(
-            R.drawable.kadan_logo,
-            R.drawable.kadan_logo,
-            R.drawable.kadan_logo,
-            R.drawable.kadan_logo,
-            R.drawable.kadan_logo,
-            R.drawable.kadan_logo,
-            R.drawable.kadan_logo
+            R.drawable.ic_kadan_cat_happy,
+            R.drawable.ic_kadan_cat_open,
+            R.drawable.ic_kadan_cat_curious,
+            R.drawable.ic_kadan_cat_cool,
+            R.drawable.ic_kadan_cat_love,
+            R.drawable.ic_kadan_cat_shy,
+            R.drawable.ic_kadan_cat_celebrate
         )
         return rotation[(now.toLocalDate().toEpochDay() % rotation.size).toInt()]
     }
 
     internal fun catResForSeed(seed: Long): Int {
         val all = listOf(
-            R.drawable.kadan_logo,
-            R.drawable.kadan_logo,
-            R.drawable.kadan_logo,
-            R.drawable.kadan_logo,
-            R.drawable.kadan_logo,
-            R.drawable.kadan_logo,
-            R.drawable.kadan_logo,
-            R.drawable.kadan_logo,
-            R.drawable.kadan_logo
+            R.drawable.ic_kadan_cat_happy,
+            R.drawable.ic_kadan_cat_open,
+            R.drawable.ic_kadan_cat_sleepy,
+            R.drawable.ic_kadan_cat_focus,
+            R.drawable.ic_kadan_cat_celebrate,
+            R.drawable.ic_kadan_cat_curious,
+            R.drawable.ic_kadan_cat_love,
+            R.drawable.ic_kadan_cat_cool,
+            R.drawable.ic_kadan_cat_shy
         )
         return all[(((seed % all.size) + all.size) % all.size).toInt()]
     }
@@ -193,10 +193,10 @@ class NextReminderWidgetProvider : KadanBaseWidget() {
             views.setImageViewResource(
                 R.id.wnext_cat,
                 when {
-                    next == null -> R.drawable.kadan_logo
+                    next == null -> R.drawable.ic_kadan_cat_celebrate
                     next.second.isBefore(
                         LocalDateTime.now(KadanViewModel.ZONE)
-                    ) -> R.drawable.kadan_logo
+                    ) -> R.drawable.ic_kadan_cat_focus
                     else -> KadanWidgets.catResForNow()
                 }
             )
@@ -271,8 +271,8 @@ class TodayTasksWidgetProvider : KadanBaseWidget() {
                 R.id.wtoday_cat,
                 when {
                     due.any { it.dueDate < today.toEpochDay() } ->
-                        R.drawable.kadan_logo
-                    due.isEmpty() -> R.drawable.kadan_logo
+                        R.drawable.ic_kadan_cat_focus
+                    due.isEmpty() -> R.drawable.ic_kadan_cat_celebrate
                     else -> KadanWidgets.catResForNow()
                 }
             )
@@ -366,7 +366,7 @@ class KnoteWidgetProvider : KadanBaseWidget() {
             views.setImageViewResource(
                 R.id.wknote_cat,
                 if (note == null) {
-                    R.drawable.kadan_logo
+                    R.drawable.ic_kadan_cat_curious
                 } else {
                     KadanWidgets.catResForSeed(note.id)
                 }
@@ -417,8 +417,8 @@ class ProgressWidgetProvider : KadanBaseWidget() {
                 R.id.wprog_cat,
                 when {
                     total > 0 && done == total ->
-                        R.drawable.kadan_logo
-                    total > 0 && done == 0 -> R.drawable.kadan_logo
+                        R.drawable.ic_kadan_cat_celebrate
+                    total > 0 && done == 0 -> R.drawable.ic_kadan_cat_focus
                     else -> KadanWidgets.catResForNow()
                 }
             )
