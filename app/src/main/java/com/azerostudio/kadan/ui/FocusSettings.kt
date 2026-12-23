@@ -102,6 +102,61 @@ internal fun FocusSettings(
             Text("Pilih", color = MaterialTheme.colorScheme.primary)
         }
     }
+    val accessibilityRunning =
+        accessibilityStatus == com.azerostudio.kadan.focus.FocusAccessibilityStatus.RUNNING
+    if (blocked.isNotEmpty() && (!accessibilityRunning || !overlayGranted)) {
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(18.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)
+        ) {
+            Column(Modifier.padding(12.dp)) {
+                Text(
+                    "Supaya blokirnya bekerja",
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onSecondaryContainer
+                )
+                Text(
+                    "Kamu memilih aplikasi untuk diblokir saat Fokus. Blokir itu butuh " +
+                        "Aksesibilitas Kadan (mengenali aplikasi yang dibuka, nama paket " +
+                        "saja) dan Tampil di atas aplikasi lain (menutupi aplikasi " +
+                        "pilihan). Tanpa keduanya sesi tetap jalan, tapi aplikasi " +
+                        "pilihan tidak terblokir. Di Xiaomi/HyperOS, kalau aksesibilitas " +
+                        "ditolak setelan terbatas: Info aplikasi Kadan → menu tiga titik " +
+                        "→ Izinkan setelan terbatas, lalu aktifkan Fokus Kadan lagi.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSecondaryContainer
+                )
+                Row {
+                    if (!accessibilityRunning) {
+                        TextButton(onClick = {
+                            context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+                        }) { Text("Atur aksesibilitas") }
+                    }
+                    if (!overlayGranted) {
+                        TextButton(onClick = {
+                            context.startActivity(
+                                Intent(
+                                    Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                                    Uri.parse("package:${context.packageName}")
+                                )
+                            )
+                        }) { Text("Atur tampil di atas") }
+                    }
+                }
+                if (!accessibilityRunning) {
+                    TextButton(onClick = {
+                        context.startActivity(
+                            Intent(
+                                Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                Uri.parse("package:${context.packageName}")
+                            )
+                        )
+                    }) { Text("Info aplikasi Kadan") }
+                }
+            }
+        }
+    }
     Text("AKSES APLIKASI", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
     PermissionCard("Notifikasi", NotificationManagerCompat.from(context).areNotificationsEnabled(), R.drawable.ic_kadan_notifications, onClick = onOpenNotificationSettings)
     PermissionCard("Tampil di atas aplikasi lain", overlayGranted, R.drawable.ic_kadan_layers, onClick = {
@@ -292,6 +347,15 @@ private fun BlockedAppsDialog(
         onDismissRequest = onDismiss,
         title = { Text("Aplikasi yang diblokir") },
         text = {
+            Column {
+                Text(
+                    "Aplikasi terpilih dijeda selama sesi Fokus. Blokirnya butuh " +
+                        "Aksesibilitas Kadan + Tampil di atas aplikasi lain — " +
+                        "Kadan minta keduanya sesudah kamu memilih, bukan di awal.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(bottom = 8.dp)
+                )
             val choices = apps
             if (choices == null) {
                 Text("Memuat aplikasi…")
@@ -314,6 +378,7 @@ private fun BlockedAppsDialog(
                         }
                     }
                 }
+            }
             }
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text("Selesai") } }

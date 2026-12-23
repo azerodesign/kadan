@@ -1,6 +1,10 @@
 package com.azerostudio.kadan.ui
 
 import android.app.Activity
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.togetherWith
@@ -21,6 +25,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -59,6 +64,7 @@ import com.azerostudio.kadan.data.Task
 import com.azerostudio.kadan.focus.FocusDurations
 import com.azerostudio.kadan.focus.FocusSessions
 import com.azerostudio.kadan.focus.durationLabel
+import com.azerostudio.kadan.notifications.NotificationHelper
 import com.azerostudio.kadan.notifications.ReminderScheduler
 import com.azerostudio.kadan.ui.notes.NotesScreen
 import com.azerostudio.kadan.ui.theme.ThemeMode
@@ -83,6 +89,9 @@ fun HomeScreen(
     notificationsGranted: Boolean = true,
     accessibilityGranted: Boolean = true,
     onOpenAccessibilitySettings: () -> Unit = {},
+    overlayGranted: Boolean = true,
+    onOpenOverlaySettings: () -> Unit = {},
+    onOpenAppInfo: () -> Unit = {},
     themeMode: ThemeMode,
     darkTheme: Boolean,
     showReleaseNotes: Boolean,
@@ -173,6 +182,37 @@ fun HomeScreen(
     var showDataStructure by rememberSaveable { mutableStateOf(false) }
     var showFocus by rememberSaveable { mutableStateOf(session != null) }
     var chooseDuration by rememberSaveable { mutableStateOf(false) }
+    var saveConfirmation by remember { mutableStateOf<SaveConfirmation?>(null) }
+
+    fun confirmationFor(task: Task): SaveConfirmation = buildSaveConfirmation(
+        title = task.title,
+        dueDateEpochDay = task.dueDate,
+        dueTimeMinutes = task.dueTimeMinutes,
+        reminderOffsetMinutes = task.reminderOffsetMinutes,
+        reminderMode = task.reminderMode,
+        notificationsGranted = notificationsGranted,
+        exactAlarmGranted = exactAlarmGranted,
+        fullScreenGranted = NotificationHelper.canUseFullScreenIntent(context),
+        now = LocalDateTime.now(zone)
+    )
+
+    fun openConfirmationAction(action: SaveConfirmationAction) {
+        when (action) {
+            SaveConfirmationAction.NOTIFICATIONS -> onOpenNotificationSettings()
+            SaveConfirmationAction.EXACT_ALARM -> onOpenExactAlarmSettings()
+            SaveConfirmationAction.FULL_SCREEN -> {
+                if (Build.VERSION.SDK_INT >= 34) {
+                    context.startActivity(
+                        Intent(
+                            Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT,
+                            Uri.parse("package:" + context.packageName)
+                        )
+                    )
+                }
+            }
+            SaveConfirmationAction.NONE -> Unit
+        }
+    }
 
     val focusVisible = showFocus || focusScreenRequested || focusSessionTask != null
     val persistedSession = session
@@ -276,6 +316,9 @@ fun HomeScreen(
                     blockedPackages = blockedApps,
                     accessibilityGranted = accessibilityGranted,
                     onOpenAccessibilitySettings = onOpenAccessibilitySettings,
+                    overlayGranted = overlayGranted,
+                    onOpenOverlaySettings = onOpenOverlaySettings,
+                    onOpenAppInfo = onOpenAppInfo,
                     quietModeActive = sessions.isQuietModeActive,
                     onStartFocus = { chooseDuration = true },
                     onPauseFocus = { sessions.pause() },
@@ -437,15 +480,20 @@ fun HomeScreen(
         ChatScreen(
             tasks = tasks,
             customCategoryLabels = customCategories.map { it.label },
-            onSaveDraft = { draft ->
+            onSaveDraft = { draft, onSaved ->
                 viewModel.saveTask(
                     draft.title, draft.categoryLabel, "",
                     draft.dueDateEpochDay, draft.dueTimeMinutes,
                     draft.priority, draft.recurrence,
-                    draft.reminderMode, draft.reminderOffsetMinutes, null
+                    draft.reminderMode, draft.reminderOffsetMinutes, null,
+                    onSaved = { onSaved() }
                 )
             },
-            onBack = { showChat = false }
+            onBack = { showChat = false },
+            notificationsGranted = notificationsGranted,
+            exactAlarmGranted = exactAlarmGranted,
+            fullScreenGranted = NotificationHelper.canUseFullScreenIntent(context),
+            onConfirmationAction = ::openConfirmationAction
         )
     }
 
@@ -538,10 +586,46 @@ fun HomeScreen(
             onSave = { title, categoryLabel, notes, dueDate, dueTime, priority, recurrence, reminderMode, reminderOffset ->
                 viewModel.saveTask(
                     title, categoryLabel, notes, dueDate, dueTime,
-                    priority, recurrence, reminderMode, reminderOffset, editingTask
+                    priority, recurrence, reminderMode, reminderOffset, editingTask,
+                    onSaved = { saved -> saveConfirmation = confirmationFor(saved) }
                 )
             },
             onDelete = { editingTask?.let(viewModel::delete) }
+        )
+    }
+
+    saveConfirmation?.let { confirmation ->
+        AlertDialog(
+            onDismissRequest = { saveConfirmation = null },
+            title = {
+                Text(
+                    if (confirmation.ready) {
+                        "Pengingat tersimpan"
+                    } else {
+                        "Tersimpan, tapi belum siap muncul"
+                    },
+                    fontWeight = FontWeight.ExtraBold
+                )
+            },
+            text = { Text(confirmation.message) },
+            confirmButton = {
+                if (confirmation.action != SaveConfirmationAction.NONE &&
+                    confirmation.actionLabel != null
+                ) {
+                    Button(onClick = {
+                        saveConfirmation = null
+                        openConfirmationAction(confirmation.action)
+                    }) { Text(confirmation.actionLabel) }
+                } else {
+                    Button(onClick = { saveConfirmation = null }) { Text("Siap") }
+                }
+            },
+            dismissButton = {
+                if (confirmation.action != SaveConfirmationAction.NONE) {
+                    TextButton(onClick = { saveConfirmation = null }) { Text("Nanti saja") }
+                }
+            },
+            shape = RoundedCornerShape(24.dp)
         )
     }
 

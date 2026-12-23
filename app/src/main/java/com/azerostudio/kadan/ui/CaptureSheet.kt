@@ -280,7 +280,7 @@ fun CaptureSheet(
                                 modifier = Modifier.size(17.dp)
                             )
                         },
-                        label = { Text("Teks") }
+                        label = { Text("Tulis satu kalimat", maxLines = 1) }
                     )
                 }
             }
@@ -289,7 +289,7 @@ fun CaptureSheet(
                 OutlinedTextField(
                     value = textInput,
                     onValueChange = { textInput = it },
-                    label = { Text("Tulis tugasnya dalam satu baris") },
+                    label = { Text("Tulis satu kalimat") },
                     placeholder = { Text("Ingetin bawa buku besok jam 7") },
                     supportingText = {
                         Text("Tulis kayak ngobrol: besok jam 2 siang lewat 15 menit, ingatkan 1 jam sebelumnya — semua dibaca otomatis")
@@ -411,7 +411,11 @@ fun CaptureSheet(
                                         DateTimeFormatter.ofPattern("EEE, d MMM", Locale("id", "ID"))
                                     ) + " " + "%02d.%02d WIB".format(dueTimeMinutes / 60, dueTimeMinutes % 60) +
                                         " — " + title.ifBlank { "tugas" } + ", pengingat " +
-                                        if (reminderMode == Task.REMINDER_ALARM) "alarm" else "notifikasi" +
+                                        when (reminderMode) {
+                                            Task.REMINDER_ALARM -> "alarm suara"
+                                            Task.REMINDER_TEKS -> "layar penuh"
+                                            else -> "notifikasi"
+                                        } +
                                         ". Simpan, atau koreksi dulu?"
                                 },
                                 style = MaterialTheme.typography.bodyMedium
@@ -720,7 +724,7 @@ fun CaptureSheet(
                         // buka picker kalau jam belum diset.
                         if (dueTimeMinutes < 0) showTimePicker = true
                     },
-                    label = { Text("Mode teks") },
+                    label = { Text("Pengingat layar penuh") },
                     leadingIcon = {
                         Icon(
                             painterResource(R.drawable.ic_kadan_text),
@@ -752,7 +756,7 @@ fun CaptureSheet(
                 val context = LocalContext.current
                 Text(
                     if (reminderMode == Task.REMINDER_TEKS) {
-                        "Saat jamnya tiba, pengingat tampil sebagai teks layar penuh (judul besar + catatan) tanpa suara alarm, dengan tombol Selesai dan Tunda (5/10 menit)."
+                        "Saat jamnya tiba, pengingat tampil layar penuh (judul besar + catatan) tanpa suara alarm, dengan tombol Selesai dan Tunda (5/10 menit)."
                     } else {
                         "Saat jamnya tiba, layar alarm tampil dan bunyi alarm berulang sampai kamu tekan Selesai atau Tunda (5/10 menit)."
                     },
@@ -775,7 +779,7 @@ fun CaptureSheet(
                 if (!NotificationHelper.canUseFullScreenIntent(context)) {
                     Text(
                         if (reminderMode == Task.REMINDER_TEKS) {
-                            "Izin tampil layar penuh belum aktif — pengingat teks muncul sebagai notifikasi, ketuk notifikasinya untuk membuka layar teks."
+                            "Izin tampil layar penuh belum aktif — pengingat layar penuh muncul sebagai notifikasi, ketuk notifikasinya untuk membuka layarnya."
                         } else {
                             "Izin tampil layar penuh belum aktif — alarm tetap bunyi lewat notifikasi, tapi layar alarm tidak otomatis muncul."
                         },

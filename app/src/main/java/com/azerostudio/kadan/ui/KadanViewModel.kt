@@ -232,7 +232,10 @@ class KadanViewModel(
         recurrence: String = Task.RECURRENCE_NONE,
         reminderMode: Int = Task.REMINDER_NOTIFIKASI,
         reminderOffsetMinutes: Int = 0,
-        existing: Task? = null
+        existing: Task? = null,
+        // Dipanggil sesudah tugas tersimpan DAN dijadwalkan, supaya
+        // konfirmasi "Tersimpan" di UI tidak mendahului kenyataan.
+        onSaved: (Task) -> Unit = {}
     ) {
         viewModelScope.launch {
             val task = if (existing != null) {
@@ -271,6 +274,7 @@ class KadanViewModel(
             val saved = task.copy(id = id)
             onTaskSaved(saved)
             closeCapture()
+            onSaved(saved)
         }
     }
 
