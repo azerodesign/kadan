@@ -140,6 +140,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.security.SecureRandom
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -359,6 +360,137 @@ private fun shareNoteFile(context: Context, title: String, body: String, markdow
     }
 }
 
+
+/* ---- v2.0.11: Knote Harian + fondasi share link ---- */
+private const val DAILY_LABEL = "Harian"
+
+private fun dailyDateOf(note: Note): LocalDate =
+    Instant.ofEpochMilli(note.createdAt).atZone(NoteZone).toLocalDate()
+
+private fun isDailyNote(note: Note): Boolean =
+    note.label.equals(DAILY_LABEL, ignoreCase = true) &&
+        !note.archived && note.trashedAt == 0L
+
+/** Terisi beneran = ada baris tulisan di luar heading/template. */
+private fun dailyHasWriting(note: Note): Boolean =
+    note.body.lineSequence().any { raw ->
+        val line = raw.trim()
+        line.isNotEmpty() && !line.startsWith("#") &&
+            line != "- [ ]" && line != "-" &&
+            line.removePrefix("- [ ]").removePrefix("-").trim().isNotEmpty()
+    }
+
+private fun dailyWrittenDays(notes: List<Note>): Set<LocalDate> =
+    notes.filter { isDailyNote(it) && dailyHasWriting(it) }
+        .map { dailyDateOf(it) }.toSet()
+
+/** Streak nulis: hari beruntun terisi, berakhir hari ini/kemarin. */
+private fun dailyStreak(notes: List<Note>, today: LocalDate): Int {
+    val days = dailyWrittenDays(notes)
+    var cursor = when {
+        today in days -> today
+        today.minusDays(1) in days -> today.minusDays(1)
+        else -> return 0
+    }
+    var streak = 0
+    while (cursor in days) {
+        streak++
+        cursor = cursor.minusDays(1)
+    }
+    return streak
+}
+
+private fun escapeHtml(text: String): String = text
+    .replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+    .replace("\"", "&quot;")
+
+private fun inlineHtml(text: String): String {
+    var out = escapeHtml(text)
+    out = out.replace(Regex("\[\[([^\]]+)\]\]"), "$1")
+    out = out.replace(Regex("\*\*([^*]+)\*\*"), "<strong>$1</strong>")
+    out = out.replace(Regex("(?<!\*)\*([^*]+)\*(?!\*)"), "<em>$1</em>")
+    out = out.replace(Regex("~~([^~]+)~~"), "<del>$1</del>")
+    out = out.replace(Regex("`([^`]+)`"), "<code>$1</code>")
+    return out
+}
+
+/**
+ * Halaman HTML bersih satu file buat satu knote — format yang sama
+ * yang nanti disajikan backend share-link begitu domain dipasang.
+ * Tanpa script, tanpa aset luar.
+ */
+private fun noteHtmlPage(title: String, body: String): String {
+    val sb = StringBuilder()
+    var inList = false
+    fun closeList() { if (inList) { sb.append("</ul>\n"); inList = false } }
+    for (raw in body.lineSequence()) {
+        val line = raw.trimEnd()
+        val trimmed = line.trim()
+        when {
+            trimmed.isEmpty() -> closeList()
+            trimmed.startsWith("### ") -> { closeList(); sb.append("<h3>").append(inlineHtml(trimmed.drop(4))).append("</h3>\n") }
+            trimmed.startsWith("## ") -> { closeList(); sb.append("<h2>").append(inlineHtml(trimmed.drop(3))).append("</h2>\n") }
+            trimmed.startsWith("# ") -> { closeList(); sb.append("<h1>").append(inlineHtml(trimmed.drop(2))).append("</h1>\n") }
+            trimmed.startsWith("- [x] ") || trimmed.startsWith("- [X] ") -> {
+                if (!inList) { sb.append("<ul>\n"); inList = true }
+                sb.append("<li>☑ ").append(inlineHtml(trimmed.drop(6))).append("</li>\n")
+            }
+            trimmed.startsWith("- [ ] ") -> {
+                if (!inList) { sb.append("<ul>\n"); inList = true }
+                sb.append("<li>☐ ").append(inlineHtml(trimmed.drop(6))).append("</li>\n")
+            }
+            trimmed.startsWith("- ") || trimmed.startsWith("* ") -> {
+                if (!inList) { sb.append("<ul>\n"); inList = true }
+                sb.append("<li>").append(inlineHtml(trimmed.drop(2))).append("</li>\n")
+            }
+            trimmed.startsWith("> ") -> { closeList(); sb.append("<blockquote>").append(inlineHtml(trimmed.drop(2))).append("</blockquote>\n") }
+            else -> { closeList(); sb.append("<p>").append(inlineHtml(trimmed)).append("</p>\n") }
+        }
+    }
+    closeList()
+    val safeTitle = escapeHtml(title.ifBlank { "Knote" })
+    return "<!doctype html>\n<html lang=\"id\"><head><meta charset=\"utf-8\">" +
+        "<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">" +
+        "<title>$safeTitle</title><style>" +
+        "body{font-family:system-ui,sans-serif;max-width:680px;margin:40px auto;" +
+        "padding:0 20px;line-height:1.65;color:#18181b;background:#fff}" +
+        "h1{font-size:28px}h2{font-size:21px;margin-top:28px}h3{font-size:17px}" +
+        "blockquote{border-left:3px solid #d4d4d8;margin:0;padding-left:14px;color:#52525b}" +
+        "code{background:#f4f4f5;padding:1px 5px;border-radius:5px}" +
+        "footer{margin-top:48px;color:#a1a1aa;font-size:13px}</style></head>" +
+        "<body><h1>$safeTitle</h1>\n" + sb.toString() +
+        "<footer>Dibagikan dari Knote · Kadan</footer></body></html>"
+}
+
+private fun shareNoteHtml(context: Context, title: String, body: String) {
+    try {
+        val dir = File(context.cacheDir, "knote_export").apply { mkdirs() }
+        val safe = title.ifBlank { "knote" }
+            .replace(Regex("[\\\\/:*?\"<>|]"), "-").take(60).trim()
+            .ifBlank { "knote" }
+        val file = File(dir, "$safe.html")
+        file.writeText(noteHtmlPage(title, body))
+        val uri = FileProvider.getUriForFile(
+            context, context.packageName + ".fileprovider", file
+        )
+        val intent = Intent(Intent.ACTION_SEND).apply {
+            type = "text/html"
+            putExtra(Intent.EXTRA_STREAM, uri)
+            putExtra(Intent.EXTRA_SUBJECT, title)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        context.startActivity(Intent.createChooser(intent, "Bagikan halaman knote"))
+    } catch (_: Exception) {
+        // Share sheet gagal dibuka: jangan crash.
+    }
+}
+
+private fun newShareToken(): String {
+    val bytes = ByteArray(16)
+    SecureRandom().nextBytes(bytes)
+    return bytes.joinToString("") { "%02x".format(it) }
+}
+
 private data class KnoteTemplate(
     val label: String,
     val titleBase: String,
@@ -481,6 +613,36 @@ internal fun NotesScreen(
                             )
                         }
                     },
+                    onOpenDaily = {
+                        val today = LocalDate.now(NoteZone)
+                        val existing = notes.firstOrNull {
+                            isDailyNote(it) && dailyDateOf(it) == today
+                        }
+                        if (existing != null) {
+                            openNote(existing)
+                        } else {
+                            val label = today.format(
+                                DateTimeFormatter.ofPattern(
+                                    "d MMM yyyy", Locale.forLanguageTag("id-ID")
+                                )
+                            )
+                            val title = uniqueTitle("Harian $label", notes)
+                            val body = "# Harian $label\n\n## Hari ini\n\n" +
+                                "## Yang disyukuri\n\n## Besok\n- [ ] \n"
+                            onCreateNote(title, body) { id ->
+                                onUpdateNote(
+                                    Note(
+                                        id = id, title = title, body = body,
+                                        icon = "heart", label = DAILY_LABEL
+                                    )
+                                )
+                                destination = NotesDestination.Editor(
+                                    id, title, startInPreview = false,
+                                    initialBody = body
+                                )
+                            }
+                        }
+                    },
                     onTogglePinned = onTogglePinned,
                     onDeleteNote = onDeleteNote,
                     onUpdateNote = onUpdateNote,
@@ -571,6 +733,7 @@ private enum class KnoteViewMode { GRID, LIST }
 private fun NotesList(
     notes: List<Note>,
     onOpenNote: (Note) -> Unit,
+    onOpenDaily: () -> Unit,
     onNewNote: () -> Unit,
     onNewFromTemplate: (KnoteTemplate) -> Unit,
     onTogglePinned: (Note) -> Unit,
@@ -599,6 +762,7 @@ private fun NotesList(
         )
     }
     var permanentDeleteCandidate by remember { mutableStateOf<Note?>(null) }
+    var shareCandidate by remember { mutableStateOf<Note?>(null) }
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(Unit) {
         while (true) {
@@ -734,6 +898,12 @@ private fun NotesList(
                         onBack = onBack,
                         onOpenGraph = onOpenGraph
                     )
+                }
+            }
+
+            if (query.isBlank() && filter == KnoteFilter.All) {
+                item(span = StaggeredGridItemSpan.FullLine) {
+                    DailyNoteCard(notes = active, onOpenDaily = onOpenDaily)
                 }
             }
 
@@ -1018,7 +1188,8 @@ private fun NotesList(
                         },
                         onShare = { markdown ->
                             shareNoteFile(context, note.title, note.body, markdown)
-                        }
+                        },
+                        onShareLink = { shareCandidate = note }
                     )
                 }
             }
@@ -1059,6 +1230,143 @@ private fun NotesList(
                 TextButton(onClick = { permanentDeleteCandidate = null }) { Text("Batal") }
             }
         )
+    }
+
+    shareCandidate?.let { note ->
+        val sharePrefs = remember {
+            context.getSharedPreferences("kadan_knote_share", Context.MODE_PRIVATE)
+        }
+        var token by remember(note.id) {
+            mutableStateOf(sharePrefs.getString("token_${note.id}", "") ?: "")
+        }
+        AlertDialog(
+            onDismissRequest = { shareCandidate = null },
+            title = { Text("Link bagikan") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(
+                        if (token.isBlank()) {
+                            "Belum ada token link buat knote ini."
+                        } else {
+                            "Token link aktif (…${token.takeLast(4)}), " +
+                                "tersimpan lokal di HP ini."
+                        }
+                    )
+                    Text(
+                        "Link publiknya baru hidup setelah domain + backend " +
+                            "dipasang. Fondasinya sudah siap: token per knote " +
+                            "(ganti token = link lama mati) dan halaman HTML " +
+                            "bersih yang nanti disajikan backend itu.",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    OutlinedButton(
+                        onClick = { shareNoteHtml(context, note.title, note.body) },
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text("Bagikan halaman HTML") }
+                    OutlinedButton(
+                        onClick = {
+                            token = newShareToken()
+                            sharePrefs.edit()
+                                .putString("token_${note.id}", token).apply()
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(if (token.isBlank()) "Buat token link" else "Ganti token (link lama mati)")
+                    }
+                    if (token.isNotBlank()) {
+                        TextButton(
+                            onClick = {
+                                token = ""
+                                sharePrefs.edit().remove("token_${note.id}").apply()
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(
+                                "Matikan link",
+                                color = MaterialTheme.colorScheme.error
+                            )
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { shareCandidate = null }) { Text("Tutup") }
+            }
+        )
+    }
+}
+
+@Composable
+private fun DailyNoteCard(notes: List<Note>, onOpenDaily: () -> Unit) {
+    val today = remember { LocalDate.now(NoteZone) }
+    val written = remember(notes) { dailyWrittenDays(notes) }
+    val streak = remember(notes) { dailyStreak(notes, today) }
+    val todayNote = remember(notes) {
+        notes.firstOrNull { isDailyNote(it) && dailyDateOf(it) == today }
+    }
+    val todayWritten = today in written
+    Surface(
+        onClick = onOpenDaily,
+        shape = RoundedCornerShape(20.dp),
+        color = MaterialTheme.colorScheme.primaryContainer,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)
+        ) {
+            Icon(
+                painterResource(knoteIconRes("heart")),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                modifier = Modifier.size(26.dp)
+            )
+            Column(
+                Modifier.weight(1f).padding(horizontal = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(3.dp)
+            ) {
+                Text(
+                    "Harian hari ini",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                )
+                Text(
+                    when {
+                        todayWritten && streak > 1 ->
+                            "Sudah nulis hari ini · streak $streak hari"
+                        todayWritten -> "Sudah nulis hari ini · streak mulai jalan"
+                        streak > 0 ->
+                            "Streak $streak hari — tulis hari ini biar lanjut"
+                        todayNote != null -> "Note harianmu sudah kebuka, tinggal diisi"
+                        else -> "Satu note per hari, streak ngitung yang terisi"
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                    for (offset in 6 downTo 0) {
+                        val day = today.minusDays(offset.toLong())
+                        Box(
+                            Modifier.size(9.dp).clip(CircleShape).background(
+                                if (day in written) {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    MaterialTheme.colorScheme.onPrimaryContainer
+                                        .copy(alpha = 0.25f)
+                                }
+                            )
+                        )
+                    }
+                }
+            }
+            Text(
+                if (todayNote == null) "Tulis" else "Buka",
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.ExtraBold,
+                color = MaterialTheme.colorScheme.primary
+            )
+        }
     }
 }
 
@@ -1214,7 +1522,8 @@ private fun KnoteCard(
     onRestore: () -> Unit,
     onPermanentDelete: () -> Unit,
     onDuplicate: () -> Unit,
-    onShare: (markdown: Boolean) -> Unit
+    onShare: (markdown: Boolean) -> Unit,
+    onShareLink: () -> Unit
 ) {
     val accent = remember(note.id, note.colorIndex, note.title, note.body) {
         knoteAccent(note)
@@ -1572,6 +1881,9 @@ private fun KnoteCard(
                 }
                 item("Bagikan teks (.txt)", R.drawable.ic_kadan_arrow_forward) {
                     onShare(false)
+                }
+                item("Link bagikan…", R.drawable.ic_kadan_arrow_forward) {
+                    onShareLink()
                 }
                 item(
                     "Pindah ke sampah", R.drawable.ic_kadan_delete,
