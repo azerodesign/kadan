@@ -1,13 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!--
-      Minimal platform theme. All real styling is Material 3 Expressive in
-      Compose (ui/theme/Theme.kt). This style only exists so the Android
-      system has a window background before Compose draws the first frame.
-      No colours are invented here: the window background is the platform
-      default and Compose's MaterialTheme takes over immediately.
+      Tema platform minimal. Styling asli Material 3 di Compose
+      (ui/theme/Theme.kt). Sejak v2.1.1 window background-nya navy
+      malam #03061C (background tema gelap Kadan) supaya frame
+      pertama tidak flash putih sebelum Compose/splash tampil;
+      splash-nya sendiri dark elegant di semua mode tema, momen
+      brand singkat lalu masuk ke tema pilihan user.
     -->
-    <style name="Theme.Kadan" parent="android:Theme.Material.Light.NoActionBar">
-        <item name="android:windowLightStatusBar">true</item>
+    <style name="Theme.Kadan" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#03061C</item>
+        <item name="android:windowLightStatusBar">false</item>
     </style>
 </resources>

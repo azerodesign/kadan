@@ -79,6 +79,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -1019,7 +1020,16 @@ private fun NotesList(
                                 }
                             }
                         },
-                        shape = RoundedCornerShape(20.dp)
+                        shape = RoundedCornerShape(18.dp),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            unfocusedContainerColor =
+                                MaterialTheme.colorScheme.surfaceContainerLow,
+                            focusedContainerColor =
+                                MaterialTheme.colorScheme.surfaceContainerLow,
+                            unfocusedBorderColor =
+                                MaterialTheme.colorScheme.outlineVariant,
+                            focusedBorderColor = MaterialTheme.colorScheme.primary
+                        )
                     )
                 }
             }
@@ -1276,11 +1286,20 @@ private fun NotesList(
                                 color = MaterialTheme.colorScheme.primary
                             )
                             Spacer(Modifier.width(8.dp))
-                            Text(
-                                "${sectionNotes.size}",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
+                            Surface(
+                                shape = RoundedCornerShape(999.dp),
+                                color = MaterialTheme.colorScheme.surfaceContainerLow
+                            ) {
+                                Text(
+                                    "${sectionNotes.size}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.padding(
+                                        horizontal = 8.dp, vertical = 2.dp
+                                    )
+                                )
+                            }
                         }
                     }
                 }
@@ -1607,12 +1626,32 @@ private fun DailyNoteCard(notes: List<Note>, onOpenDaily: () -> Unit) {
                     }
                 }
             }
-            Text(
-                if (todayNote == null) "Tulis" else "Buka",
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.ExtraBold,
+            Surface(
+                shape = RoundedCornerShape(999.dp),
                 color = MaterialTheme.colorScheme.primary
-            )
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
+                ) {
+                    Icon(
+                        painterResource(
+                            if (todayNote == null) R.drawable.ic_kadan_edit
+                            else R.drawable.ic_dashboard_chevron_right
+                        ),
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onPrimary,
+                        modifier = Modifier.size(15.dp)
+                    )
+                    Spacer(Modifier.width(4.dp))
+                    Text(
+                        if (todayNote == null) "Tulis" else "Buka",
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = MaterialTheme.colorScheme.onPrimary
+                    )
+                }
+            }
         }
     }
 }
@@ -1629,11 +1668,11 @@ private fun KnoteHeroHeader(
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Box(
             Modifier.fillMaxWidth()
-                .clip(RoundedCornerShape(20.dp))
+                .clip(RoundedCornerShape(24.dp))
                 .background(
                     Brush.linearGradient(listOf(DashboardOcean, DashboardDeepOcean))
                 )
-                .padding(horizontal = 12.dp, vertical = 10.dp)
+                .padding(horizontal = 12.dp, vertical = 14.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = onBack, modifier = Modifier.size(40.dp)) {
@@ -1644,11 +1683,18 @@ private fun KnoteHeroHeader(
                         modifier = Modifier.size(25.dp)
                     )
                 }
-                KadanCat(
-                    variant = kadanCatForNow(),
-                    modifier = Modifier.size(46.dp)
-                )
-                Spacer(Modifier.width(10.dp))
+                Box(
+                    Modifier.size(54.dp).clip(CircleShape)
+                        .background(DashboardIce.copy(alpha = 0.16f))
+                        .border(1.dp, DashboardIce.copy(alpha = 0.35f), CircleShape),
+                    contentAlignment = Alignment.Center
+                ) {
+                    KadanCat(
+                        variant = kadanCatForNow(),
+                        modifier = Modifier.size(44.dp)
+                    )
+                }
+                Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     Text(
                         "Knote",
@@ -1676,27 +1722,44 @@ private fun KnoteHeroHeader(
             modifier = Modifier.horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            KnoteStatChip("$noteCount knote")
-            KnoteStatChip("$pinnedCount disematkan")
-            KnoteStatChip("$linkCount wikilink")
-            KnoteStatChip("$tagCount #tag")
+            KnoteStatChip("$noteCount knote", R.drawable.ic_kadan_note)
+            KnoteStatChip("$pinnedCount disematkan", R.drawable.ic_kadan_pin)
+            KnoteStatChip("$linkCount wikilink", R.drawable.ic_kadan_graph)
+            KnoteStatChip("$tagCount #tag", R.drawable.ic_kadan_flag)
         }
     }
 }
 
 @Composable
-private fun KnoteStatChip(label: String) {
+private fun KnoteStatChip(label: String, icon: Int) {
     Surface(
         shape = RoundedCornerShape(999.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow
-    ) {
-        Text(
-            label,
-            style = MaterialTheme.typography.bodySmall,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        modifier = Modifier.border(
+            1.dp,
+            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f),
+            RoundedCornerShape(999.dp)
         )
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(5.dp),
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+        ) {
+            Icon(
+                painterResource(icon),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(14.dp)
+            )
+            Text(
+                label,
+                style = MaterialTheme.typography.bodySmall,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1
+            )
+        }
     }
 }
 
@@ -1724,14 +1787,27 @@ private fun KnoteFilterChip(label: String, selected: Boolean, icon: Int? = null,
         onClick = onClick,
         shape = RoundedCornerShape(999.dp),
         color = container,
-        modifier = Modifier.heightIn(min = 36.dp)
+        modifier = Modifier.heightIn(min = 38.dp).then(
+            if (selected) Modifier else Modifier.border(
+                1.dp,
+                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.8f),
+                RoundedCornerShape(999.dp)
+            )
+        )
     ) {
         Row(
-            Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+            Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp)
+            horizontalArrangement = Arrangement.spacedBy(5.dp)
         ) {
-            if (icon != null) {
+            if (selected) {
+                Icon(
+                    painterResource(R.drawable.ic_dashboard_check),
+                    contentDescription = null,
+                    tint = content,
+                    modifier = Modifier.size(15.dp)
+                )
+            } else if (icon != null) {
                 Icon(
                     painterResource(icon),
                     contentDescription = null,
@@ -1804,9 +1880,9 @@ private fun KnoteCard(
 
     Box {
         Surface(
-            shape = RoundedCornerShape(18.dp),
+            shape = RoundedCornerShape(20.dp),
             color = MaterialTheme.colorScheme.surfaceContainerLow,
-            shadowElevation = 2.dp,
+            shadowElevation = 1.dp,
             modifier = Modifier.fillMaxWidth()
                 .graphicsLayer {
                     alpha = entrance * if (inTrash) 0.75f else 1f
@@ -1913,8 +1989,8 @@ private fun KnoteCard(
                     }
                 }
                 Column(
-                    Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
-                    verticalArrangement = Arrangement.spacedBy(5.dp)
+                    Modifier.padding(horizontal = 14.dp, vertical = 11.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     Row(verticalAlignment = Alignment.Top) {
                         Text(
@@ -2017,7 +2093,18 @@ private fun KnoteCard(
                             }
                         }
                     }
+                    HorizontalDivider(
+                        color = MaterialTheme.colorScheme.outlineVariant
+                            .copy(alpha = 0.55f)
+                    )
                     Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            painterResource(R.drawable.ic_dashboard_schedule),
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(13.dp)
+                        )
+                        Spacer(Modifier.width(4.dp))
                         Text(
                             "${relativeTimeLabel(note.updatedAt, now)} · $words kata" +
                                 if (words > 0) " · ~${readingMinutes(words)} mnt baca" else "",
@@ -2187,6 +2274,37 @@ private fun KnoteEmptyState(
                     "[[Judul Knote]], atur pengingat, dan lampirkan gambar.",
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+            Column(
+                Modifier.fillMaxWidth()
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(MaterialTheme.colorScheme.surfaceContainer)
+                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                verticalArrangement = Arrangement.spacedBy(5.dp)
+            ) {
+                listOf(
+                    R.drawable.ic_kadan_graph to "[[Judul Knote]] buat menghubungkan catatan",
+                    R.drawable.ic_kadan_checklist to "- [ ] checklist yang bisa dicentang",
+                    R.drawable.ic_kadan_flag to "#tag buat mengelompokkan knote"
+                ).forEach { (iconRes, example) ->
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(
+                            painterResource(iconRes),
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Text(
+                            example,
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
             Button(
                 onClick = onNewNote,
                 modifier = Modifier.padding(top = 4.dp).heightIn(min = 50.dp),
@@ -2678,8 +2796,10 @@ private fun NoteEditor(
         // Meta ringkas (v2.0.6): satu baris ikon+teks kecil, tanpa kotak.
         Row(
             modifier = Modifier.fillMaxWidth()
+                .clip(RoundedCornerShape(999.dp))
+                .background(MaterialTheme.colorScheme.surfaceContainerLow)
                 .horizontalScroll(rememberScrollState())
-                .padding(horizontal = 2.dp),
+                .padding(horizontal = 12.dp, vertical = 7.dp),
             horizontalArrangement = Arrangement.spacedBy(14.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -2891,6 +3011,9 @@ private fun NoteEditor(
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
                 label = { Text("Judul") },
+                textStyle = MaterialTheme.typography.titleMedium.copy(
+                    fontWeight = FontWeight.ExtraBold
+                ),
                 isError = duplicateTitle,
                 supportingText = if (duplicateTitle) {
                     { Text("Judul ini sudah dipakai — wikilink [[…]] butuh judul unik.") }
@@ -2907,12 +3030,24 @@ private fun NoteEditor(
                     .focusRequester(bodyFocus),
                 placeholder = {
                     Text(
-                        "Mulai menulis…\n\nFormat pakai toolbar di bawah — " +
-                            "mode Baca menampilkan hasilnya rapi tanpa simbol."
+                        "Mulai menulis…\n\n# Judul bagian\n" +
+                            "- [ ] checklist\n[[Knote lain]] · #tag\n\n" +
+                            "Mode Baca menampilkan hasilnya rapi tanpa simbol."
                     )
                 },
-                textStyle = MaterialTheme.typography.bodyLarge,
-                shape = RoundedCornerShape(14.dp)
+                textStyle = MaterialTheme.typography.bodyLarge.copy(
+                    lineHeight = MaterialTheme.typography.bodyLarge.fontSize * 1.55f
+                ),
+                shape = RoundedCornerShape(16.dp),
+                colors = OutlinedTextFieldDefaults.colors(
+                    unfocusedContainerColor =
+                        MaterialTheme.colorScheme.surfaceContainerLowest,
+                    focusedContainerColor =
+                        MaterialTheme.colorScheme.surfaceContainerLowest,
+                    unfocusedBorderColor =
+                        MaterialTheme.colorScheme.outlineVariant,
+                    focusedBorderColor = MaterialTheme.colorScheme.primary
+                )
             )
 
             // Toolbar format nempel bawah (v2.0.7) dan naik
@@ -3242,15 +3377,28 @@ private fun KnoteModeIcon(
     selected: Boolean,
     onClick: () -> Unit
 ) {
-    val content = if (selected) {
-        MaterialTheme.colorScheme.onPrimary
-    } else {
-        MaterialTheme.colorScheme.onSurfaceVariant
-    }
+    val content by animateColorAsState(
+        targetValue = if (selected) {
+            MaterialTheme.colorScheme.onPrimary
+        } else {
+            MaterialTheme.colorScheme.onSurfaceVariant
+        },
+        animationSpec = tween(180),
+        label = "knoteModeContent"
+    )
+    val container by animateColorAsState(
+        targetValue = if (selected) {
+            MaterialTheme.colorScheme.primary
+        } else {
+            Color.Transparent
+        },
+        animationSpec = tween(180),
+        label = "knoteModeContainer"
+    )
     Surface(
         onClick = onClick,
         shape = CircleShape,
-        color = if (selected) MaterialTheme.colorScheme.primary else Color.Transparent,
+        color = container,
         modifier = Modifier.size(36.dp).semantics {
             role = Role.Tab
             this.selected = selected
@@ -3397,40 +3545,57 @@ private enum class ToolbarAction {
 
 @Composable
 private fun MarkdownToolbar(onAction: (ToolbarAction) -> Unit) {
+    // Ikon hanya untuk aksi struktural; B/I/Coret tetap huruf
+    // bergaya (lebih cepat dikenali daripada ikon generik).
     val items = listOf(
-        "B" to ToolbarAction.BOLD,
-        "I" to ToolbarAction.ITALIC,
-        "Coret" to ToolbarAction.STRIKETHROUGH,
-        "Judul" to ToolbarAction.HEADING,
-        "Daftar" to ToolbarAction.BULLET,
-        "Checklist" to ToolbarAction.CHECKBOX,
-        "Tautan" to ToolbarAction.WIKILINK,
-        "#Tag" to ToolbarAction.TAG,
-        "Kode" to ToolbarAction.CODE,
-        "Kutipan" to ToolbarAction.QUOTE
+        Triple("B", ToolbarAction.BOLD, null),
+        Triple("I", ToolbarAction.ITALIC, null),
+        Triple("Coret", ToolbarAction.STRIKETHROUGH, null),
+        Triple("Judul", ToolbarAction.HEADING, R.drawable.ic_kadan_text),
+        Triple("Daftar", ToolbarAction.BULLET, R.drawable.ic_kadan_layers),
+        Triple("Checklist", ToolbarAction.CHECKBOX, R.drawable.ic_kadan_checklist),
+        Triple("Tautan", ToolbarAction.WIKILINK, R.drawable.ic_kadan_graph),
+        Triple("#Tag", ToolbarAction.TAG, R.drawable.ic_kadan_flag),
+        Triple("Kode", ToolbarAction.CODE, null),
+        Triple("Kutipan", ToolbarAction.QUOTE, R.drawable.ic_kadan_note)
     )
     // Bar nempel bawah: tanpa animasi spring per chip (HP kentang
     // tidak perlu kerja ekstra buat toolbar).
     Row(
         modifier = Modifier.fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
+            .clip(RoundedCornerShape(16.dp))
             .background(MaterialTheme.colorScheme.surfaceContainerLow)
+            .border(
+                1.dp,
+                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f),
+                RoundedCornerShape(16.dp)
+            )
             .horizontalScroll(rememberScrollState())
-            .padding(horizontal = 6.dp, vertical = 5.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp)
+            .padding(horizontal = 6.dp, vertical = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(5.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        items.forEach { (label, action) ->
+        items.forEach { (label, action, iconRes) ->
             key(action) {
                 Surface(
                     onClick = { onAction(action) },
-                    shape = RoundedCornerShape(10.dp),
-                    color = Color.Transparent,
-                    modifier = Modifier.heightIn(min = 40.dp)
+                    shape = RoundedCornerShape(12.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainer,
+                    modifier = Modifier.heightIn(min = 42.dp)
                 ) {
-                    Box(
-                        Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
-                        contentAlignment = Alignment.Center
+                    Row(
+                        Modifier.padding(horizontal = 11.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp)
                     ) {
+                        if (iconRes != null) {
+                            Icon(
+                                painterResource(iconRes),
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
                         Text(
                             label,
                             style = MaterialTheme.typography.labelLarge,
@@ -3448,7 +3613,8 @@ private fun MarkdownToolbar(onAction: (ToolbarAction) -> Unit) {
                             } else {
                                 null
                             },
-                            color = MaterialTheme.colorScheme.primary
+                            color = MaterialTheme.colorScheme.primary,
+                            maxLines = 1
                         )
                     }
                 }

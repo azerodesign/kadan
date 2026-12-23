@@ -40,6 +40,10 @@ import com.azerostudio.kadan.notifications.ReminderScheduler
 import com.azerostudio.kadan.ui.KadanViewModel
 import com.azerostudio.kadan.ui.StreakPreferences
 import com.azerostudio.kadan.ui.HomeScreen
+import com.azerostudio.kadan.ui.KadanSplash
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.Modifier
 import com.azerostudio.kadan.ui.AccessOnboarding
 import com.azerostudio.kadan.ui.theme.KadanTheme
 
@@ -72,6 +76,9 @@ class MainActivity : ComponentActivity() {
     private var permissionRefresh by mutableIntStateOf(0)
     private var accessSetupComplete by mutableStateOf(false)
     private var showReleaseNotes by mutableStateOf(false)
+    // Splash v2.1.1: hanya cold start biasa. Dibuka dari notifikasi
+    // (capture/knote/fokus/sesi) = langsung ke tujuan, tanpa splash.
+    private var showSplash by mutableStateOf(true)
 
     private val notificationPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -120,6 +127,13 @@ class MainActivity : ComponentActivity() {
         showReleaseNotes = getSharedPreferences("kadan_release_notes", MODE_PRIVATE)
             .getString("seen_version", null) != BuildConfig.VERSION_NAME
         exactAlarmGranted = ReminderScheduler.canScheduleExactAlarms(this)
+        if (savedInstanceState != null || intent?.action == ACTION_OPEN_SESSION ||
+            intent?.getBooleanExtra(NotificationHelper.EXTRA_OPEN_NOTES, false) == true ||
+            intent?.getBooleanExtra(NotificationHelper.EXTRA_OPEN_CAPTURE, false) == true ||
+            intent?.getBooleanExtra(NotificationHelper.EXTRA_OPEN_FOCUS, false) == true
+        ) {
+            showSplash = false
+        }
         handleIncomingIntent(intent)
 
         enableEdgeToEdge()
@@ -141,12 +155,15 @@ class MainActivity : ComponentActivity() {
             }
             val themeMode by ThemePreferences.themeModeFlow(applicationContext)
                 .collectAsState(initial = ThemeMode.SYSTEM)
+            val reduceMotion by ThemePreferences.reduceMotionFlow(applicationContext)
+                .collectAsState(initial = false)
             val darkTheme = when (themeMode) {
                 ThemeMode.LIGHT -> false
                 ThemeMode.DARK -> true
                 ThemeMode.SYSTEM -> isSystemInDarkTheme()
             }
             KadanTheme(darkTheme = darkTheme) {
+              Box(Modifier.fillMaxSize()) {
                 if (!accessSetupComplete) { // onboarding sekali saja; akses yang belum aktif/dicabut sistem (HyperOS) tidak mengunci Home
                     AccessOnboarding(
                         notificationsGranted = notificationsGranted,
@@ -209,6 +226,10 @@ class MainActivity : ComponentActivity() {
                         }
                     )
                 }
+                if (showSplash) {
+                    KadanSplash(reduceMotion = reduceMotion) { showSplash = false }
+                }
+              }
             }
         }
     }

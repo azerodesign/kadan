@@ -1,10 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Splash Android 12+: monogram K di royal blue #1D44C8,
-         konsisten dengan launcher icon v1.9.10. -->
-    <style name="Theme.Kadan" parent="android:Theme.Material.Light.NoActionBar">
-        <item name="android:windowLightStatusBar">true</item>
-        <item name="android:windowSplashScreenBackground">#1D44C8</item>
-        <item name="android:windowSplashScreenAnimatedIcon">@drawable/kadan_launcher_foreground</item>
+    <!-- Splash Android 12+ (v2.1.1): navy malam #03061C + kucing
+         Kadan (varian senang), bukan lagi royal terang full-screen
+         + monogram. Dilanjutkan lapisan Compose ui/KadanSplash.kt
+         (kucing varian hari ini + wordmark) begitu app siap. -->
+    <style name="Theme.Kadan" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#03061C</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowSplashScreenBackground">#03061C</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_kadan_cat_happy</item>
     </style>
 </resources>

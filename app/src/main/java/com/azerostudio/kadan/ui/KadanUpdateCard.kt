@@ -51,12 +51,12 @@ internal fun KadanUpdateCard(onDismiss: () -> Unit) {
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    "Fix streak: hari yang sudah tercatat selesai " +
-                        "tidak hilang lagi.",
+                    "Splash baru + Knote dibagusin, tanpa mengubah " +
+                        "cara pakainya.",
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                UpdateRow(R.drawable.ic_kadan_flame, "Streak tidak hilang saat tugas dihapus", "Hari yang sudah tercatat selesai sekarang disimpan di ledger terpisah dari tugas — menghapus atau membatalkan tugas sesudahnya tidak mengurangi streak. Streak lamamu otomatis terbawa saat update")
-                UpdateRow(R.drawable.ic_dashboard_check, "Selesai dari widget & fokus ikut terhitung", "Menandai tugas selesai dari widget layar utama atau notifikasi fokus sekarang ikut tercatat ke streak, sama seperti dari Home, alarm, dan notifikasi pengingat")
+                UpdateRow(R.drawable.ic_kadan_cat_happy, "Splash kucing Kadan", "Layar pembuka sekarang navy malam elegan dengan kucing Kadan varian hari ini (malam hari ngantuk) dan animasi halus singkat — ketuk buat langsung masuk, dan mati sendiri kalau Kurangi animasi aktif")
+                UpdateRow(R.drawable.ic_kadan_note, "Knote lebih rapi", "Header, chip filter, kartu, dan empty state Knote dirapikan; editor judulnya lebih tegas, isi lebih lega dibaca, toolbar format sekarang pill berikon yang tetap naik mengikuti keyboard")
             }
         },
         confirmButton = {
