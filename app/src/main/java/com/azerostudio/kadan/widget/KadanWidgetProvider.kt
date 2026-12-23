@@ -116,6 +116,14 @@ class KadanWidgetProvider : AppWidgetProvider() {
             val dueToday = unfinished.filter { it.dueDate == todayEpoch }
             val overdue = unfinished.count { it.dueDate < todayEpoch }
 
+            views.setImageViewResource(
+                R.id.widget_cat,
+                when {
+                    overdue > 0 -> R.drawable.ic_kadan_cat_focus
+                    unfinished.isEmpty() -> R.drawable.ic_kadan_cat_celebrate
+                    else -> KadanWidgets.catResForNow()
+                }
+            )
             views.setTextViewText(R.id.widget_date, today.format(DATE_FORMAT))
             views.setTextViewText(
                 R.id.widget_counts,

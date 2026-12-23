@@ -467,13 +467,11 @@ fun FocusSessionScreen(
                                         .fillMaxWidth()
                                         .padding(horizontal = 28.dp)
                                 ) {
-                                    DownsampledImage(
-                                        resId = R.drawable.kadan_cat_launcher,
-                                        contentDescription = null,
+                                    KadanCat(
+                                        variant = KadanCatVariant.FOCUS,
                                         modifier = Modifier
                                             .padding(bottom = 4.dp)
-                                            .size(46.dp),
-                                        targetPx = 192
+                                            .size(46.dp)
                                     )
                                     Text(
                                         text = stateLabel,

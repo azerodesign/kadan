@@ -44,6 +44,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -82,6 +85,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -130,6 +134,9 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.core.content.FileProvider
 import com.azerostudio.kadan.R
 import com.azerostudio.kadan.data.Note
+import com.azerostudio.kadan.ui.KadanCat
+import com.azerostudio.kadan.ui.KadanCatVariant
+import com.azerostudio.kadan.ui.kadanCatForNow
 import com.azerostudio.kadan.ui.theme.DashboardDeepOcean
 import com.azerostudio.kadan.ui.theme.DashboardIce
 import com.azerostudio.kadan.ui.theme.DashboardOcean
@@ -137,9 +144,12 @@ import com.azerostudio.kadan.ui.theme.HeroEnterTransition
 import com.azerostudio.kadan.ui.theme.KnoteAccents
 import com.azerostudio.kadan.ui.theme.statEnterTransition
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.net.HttpURLConnection
+import java.net.URL
 import java.security.SecureRandom
 import java.time.Instant
 import java.time.LocalDate
@@ -152,6 +162,7 @@ import kotlin.math.PI
 import kotlin.math.ceil
 import kotlin.math.cos
 import kotlin.math.sin
+import org.json.JSONObject
 
 /*
  * NotesScreen / Knote — v2.0.0 richer (owner: masih terlalu plain).
@@ -491,6 +502,67 @@ private fun newShareToken(): String {
     return bytes.joinToString("") { "%02x".format(it) }
 }
 
+/*
+ * Share link publik Knote (v2.0.13) — kadan.my.id hidup.
+ *
+ * Token share yang sudah ada sejak v2.0.11 (tersimpan lokal per
+ * knote) jadi token link publik: https://kadan.my.id/s/<token>.
+ * Upload/hapus ke backend kecil di VPS pemilik memakai rahasia
+ * pemilik terpisah (header X-Kadan-Owner, dibuat sekali, hanya
+ * disimpan lokal di HP ini, tidak pernah ada di link) — jadi
+ * penerima link hanya bisa membaca, tidak bisa menimpa/mematikan.
+ * Matikan/ganti link = DELETE sungguhan di backend, link lama
+ * langsung 404. Isi yang terbit adalah salinan saat tombol
+ * Buat/Perbarui ditekan; edit sesudahnya tidak otomatis terbit.
+ */
+private const val SHARE_BASE = "https://kadan.my.id"
+
+private fun shareLinkOf(token: String): String = "$SHARE_BASE/s/$token"
+
+private fun newOwnerSecret(): String {
+    val bytes = ByteArray(32)
+    SecureRandom().nextBytes(bytes)
+    return bytes.joinToString("") { "%02x".format(it) }
+}
+
+/** PUT/DELETE ke backend share. Null = sukses, selain itu pesan gagal. */
+private suspend fun shareRequest(
+    method: String,
+    token: String,
+    ownerSecret: String,
+    note: Note?
+): String? = withContext(Dispatchers.IO) {
+    try {
+        val conn = URL("$SHARE_BASE/api/share/$token")
+            .openConnection() as HttpURLConnection
+        conn.requestMethod = method
+        conn.connectTimeout = 15_000
+        conn.readTimeout = 15_000
+        conn.setRequestProperty("X-Kadan-Owner", ownerSecret)
+        if (note != null) {
+            val payload = JSONObject()
+                .put("title", note.title)
+                .put("body", note.body)
+                .put("updatedAt", note.updatedAt)
+                .toString()
+            conn.doOutput = true
+            conn.setRequestProperty("Content-Type", "application/json")
+            conn.outputStream.use { it.write(payload.toByteArray(Charsets.UTF_8)) }
+        }
+        val code = conn.responseCode
+        conn.disconnect()
+        when (code) {
+            in 200..299 -> null
+            403 -> "Link ini terikat rahasia pemilik lain. " +
+                "Ganti link buat membuat yang baru."
+            413 -> "Knote terlalu besar buat dibagikan lewat link."
+            else -> "Server menjawab $code. Coba lagi sebentar."
+        }
+    } catch (_: Exception) {
+        "Tidak bisa menghubungi kadan.my.id. Cek koneksi lalu coba lagi."
+    }
+}
+
 private data class KnoteTemplate(
     val label: String,
     val titleBase: String,
@@ -586,9 +658,18 @@ internal fun NotesScreen(
             if (destination == NotesDestination.List) onBack()
             else destination = NotesDestination.List
         },
-        properties = DialogProperties(usePlatformDefaultWidth = false)
+        properties = DialogProperties(
+            usePlatformDefaultWidth = false,
+            decorFitsSystemWindows = false
+        )
     ) {
-        Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+        Surface(
+            modifier = Modifier.fillMaxSize()
+                .statusBarsPadding()
+                .navigationBarsPadding()
+                .imePadding(),
+            color = MaterialTheme.colorScheme.background
+        ) {
             when (val dest = destination) {
                 NotesDestination.List -> NotesList(
                     notes = notes,
@@ -1131,9 +1212,8 @@ private fun NotesList(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Image(
-                            painter = painterResource(R.drawable.kadan_cat_launcher),
-                            contentDescription = null,
+                        KadanCat(
+                            variant = KadanCatVariant.CURIOUS,
                             modifier = Modifier.size(64.dp)
                         )
                         Text(
@@ -1285,49 +1365,148 @@ private fun NotesList(
         val sharePrefs = remember {
             context.getSharedPreferences("kadan_knote_share", Context.MODE_PRIVATE)
         }
+        val clipboard = LocalClipboardManager.current
+        val scope = rememberCoroutineScope()
         var token by remember(note.id) {
             mutableStateOf(sharePrefs.getString("token_${note.id}", "") ?: "")
         }
+        var published by remember(note.id) {
+            mutableStateOf(sharePrefs.getBoolean("published_${note.id}", false))
+        }
+        var busy by remember(note.id) { mutableStateOf(false) }
+        var status by remember(note.id) { mutableStateOf("") }
+
+        fun ownerSecret(): String {
+            val existing = sharePrefs.getString("owner_secret", "") ?: ""
+            if (existing.isNotBlank()) return existing
+            val created = newOwnerSecret()
+            sharePrefs.edit().putString("owner_secret", created).apply()
+            return created
+        }
+
+        fun publish(newToken: String, oldToken: String) {
+            busy = true
+            status = "Mengunggah ke kadan.my.id…"
+            scope.launch {
+                // Ganti link: matikan yang lama dulu, baru terbitkan
+                // yang baru — link lama tidak pernah hidup bersamaan.
+                if (oldToken.isNotBlank() && oldToken != newToken) {
+                    val deleteError = shareRequest(
+                        "DELETE", oldToken, ownerSecret(), null
+                    )
+                    if (deleteError != null) {
+                        busy = false
+                        status = "Gagal mematikan link lama: $deleteError"
+                        return@launch
+                    }
+                }
+                val error = shareRequest("PUT", newToken, ownerSecret(), note)
+                busy = false
+                if (error == null) {
+                    token = newToken
+                    published = true
+                    sharePrefs.edit()
+                        .putString("token_${note.id}", newToken)
+                        .putBoolean("published_${note.id}", true)
+                        .apply()
+                    status = "Link aktif. Siapa pun yang punya link bisa membaca."
+                } else {
+                    status = "Gagal menerbitkan: $error"
+                }
+            }
+        }
+
         AlertDialog(
-            onDismissRequest = { shareCandidate = null },
+            onDismissRequest = { if (!busy) shareCandidate = null },
             title = { Text("Link bagikan") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text(
-                        if (token.isBlank()) {
-                            "Belum ada token link buat knote ini."
-                        } else {
-                            "Token link aktif (…${token.takeLast(4)}), " +
-                                "tersimpan lokal di HP ini."
-                        }
-                    )
-                    Text(
-                        "Link publiknya baru hidup setelah domain + backend " +
-                            "dipasang. Fondasinya sudah siap: token per knote " +
-                            "(ganti token = link lama mati) dan halaman HTML " +
-                            "bersih yang nanti disajikan backend itu.",
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    OutlinedButton(
-                        onClick = { shareNoteHtml(context, note.title, note.body) },
-                        modifier = Modifier.fillMaxWidth()
-                    ) { Text("Bagikan halaman HTML") }
-                    OutlinedButton(
-                        onClick = {
-                            token = newShareToken()
-                            sharePrefs.edit()
-                                .putString("token_${note.id}", token).apply()
-                        },
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text(if (token.isBlank()) "Buat token link" else "Ganti token (link lama mati)")
+                    if (token.isNotBlank() && published) {
+                        Text(
+                            shareLinkOf(token),
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                        Text(
+                            "Isi yang terbit adalah salinan saat terakhir " +
+                                "diterbitkan. Edit knote sesudahnya tidak " +
+                                "otomatis mengubah halaman publik — tekan " +
+                                "Perbarui isi link buat menerbitkan versi terbaru.",
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    } else {
+                        Text(
+                            "Buat link publik kadan.my.id buat knote ini. " +
+                                "Siapa pun yang punya link bisa membaca " +
+                                "halamannya, tanpa perlu aplikasi Kadan."
+                        )
                     }
-                    if (token.isNotBlank()) {
+                    if (status.isNotBlank()) {
+                        Text(
+                            status,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    if (token.isNotBlank() && published) {
+                        OutlinedButton(
+                            onClick = {
+                                clipboard.setText(AnnotatedString(shareLinkOf(token)))
+                                status = "Link disalin."
+                            },
+                            enabled = !busy,
+                            modifier = Modifier.fillMaxWidth()
+                        ) { Text("Salin link") }
+                        OutlinedButton(
+                            onClick = {
+                                val intent = Intent(Intent.ACTION_SEND).apply {
+                                    type = "text/plain"
+                                    putExtra(Intent.EXTRA_SUBJECT, note.title)
+                                    putExtra(Intent.EXTRA_TEXT, shareLinkOf(token))
+                                }
+                                runCatching {
+                                    context.startActivity(
+                                        Intent.createChooser(intent, "Bagikan link knote")
+                                    )
+                                }
+                            },
+                            enabled = !busy,
+                            modifier = Modifier.fillMaxWidth()
+                        ) { Text("Bagikan link…") }
+                        OutlinedButton(
+                            onClick = { publish(token, "") },
+                            enabled = !busy,
+                            modifier = Modifier.fillMaxWidth()
+                        ) { Text("Perbarui isi link") }
+                        OutlinedButton(
+                            onClick = { publish(newShareToken(), token) },
+                            enabled = !busy,
+                            modifier = Modifier.fillMaxWidth()
+                        ) { Text("Ganti link (link lama mati)") }
                         TextButton(
                             onClick = {
-                                token = ""
-                                sharePrefs.edit().remove("token_${note.id}").apply()
+                                busy = true
+                                status = "Mematikan link…"
+                                val dying = token
+                                scope.launch {
+                                    val error = shareRequest(
+                                        "DELETE", dying, ownerSecret(), null
+                                    )
+                                    busy = false
+                                    if (error == null) {
+                                        token = ""
+                                        published = false
+                                        sharePrefs.edit()
+                                            .remove("token_${note.id}")
+                                            .remove("published_${note.id}")
+                                            .apply()
+                                        status = "Link dimatikan. Halaman publiknya sudah tidak bisa dibuka."
+                                    } else {
+                                        status = "Gagal mematikan link: $error"
+                                    }
+                                }
                             },
+                            enabled = !busy,
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Text(
@@ -1335,11 +1514,30 @@ private fun NotesList(
                                 color = MaterialTheme.colorScheme.error
                             )
                         }
+                    } else {
+                        Button(
+                            onClick = {
+                                publish(
+                                    token.ifBlank { newShareToken() },
+                                    ""
+                                )
+                            },
+                            enabled = !busy,
+                            modifier = Modifier.fillMaxWidth()
+                        ) { Text(if (busy) "Menerbitkan…" else "Buat link publik") }
                     }
+                    OutlinedButton(
+                        onClick = { shareNoteHtml(context, note.title, note.body) },
+                        enabled = !busy,
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text("Bagikan halaman HTML (file)") }
                 }
             },
             confirmButton = {
-                TextButton(onClick = { shareCandidate = null }) { Text("Tutup") }
+                TextButton(
+                    onClick = { shareCandidate = null },
+                    enabled = !busy
+                ) { Text("Tutup") }
             }
         )
     }
@@ -1446,9 +1644,8 @@ private fun KnoteHeroHeader(
                         modifier = Modifier.size(25.dp)
                     )
                 }
-                Image(
-                    painter = painterResource(R.drawable.kadan_cat_launcher),
-                    contentDescription = null,
+                KadanCat(
+                    variant = kadanCatForNow(),
                     modifier = Modifier.size(46.dp)
                 )
                 Spacer(Modifier.width(10.dp))
@@ -1975,9 +2172,8 @@ private fun KnoteEmptyState(
                             )
                         )
                 )
-                Image(
-                    painter = painterResource(R.drawable.kadan_cat_launcher),
-                    contentDescription = null,
+                KadanCat(
+                    variant = KadanCatVariant.OPEN,
                     modifier = Modifier.size(112.dp)
                 )
             }
@@ -2719,8 +2915,12 @@ private fun NoteEditor(
                 shape = RoundedCornerShape(14.dp)
             )
 
-            // Toolbar format nempel bawah (v2.0.7), di atas keyboard
-            // karena window adjustResize — jempol tidak perlu naik.
+            // Toolbar format nempel bawah (v2.0.7) dan naik
+            // mengikuti keyboard (v2.0.13): Surface dialog memakai
+            // imePadding + decorFitsSystemWindows=false, jadi
+            // kolom editor menyusut setinggi keyboard dan toolbar
+            // selalu tepat di atasnya — jempol tidak perlu naik,
+            // toolbar tidak tertutup keyboard lagi.
             MarkdownToolbar { action ->
                 bodyValue = applyToolbarAction(bodyValue, action)
             }

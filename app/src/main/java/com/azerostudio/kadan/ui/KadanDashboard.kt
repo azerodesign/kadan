@@ -573,9 +573,12 @@ private fun EmptyTasksCard(firstTask: Boolean, shape: RoundedCornerShape, onAddT
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            DownsampledImage(
-                resId = R.drawable.kadan_cat_launcher,
-                contentDescription = null,
+            KadanCat(
+                variant = if (firstTask) {
+                    KadanCatVariant.CELEBRATE
+                } else {
+                    KadanCatVariant.CURIOUS
+                },
                 modifier = Modifier.size(if (firstTask) 84.dp else 52.dp)
             )
             DashboardText(
@@ -904,7 +907,7 @@ private fun DashboardNavigation(
             // lebih lebar (dulu label kepotong "Ho..."), dan spacer tengah
             // dilebarkan supaya FAB + tidak nabrak ikon kalender.
             NavigationItem(
-                R.drawable.kadan_cat_launcher, "Home", page == DashboardPage.Home,
+                kadanCatForNow().resId, "Home", page == DashboardPage.Home,
                 Modifier.weight(1.9f), showLabel = true, isMascot = true, reduceMotion = reduceMotion
             ) { onChangePage(DashboardPage.Home) }
             NavigationItem(
@@ -1031,14 +1034,10 @@ private fun AddTaskAction(onAddTask: () -> Unit, modifier: Modifier = Modifier, 
 
 @Composable
 private fun Mascot(modifier: Modifier) {
-    // kadan_cat_launcher = kucing yang sama, latar transparan (bukan PNG kotak biru).
-    // Di-downsample + cache (v2.0.4), bukan decode 512px penuh.
-    DownsampledImage(
-        resId = R.drawable.kadan_cat_launcher,
-        contentDescription = null,
-        modifier = modifier,
-        targetPx = 192
-    )
+    // v2.0.13: kucingnya berganti ekspresi tiap hari (malam =
+    // ngantuk), bukan PNG yang sama terus. Vector, jadi tidak
+    // perlu downsample/cache seperti PNG 512px dulu.
+    KadanCat(variant = kadanCatForNow(), modifier = modifier)
 }
 
 @Composable

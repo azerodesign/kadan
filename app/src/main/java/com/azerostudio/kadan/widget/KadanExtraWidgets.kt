@@ -106,6 +106,43 @@ object KadanWidgets {
                 .minByOrNull { (_, t) -> t }
     }
 
+    /*
+     * Kucing Kadan di widget (v2.0.13): ekspresi mengikuti
+     * keadaan nyata + jam, bukan stiker tetap. Malam = ngantuk,
+     * ada yang telat = fokus, semua beres = selebrasi, selain
+     * itu berganti tiap hari. Resource vector yang sama dengan
+     * varian di ui/KadanCat.kt.
+     */
+    internal fun catResForNow(): Int {
+        val now = LocalDateTime.now(KadanViewModel.ZONE)
+        if (now.hour >= 22 || now.hour < 5) return R.drawable.ic_kadan_cat_sleepy
+        val rotation = listOf(
+            R.drawable.ic_kadan_cat_happy,
+            R.drawable.ic_kadan_cat_open,
+            R.drawable.ic_kadan_cat_curious,
+            R.drawable.ic_kadan_cat_cool,
+            R.drawable.ic_kadan_cat_love,
+            R.drawable.ic_kadan_cat_shy,
+            R.drawable.ic_kadan_cat_celebrate
+        )
+        return rotation[(now.toLocalDate().toEpochDay() % rotation.size).toInt()]
+    }
+
+    internal fun catResForSeed(seed: Long): Int {
+        val all = listOf(
+            R.drawable.ic_kadan_cat_happy,
+            R.drawable.ic_kadan_cat_open,
+            R.drawable.ic_kadan_cat_sleepy,
+            R.drawable.ic_kadan_cat_focus,
+            R.drawable.ic_kadan_cat_celebrate,
+            R.drawable.ic_kadan_cat_curious,
+            R.drawable.ic_kadan_cat_love,
+            R.drawable.ic_kadan_cat_cool,
+            R.drawable.ic_kadan_cat_shy
+        )
+        return all[(((seed % all.size) + all.size) % all.size).toInt()]
+    }
+
     internal fun nextDetail(time: LocalDateTime, task: Task): String {
         val today = LocalDate.now(KadanViewModel.ZONE)
         val day = when (time.toLocalDate()) {
@@ -158,6 +195,14 @@ class StreakWidgetProvider : KadanBaseWidget() {
                 "Rekor ${info.best} hari · Freeze x${info.freezeStock}" +
                     if (info.doneToday > 0) " · hari ini sudah jalan" else ""
             )
+            views.setImageViewResource(
+                R.id.wstreak_cat,
+                when {
+                    info.current >= 7 -> R.drawable.ic_kadan_cat_celebrate
+                    info.current >= 1 -> R.drawable.ic_kadan_cat_happy
+                    else -> KadanWidgets.catResForNow()
+                }
+            )
             views.setTextViewText(
                 R.id.wstreak_week,
                 info.last7.joinToString(" ") { (_, state) ->
@@ -193,6 +238,16 @@ class NextReminderWidgetProvider : KadanBaseWidget() {
         try {
             val tasks = KadanDatabase.get(context).taskDao().getAll()
             val next = KadanWidgets.nextTask(tasks)
+            views.setImageViewResource(
+                R.id.wnext_cat,
+                when {
+                    next == null -> R.drawable.ic_kadan_cat_celebrate
+                    next.second.isBefore(
+                        LocalDateTime.now(KadanViewModel.ZONE)
+                    ) -> R.drawable.ic_kadan_cat_focus
+                    else -> KadanWidgets.catResForNow()
+                }
+            )
             if (next == null) {
                 views.setTextViewText(R.id.wnext_title, "Belum ada pengingat")
                 views.setTextViewText(R.id.wnext_detail, "Semua tugas beres. Santai.")
@@ -260,6 +315,15 @@ class TodayTasksWidgetProvider : KadanBaseWidget() {
             val doneToday = tasks.count {
                 it.isDone && it.dueDate == today.toEpochDay()
             }
+            views.setImageViewResource(
+                R.id.wtoday_cat,
+                when {
+                    due.any { it.dueDate < today.toEpochDay() } ->
+                        R.drawable.ic_kadan_cat_focus
+                    due.isEmpty() -> R.drawable.ic_kadan_cat_celebrate
+                    else -> KadanWidgets.catResForNow()
+                }
+            )
             views.setTextViewText(
                 R.id.wtoday_subtitle,
                 "${today.format(KadanWidgets.DAY_FORMAT)} · $doneToday selesai" +
@@ -323,6 +387,7 @@ class QuickActionsWidgetProvider : KadanBaseWidget() {
                 context, 744_002, NotificationHelper.EXTRA_OPEN_NOTES
             )
         )
+        views.setImageViewResource(R.id.wact_cat, KadanWidgets.catResForNow())
         views.setOnClickPendingIntent(
             R.id.wact_focus,
             KadanWidgets.activityIntent(
@@ -346,6 +411,14 @@ class KnoteWidgetProvider : KadanBaseWidget() {
         try {
             val notes = KadanDatabase.get(context).noteDao().getAll()
             val note = notes.firstOrNull()
+            views.setImageViewResource(
+                R.id.wknote_cat,
+                if (note == null) {
+                    R.drawable.ic_kadan_cat_curious
+                } else {
+                    KadanWidgets.catResForSeed(note.id)
+                }
+            )
             if (note == null) {
                 views.setTextViewText(R.id.wknote_title, "Belum ada knote")
                 views.setTextViewText(
@@ -388,6 +461,15 @@ class ProgressWidgetProvider : KadanBaseWidget() {
             val done = tasks.count { it.isDone }
             val total = tasks.size
             val pct = if (total == 0) 100 else done * 100 / total
+            views.setImageViewResource(
+                R.id.wprog_cat,
+                when {
+                    total > 0 && done == total ->
+                        R.drawable.ic_kadan_cat_celebrate
+                    total > 0 && done == 0 -> R.drawable.ic_kadan_cat_focus
+                    else -> KadanWidgets.catResForNow()
+                }
+            )
             views.setTextViewText(R.id.wprog_pct, "$pct%")
             views.setProgressBar(R.id.wprog_bar, 100, pct, false)
             views.setTextViewText(
