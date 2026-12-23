@@ -85,6 +85,21 @@ android {
         buildConfig = true
     }
 
+    // Test harness: Robolectric unit/screenshot tests run on the JVM
+    // (no emulator). Resources must be visible to Robolectric, and
+    // screenshot PNGs land in app/build/screenshots for CI artifacts.
+    testOptions {
+        unitTests {
+            isIncludeAndroidResources = true
+            all {
+                it.systemProperty(
+                    "kadan.screenshots.dir",
+                    layout.buildDirectory.dir("screenshots").get().asFile.absolutePath
+                )
+            }
+        }
+    }
+
     packaging {
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
@@ -110,4 +125,12 @@ dependencies {
     implementation(libs.androidx.datastore.preferences)
     // No WorkManager in v1: reminders use AlarmManager (see ReminderScheduler.kt).
     ksp(libs.androidx.room.compiler)
+
+    // Test harness only — nothing here ships in the APK.
+    testImplementation(libs.junit)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.androidx.test.ext.junit)
+    testImplementation(platform(libs.androidx.compose.bom))
+    testImplementation(libs.androidx.compose.ui.test.junit4)
+    debugImplementation(libs.androidx.compose.ui.test.manifest)
 }

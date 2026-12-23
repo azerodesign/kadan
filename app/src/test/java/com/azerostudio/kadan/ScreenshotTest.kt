@@ -1,0 +1,213 @@
+package com.azerostudio.kadan
+
+import android.graphics.Bitmap
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.isRoot
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodes
+import androidx.compose.ui.test.onNode
+import com.azerostudio.kadan.data.CustomCategory
+import com.azerostudio.kadan.data.CustomCategoryDao
+import com.azerostudio.kadan.data.CustomCategoryRepository
+import com.azerostudio.kadan.data.Note
+import com.azerostudio.kadan.data.NoteDao
+import com.azerostudio.kadan.data.NoteRepository
+import com.azerostudio.kadan.data.Task
+import com.azerostudio.kadan.data.TaskDao
+import com.azerostudio.kadan.data.TaskRepository
+import com.azerostudio.kadan.ui.HomeScreen
+import com.azerostudio.kadan.ui.KadanViewModel
+import com.azerostudio.kadan.ui.notes.NotesScreen
+import com.azerostudio.kadan.ui.theme.KadanTheme
+import com.azerostudio.kadan.ui.theme.ThemeMode
+import java.io.File
+import java.time.LocalDate
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/**
+ * Screenshot test dasar (test harness 2026-12-23): render layar
+ * utama + Knote di JVM via Robolectric native graphics, simpan PNG
+ * ke app/build/screenshots (di-upload sebagai artefak CI).
+ *
+ * Ini BUKAN golden/pixel-diff test — tujuannya bukti visual tiap
+ * push + jaring pengaman kalau layar crash saat render. Data
+ * contoh tetap (fake DAO), bukan database asli.
+ */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [34], qualifiers = "w411dp-h891dp")
+class ScreenshotTest {
+
+    @get:Rule
+    val compose = createComposeRule()
+
+    private val today: Long = LocalDate.now().toEpochDay()
+
+    private val sampleTasks = listOf(
+        Task(
+            id = 1, title = "PR matematika bab 4", category = "PR",
+            dueDate = today, dueTimeMinutes = 19 * 60,
+            priority = Task.PRIORITY_TINGGI, createdAt = 1
+        ),
+        Task(
+            id = 2, title = "Beli susu dan telur", category = "Belanja",
+            dueDate = today, dueTimeMinutes = 16 * 60 + 30, createdAt = 2
+        ),
+        Task(
+            id = 3, title = "Hafalan hadits 1", category = "Ibadah",
+            dueDate = today + 1, recurrence = Task.RECURRENCE_HARIAN,
+            isRecurring = true, createdAt = 3
+        )
+    )
+
+    private val sampleNotes = listOf(
+        Note(
+            id = 1, title = "Ide proyek", pinned = true,
+            body = "# Ide proyek\n\n- [ ] harness tes\n- [x] screenshot CI\n",
+            createdAt = 1, updatedAt = 3
+        ),
+        Note(
+            id = 2, title = "Belanja minggu ini",
+            body = "- susu\n- telur\n- kopi\n",
+            createdAt = 2, updatedAt = 2
+        )
+    )
+
+    private fun fakeViewModel(): KadanViewModel {
+        val taskDao = object : TaskDao {
+            override fun observeAll(): Flow<List<Task>> = flowOf(sampleTasks)
+            override suspend fun getAll(): List<Task> = sampleTasks
+            override suspend fun findOpenOccurrence(
+                title: String, recurrence: String, dueDate: Long
+            ): Task? = null
+            override suspend fun getById(id: Long): Task? =
+                sampleTasks.firstOrNull { it.id == id }
+            override suspend fun insert(task: Task): Long = task.id
+            override suspend fun update(task: Task) {}
+            override suspend fun delete(task: Task) {}
+        }
+        val noteDao = object : NoteDao {
+            override fun observeAll(): Flow<List<Note>> = flowOf(sampleNotes)
+            override suspend fun getAll(): List<Note> = sampleNotes
+            override suspend fun getById(id: Long): Note? =
+                sampleNotes.firstOrNull { it.id == id }
+            override suspend fun findByTitle(title: String): Note? =
+                sampleNotes.firstOrNull { it.title.equals(title, ignoreCase = true) }
+            override suspend fun search(query: String): List<Note> = sampleNotes
+            override suspend fun count(): Int = sampleNotes.size
+            override suspend fun insert(note: Note): Long = note.id
+            override suspend fun update(note: Note) {}
+            override suspend fun delete(note: Note) {}
+        }
+        val categoryDao = object : CustomCategoryDao {
+            override fun observeAll(): Flow<List<CustomCategory>> = flowOf(emptyList())
+            override suspend fun insert(category: CustomCategory): Long = 1
+        }
+        return KadanViewModel(
+            repository = TaskRepository(taskDao),
+            noteRepository = NoteRepository(noteDao),
+            customCategoryRepository = CustomCategoryRepository(categoryDao)
+        )
+    }
+
+    /** Tangkap root semantics terbesar (dialog Knote punya root sendiri). */
+    private fun captureLargestRoot(name: String) {
+        compose.mainClock.advanceTimeBy(1_000)
+        val roots: List<SemanticsNode> =
+            compose.onAllNodes(isRoot(), useUnmergedTree = true)
+                .fetchSemanticsNodes()
+        assertTrue("tidak ada root semantics untuk $name", roots.isNotEmpty())
+        val biggest = roots.maxByOrNull {
+            it.boundsInRoot.width * it.boundsInRoot.height
+        }!!
+        val bitmap: Bitmap = compose
+            .onNode(SemanticsMatcher("largestRoot") { it.id == biggest.id },
+                useUnmergedTree = true)
+            .captureToImage()
+            .asAndroidBitmap()
+        val dir = File(
+            System.getProperty("kadan.screenshots.dir") ?: "build/screenshots"
+        )
+        dir.mkdirs()
+        val out = File(dir, name)
+        out.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        println("SCREENSHOT $name ${bitmap.width}x${bitmap.height} ${out.length()} bytes -> ${out.absolutePath}")
+        assertTrue("screenshot $name terlalu kecil: ${out.length()} bytes",
+            out.length() > 10_000)
+    }
+
+    @Test
+    fun homeLight() {
+        // Animasi tak-berujung (kucing, countdown) bikin waitForIdle
+        // tidak pernah idle — bekukan jam, majukan manual secukupnya.
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            KadanTheme(darkTheme = false) {
+                HomeScreen(
+                    viewModel = fakeViewModel(),
+                    onOpenExactAlarmSettings = {},
+                    onOpenNotificationSettings = {},
+                    exactAlarmGranted = true,
+                    themeMode = ThemeMode.LIGHT,
+                    darkTheme = false,
+                    showReleaseNotes = false,
+                    onThemeModeChange = {},
+                    onDismissReleaseNotes = {}
+                )
+            }
+        }
+        captureLargestRoot("home-light.png")
+    }
+
+    @Test
+    fun homeDark() {
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            KadanTheme(darkTheme = true) {
+                HomeScreen(
+                    viewModel = fakeViewModel(),
+                    onOpenExactAlarmSettings = {},
+                    onOpenNotificationSettings = {},
+                    exactAlarmGranted = true,
+                    themeMode = ThemeMode.DARK,
+                    darkTheme = true,
+                    showReleaseNotes = false,
+                    onThemeModeChange = {},
+                    onDismissReleaseNotes = {}
+                )
+            }
+        }
+        captureLargestRoot("home-dark.png")
+    }
+
+    @Test
+    fun knoteList() {
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            KadanTheme(darkTheme = false) {
+                NotesScreen(
+                    notes = sampleNotes,
+                    onCreateNote = { _, _, onCreated -> onCreated(99) },
+                    onSaveNote = { _, _, _ -> },
+                    onTogglePinned = {},
+                    onDeleteNote = {},
+                    onUpdateNote = {},
+                    onDuplicateNote = { _, _, onCreated -> onCreated(100) },
+                    onBack = {}
+                )
+            }
+        }
+        captureLargestRoot("knote-list.png")
+    }
+}
