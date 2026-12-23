@@ -31,7 +31,8 @@ class KadanViewModel(
     private val repository: TaskRepository,
     private val noteRepository: NoteRepository,
     private val customCategoryRepository: CustomCategoryRepository,
-    private val onTaskSaved: (Task) -> Unit = {},
+    // Mengembalikan true hanya kalau alarm tepat terpasang (konfirmasi simpan jujur).
+    private val onTaskSaved: (Task) -> Boolean = { true },
     private val onTaskRemoved: (Long) -> Unit = {},
     private val onTaskSnoozed: (Task, Int) -> Unit = { _, _ -> },
     // v2.0.0: pengingat knote dijadwalkan/dibatalkan di MainActivity
@@ -232,7 +233,8 @@ class KadanViewModel(
         recurrence: String = Task.RECURRENCE_NONE,
         reminderMode: Int = Task.REMINDER_NOTIFIKASI,
         reminderOffsetMinutes: Int = 0,
-        existing: Task? = null
+        existing: Task? = null,
+        onSaved: ((Task, Boolean) -> Unit)? = null
     ) {
         viewModelScope.launch {
             val task = if (existing != null) {
@@ -269,8 +271,9 @@ class KadanViewModel(
                 repository.add(task)
             }
             val saved = task.copy(id = id)
-            onTaskSaved(saved)
+            val exactScheduled = onTaskSaved(saved)
             closeCapture()
+            onSaved?.invoke(saved, exactScheduled)
         }
     }
 

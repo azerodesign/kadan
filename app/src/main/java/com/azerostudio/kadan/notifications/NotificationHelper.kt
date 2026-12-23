@@ -383,7 +383,7 @@ object NotificationHelper {
             textIntent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
-        val body = notes.ifBlank { "Mode teks · $categoryLabel" }
+        val body = notes.ifBlank { "Pengingat layar penuh · $categoryLabel" }
         val builder = NotificationCompat.Builder(context, TEXT_CHANNEL_ID)
             .setSmallIcon(com.azerostudio.kadan.R.drawable.ic_stat_kadan)
             .setColor(ROYAL_BLUE)

@@ -14,7 +14,10 @@ import com.azerostudio.kadan.data.NoteRepository
 import com.azerostudio.kadan.data.Task
 import com.azerostudio.kadan.data.TaskDao
 import com.azerostudio.kadan.data.TaskRepository
+import com.azerostudio.kadan.ui.AccessOnboarding
 import com.azerostudio.kadan.ui.HomeScreen
+import com.azerostudio.kadan.ui.SavedReminderDialog
+import com.azerostudio.kadan.ui.savedReminderInfo
 import com.azerostudio.kadan.ui.KadanViewModel
 import com.azerostudio.kadan.ui.notes.NotesScreen
 import com.azerostudio.kadan.ui.theme.KadanTheme
@@ -80,15 +83,15 @@ class ScreenshotTest {
         )
     )
 
-    private fun fakeViewModel(): KadanViewModel {
+    private fun fakeViewModel(tasks: List<Task> = sampleTasks): KadanViewModel {
         val taskDao = object : TaskDao {
-            override fun observeAll(): Flow<List<Task>> = flowOf(sampleTasks)
-            override suspend fun getAll(): List<Task> = sampleTasks
+            override fun observeAll(): Flow<List<Task>> = flowOf(tasks)
+            override suspend fun getAll(): List<Task> = tasks
             override suspend fun findOpenOccurrence(
                 title: String, recurrence: String, dueDate: Long
             ): Task? = null
             override suspend fun getById(id: Long): Task? =
-                sampleTasks.firstOrNull { it.id == id }
+                tasks.firstOrNull { it.id == id }
             override suspend fun insert(task: Task): Long = task.id
             override suspend fun update(task: Task) {}
             override suspend fun delete(task: Task) {}
@@ -186,6 +189,68 @@ class ScreenshotTest {
             }
         }
         captureLargestRoot("home-dark.png")
+    }
+
+    /** Instalasi baru, notifikasi+alarm ditolak: Lanjut terlihat tanpa scroll. */
+    @Test
+    fun onboardingIzinDitolak() {
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            KadanTheme(darkTheme = false) {
+                AccessOnboarding(
+                    notificationsGranted = false,
+                    exactAlarmGranted = false,
+                    onNotifications = {},
+                    onExactAlarm = {},
+                    onContinue = {}
+                )
+            }
+        }
+        captureLargestRoot("onboarding-izin-ditolak.png")
+    }
+
+    /** Home kosong instalasi baru: satu tombol utama pengingat pertama. */
+    @Test
+    fun homeKosongPengingatPertama() {
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            KadanTheme(darkTheme = false) {
+                HomeScreen(
+                    viewModel = fakeViewModel(emptyList()),
+                    onOpenExactAlarmSettings = {},
+                    onOpenNotificationSettings = {},
+                    exactAlarmGranted = false,
+                    notificationsGranted = false,
+                    themeMode = ThemeMode.LIGHT,
+                    darkTheme = false,
+                    showReleaseNotes = false,
+                    onThemeModeChange = {},
+                    onDismissReleaseNotes = {}
+                )
+            }
+        }
+        captureLargestRoot("home-kosong.png")
+    }
+
+    /** Konfirmasi simpan saat notifikasi mati + alarm tidak tepat. */
+    @Test
+    fun konfirmasiSimpanIzinMati() {
+        compose.mainClock.autoAdvance = false
+        val task = Task(
+            id = 9, title = "Bawa buku", category = "PR",
+            dueDate = today + 1, dueTimeMinutes = 7 * 60, createdAt = 9
+        )
+        compose.setContent {
+            KadanTheme(darkTheme = false) {
+                SavedReminderDialog(
+                    info = savedReminderInfo(task, false, false, false),
+                    onOpenNotificationSettings = {},
+                    onOpenExactAlarmSettings = {},
+                    onDismiss = {}
+                )
+            }
+        }
+        captureLargestRoot("konfirmasi-simpan-izin-mati.png")
     }
 
     @Test

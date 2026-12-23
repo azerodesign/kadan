@@ -49,12 +49,11 @@ internal fun KadanUpdateCard(onDismiss: () -> Unit) {
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    "Mode chat baru + fix jam malem. Dynamic Island " +
-                        "dan sisanya tetap sama.",
+                    "Pengingat pertama lebih cepat dipasang dan jelas siap munculnya.",
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                UpdateRow(R.drawable.ic_kadan_chat, "Mode chat", "Ketuk ikon chat di header, lalu ketik kayak ngobrol: \"ingetin gw nanti jam 8 malem update muse, notif aja\". Kadan balas draft buat kamu cek — Simpan, Ubah (\"ganti alarm\", \"majukan 30 menit\", \"besok aja\"), atau Batal. Belum disimpan sebelum kamu konfirmasi, dan jam ambigu ditanya, nggak ditebak. Semua lokal/offline.")
-                UpdateRow(R.drawable.ic_kadan_alarm, "Fix jam 8 malem", "\"Jam 8 malem\" sekarang kebaca 20.00, bukan 08.00 lagi — di mode chat maupun mode Teks. Tanya \"besok gue ada tugas apa?\" juga bisa, dijawab dari tugasmu sendiri.")
+                UpdateRow(R.drawable.ic_kadan_notifications, "Siap muncul, jujur", "Sesudah simpan (form atau Chat) Kadan menampilkan tanggal, jam WIB, dan mode efektif pengingatmu. Kalau notifikasi mati atau alarm tepat belum diizinkan, dampaknya dijelaskan + ada tombol langsung ke pengaturannya.")
+                UpdateRow(R.drawable.ic_kadan_alarm, "Onboarding & Home ringkas", "Izin awal cuma notifikasi + alarm tepat waktu, tombol Lanjut selalu terlihat. Akses blokir Fokus diminta saat kamu memakainya. Di Home, Pengingat berikutnya sekarang di atas streak, dan labelnya jelas: Tulis satu kalimat vs Pengingat layar penuh.")
             }
         },
         confirmButton = {
