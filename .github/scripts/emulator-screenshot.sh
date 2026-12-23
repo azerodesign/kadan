@@ -30,7 +30,7 @@ for needle in sys.argv[1:]:
     # Exact text saja: substring pernah kena kata "lanjut" di paragraf
     # onboarding (tap no-op, screenshot home = onboarding lagi).
     m = re.search(
-        r'text="' + re.escape(needle) + r'"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',
+        r'(?:text|content-desc)="' + re.escape(needle) + r'"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',
         xml, re.IGNORECASE)
     if m:
         x = (int(m.group(1)) + int(m.group(3))) // 2
@@ -51,6 +51,8 @@ for i in 1 2 3; do
   sleep 1
 done
 sleep 4
+# Dialog catatan rilis ("Mulai pakai Kadan") muncul di atas Home.
+if tap_text "Mulai pakai Kadan"; then sleep 3; fi
 adb exec-out screencap -p > emulator-screenshots/02-home.png
 
 echo "== buka Knote (best-effort) =="
