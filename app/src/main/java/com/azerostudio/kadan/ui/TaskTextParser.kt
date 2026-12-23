@@ -165,7 +165,11 @@ internal object TaskTextParser {
             val relPatterns: List<Pair<String, (MatchResult) -> Long>> = listOf(
                 """\bsetengah\s+jam\s+lagi\b""" to { 30L },
                 """\bsejam\s+lagi\b""" to { 60L },
-                """\b(?:dalam\s+)?(\d{1,3})\s+menit(?:\s+lagi)?\b""" to
+                // Menit telanjang tanpa "lagi"/"dalam" = durasi
+                // ("latihan 30 menit"), bukan pengingat relatif.
+                """\b(\d{1,3})\s+menit\s+lagi\b""" to
+                    { it.groupValues[1].toLong() },
+                """\bdalam\s+(\d{1,3})\s+menit\b""" to
                     { it.groupValues[1].toLong() },
                 """\b(?:dalam\s+)?(\d{1,2})\s+jam\s+lagi\b""" to
                     { it.groupValues[1].toLong() * 60 },
