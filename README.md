@@ -1,4 +1,4 @@
-# Kadan — v2.0.9
+# Kadan — v2.0.10
 
 <p align="center"><img src="kadan-logo.png" alt="Logo Kadan" width="160"></p>
 
@@ -16,6 +16,24 @@ aplikasi yang nyamperin lewat notifikasi.
 - **Data:** Room, lokal saja. Tanpa login, tanpa sync, tanpa iklan.
 - **Ringan:** tanpa backend, tanpa gambar berat, target HP mid-range
   dengan storage terbatas.
+
+## Baru di v2.0.10 — poles quick chip, prioritas, ulangi
+
+Tiga fitur ini sebenarnya sudah ada sejak v1.7.0; v2.0.10 memoles
+celahnya, bukan bikin ulang:
+
+- **Quick chip jam** ("1 jam lagi", "Nanti malam", "Besok pagi") kini
+  menunjukkan jam hasilnya di label dan status terpilih, jadi kelihatan
+  chip mana yang aktif. Lewat jam 19.00 labelnya jujur jadi
+  "Besok malam · 19.00".
+- **Prioritas** Tinggi kini juga nongol duluan di widget (sebelumnya
+  widget urut jam saja), dan tugas tanpa jam diurutkan sebagai 08.00
+  sesuai jam pengingat default-nya.
+- **Ulangi** anti-duplikat: batal-centang lalu centang lagi tidak lagi
+  melahirkan kemunculan kembar.
+
+Termasuk perubahan v2.0.9 (Properti Knote bottom sheet) yang belum
+sempat dirilis terpisah. Tanpa migrasi DB — data lama utuh.
 
 ## Baru di v2.0.9 — Properti Knote pindah ke bottom sheet
 
