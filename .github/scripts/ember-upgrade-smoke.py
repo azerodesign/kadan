@@ -47,6 +47,7 @@ def find(text, tap=False, scroll=False, exact=False):
                     cx, cy = bounds(node)
                     if not (0 <= cx <= 1080 and 0 <= cy <= 1920):
                         continue
+                    print(f"find {text!r} at {cx},{cy} bounds={node.attrib.get('bounds')}")
                     if tap:
                         shell("input", "tap", str(cx), str(cy))
                     return
@@ -154,13 +155,21 @@ def main(baseline, candidate):
     # v3.2.1: Home 3 bagian langsung (label Pratinjau sudah dihapus).
     find("Tugas berikutnya")
     screenshot("ember-home-dark")
+    # Swipe pager 5 halaman: Home -> Tasks -> Calendar -> Knote -> Session.
+    for header, shot in [
+        ("Daftar tugas", "ember-tasks-dark"),
+        ("Tugas terjadwal", "ember-calendar-dark"),
+        ("Knote baru", "ember-knote-dark"),
+        ("KADAN SESSION", "ember-session-dark"),
+    ]:
+        shell("input", "swipe", "900", "960", "180", "960", "350")
+        find(header)
+        screenshot(shot)
+    # Kembali ke Tasks lewat navbar, buka editor fixture.
+    find("Home", tap=True, exact=True)
+    find("Tugas berikutnya")
     find("Semua tugas", tap=True, exact=True)
-    find(TITLE)
-    screenshot("ember-tasks-dark")
-    find("Kalender", tap=True, exact=True)
-    find(TITLE)
-    screenshot("ember-calendar-dark")
-    find("Semua tugas", tap=True, exact=True)
+    find("Daftar tugas")
     find(TITLE, tap=True)
     find("Ubah tugas")
     screenshot("compose-edit-handoff")
@@ -168,7 +177,7 @@ def main(baseline, candidate):
         "baselineVersionCode": int(baseline_version[1]),
         "candidateVersionCode": 70,
         "preserved": ["tasks", "notes", "custom categories", "onboarding preference"],
-        "verified": ["Ember Home 3 bagian", "Ember Tasks", "Ember Calendar", "Compose edit handoff"],
+        "verified": ["Ember Home 3 bagian", "Swipe Tasks", "Swipe Calendar", "Swipe Knote", "Swipe Session", "Compose edit handoff"],
     }, indent=2) + "\n")
 
 
