@@ -55,6 +55,18 @@ sleep 4
 if tap_text "Mulai pakai Kadan"; then sleep 3; fi
 adb exec-out screencap -p > emulator-screenshots/02-home.png
 
+echo "== swipe pager 5 halaman (best-effort, bukti v3.2.1) =="
+# Dari Home: geser kiri berurutan Tasks -> Calendar -> Knote -> Session.
+# Swipe horizontal di tengah layar; pager mengikuti jari + snap.
+for shot in 04-swipe-tasks 05-swipe-calendar 06-swipe-knote 07-swipe-session; do
+  adb shell input swipe 900 1200 180 1200 350
+  sleep 3
+  adb exec-out screencap -p > "emulator-screenshots/$shot.png"
+done
+# Kembali ke Home lewat navbar untuk screenshot Knote tap di bawah.
+tap_text "Home" || true
+sleep 2
+
 echo "== buka Knote (best-effort) =="
 if tap_text "Knote"; then
   sleep 4
