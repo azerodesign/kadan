@@ -4,6 +4,19 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
 
+// Kadan Ember semantic tokens. Existing logo and mascot assets remain unchanged.
+val EmberBackground = Color(0xFF100E0D)
+val EmberSurface = Color(0xFF191614)
+val EmberSurfaceRaised = Color(0xFF24201D)
+val EmberPrimary = Color(0xFFF47732)
+val EmberDeep = Color(0xFFC34B18)
+val EmberAmber = Color(0xFFFFB46E)
+val EmberCore = Color(0xFFFFE0B8)
+val EmberText = Color(0xFFFFF6EF)
+val EmberTextSecondary = Color(0xFFBDB0A6)
+val EmberBorder = Color(0xFF39312C)
+val EmberSuccess = Color(0xFF75C99A)
+
 /*
  * THE ONLY file in Kadan where literal colours may appear.
  *

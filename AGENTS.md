@@ -28,3 +28,7 @@ Panduan ini berlaku untuk seluruh repo. Baca [README](README.md) dan implementas
 - Untuk perubahan pengingat, cek buat, ubah, tunda, selesai, dan hapus sesuai alur yang terdampak. Pastikan jadwal lama dibatalkan saat perlu dan pengingat berulang tetap satu per kemunculan. Cek juga pemulihan setelah reboot jika penjadwalan berubah.
 - Untuk perubahan UI, lihat hasil render di emulator atau perangkat. Sertakan screenshot sebelum dan sesudah jika tata letak berubah. Untuk perubahan parser, uji contoh bahasa santai, hasil yang ambigu, dan koreksi waktu atau mode melalui pengujian yang ada.
 - Untuk perubahan alarm atau izin, uji di perangkat Android yang relevan, terutama Redmi/HyperOS. Catat perangkat, versi Android, status izin, dan hasil aktual. Laporkan dengan jelas apa yang sudah dicek di kode, CI, emulator, atau HP fisik.
+
+## Kadan Ember visual authority
+
+`DESIGN.md` is the primary visual authority for Kadan 3.0 UI/UX development. Read it before creating or modifying UI. The owner authorizes React Native migration for Kadan 3.0, while existing logo and cat mascot assets remain unchanged until a future branding update. Missing new branding assets are not a blocker.
