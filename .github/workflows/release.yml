@@ -2,7 +2,7 @@ name: Kadan signed release candidate
 
 on:
   push:
-    branches: [release-candidate/kadan-3.0]
+    branches: [release-candidate/kadan-2.7.0]
   workflow_dispatch:
 
 permissions:
@@ -15,6 +15,7 @@ defaults:
 jobs:
   candidate:
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -47,7 +48,7 @@ jobs:
           trap 'rm -f "$KADAN_KEYSTORE_PATH"' EXIT
           printf '%s' "$KADAN_KEYSTORE_B64" | base64 --decode > "$KADAN_KEYSTORE_PATH"
           gradle :app:assembleRelease --stacktrace
-      - name: Compare with the official v2.2.3 signing certificate
+      - name: Compare with the official production signing certificate
         run: |
           tools="$ANDROID_HOME/build-tools/37.0.0"
           apk=app/build/outputs/apk/release/app-release.apk
@@ -55,9 +56,14 @@ jobs:
           fingerprint=$(sed -n 's/^.*certificate SHA-256 digest: //p' <<< "$certificates" | sort -u)
           test "$fingerprint" = 13c191350bfaa8f3dda238a327952a2552ceeca2c175374a323218bee6184c20
           metadata=$("$tools/aapt" dump badging "$apk")
-          grep -F "package: name='com.azerostudio.kadan' versionCode='64' versionName='3.0.0'" <<< "$metadata"
+          grep -F "package: name='com.azerostudio.kadan' versionCode='65' versionName='2.7.0'" <<< "$metadata"
+      - name: Stage the verified universal APK
+        run: |
+          mkdir -p signed-candidate
+          cp app/build/outputs/apk/release/app-release.apk signed-candidate/Kadan-v2.7.0.apk
+          wc -c signed-candidate/Kadan-v2.7.0.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: kadan-3.0-signed-candidate
-          path: app/build/outputs/apk/release/app-release.apk
+          name: kadan-2.7.0-signed-candidate
+          path: signed-candidate/Kadan-v2.7.0.apk
           if-no-files-found: error

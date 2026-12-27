@@ -25,8 +25,8 @@ android {
         applicationId = "com.azerostudio.kadan"
         minSdk = 26
         targetSdk = 34
-        versionCode = 64
-        versionName = "3.0.0"
+        versionCode = 65
+        versionName = "2.7.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -113,6 +113,9 @@ android {
     }
 
     packaging {
+        // Keep a single updater APK for all existing ABIs. Android extracts these
+        // libraries at install time, reducing the over-the-air download size.
+        jniLibs.useLegacyPackaging = true
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
         }
