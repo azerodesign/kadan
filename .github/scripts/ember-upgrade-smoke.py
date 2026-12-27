@@ -9,6 +9,7 @@ import sys
 import tempfile
 import time
 import xml.etree.ElementTree as ET
+from zoneinfo import ZoneInfo
 from pathlib import Path
 
 PACKAGE = "com.azerostudio.kadan"
@@ -32,13 +33,16 @@ def bounds(node):
     return (x1 + x2) // 2, (y1 + y2) // 2
 
 
-def find(text, tap=False, scroll=False):
+def find(text, tap=False, scroll=False, exact=False):
     for trial in range(12):
         try:
             shell("uiautomator", "dump", "/sdcard/kadan-ci.xml")
             tree = ET.fromstring(adb("exec-out", "cat", "/sdcard/kadan-ci.xml"))
             for node in tree.iter("node"):
-                if any(text in node.get(attr, "") for attr in ("text", "content-desc")):
+                if any(
+                    (text == node.get(attr, "")) if exact else (text in node.get(attr, ""))
+                    for attr in ("text", "content-desc")
+                ):
                     if tap:
                         shell("input", "tap", *map(str, bounds(node)))
                     return
@@ -58,7 +62,7 @@ def copy_database(directory):
     directory.mkdir()
     for suffix in ("", "-wal", "-shm"):
         source = f"{DATA}/databases/kadan.db{suffix}"
-        if shell(f"test -f {source} && echo yes") == "yes":
+        if shell(f"if test -f {source}; then echo yes; fi") == "yes":
             adb("pull", source, str(directory / f"kadan.db{suffix}"))
     return directory / "kadan.db"
 
@@ -73,7 +77,7 @@ def snapshot(database):
 
 def seed(database):
     now = int(time.time() * 1000)
-    day = (datetime.date.today() - datetime.date(1970, 1, 1)).days
+    day = (datetime.datetime.now(ZoneInfo("Asia/Jakarta")).date() - datetime.date(1970, 1, 1)).days
     with sqlite3.connect(database) as db:
         db.execute(
             """INSERT INTO tasks
@@ -139,13 +143,13 @@ def main(baseline, candidate):
     find("Buka Kadan Ember", tap=True)
     find("Kadan Ember")
     screenshot("ember-home-dark")
-    find("Tugas", tap=True)
+    find("Tugas", tap=True, exact=True)
     find(TITLE)
     screenshot("ember-tasks-dark")
-    find("Kalender", tap=True)
-    find("Kalender")
+    find("Kalender", tap=True, exact=True)
+    find(TITLE)
     screenshot("ember-calendar-dark")
-    find("Tugas", tap=True)
+    find("Tugas", tap=True, exact=True)
     find(TITLE, tap=True)
     find("Ubah tugas")
     screenshot("compose-edit-handoff")
