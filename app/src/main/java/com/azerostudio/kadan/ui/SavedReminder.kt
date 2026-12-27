@@ -1,6 +1,13 @@
 package com.azerostudio.kadan.ui
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import com.azerostudio.kadan.R
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -127,6 +134,15 @@ internal fun SavedReminderDialog(
         },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Image(
+                    painter = painterResource(
+                        if (info.warningText() == null) R.drawable.kadan_mascot_success
+                        else R.drawable.kadan_mascot_error
+                    ),
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.size(72.dp).clip(RoundedCornerShape(percent = 28))
+                )
                 Text(info.summaryText(today), style = MaterialTheme.typography.bodyLarge)
                 info.warningText()?.let { warning ->
                     Text(

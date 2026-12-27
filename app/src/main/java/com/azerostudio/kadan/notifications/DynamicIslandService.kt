@@ -116,7 +116,7 @@ class DynamicIslandService : Service() {
         }
 
         pill.addView(ImageView(this).apply {
-            setImageResource(R.drawable.ic_kadan_cat_happy)
+            setImageResource(R.drawable.kadan_mascot_expression_happy)
             layoutParams = LinearLayout.LayoutParams(dp(34), dp(34))
             contentDescription = "Kucing Kadan"
         })

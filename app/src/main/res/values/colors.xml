@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Ember #C34B18: latar adaptive icon monogram K (DESIGN.md). -->
-    <color name="ic_launcher_background">#C34B18</color>
+    <color name="ic_launcher_background">#100E0D</color>
     <color name="ic_launcher_foreground">#FFFFFF</color>
 
     <!-- Ember v3.1.0 — cerminan token DESIGN.md untuk RemoteViews

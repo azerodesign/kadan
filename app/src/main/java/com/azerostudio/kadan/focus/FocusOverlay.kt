@@ -260,7 +260,7 @@ internal class FocusOverlay(private val context: Context, private val windowType
             // animasi bernapas menggambar ulang tekstur 1 MB.
             val bitmap = catBitmap(context)
             if (bitmap != null) setImageBitmap(bitmap)
-            else setImageResource(R.drawable.kadan_cat_launcher)
+            else setImageResource(R.drawable.kadan_mascot_expression_focus)
             scaleType = ImageView.ScaleType.FIT_CENTER
             contentDescription = "Kucing Kadan menemani sesi fokusmu"
             // Scale bernapas lewat hardware layer: transform GPU,
@@ -542,7 +542,7 @@ internal class FocusOverlay(private val context: Context, private val windowType
             cachedCatBitmap?.let { return it }
             val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
             BitmapFactory.decodeResource(
-                context.resources, R.drawable.kadan_cat_launcher, bounds
+                context.resources, R.drawable.kadan_mascot_expression_focus, bounds
             )
             var sample = 1
             while (bounds.outWidth / sample > 256 || bounds.outHeight / sample > 256) {
@@ -551,7 +551,7 @@ internal class FocusOverlay(private val context: Context, private val windowType
             val decoded = runCatching {
                 BitmapFactory.decodeResource(
                     context.resources,
-                    R.drawable.kadan_cat_launcher,
+                    R.drawable.kadan_mascot_expression_focus,
                     BitmapFactory.Options().apply { inSampleSize = sample }
                 )
             }.getOrNull()

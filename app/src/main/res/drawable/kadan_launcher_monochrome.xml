@@ -1,26 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Kadan 3.2.0: monogram K baru dari assets/brand/kadan-logo.svg
+     (import owner), diskala masuk safe zone adaptive icon.
+     Latar charcoal-ember ada di kadan_launcher_background. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="108dp"
-    android:height="108dp"
-    android:viewportWidth="108"
-    android:viewportHeight="108">
-    <!-- Kadan monochrome (themed icon) layer — alpha mask.
-      Monogram K v1.9.11: desain sama (kuping kucing + ekor lengkung,
-      putih di Ember #C34B18), diperkecil masuk safe zone adaptive
-      icon: bbox K ~32.7..75.3 x 31.2..76.8 di kanvas 108, sudut
-      terjauh r~31 dari pusat < radius safe zone 33, jadi mask
-      lingkaran/squircle launcher tidak memotong K. Foto/maskot
-      kucing di konten aplikasi tetap, ini cuma logo brand. -->
-    <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M32.71,31.18 L35.70,34.25 L37.07,33.50 L38.44,34.25 L41.43,31.18 L41.43,76.83 L32.71,76.83 Z" />
-    <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M39.18,53.17 L58.11,34.08 L69.98,34.08 L46.65,57.32 L39.18,60.64 Z" />
-    <path
-        android:strokeColor="#FFFFFF"
-        android:strokeWidth="7.47"
-        android:strokeLineCap="round"
-        android:fillColor="#00000000"
-        android:pathData="M42.50,56.49 C48.31,57.73 52.46,60.64 55.78,64.79 C58.69,69.36 61.59,72.67 64.91,72.51 C69.06,72.26 71.55,68.53 70.56,63.55 C69.73,59.39 65.74,57.15 62.01,58.40" />
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <group android:scaleX="0.068" android:scaleY="0.068"
+        android:translateX="17.28" android:translateY="17.28">
+        <path android:fillColor="#FFFFFF" android:pathData="M218.5,225.5 C310,213 418.5,232 418.5,328 L418.5,597.5 L835,191.5 L835,402 L418.5,792 L218.5,792 Z" />
+        <path android:fillColor="#FFFFFF" android:pathData="M835,577 C735,569 611,685 635,777 L835,777 Z" />
+    </group>
 </vector>

@@ -2,7 +2,10 @@ package com.azerostudio.kadan.ui
 
 import androidx.compose.foundation.Image
 import androidx.compose.runtime.Composable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import com.azerostudio.kadan.R
 import java.time.LocalDate
@@ -26,15 +29,15 @@ import java.time.ZoneId
  * RemoteViews widget (setImageViewResource) juga.
  */
 enum class KadanCatVariant(val resId: Int, val label: String) {
-    HAPPY(R.drawable.ic_kadan_cat_happy, "Kucing Kadan senang"),
-    OPEN(R.drawable.ic_kadan_cat_open, "Kucing Kadan menyapa"),
-    SLEEPY(R.drawable.ic_kadan_cat_sleepy, "Kucing Kadan ngantuk"),
-    FOCUS(R.drawable.ic_kadan_cat_focus, "Kucing Kadan fokus"),
-    CELEBRATE(R.drawable.ic_kadan_cat_celebrate, "Kucing Kadan selebrasi"),
-    CURIOUS(R.drawable.ic_kadan_cat_curious, "Kucing Kadan penasaran"),
-    LOVE(R.drawable.ic_kadan_cat_love, "Kucing Kadan jatuh cinta"),
-    COOL(R.drawable.ic_kadan_cat_cool, "Kucing Kadan cool"),
-    SHY(R.drawable.ic_kadan_cat_shy, "Kucing Kadan malu-malu")
+    HAPPY(R.drawable.kadan_mascot_expression_happy, "Kucing Kadan senang"),
+    OPEN(R.drawable.kadan_mascot_primary, "Kucing Kadan menyapa"),
+    SLEEPY(R.drawable.kadan_mascot_sleepy, "Kucing Kadan ngantuk"),
+    FOCUS(R.drawable.kadan_mascot_expression_focus, "Kucing Kadan fokus"),
+    CELEBRATE(R.drawable.kadan_mascot_success, "Kucing Kadan selebrasi"),
+    CURIOUS(R.drawable.kadan_mascot_empty_state, "Kucing Kadan penasaran"),
+    LOVE(R.drawable.kadan_mascot_excited, "Kucing Kadan jatuh cinta"),
+    COOL(R.drawable.kadan_mascot_relax, "Kucing Kadan cool"),
+    SHY(R.drawable.kadan_mascot_reading, "Kucing Kadan malu-malu")
 }
 
 /**
@@ -75,6 +78,7 @@ fun KadanCat(
     Image(
         painter = painterResource(variant.resId),
         contentDescription = contentDescription,
-        modifier = modifier
+        contentScale = ContentScale.Crop,
+        modifier = modifier.clip(RoundedCornerShape(percent = 28))
     )
 }

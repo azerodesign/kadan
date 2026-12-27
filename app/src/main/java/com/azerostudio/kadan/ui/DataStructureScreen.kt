@@ -3,6 +3,10 @@ package com.azerostudio.kadan.ui
 import android.text.format.Formatter
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -131,8 +135,16 @@ internal fun DataStructureScreen(onBack: () -> Unit) {
                             verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier.padding(top = 24.dp)
                         ) {
-                            CircularProgressIndicator(Modifier.size(28.dp))
+                            Image(
+                                painter = painterResource(R.drawable.kadan_mascot_loading),
+                                contentDescription = null,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.size(52.dp)
+                                    .clip(RoundedCornerShape(percent = 28))
+                            )
                             Spacer(Modifier.width(14.dp))
+                            CircularProgressIndicator(Modifier.size(22.dp))
+                            Spacer(Modifier.width(10.dp))
                             Text("Membaca database…", fontWeight = FontWeight.Bold)
                         }
                     }
