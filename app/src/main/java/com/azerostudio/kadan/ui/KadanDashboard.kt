@@ -94,6 +94,8 @@ import com.azerostudio.kadan.data.Task
 import com.azerostudio.kadan.notifications.ReminderScheduler
 import com.azerostudio.kadan.ui.theme.DarkDashboardColors
 import com.azerostudio.kadan.ui.theme.DashboardDeepOcean
+import com.azerostudio.kadan.ui.theme.EmberBackground
+import com.azerostudio.kadan.ui.theme.EmberCore
 import com.azerostudio.kadan.ui.theme.DashboardIce
 import com.azerostudio.kadan.ui.theme.DashboardNav
 import com.azerostudio.kadan.ui.theme.DashboardNavInk
@@ -509,15 +511,13 @@ private fun ReminderCard(task: Task?, today: LocalDate, onFocusTask: (Task) -> U
     // Compact v1.9.5: min 118dp -> 84dp (dari 146dp sebelum v1.9.4).
     // Tombol pindah ke kanan sejajar teks, bukan baris sendiri di bawah.
     val ctaInteraction = remember { MutableInteractionSource() }
-    Box(
-        Modifier.fillMaxWidth()
-            .heightIn(min = 84.dp)
-            .clip(RoundedCornerShape(16.dp))
-            .background(Brush.verticalGradient(listOf(DashboardOcean, DashboardDeepOcean)))
+    LuminousCard(
+        modifier = Modifier.fillMaxWidth(),
+        variant = LuminousVariant.Ember
     ) {
         DashboardIcon(
             R.drawable.ic_dashboard_schedule,
-            DashboardIce.copy(alpha = 0.16f),
+            EmberCore.copy(alpha = 0.16f),
             modifier = Modifier.align(Alignment.BottomEnd).offset(x = 20.dp, y = 20.dp).size(84.dp)
         )
         Row(
@@ -526,12 +526,12 @@ private fun ReminderCard(task: Task?, today: LocalDate, onFocusTask: (Task) -> U
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                DashboardText("Pengingat berikutnya", 12, FontWeight.ExtraBold, DashboardIce)
+                DashboardText("Pengingat berikutnya", 12, FontWeight.ExtraBold, EmberCore)
                 DashboardText(
                     task?.title ?: "Belum ada pengingat",
                     19,
                     FontWeight.ExtraBold,
-                    DashboardIce,
+                    EmberCore,
                     maxLines = 1
                 )
                 if (task != null) {
@@ -541,17 +541,17 @@ private fun ReminderCard(task: Task?, today: LocalDate, onFocusTask: (Task) -> U
                         reminderTime.format(DashboardTime) + " WIB",
                         task.category
                     ).joinToString(" · ")
-                    DashboardText(reminderDetails, 13, color = DashboardIce, maxLines = 1)
+                    DashboardText(reminderDetails, 13, color = EmberCore, maxLines = 1)
                 } else {
-                    DashboardText("Tambah tugas, Kadan yang ingatkan", 13, color = DashboardIce, maxLines = 1)
+                    DashboardText("Tambah tugas, Kadan yang ingatkan", 13, color = EmberCore, maxLines = 1)
                 }
             }
             Surface(
                 onClick = { if (task != null) onFocusTask(task) else onAddTask() },
                 interactionSource = ctaInteraction,
                 modifier = Modifier.heightIn(min = 40.dp).pressScale(ctaInteraction, reduceMotion, 0.95f),
-                color = DashboardIce,
-                contentColor = DashboardNav,
+                color = EmberCore,
+                contentColor = EmberBackground,
                 shape = RoundedCornerShape(10.dp)
             ) {
                 Row(
@@ -561,12 +561,11 @@ private fun ReminderCard(task: Task?, today: LocalDate, onFocusTask: (Task) -> U
                 ) {
                     DashboardIcon(
                         if (task != null) R.drawable.ic_dashboard_play_arrow else R.drawable.ic_dashboard_add,
-                        DashboardNav,
-                        modifier = Modifier.size(18.dp)
+                        EmberBackground,
                     )
                     DashboardText(
                         if (task != null) "Fokus" else "Tambah",
-                        13, FontWeight.ExtraBold, DashboardNav, maxLines = 1
+                        13, FontWeight.ExtraBold, EmberBackground, maxLines = 1
                     )
                 }
             }
