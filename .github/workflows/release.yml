@@ -1,0 +1,63 @@
+name: Kadan signed release candidate
+
+on:
+  push:
+    branches: [release-candidate/kadan-3.0]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  candidate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.4.1'
+      - name: Install toolchain and JavaScript dependencies
+        run: |
+          sdkmanager "platform-tools" "platforms;android-37.0" "build-tools;37.0.0" "ndk;28.2.13676358" "cmake;3.22.1"
+          npm ci
+      - name: Run regression checks
+        run: |
+          npm run typecheck
+          gradle :app:testDebugUnitTest --stacktrace
+      - name: Build signed release candidate
+        env:
+          KADAN_KEYSTORE_B64: ${{ secrets.KADAN_KEYSTORE_B64 }}
+          KADAN_KEYSTORE_PASSWORD: ${{ secrets.KADAN_KEYSTORE_PASSWORD }}
+        run: |
+          test -n "$KADAN_KEYSTORE_B64" && test -n "$KADAN_KEYSTORE_PASSWORD"
+          umask 077
+          export KADAN_KEYSTORE_PATH="$RUNNER_TEMP/kadan.p12"
+          trap 'rm -f "$KADAN_KEYSTORE_PATH"' EXIT
+          printf '%s' "$KADAN_KEYSTORE_B64" | base64 --decode > "$KADAN_KEYSTORE_PATH"
+          gradle :app:assembleRelease --stacktrace
+      - name: Compare with the official v2.2.3 signing certificate
+        run: |
+          tools="$ANDROID_HOME/build-tools/37.0.0"
+          apk=app/build/outputs/apk/release/app-release.apk
+          certificates=$("$tools/apksigner" verify --print-certs "$apk")
+          fingerprint=$(sed -n 's/^.*certificate SHA-256 digest: //p' <<< "$certificates" | sort -u)
+          test "$fingerprint" = 13c191350bfaa8f3dda238a327952a2552ceeca2c175374a323218bee6184c20
+          metadata=$("$tools/aapt" dump badging "$apk")
+          grep -F "package: name='com.azerostudio.kadan' versionCode='64' versionName='3.0.0'" <<< "$metadata"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kadan-3.0-signed-candidate
+          path: app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error

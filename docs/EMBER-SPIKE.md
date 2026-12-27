@@ -52,3 +52,11 @@ The spike APK is the minified debug build with four ABIs. It adds 116,492,422 by
 **Rollback:** Keep the Compose route as default and leave the preview unopened, or remove the optional settings entry in a recovery build. A signed upgrade can be reversed on test devices with a Compose-only recovery APK signed by the same key and with a higher version code. The recovery build should reuse Room v7 and be tested with the upgraded fixture data. Do not uninstall to roll back when testing data preservation.
 
 **Next gate:** Verify build and signed upgrade, native parity, and the provisional device budgets before approving another route or any RN write commands. Production publication and merging into main are outside this spike.
+
+## 3.0 continuation
+
+The Android Ember entry now provides Home, Tasks, and a day-grouped Calendar. It uses the existing Room query for task rows and returns to the native task editor, capture, Focus, Knote, Chat, or Settings through an activity result. Those flows still use Compose. Keep notification and widget entry points on MainActivity. The Compose fallback now uses a warm Ember palette and a restrained luminous next-reminder card adapted from Jcode’s recovered branch.
+
+Swap the Android wordmark and splash mascot through the drawable aliases in `app/src/main/res/values/ember_brand.xml`. The launcher icon and character variants continue to use the existing Android assets.
+
+The signed-candidate workflow adapts Jcode’s signing setup to the React Native toolchain. It uses the existing Actions secrets, verifies the official v2.2.3 certificate and the 3.0.0 package identity, and uploads an Actions artifact. It has no publishing step. A matching certificate establishes APK identity. To verify data preservation, install v2.2.3 on a test device, seed the fixtures above, and upgrade in place to the signed candidate. Record the results before publishing a GitHub release.

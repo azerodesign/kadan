@@ -17,7 +17,7 @@
 # "Failed to find package 'tools'" / sdkmanager exit code 1 — the
 # obsolete 'tools' package no longer exists. ubuntu-latest runners
 # already ship an Android SDK, so this workflow only ensures the
-# exact platform/build-tools Kadan needs (compileSdk/targetSdk 34)
+# exact platform/build-tools Kadan needs (compileSdk 37 and targetSdk 34)
 # are installed via the runner's own cmdline-tools sdkmanager.
 #
 # The debug APK is uploaded as an artifact named "kadan-debug-apk".
@@ -43,6 +43,14 @@ jobs:
       - name: Check out
         uses: actions/checkout@v4
 
+      - name: Set up Node and install dependencies
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+
+      - run: npm ci
+
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
@@ -57,12 +65,12 @@ jobs:
           done
           if [ -z "$SDKMANAGER" ]; then echo "sdkmanager not found under \$ANDROID_HOME/cmdline-tools"; exit 1; fi
           yes | "$SDKMANAGER" --licenses > /dev/null || true
-          "$SDKMANAGER" "platform-tools" "platforms;android-34" "build-tools;34.0.0"
+          "$SDKMANAGER" "platform-tools" "platforms;android-37.0" "build-tools;37.0.0" "ndk;28.2.13676358" "cmake;3.22.1"
 
       - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v3
+        uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: "8.7"
+          gradle-version: "9.4.1"
 
       - name: Decode stable signing keystore
         env:

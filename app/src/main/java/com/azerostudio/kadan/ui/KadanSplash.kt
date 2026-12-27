@@ -2,6 +2,7 @@ package com.azerostudio.kadan.ui
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -29,11 +30,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.azerostudio.kadan.R
 import com.azerostudio.kadan.ui.theme.DashboardIce
 import com.azerostudio.kadan.ui.theme.KadanFocusDarkBackground
 import com.azerostudio.kadan.ui.theme.RoyalBluePale
@@ -43,10 +46,8 @@ import kotlinx.coroutines.delay
  * Splash Kadan (v2.1.1) — lapisan Compose di atas splash sistem.
  *
  * Splash sistem (values-v31/themes.xml) sekarang charcoal Ember + kucing, bukan royal terang full-screen. Lapisan ini
- * melanjutkan momen yang sama begitu Compose siap: kucing varian
- * hari ini (malam = ngantuk, sama seperti header/widget) muncul
- * halus di dalam ring tipis, wordmark "Kadan", tagline pendek,
- * dan garis progres tipis. Total ±800ms lalu fade keluar.
+ * melanjutkan momen yang sama begitu Compose siap: maskot tampil
+ * dengan wordmark, tagline, dan aksen tipis. Transisi berlangsung sekitar 400ms.
  *
  * Tidak memperlambat startup: konten di bawahnya tetap
  * ter-compose + memuat data selama splash tampil, ketuk layar
@@ -66,11 +67,11 @@ internal fun KadanSplash(reduceMotion: Boolean, onDone: () -> Unit) {
             onDone()
             return@LaunchedEffect
         }
-        enter.animateTo(1f, tween(durationMillis = 260))
-        delay(380)
+        enter.animateTo(1f, tween(durationMillis = 150))
+        delay(120)
         if (!leaving) {
             leaving = true
-            exit.animateTo(0f, tween(durationMillis = 160))
+            exit.animateTo(0f, tween(durationMillis = 130))
             onDone()
         }
     }
@@ -109,10 +110,10 @@ internal fun KadanSplash(reduceMotion: Boolean, onDone: () -> Unit) {
                             CircleShape
                         )
                 )
-                KadanCat(
-                    variant = kadanCatForNow(),
-                    modifier = Modifier.size(118.dp),
-                    contentDescription = "Kucing Kadan"
+                Image(
+                    painter = painterResource(R.drawable.kadan_brand_mascot),
+                    contentDescription = null,
+                    modifier = Modifier.size(118.dp)
                 )
             }
             Text(

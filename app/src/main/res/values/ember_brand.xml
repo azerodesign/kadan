@@ -2,6 +2,7 @@
 <resources>
     <color name="kadan_ember_background">#100E0D</color>
     <color name="kadan_ember_canvas_light">#FBF5EF</color>
+    <color name="kadan_ember_splash_accent">#67270F</color>
     <item type="drawable" name="kadan_brand_logo">@drawable/kadan_logo</item>
-    <item type="drawable" name="kadan_brand_mascot">@drawable/kadan_cat_launcher</item>
+    <item type="drawable" name="kadan_brand_mascot">@drawable/ic_kadan_cat_happy</item>
 </resources>

@@ -8,7 +8,7 @@
         <item name="android:windowBackground">@color/kadan_ember_background</item>
         <item name="android:windowLightStatusBar">false</item>
         <item name="android:windowSplashScreenBackground">@color/kadan_ember_background</item>
-        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_kadan_cat_happy</item>
-        <item name="android:windowSplashScreenIconBackgroundColor">#67270F</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/kadan_brand_mascot</item>
+        <item name="android:windowSplashScreenIconBackgroundColor">@color/kadan_ember_splash_accent</item>
     </style>
 </resources>

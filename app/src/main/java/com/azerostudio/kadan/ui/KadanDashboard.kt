@@ -184,7 +184,7 @@ internal fun KadanDashboard(
                         item {
                             DashboardHeader(onOpenSettings, onOpenNotes, onOpenChat)
                             if (onOpenEmber != null) {
-                                androidx.compose.material3.TextButton(onClick = onOpenEmber) {
+                                TextButton(onClick = onOpenEmber) {
                                     Text("Buka Kadan Ember")
                                 }
                             }
@@ -515,15 +515,11 @@ private fun ReminderCard(task: Task?, today: LocalDate, onFocusTask: (Task) -> U
     // Compact v1.9.5: min 118dp -> 84dp (dari 146dp sebelum v1.9.4).
     // Tombol pindah ke kanan sejajar teks, bukan baris sendiri di bawah.
     val ctaInteraction = remember { MutableInteractionSource() }
-    Box(
-        Modifier.fillMaxWidth()
-            .heightIn(min = 84.dp)
-            .clip(RoundedCornerShape(16.dp))
-            .background(Brush.verticalGradient(listOf(DashboardOcean, DashboardDeepOcean)))
-    ) {
+    val colors = MaterialTheme.colorScheme
+    LuminousCard(Modifier.fillMaxWidth().heightIn(min = 84.dp)) {
         DashboardIcon(
             R.drawable.ic_dashboard_schedule,
-            DashboardIce.copy(alpha = 0.16f),
+            colors.primary.copy(alpha = 0.12f),
             modifier = Modifier.align(Alignment.BottomEnd).offset(x = 20.dp, y = 20.dp).size(84.dp)
         )
         Row(
@@ -532,12 +528,12 @@ private fun ReminderCard(task: Task?, today: LocalDate, onFocusTask: (Task) -> U
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                DashboardText("Pengingat berikutnya", 12, FontWeight.ExtraBold, DashboardIce)
+                DashboardText("Pengingat berikutnya", 12, FontWeight.ExtraBold, colors.onSurface)
                 DashboardText(
                     task?.title ?: "Belum ada pengingat",
                     19,
                     FontWeight.ExtraBold,
-                    DashboardIce,
+                    colors.onSurface,
                     maxLines = 1
                 )
                 if (task != null) {
@@ -547,17 +543,17 @@ private fun ReminderCard(task: Task?, today: LocalDate, onFocusTask: (Task) -> U
                         reminderTime.format(DashboardTime) + " WIB",
                         task.category
                     ).joinToString(" · ")
-                    DashboardText(reminderDetails, 13, color = DashboardIce, maxLines = 1)
+                    DashboardText(reminderDetails, 13, color = colors.onSurface, maxLines = 1)
                 } else {
-                    DashboardText("Tambah tugas, Kadan yang ingatkan", 13, color = DashboardIce, maxLines = 1)
+                    DashboardText("Tambah tugas, Kadan yang ingatkan", 13, color = colors.onSurface, maxLines = 1)
                 }
             }
             Surface(
                 onClick = { if (task != null) onFocusTask(task) else onAddTask() },
                 interactionSource = ctaInteraction,
                 modifier = Modifier.heightIn(min = 40.dp).pressScale(ctaInteraction, reduceMotion, 0.95f),
-                color = DashboardIce,
-                contentColor = DashboardNav,
+                color = colors.primaryContainer,
+                contentColor = colors.onPrimaryContainer,
                 shape = RoundedCornerShape(10.dp)
             ) {
                 Row(
@@ -567,12 +563,12 @@ private fun ReminderCard(task: Task?, today: LocalDate, onFocusTask: (Task) -> U
                 ) {
                     DashboardIcon(
                         if (task != null) R.drawable.ic_dashboard_play_arrow else R.drawable.ic_dashboard_add,
-                        DashboardNav,
+                        colors.onPrimaryContainer,
                         modifier = Modifier.size(18.dp)
                     )
                     DashboardText(
                         if (task != null) "Fokus" else "Tambah",
-                        13, FontWeight.ExtraBold, DashboardNav, maxLines = 1
+                        13, FontWeight.ExtraBold, colors.onPrimaryContainer, maxLines = 1
                     )
                 }
             }

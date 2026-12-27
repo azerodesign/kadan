@@ -15,3 +15,6 @@ app/build/
 # React Native local dependencies.
 node_modules/
 .cxx/
+
+# Kotlin Gradle plugin local state.
+.kotlin/

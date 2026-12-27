@@ -45,6 +45,14 @@ jobs:
       - name: Check out
         uses: actions/checkout@v4
 
+      - name: Set up Node and install dependencies
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+
+      - run: npm ci
+
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
@@ -59,12 +67,12 @@ jobs:
           done
           if [ -z "$SDKMANAGER" ]; then echo "sdkmanager not found"; exit 1; fi
           yes | "$SDKMANAGER" --licenses > /dev/null || true
-          "$SDKMANAGER" "platform-tools" "platforms;android-34" "build-tools;34.0.0"
+          "$SDKMANAGER" "platform-tools" "platforms;android-37.0" "build-tools;37.0.0" "ndk;28.2.13676358" "cmake;3.22.1"
 
       - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v3
+        uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: "8.7"
+          gradle-version: "9.4.1"
 
       - name: Run unit + Robolectric screenshot tests
         run: gradle testDebugUnitTest --stacktrace || gradle testDebugUnitTest --stacktrace
@@ -94,6 +102,14 @@ jobs:
       - name: Check out
         uses: actions/checkout@v4
 
+      - name: Set up Node and install dependencies
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+
+      - run: npm ci
+
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
@@ -108,12 +124,12 @@ jobs:
           done
           if [ -z "$SDKMANAGER" ]; then echo "sdkmanager not found"; exit 1; fi
           yes | "$SDKMANAGER" --licenses > /dev/null || true
-          "$SDKMANAGER" "platform-tools" "platforms;android-34" "build-tools;34.0.0"
+          "$SDKMANAGER" "platform-tools" "platforms;android-37.0" "build-tools;37.0.0" "ndk;28.2.13676358" "cmake;3.22.1"
 
       - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v3
+        uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: "8.7"
+          gradle-version: "9.4.1"
 
       - name: Build debug APK
         if: github.event_name != 'release' && inputs.apk_source != 'release-latest'
