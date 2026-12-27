@@ -49,19 +49,16 @@ internal fun KadanUpdateCard(onDismiss: () -> Unit) {
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    "Ember Preview tersedia di versi ini.",
+                    "Ember kini jadi tampilan utama Kadan, dan pengingat pertamamu lebih cepat dipasang serta jelas siap munculnya.",
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 UpdateRow(
                     R.drawable.ic_kadan_checklist,
-                    "Coba tampilan Ember",
-                    "Ketuk Buka Kadan Ember di Home untuk melihat tugas dan kalender dengan tema terang atau gelap."
+                    "Tampilan Ember",
+                    "Seluruh aplikasi kini memakai identitas Ember: gelap hangat, aksen oranye, dan maskot kucing Kadan."
                 )
-                UpdateRow(
-                    R.drawable.ic_dashboard_settings,
-                    "Akses ke fitur Kadan",
-                    "Buka pengingat, Fokus, Knote, Chat, dan Pengaturan dari menu yang sudah tersedia."
-                )
+                UpdateRow(R.drawable.ic_kadan_notifications, "Siap muncul, jujur", "Sesudah simpan (form atau Chat) Kadan menampilkan tanggal, jam WIB, dan mode efektif pengingatmu. Kalau notifikasi mati atau alarm tepat belum diizinkan, dampaknya dijelaskan + ada tombol langsung ke pengaturannya.")
+                UpdateRow(R.drawable.ic_kadan_alarm, "Onboarding & Home ringkas", "Izin awal cuma notifikasi + alarm tepat waktu, tombol Lanjut selalu terlihat. Akses blokir Fokus diminta saat kamu memakainya. Di Home, Pengingat berikutnya sekarang di atas streak, dan labelnya jelas: Tulis satu kalimat vs Pengingat layar penuh.")
             }
         },
         confirmButton = {

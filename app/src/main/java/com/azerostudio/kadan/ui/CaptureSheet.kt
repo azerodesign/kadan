@@ -280,7 +280,7 @@ fun CaptureSheet(
                                 modifier = Modifier.size(17.dp)
                             )
                         },
-                        label = { Text("Teks") }
+                        label = { Text("Tulis satu kalimat") }
                     )
                 }
             }
@@ -289,7 +289,7 @@ fun CaptureSheet(
                 OutlinedTextField(
                     value = textInput,
                     onValueChange = { textInput = it },
-                    label = { Text("Tulis tugasnya dalam satu baris") },
+                    label = { Text("Tulis satu kalimat") },
                     placeholder = { Text("Ingetin bawa buku besok jam 7") },
                     supportingText = {
                         Text("Tulis kayak ngobrol: besok jam 2 siang lewat 15 menit, ingatkan 1 jam sebelumnya — semua dibaca otomatis")
@@ -410,8 +410,8 @@ fun CaptureSheet(
                                     "Siap, " + LocalDate.ofEpochDay(dueDateEpochDay).format(
                                         DateTimeFormatter.ofPattern("EEE, d MMM", Locale("id", "ID"))
                                     ) + " " + "%02d.%02d WIB".format(dueTimeMinutes / 60, dueTimeMinutes % 60) +
-                                        " — " + title.ifBlank { "tugas" } + ", pengingat " +
-                                        if (reminderMode == Task.REMINDER_ALARM) "alarm" else "notifikasi" +
+                                        " — " + title.ifBlank { "tugas" } + ", mode " +
+                                        reminderModeLabel(reminderMode).lowercase() +
                                         ". Simpan, atau koreksi dulu?"
                                 },
                                 style = MaterialTheme.typography.bodyMedium
@@ -720,7 +720,7 @@ fun CaptureSheet(
                         // buka picker kalau jam belum diset.
                         if (dueTimeMinutes < 0) showTimePicker = true
                     },
-                    label = { Text("Mode teks") },
+                    label = { Text("Pengingat layar penuh") },
                     leadingIcon = {
                         Icon(
                             painterResource(R.drawable.ic_kadan_text),
@@ -912,7 +912,7 @@ fun CaptureSheet(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     if (title.isBlank()) {
                         Text(
-                            if (textMode) "tulis tugasnya dulu" else "isi judul dulu",
+                            if (textMode) "tulis satu kalimat dulu" else "isi judul dulu",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )

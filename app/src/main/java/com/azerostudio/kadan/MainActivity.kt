@@ -95,8 +95,9 @@ class MainActivity : ComponentActivity() {
                     noteRepository = NoteRepository(database.noteDao()),
                     customCategoryRepository = CustomCategoryRepository(database.customCategoryDao()),
                     onTaskSaved = { task ->
-                        ReminderScheduler.scheduleDue(applicationContext, task)
+                        val exact = ReminderScheduler.scheduleDue(applicationContext, task)
                         KadanWidgetProvider.requestUpdate(applicationContext)
+                        exact
                     },
                     onTaskRemoved = { taskId ->
                         ReminderScheduler.cancelDue(applicationContext, taskId)
@@ -147,9 +148,6 @@ class MainActivity : ComponentActivity() {
             val alarmGranted = androidx.compose.runtime.remember(refresh) {
                 ReminderScheduler.canScheduleExactAlarms(this)
             }
-            val overlayGranted = androidx.compose.runtime.remember(refresh) {
-                Settings.canDrawOverlays(this)
-            }
             val accessibilityGranted = androidx.compose.runtime.remember(refresh) {
                 isFocusAccessibilityEnabled(this)
             }
@@ -168,8 +166,6 @@ class MainActivity : ComponentActivity() {
                     AccessOnboarding(
                         notificationsGranted = notificationsGranted,
                         exactAlarmGranted = alarmGranted,
-                        overlayGranted = overlayGranted,
-                        accessibilityGranted = accessibilityGranted,
                         onNotifications = {
                             val prefs = getSharedPreferences("kadan_access_setup", MODE_PRIVATE)
                             val permissionMissing = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
@@ -182,13 +178,6 @@ class MainActivity : ComponentActivity() {
                             }
                         },
                         onExactAlarm = { ReminderScheduler.openExactAlarmSettings(this@MainActivity) },
-                        onOverlay = {
-                            startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
-                        },
-                        onAccessibility = { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) },
-                        onOpenAppInfo = {
-                            startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
-                        },
                         onContinue = {
                             getSharedPreferences("kadan_access_setup", MODE_PRIVATE).edit()
                                 .putBoolean("complete", true).apply()

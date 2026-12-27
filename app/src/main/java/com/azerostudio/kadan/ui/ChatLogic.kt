@@ -461,7 +461,7 @@ internal class ChatEngine(
 
         fun modeLabel(mode: Int): String = when (mode) {
             Task.REMINDER_ALARM -> "Alarm suara"
-            Task.REMINDER_TEKS -> "Mode teks"
+            Task.REMINDER_TEKS -> "Pengingat layar penuh"
             else -> "Notifikasi saja"
         }
 

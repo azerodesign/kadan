@@ -248,7 +248,7 @@ class StreakWeekWidgetProvider : KadanBaseWidget() {
                     )
                     row.setInt(
                         R.id.wsweek_check, "setColorFilter",
-                        if (dueToday) 0xFFFFB74D.toInt() else 0xFF8FA9FF.toInt()
+                        if (dueToday) 0xFFFFB74D.toInt() else 0xFFFFB46E.toInt()
                     )
                     // Lingkaran Sen-Min: penuh = rutinitas ini
                     // selesai hari itu, ring oranye = hari ini,
@@ -365,10 +365,10 @@ class StreakCalendarWidgetProvider : KadanBaseWidget() {
                             when {
                                 epoch in info.doneDays ||
                                     epoch in info.frozenDaySet ->
-                                    0xFF0A1E66.toInt()
+                                    0xFF321509.toInt()
                                 date == today -> 0xFFFFB74D.toInt()
-                                date.isAfter(today) -> 0xFF8FA9FF.toInt()
-                                else -> 0xFFEEF2FF.toInt()
+                                date.isAfter(today) -> 0xFFFFB46E.toInt()
+                                else -> 0xFFFFF6EF.toInt()
                             }
                         )
                     }

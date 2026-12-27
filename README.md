@@ -1,4 +1,4 @@
-# Kadan — v2.2.3
+# Kadan — v3.1.0 Ember
 
 <p align="center"><img src="kadan-logo.png" alt="Logo Kadan" width="160"></p>
 
@@ -16,6 +16,19 @@ aplikasi yang nyamperin lewat notifikasi.
 - **Data:** Room, lokal saja. Tanpa login, tanpa sync, tanpa iklan.
 - **Ringan:** tanpa backend, tanpa gambar berat, target HP mid-range
   dengan storage terbatas.
+
+## Baru di v3.1.0 — Ember jadi identitas utama
+
+- `main` adalah satu-satunya sumber kebenaran; rilis resmi berasal dari
+  commit `main` terverifikasi dan ditandai Git tag.
+- Full rebranding Ember sesuai `DESIGN.md`: tema terang/gelap, launcher,
+  splash, widget, notifikasi, Dynamic Island, dan overlay Fokus memakai
+  token Ember (gelap hangat #100E0D, aksen #F47732, amber #FFB46E).
+- Pengingat pertama lebih cepat: onboarding ringkas (notifikasi + alarm
+  tepat), kartu "siap muncul" sesudah simpan, Pengingat berikutnya di
+  atas streak di Home.
+- Paket, database Room v7, sertifikat signing, dan updater in-app tetap
+  sama — update dari v2.2.3/v3.0.0 tanpa uninstall.
 
 ## Baru di v2.2.3 — logo balik ke yang dulu
 

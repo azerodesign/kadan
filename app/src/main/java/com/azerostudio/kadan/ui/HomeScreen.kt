@@ -176,6 +176,8 @@ fun HomeScreen(
     var showDataStructure by rememberSaveable { mutableStateOf(false) }
     var showFocus by rememberSaveable { mutableStateOf(session != null) }
     var chooseDuration by rememberSaveable { mutableStateOf(false) }
+    // Konfirmasi sesudah simpan (form): tanggal, jam WIB, mode efektif.
+    var savedReminder by remember { mutableStateOf<SavedReminderInfo?>(null) }
 
     val emberLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         if (result.resultCode == android.app.Activity.RESULT_OK) {
@@ -463,12 +465,17 @@ fun HomeScreen(
         ChatScreen(
             tasks = tasks,
             customCategoryLabels = customCategories.map { it.label },
-            onSaveDraft = { draft ->
+            notificationsGranted = notificationsGranted,
+            exactAlarmGranted = exactAlarmGranted,
+            onOpenNotificationSettings = onOpenNotificationSettings,
+            onOpenExactAlarmSettings = onOpenExactAlarmSettings,
+            onSaveDraft = { draft, onSaved ->
                 viewModel.saveTask(
                     draft.title, draft.categoryLabel, "",
                     draft.dueDateEpochDay, draft.dueTimeMinutes,
                     draft.priority, draft.recurrence,
-                    draft.reminderMode, draft.reminderOffsetMinutes, null
+                    draft.reminderMode, draft.reminderOffsetMinutes, null,
+                    onSaved = onSaved
                 )
             },
             onBack = { showChat = false }
@@ -564,10 +571,24 @@ fun HomeScreen(
             onSave = { title, categoryLabel, notes, dueDate, dueTime, priority, recurrence, reminderMode, reminderOffset ->
                 viewModel.saveTask(
                     title, categoryLabel, notes, dueDate, dueTime,
-                    priority, recurrence, reminderMode, reminderOffset, editingTask
+                    priority, recurrence, reminderMode, reminderOffset, editingTask,
+                    onSaved = { saved, exactScheduled ->
+                        savedReminder = savedReminderInfo(
+                            saved, notificationsGranted, exactAlarmGranted, exactScheduled
+                        )
+                    }
                 )
             },
             onDelete = { editingTask?.let(viewModel::delete) }
+        )
+    }
+
+    savedReminder?.let { info ->
+        SavedReminderDialog(
+            info = info,
+            onOpenNotificationSettings = onOpenNotificationSettings,
+            onOpenExactAlarmSettings = onOpenExactAlarmSettings,
+            onDismiss = { savedReminder = null }
         )
     }
 

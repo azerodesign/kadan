@@ -6,7 +6,7 @@
     android:viewportHeight="108">
     <!-- Kadan monochrome (themed icon) layer — alpha mask.
       Monogram K v1.9.11: desain sama (kuping kucing + ekor lengkung,
-      putih di royal blue #1D44C8), diperkecil masuk safe zone adaptive
+      putih di Ember #C34B18), diperkecil masuk safe zone adaptive
       icon: bbox K ~32.7..75.3 x 31.2..76.8 di kanvas 108, sudut
       terjauh r~31 dari pusat < radius safe zone 33, jadi mask
       lingkaran/squircle launcher tidak memotong K. Foto/maskot

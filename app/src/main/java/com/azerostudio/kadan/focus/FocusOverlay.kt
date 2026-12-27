@@ -335,7 +335,7 @@ internal class FocusOverlay(private val context: Context, private val windowType
             setPadding(dp(18), dp(14), dp(18), dp(14))
             background = GradientDrawable().apply {
                 cornerRadius = dp(20).toFloat()
-                setColor(Color.argb(46, 140, 170, 255))
+                setColor(Color.argb(46, 255, 180, 110))
                 setStroke(dp(1), Color.argb(90, 160, 190, 255))
             }
             layoutParams = LinearLayout.LayoutParams(
@@ -585,7 +585,7 @@ private class FocusGlowView(context: Context) : View(context) {
             w * 0.04f,
             h * 0.08f,
             radius,
-            intArrayOf(Color.argb(105, 80, 115, 255), Color.argb(42, 46, 86, 232), Color.TRANSPARENT),
+            intArrayOf(Color.argb(105, 244, 119, 50), Color.argb(42, 195, 75, 24), Color.TRANSPARENT),
             floatArrayOf(0f, 0.48f, 1f),
             Shader.TileMode.CLAMP
         )
@@ -619,7 +619,7 @@ private class FocusRingView(context: Context) : View(context) {
     private val arcPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         strokeCap = Paint.Cap.ROUND
-        color = Color.rgb(46, 86, 232)
+        color = Color.rgb(244, 119, 50)
     }
     private var progress = 0f
 

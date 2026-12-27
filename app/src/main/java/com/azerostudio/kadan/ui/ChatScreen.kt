@@ -71,6 +71,9 @@ private sealed interface ChatMessage {
 
     /** Kartu draft aktif; hanya kartu terakhir yang tombolnya hidup. */
     data class DraftCard(val draft: ChatDraft, val note: String?) : ChatMessage
+
+    /** Konfirmasi sesudah simpan + aksi pengaturan bila izin mati. */
+    data class Saved(val info: SavedReminderInfo) : ChatMessage
 }
 
 private val CHAT_EXAMPLES = listOf(
@@ -89,7 +92,11 @@ private val CORRECTION_CHIPS = listOf(
 internal fun ChatScreen(
     tasks: List<Task>,
     customCategoryLabels: List<String>,
-    onSaveDraft: (ChatDraft) -> Unit,
+    notificationsGranted: Boolean = true,
+    exactAlarmGranted: Boolean = true,
+    onOpenNotificationSettings: () -> Unit = {},
+    onOpenExactAlarmSettings: () -> Unit = {},
+    onSaveDraft: (ChatDraft, (Task, Boolean) -> Unit) -> Unit,
     onBack: () -> Unit
 ) {
     androidx.activity.compose.BackHandler { onBack() }
@@ -102,6 +109,16 @@ internal fun ChatScreen(
 
     LaunchedEffect(messages.size) {
         if (messages.isNotEmpty()) listState.animateScrollToItem(messages.lastIndex)
+    }
+
+    // Jalur simpan/jadwal yang sama dengan form (saveTask); konfirmasi
+    // memakai teks + dampak izin yang sama persis (SavedReminder.kt).
+    fun saveDraft(draft: ChatDraft) {
+        onSaveDraft(draft) { saved, exactScheduled ->
+            messages += ChatMessage.Saved(
+                savedReminderInfo(saved, notificationsGranted, exactAlarmGranted, exactScheduled)
+            )
+        }
     }
 
     fun pushOutcome(outcome: ChatOutcome) {
@@ -118,13 +135,7 @@ internal fun ChatScreen(
             }
             is ChatOutcome.Save -> {
                 draftActive = false
-                onSaveDraft(outcome.draft)
-                messages += ChatMessage.Kadan(
-                    "Kesimpan: \"${outcome.draft.title}\" — " +
-                        "${ChatEngine.formatDate(java.time.LocalDate.ofEpochDay(outcome.draft.dueDateEpochDay), LocalDateTime.now(KadanViewModel.ZONE).toLocalDate())}, " +
-                        "jam ${ChatEngine.formatTime(outcome.draft.dueTimeMinutes)} WIB " +
-                        "(${ChatEngine.modeLabel(outcome.draft.reminderMode).lowercase()})."
-                )
+                saveDraft(outcome.draft)
             }
         }
     }
@@ -223,6 +234,11 @@ internal fun ChatScreen(
                         is ChatMessage.Kadan -> ChatBubble(
                             text = message.text, fromUser = false
                         )
+                        is ChatMessage.Saved -> SavedBubble(
+                            info = message.info,
+                            onOpenNotificationSettings = onOpenNotificationSettings,
+                            onOpenExactAlarmSettings = onOpenExactAlarmSettings
+                        )
                         is ChatMessage.DraftCard -> DraftCardView(
                             card = message,
                             // Tombol hanya hidup di kartu draft paling
@@ -231,13 +247,7 @@ internal fun ChatScreen(
                             onSave = {
                                 engine.takeDraftForSave()?.let { saved ->
                                     draftActive = false
-                                    onSaveDraft(saved)
-                                    messages += ChatMessage.Kadan(
-                                        "Kesimpan: \"${saved.title}\" — " +
-                                            "${ChatEngine.formatDate(java.time.LocalDate.ofEpochDay(saved.dueDateEpochDay), LocalDateTime.now(KadanViewModel.ZONE).toLocalDate())}, " +
-                                            "jam ${ChatEngine.formatTime(saved.dueTimeMinutes)} WIB " +
-                                            "(${ChatEngine.modeLabel(saved.reminderMode).lowercase()})."
-                                    )
+                                    saveDraft(saved)
                                 }
                             },
                             onEdit = {
@@ -341,6 +351,58 @@ private fun ChatBubble(text: String, fromUser: Boolean) {
                 style = MaterialTheme.typography.bodyLarge,
                 modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
             )
+        }
+    }
+}
+
+@Composable
+private fun SavedBubble(
+    info: SavedReminderInfo,
+    onOpenNotificationSettings: () -> Unit,
+    onOpenExactAlarmSettings: () -> Unit
+) {
+    val today = java.time.LocalDate.now(KadanViewModel.ZONE)
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Start) {
+        Surface(
+            shape = RoundedCornerShape(
+                topStart = 18.dp, topEnd = 18.dp,
+                bottomStart = 6.dp, bottomEnd = 18.dp
+            ),
+            color = MaterialTheme.colorScheme.surfaceContainerLow,
+            contentColor = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.widthIn(max = 340.dp)
+        ) {
+            Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
+                Text(
+                    (if (info.warningText() == null) "Pengingat siap: " else "Tersimpan, tapi belum siap muncul: ") +
+                        info.summaryText(today),
+                    style = MaterialTheme.typography.bodyLarge
+                )
+                info.warningText()?.let { warning ->
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        warning,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+                if (info.needsNotificationSettings || info.needsExactAlarmSettings) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        if (info.needsNotificationSettings) {
+                            TextButton(
+                                onClick = onOpenNotificationSettings,
+                                modifier = Modifier.heightIn(min = 48.dp)
+                            ) { Text("Aktifkan notifikasi") }
+                        }
+                        if (info.needsExactAlarmSettings) {
+                            TextButton(
+                                onClick = onOpenExactAlarmSettings,
+                                modifier = Modifier.heightIn(min = 48.dp)
+                            ) { Text("Aktifkan alarm tepat") }
+                        }
+                    }
+                }
+            }
         }
     }
 }

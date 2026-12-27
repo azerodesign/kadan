@@ -98,7 +98,7 @@ class DynamicIslandService : Service() {
                 shape = GradientDrawable.RECTANGLE
                 cornerRadius = dp(999).toFloat()
                 // Hitam kebiruan Kadan + garis royal tipis.
-                setColor(Color.rgb(10, 16, 38))
+                setColor(Color.rgb(16, 14, 13))
                 setStroke(dp(1), Color.rgb(51, 85, 216))
             }
             elevation = dp(10).toFloat()
@@ -209,9 +209,9 @@ class DynamicIslandService : Service() {
             shape = GradientDrawable.RECTANGLE
             cornerRadius = dp(999).toFloat()
             if (filled) {
-                setColor(Color.rgb(46, 86, 232))
+                setColor(Color.rgb(244, 119, 50))
             } else {
-                setColor(Color.rgb(22, 41, 94))
+                setColor(Color.rgb(103, 39, 15))
                 setStroke(dp(1), Color.rgb(51, 85, 216))
             }
         }

@@ -46,7 +46,7 @@ object NotificationHelper {
     const val EXTRA_OPEN_NOTES = "kadan_open_notes"
 
     // Royal blue v1.6.0 (sama dengan primary di ui/theme/Color.kt).
-    private const val ROYAL_BLUE = 0xFF1D44C8.toInt()
+    private const val EMBER = 0xFFF47732.toInt()
 
     fun createChannel(context: Context) {
         val channel = NotificationChannel(
@@ -142,7 +142,7 @@ object NotificationHelper {
         )
         val builder = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(com.azerostudio.kadan.R.drawable.ic_stat_kadan)
-            .setColor(ROYAL_BLUE)
+            .setColor(EMBER)
             .setContentTitle(title)
             .setContentText("Jatuh tempo hari ini · $categoryLabel")
             .setContentIntent(pendingIntent)
@@ -173,7 +173,7 @@ object NotificationHelper {
         )
         val builder = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(com.azerostudio.kadan.R.drawable.ic_stat_kadan)
-            .setColor(ROYAL_BLUE)
+            .setColor(EMBER)
             .setContentTitle(title)
             .setContentText(preview.ifBlank { "Pengingat knote" })
             .setStyle(NotificationCompat.BigTextStyle().bigText(preview))
@@ -198,7 +198,7 @@ object NotificationHelper {
         )
         val builder = NotificationCompat.Builder(context, FOCUS_FINISHED_CHANNEL_ID)
             .setSmallIcon(com.azerostudio.kadan.R.drawable.ic_stat_kadan)
-            .setColor(ROYAL_BLUE)
+            .setColor(EMBER)
             .setContentTitle("Sesi fokus selesai")
             .setContentText(
                 if (taskId != null) "Tugas selesai sesi. Tandai jika sudah beres."
@@ -232,7 +232,7 @@ object NotificationHelper {
         )
         val notification = NotificationCompat.Builder(context, FOCUS_FINISHED_CHANNEL_ID)
             .setSmallIcon(com.azerostudio.kadan.R.drawable.ic_stat_kadan)
-            .setColor(ROYAL_BLUE)
+            .setColor(EMBER)
             .setContentTitle("Aksesibilitas dimatikan — sesi tetap jalan")
             .setContentText(
                 "Aksesibilitas Fokus Kadan dimatikan di tengah sesi (kejadian ke-$tamperCount). " +
@@ -333,7 +333,7 @@ object NotificationHelper {
             if (fullScreen) ALARM_FSI_CHANNEL_ID else ALARM_CHANNEL_ID
         )
             .setSmallIcon(com.azerostudio.kadan.R.drawable.ic_stat_kadan)
-            .setColor(ROYAL_BLUE)
+            .setColor(EMBER)
             .setContentTitle(title)
             .setContentText("Alarm pengingat · $categoryLabel")
             .setContentIntent(fullScreenPending)
@@ -383,10 +383,10 @@ object NotificationHelper {
             textIntent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
-        val body = notes.ifBlank { "Mode teks · $categoryLabel" }
+        val body = notes.ifBlank { "Pengingat layar penuh · $categoryLabel" }
         val builder = NotificationCompat.Builder(context, TEXT_CHANNEL_ID)
             .setSmallIcon(com.azerostudio.kadan.R.drawable.ic_stat_kadan)
-            .setColor(ROYAL_BLUE)
+            .setColor(EMBER)
             .setContentTitle(title)
             .setContentText(body)
             .setStyle(NotificationCompat.BigTextStyle().bigText(body))
@@ -424,7 +424,7 @@ object NotificationHelper {
         )
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(com.azerostudio.kadan.R.drawable.ic_stat_kadan)
-            .setColor(ROYAL_BLUE)
+            .setColor(EMBER)
             .setContentTitle("Hari ini ada PR apa?")
             .setContentText("Catat PR hari ini sebelum keburu lupa — cuma butuh 10 detik.")
             .setContentIntent(pendingIntent)
