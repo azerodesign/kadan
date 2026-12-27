@@ -1,0 +1,77 @@
+name: Kadan Production Release
+
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Existing tag to release, for example v3.0.0'
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Build and publish signed APK
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out release source
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Ensure Android SDK packages
+        run: |
+          SDKMANAGER=""
+          for DIR in "$ANDROID_HOME/cmdline-tools/latest" "$ANDROID_HOME/cmdline-tools/16.0"; do
+            if [ -x "$DIR/bin/sdkmanager" ]; then SDKMANAGER="$DIR/bin/sdkmanager"; break; fi
+          done
+          test -n "$SDKMANAGER" || { echo "sdkmanager not found"; exit 1; }
+          yes | "$SDKMANAGER" --licenses > /dev/null || true
+          "$SDKMANAGER" "platform-tools" "platforms;android-34" "build-tools;34.0.0"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v3
+        with:
+          gradle-version: '8.7'
+
+      - name: Decode stable signing keystore
+        env:
+          KADAN_KEYSTORE_B64: ${{ secrets.KADAN_KEYSTORE_B64 }}
+        run: |
+          test -n "$KADAN_KEYSTORE_B64" || { echo "KADAN_KEYSTORE_B64 is not configured"; exit 1; }
+          printf '%s' "$KADAN_KEYSTORE_B64" | base64 --decode > "$RUNNER_TEMP/kadan.p12"
+          echo "KADAN_KEYSTORE_PATH=$RUNNER_TEMP/kadan.p12" >> "$GITHUB_ENV"
+
+      - name: Build signed release APK
+        env:
+          KADAN_KEYSTORE_PASSWORD: ${{ secrets.KADAN_KEYSTORE_PASSWORD }}
+        run: gradle assembleRelease --stacktrace
+
+      - name: Verify APK identity and signature
+        run: |
+          APK=app/build/outputs/apk/release/app-release.apk
+          test -f "$APK"
+          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose "$APK"
+          "$ANDROID_HOME/build-tools/34.0.0/aapt" dump badging "$APK" | grep -F "package: name='com.azerostudio.kadan' versionCode='64' versionName='3.0.0'"
+
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then TAG="${{ inputs.tag }}"; fi
+          gh release create "$TAG" app/build/outputs/apk/release/app-release.apk \
+            --title "Kadan ${TAG#v}" \
+            --generate-notes
+
