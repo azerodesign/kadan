@@ -1,5 +1,6 @@
 """Verify a signed upgrade on a disposable rootable Android CI emulator."""
 
+from contextlib import closing
 import datetime
 import json
 import re
@@ -68,7 +69,7 @@ def copy_database(directory):
 
 
 def snapshot(database):
-    with sqlite3.connect(database) as db:
+    with closing(sqlite3.connect(database)) as db:
         return {
             "schema": db.execute("PRAGMA user_version").fetchone()[0],
             "rows": {table: db.execute(f"SELECT * FROM {table} ORDER BY id").fetchall() for table in TABLES},
@@ -78,7 +79,7 @@ def snapshot(database):
 def seed(database):
     now = int(time.time() * 1000)
     day = (datetime.datetime.now(ZoneInfo("Asia/Jakarta")).date() - datetime.date(1970, 1, 1)).days
-    with sqlite3.connect(database) as db:
+    with closing(sqlite3.connect(database)) as db, db:
         db.execute(
             """INSERT INTO tasks
             (title, category, notes, dueDate, dueTimeMinutes, isDone,
@@ -87,14 +88,17 @@ def seed(database):
             (TITLE, "Ember fixture category", "Retain reminder and recurrence", day, 540, now),
         )
         db.execute(
-            "INSERT INTO notes (title, body, pinned, createdAt, updatedAt) VALUES (?, ?, 1, ?, ?)",
+            """INSERT INTO notes
+            (title, body, pinned, createdAt, updatedAt, colorIndex, label, icon,
+             archived, trashedAt, reminderAt, imagePath)
+            VALUES (?, ?, 1, ?, ?, -1, '', '', 0, 0, 0, '')""",
             ("Ember fixture note", "Retain **Knote** content.", now, now),
         )
         db.execute(
             "INSERT INTO custom_categories (label, icon, createdAt) VALUES (?, ?, ?)",
             ("Ember fixture category", "task", now),
         )
-    with sqlite3.connect(database) as db:
+    with closing(sqlite3.connect(database)) as db:
         db.execute("PRAGMA journal_mode=DELETE")
 
 
