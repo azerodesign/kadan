@@ -162,7 +162,7 @@ def main(baseline, candidate):
         ("Knote baru", "ember-knote-dark"),
         ("KADAN SESSION", "ember-session-dark"),
     ]:
-        shell("input", "swipe", "900", "960", "180", "960", "350")
+        shell("input", "swipe", "950", "960", "100", "960", "800")
         find(header)
         screenshot(shot)
     # Kembali ke Tasks lewat navbar, buka editor fixture.

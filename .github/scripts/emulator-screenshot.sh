@@ -64,7 +64,7 @@ adb shell settings put global animator_duration_scale 1.0
 # Dari Home: geser kiri berurutan Tasks -> Calendar -> Knote -> Session.
 # Swipe horizontal di tengah layar; pager mengikuti jari + snap.
 for shot in 04-swipe-tasks 05-swipe-calendar 06-swipe-knote 07-swipe-session; do
-  adb shell input swipe 900 1200 180 1200 350
+  adb shell input swipe 1250 1280 150 1280 800
   sleep 3
   adb exec-out screencap -p > "emulator-screenshots/$shot.png"
 done
