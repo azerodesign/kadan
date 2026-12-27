@@ -44,8 +44,11 @@ def find(text, tap=False, scroll=False, exact=False):
                     (text == node.get(attr, "")) if exact else (text in node.get(attr, ""))
                     for attr in ("text", "content-desc")
                 ):
+                    cx, cy = bounds(node)
+                    if not (0 <= cx <= 1080 and 0 <= cy <= 1920):
+                        continue
                     if tap:
-                        shell("input", "tap", *map(str, bounds(node)))
+                        shell("input", "tap", str(cx), str(cy))
                     return
             if scroll and trial in (1, 4, 7):
                 shell("input", "swipe", "530", "1550", "530", "720", "358")
@@ -115,7 +118,7 @@ def main(baseline, candidate):
     shell("wm", "density", "360")
     adb("install", str(baseline))
     baseline_version = re.search(r"\bversionCode=(\d+)", shell("dumpsys", "package", PACKAGE))
-    assert baseline_version and baseline_version[1] in ("63", "64", "68")
+    assert baseline_version and baseline_version[1] in ("63", "64", "68", "69")
     launch()
     find("Nanti saja", tap=True, scroll=True)
     find("Mulai pakai Kadan", tap=True)
@@ -144,16 +147,17 @@ def main(baseline, candidate):
     print(prefs)
     launch()
     find("Mulai pakai Kadan", tap=True)
-    find("Pratinjau Ember (eksperimen)", tap=True)
-    find("Kadan Ember")
+    # v3.2.1: Home 3 bagian langsung (label Pratinjau sudah dihapus).
+    find("Tugas berikutnya")
+    find("Timeline hari ini")
     screenshot("ember-home-dark")
-    find("Tugas", tap=True, exact=True)
+    find("Semua tugas", tap=True, exact=True)
     find(TITLE)
     screenshot("ember-tasks-dark")
     find("Kalender", tap=True, exact=True)
     find(TITLE)
     screenshot("ember-calendar-dark")
-    find("Tugas", tap=True, exact=True)
+    find("Semua tugas", tap=True, exact=True)
     find(TITLE, tap=True)
     find("Ubah tugas")
     screenshot("compose-edit-handoff")
@@ -161,7 +165,7 @@ def main(baseline, candidate):
         "baselineVersionCode": int(baseline_version[1]),
         "candidateVersionCode": 70,
         "preserved": ["tasks", "notes", "custom categories", "onboarding preference"],
-        "verified": ["Ember Home", "Ember Tasks", "Ember Calendar", "Compose edit handoff"],
+        "verified": ["Ember Home 3 bagian", "Ember Tasks", "Ember Calendar", "Compose edit handoff"],
     }, indent=2) + "\n")
 
 
