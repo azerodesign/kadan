@@ -20,6 +20,8 @@ export type TaskSnapshot = {
 
 export interface Spec extends TurboModule {
   getSnapshot(): Promise<TaskSnapshot>;
+  setThemeMode(mode: string): Promise<void>;
+  setReduceMotion(enabled: boolean): Promise<void>;
   openNativeRoute(route: string, taskId: string | null): Promise<void>;
 }
 

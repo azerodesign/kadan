@@ -22,20 +22,7 @@ class EmberTasksActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         WindowCompat.setDecorFitsSystemWindows(window, true)
-        val themeMode = intent.getStringExtra(EXTRA_THEME_MODE)
-        val isDark = themeMode == ThemeMode.DARK.name ||
-            (themeMode != ThemeMode.LIGHT.name &&
-                resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES)
-        @Suppress("DEPRECATION")
-        val barColor = getColor(if (isDark) R.color.kadan_ember_background else R.color.kadan_ember_canvas_light)
-        @Suppress("DEPRECATION")
-        window.statusBarColor = barColor
-        @Suppress("DEPRECATION")
-        window.navigationBarColor = barColor
-        WindowCompat.getInsetsController(window, window.decorView).apply {
-            isAppearanceLightStatusBars = !isDark
-            isAppearanceLightNavigationBars = !isDark
-        }
+        applySystemBars()
         try {
             val app = application as KadanApplication
             app.startEmberHost(this)
@@ -53,6 +40,32 @@ class EmberTasksActivity : ComponentActivity() {
             returnToCompose(failure)
         } catch (failure: LinkageError) {
             returnToCompose(failure)
+        }
+    }
+
+    internal fun updateReduceMotion(enabled: Boolean) {
+        intent.putExtra(EXTRA_REDUCE_MOTION, enabled)
+    }
+
+    internal fun updateThemeMode(mode: ThemeMode) {
+        intent.putExtra(EXTRA_THEME_MODE, mode.name)
+        applySystemBars()
+    }
+
+    private fun applySystemBars() {
+        val themeMode = intent.getStringExtra(EXTRA_THEME_MODE)
+        val isDark = themeMode == ThemeMode.DARK.name ||
+            (themeMode != ThemeMode.LIGHT.name &&
+                resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES)
+        @Suppress("DEPRECATION")
+        val barColor = getColor(if (isDark) R.color.kadan_ember_background else R.color.kadan_ember_canvas_light)
+        @Suppress("DEPRECATION")
+        window.statusBarColor = barColor
+        @Suppress("DEPRECATION")
+        window.navigationBarColor = barColor
+        WindowCompat.getInsetsController(window, window.decorView).apply {
+            isAppearanceLightStatusBars = !isDark
+            isAppearanceLightNavigationBars = !isDark
         }
     }
 
@@ -79,6 +92,7 @@ class EmberTasksActivity : ComponentActivity() {
 
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
+        applySystemBars()
         host?.onConfigurationChanged(this)
     }
 

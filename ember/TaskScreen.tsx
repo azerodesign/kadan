@@ -1,7 +1,7 @@
 import {Component, useCallback, useEffect, useMemo, useRef, useState, type ReactNode} from 'react';
 import {
   AccessibilityInfo, Animated, AppState, BackHandler, FlatList, Pressable,
-  RefreshControl, StatusBar, StyleSheet, Text, useColorScheme, View,
+  RefreshControl, ScrollView, StatusBar, StyleSheet, Switch, Text, useColorScheme, View,
 } from 'react-native';
 import {LuminousCard} from './LuminousCard';
 import NativeTasks, {type TaskRow, type TaskSnapshot} from './specs/NativeKadanTasks';
@@ -11,11 +11,15 @@ type Page = 'Hari ini' | 'Tugas' | 'Kalender';
 type NativeRoute = 'capture' | 'edit' | 'focus' | 'notes' | 'chat' | 'settings';
 const pages: Page[] = ['Hari ini', 'Tugas', 'Kalender'];
 
+const themes = {SYSTEM: 'Sistem', LIGHT: 'Terang', DARK: 'Gelap'} as const;
+type ThemeMode = keyof typeof themes;
+const themeModes: ThemeMode[] = ['SYSTEM', 'LIGHT', 'DARK'];
+
 type Filter = 'Semua' | 'Terbuka' | 'Selesai';
 const filters: Filter[] = ['Semua', 'Terbuka', 'Selesai'];
 
 function Action({
-  children, colors, onPress, reduced, selected, label,
+  children, colors, onPress, reduced, selected, label, disabled = false,
 }: {
   children: ReactNode;
   colors: Palette;
@@ -23,6 +27,7 @@ function Action({
   reduced: boolean;
   selected?: boolean;
   label?: string;
+  disabled?: boolean;
 }) {
   const scale = useRef(new Animated.Value(1)).current;
   useEffect(() => {
@@ -36,9 +41,10 @@ function Action({
   };
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={label}
-      accessibilityState={selected === undefined ? undefined : {selected}}
+      accessibilityState={{selected, disabled}}
+      disabled={disabled}
       onPress={onPress} onPressIn={() => animate(0.96)} onPressOut={() => animate(1)}
-      style={styles.control}>
+      style={[styles.control, disabled && styles.disabled]}>
       <Animated.View style={[styles.controlFace, {
         backgroundColor: selected ? colors.raised : colors.surface,
         borderColor: selected ? colors.primary : colors.border,
@@ -74,8 +80,16 @@ export class TaskScreen extends Component<LaunchProps, {failed: boolean}> {
 }
 
 function TaskList({reduceMotion = false, themeMode}: LaunchProps) {
+  const [appearance, setAppearance] = useState({
+    mode: themeMode === 'DARK' || themeMode === 'LIGHT' ? themeMode : 'SYSTEM',
+    reduceMotion,
+  });
+  const [showAppearance, setShowAppearance] = useState(false);
+  const [savingAppearance, setSavingAppearance] = useState(false);
+  const [appearanceFailed, setAppearanceFailed] = useState(false);
+  const appearancePending = useRef(false);
   const scheme = useColorScheme();
-  const isDark = themeMode === 'DARK' || (themeMode !== 'LIGHT' && scheme === 'dark');
+  const isDark = appearance.mode === 'DARK' || (appearance.mode === 'SYSTEM' && scheme === 'dark');
   const colors = isDark ? dark : light;
   const [systemReduced, setSystemReduced] = useState(true);
   const [snapshot, setSnapshot] = useState<TaskSnapshot>();
@@ -86,7 +100,7 @@ function TaskList({reduceMotion = false, themeMode}: LaunchProps) {
   const [calendarKey, setCalendarKey] = useState<string>();
   const [routeFailed, setRouteFailed] = useState(false);
   const generation = useRef(0);
-  const reduced = reduceMotion || systemReduced;
+  const reduced = appearance.reduceMotion || systemReduced;
 
   const reload = useCallback(async () => {
     const request = ++generation.current;
@@ -143,6 +157,32 @@ function TaskList({reduceMotion = false, themeMode}: LaunchProps) {
     }
   }, []);
 
+  const saveAppearance = async (setting: {mode: ThemeMode} | {reduceMotion: boolean}) => {
+    if (appearancePending.current) return;
+    appearancePending.current = true;
+    setSavingAppearance(true);
+    setAppearanceFailed(false);
+    try {
+      if ('mode' in setting) await NativeTasks.setThemeMode(setting.mode);
+      else await NativeTasks.setReduceMotion(setting.reduceMotion);
+      setAppearance(previous => ({...previous, ...setting}));
+    } catch {
+      setAppearanceFailed(true);
+    } finally {
+      appearancePending.current = false;
+      setSavingAppearance(false);
+    }
+  };
+
+  useEffect(() => {
+    if (!showAppearance) return;
+    const back = BackHandler.addEventListener('hardwareBackPress', () => {
+      setShowAppearance(false);
+      return true;
+    });
+    return () => back.remove();
+  }, [showAppearance]);
+
   const progress = snapshot && snapshot.total > 0
     ? Math.round(snapshot.completed / snapshot.total * 100) : 0;
 
@@ -170,10 +210,40 @@ function TaskList({reduceMotion = false, themeMode}: LaunchProps) {
     <View style={[styles.screen, {backgroundColor: colors.background}]}>
       <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
       <View style={styles.top}>
-        <Action colors={colors} reduced={reduced} onPress={BackHandler.exitApp} label="Kembali ke Kadan">‹</Action>
+        <Action colors={colors} reduced={reduced} onPress={() => showAppearance ? setShowAppearance(false) : BackHandler.exitApp()}
+          label={showAppearance ? "Kembali ke daftar tugas" : "Kembali ke Kadan"}>‹</Action>
         <Text style={[styles.brand, {color: colors.primary}]}>Kadan Ember</Text>
       </View>
-      <FlatList style={styles.screen}
+      {showAppearance ? <ScrollView contentContainerStyle={styles.content}>
+        <View style={styles.header}>
+          <Text accessibilityRole="header" style={[styles.title, {color: colors.text}]}>Tampilan</Text>
+          <LuminousCard palette={colors} isDark={isDark}>
+            <View style={styles.header}>
+              <Text accessibilityRole="header" style={[styles.section, {color: colors.text}]}>Tema</Text>
+              <View style={styles.filters}>
+                {themeModes.map(mode => <Action key={mode} colors={colors} reduced={reduced}
+                  selected={appearance.mode === mode} disabled={savingAppearance}
+                  onPress={() => void saveAppearance({mode})}>{themes[mode]}</Action>)}
+              </View>
+            </View>
+          </LuminousCard>
+          <LuminousCard palette={colors} isDark={isDark}>
+            <View style={styles.appearanceRow}>
+              <Text style={[styles.taskText, styles.section, {color: colors.text}]}>Kurangi animasi</Text>
+              <Switch accessibilityLabel="Kurangi animasi" value={appearance.reduceMotion}
+                disabled={savingAppearance} onValueChange={value => void saveAppearance({reduceMotion: value})}
+                trackColor={{false: colors.border, true: colors.primary}} />
+            </View>
+          </LuminousCard>
+          {appearanceFailed && <Text accessibilityLiveRegion="polite" style={[styles.caption, {color: colors.danger}]}>
+            Pengaturan belum bisa disimpan. Coba lagi.
+          </Text>}
+          <Action colors={colors} reduced={reduced} onPress={() => openRoute('settings')}>Pengaturan lainnya</Action>
+          {routeFailed && <Text accessibilityLiveRegion="polite" style={[styles.caption, {color: colors.danger}]}>
+            Pengaturan Kadan belum bisa dibuka.
+          </Text>}
+        </View>
+      </ScrollView> : <><FlatList style={styles.screen}
         contentContainerStyle={styles.content}
         data={tasks}
         keyExtractor={task => task.id}
@@ -213,7 +283,7 @@ function TaskList({reduceMotion = false, themeMode}: LaunchProps) {
             <View style={styles.filters}>
               <Action colors={colors} reduced={reduced} onPress={() => openRoute('notes')}>Knote</Action>
               <Action colors={colors} reduced={reduced} onPress={() => openRoute('chat')}>Chat</Action>
-              <Action colors={colors} reduced={reduced} onPress={() => openRoute('settings')}>Pengaturan</Action>
+              <Action colors={colors} reduced={reduced} onPress={() => setShowAppearance(true)}>Pengaturan</Action>
             </View>
             {routeFailed && <Text accessibilityLiveRegion="polite" style={[styles.caption, {color: colors.danger}]}>
               Layar belum bisa dibuka. Coba lagi.
@@ -237,13 +307,15 @@ function TaskList({reduceMotion = false, themeMode}: LaunchProps) {
       <View style={[styles.navigation, {borderColor: colors.border}]}>
         {pages.map(value => <Action key={value} colors={colors} reduced={reduced} selected={page === value}
           onPress={() => { setPage(value); setFilter('Semua'); }}>{value}</Action>)}
-      </View>
+      </View></>}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   screen: {flex: 1},
+  disabled: {opacity: 0.55},
+  appearanceRow: {minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: space.row},
   fallback: {flex: 1, justifyContent: 'center', gap: space.row, padding: space.section},
   top: {paddingHorizontal: space.inset, paddingVertical: space.sm, flexDirection: 'row', alignItems: 'center', gap: space.md},
   navigation: {flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: space.sm, padding: space.sm, borderTopWidth: StyleSheet.hairlineWidth},

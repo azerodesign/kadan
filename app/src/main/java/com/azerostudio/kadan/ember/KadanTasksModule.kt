@@ -2,6 +2,8 @@ package com.azerostudio.kadan.ember
 
 import com.azerostudio.kadan.data.KadanDatabase
 import com.azerostudio.kadan.data.TaskRepository
+import com.azerostudio.kadan.ui.theme.ThemeMode
+import com.azerostudio.kadan.ui.theme.ThemePreferences
 import com.facebook.react.BaseReactPackage
 import com.facebook.react.bridge.Arguments
 import com.facebook.react.bridge.NativeModule
@@ -20,6 +22,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 internal class KadanTasksModule(context: ReactApplicationContext) : NativeKadanTasksSpec(context) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -68,6 +71,42 @@ internal class KadanTasksModule(context: ReactApplicationContext) : NativeKadanT
         activity.returnRoute(route, taskId) { opened ->
             if (opened) promise.resolve(null)
             else promise.reject("E_EMBER_ROUTE", "Tujuan Kadan tidak tersedia.")
+        }
+    }
+
+    override fun setThemeMode(mode: String, promise: Promise) {
+        val selected = ThemeMode.entries.firstOrNull { it.name == mode }
+        if (selected == null) {
+            promise.reject("E_EMBER_APPEARANCE", "Tema tidak tersedia.")
+            return
+        }
+        saveAppearance(promise) {
+            ThemePreferences.setThemeMode(reactApplicationContext, selected)
+            withContext(Dispatchers.Main) {
+                (reactApplicationContext.currentActivity as? EmberTasksActivity)?.updateThemeMode(selected)
+            }
+        }
+    }
+
+    override fun setReduceMotion(enabled: Boolean, promise: Promise) {
+        saveAppearance(promise) {
+            ThemePreferences.setReduceMotion(reactApplicationContext, enabled)
+            withContext(Dispatchers.Main) {
+                (reactApplicationContext.currentActivity as? EmberTasksActivity)?.updateReduceMotion(enabled)
+            }
+        }
+    }
+
+    private fun saveAppearance(promise: Promise, save: suspend () -> Unit) {
+        scope.launch {
+            try {
+                save()
+                promise.resolve(null)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: Exception) {
+                promise.reject("E_EMBER_APPEARANCE", "Pengaturan belum bisa disimpan.", failure)
+            }
         }
     }
 
