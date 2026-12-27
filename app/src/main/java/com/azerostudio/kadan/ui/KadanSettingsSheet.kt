@@ -1,5 +1,6 @@
 package com.azerostudio.kadan.ui
 
+import com.azerostudio.kadan.ember.EmberTasksActivity
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -106,6 +107,7 @@ internal fun KadanSettingsSheet(
     reduceMotion: Boolean = false,
     onReduceMotionChange: (Boolean) -> Unit = {}
 ) {
+    val context = LocalContext.current
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false)
@@ -232,6 +234,17 @@ internal fun KadanSettingsSheet(
                                 Modifier.padding(horizontal = 16.dp),
                                 color = MaterialTheme.colorScheme.outlineVariant
                             )
+                            SettingsNavRow(
+                                R.drawable.ic_kadan_checklist, "Pratinjau Kadan Ember",
+                                "Lihat daftar tugas dalam tampilan baru",
+                                reduceMotion
+                            ) {
+                                context.startActivity(
+                                    EmberTasksActivity.intent(
+                                        context, reduceMotion, themeMode
+                                    )
+                                )
+                            }
                             SettingsNavRow(
                                 R.drawable.ic_kadan_smartphone, "Info device",
                                 "Lihat spesifikasi perangkat ini",

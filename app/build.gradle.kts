@@ -3,18 +3,30 @@ plugins {
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
+    id("com.facebook.react")
+}
+
+react {
+    root.set(rootProject.layout.projectDirectory)
+    reactNativeDir.set(rootProject.layout.projectDirectory.dir("node_modules/react-native"))
+    codegenDir.set(rootProject.layout.projectDirectory.dir("node_modules/@react-native/codegen"))
+    cliFile.set(rootProject.layout.projectDirectory.file("node_modules/react-native/cli.js"))
+    debuggableVariants.set(emptyList())
+    autolinkLibrariesWithApp()
 }
 
 android {
     namespace = "com.azerostudio.kadan"
-    compileSdk = 34
+    compileSdk = 37
+    buildToolsVersion = "37.0.0"
+    ndkVersion = "28.2.13676358"
 
     defaultConfig {
         applicationId = "com.azerostudio.kadan"
         minSdk = 26
         targetSdk = 34
-        versionCode = 63
-        versionName = "2.2.3"
+        versionCode = 64
+        versionName = "3.0.0-ember-spike"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -76,10 +88,6 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
-    kotlinOptions {
-        jvmTarget = "17"
-    }
-
     buildFeatures {
         compose = true
         buildConfig = true
@@ -111,7 +119,15 @@ android {
     }
 }
 
+kotlin {
+    compilerOptions {
+        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+    }
+}
+
 dependencies {
+    implementation("com.facebook.react:react-android")
+    implementation("com.facebook.react:hermes-android")
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.activity.compose)

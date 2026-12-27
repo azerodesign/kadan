@@ -11,3 +11,7 @@ app/build/
 # Never commit a keystore, signing key, or any credential.
 *.jks
 *.keystore
+
+# React Native local dependencies.
+node_modules/
+.cxx/

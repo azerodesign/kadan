@@ -5,8 +5,8 @@
 # needed. The GitHub Actions workflow will fail loudly if a version is gone,
 # which is the correct behaviour: never silently pin an invented version.
 [versions]
-agp = "8.5.2"
-kotlin = "2.0.21"
+agp = "9.2.1"
+kotlin = "2.3.21"
 composeBom = "2024.09.00"
 coreKtx = "1.13.1"
 lifecycleRuntimeKtx = "2.8.6"
@@ -15,7 +15,7 @@ navigationCompose = "2.8.0"
 room = "2.7.0"
 datastore = "1.1.1"
 workmanager = "2.9.0"
-ksp = "2.0.21-1.0.25"
+ksp = "2.3.16"
 # Test harness (2026-12-23): Robolectric + Compose screenshot/unit tests.
 junit = "4.13.2"
 robolectric = "4.13"

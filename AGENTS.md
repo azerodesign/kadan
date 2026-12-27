@@ -2,6 +2,12 @@
 
 Panduan ini berlaku untuk seluruh repo. Baca [README](README.md) dan implementasi saat ini sebelum mengubah perilaku aplikasi. Ikuti instruksi pemilik repo untuk pekerjaan yang sedang dikerjakan.
 
+## Sistem desain Kadan Ember
+
+- [DESIGN.md](DESIGN.md) adalah sumber acuan utama untuk semua keputusan UI/UX. Gunakan Kadan Ember sebagai satu bahasa desain untuk Android, iOS, dan desktop, dengan pola interaksi yang sesuai tiap platform.
+- Sebelum membuat atau mengubah komponen visual, layar, animasi, atau token desain, agen wajib membaca **seluruh** DESIGN.md dan mengikuti spesifikasinya. Jika panduan visual lama di AGENTS.md, README, atau kode bertentangan, ikuti DESIGN.md. Arahan royal blue di bawah mendeskripsikan tampilan lama yang masih ada saat integrasi dokumen ini.
+- Integrasi dokumen ini menetapkan arah desain. Tunggu persetujuan pemilik repo sebelum mengimplementasikan perubahan UI atau memulai migrasi arsitektur. Opsi framework dan dependensi dalam DESIGN.md tidak memberi persetujuan untuk memasang atau mengadopsinya.
+
 ## Prioritas produk
 
 - Kadan adalah pengingat pribadi yang bisa dipakai offline. Utamakan alur **buat pengingat → tahu kapan pengingat muncul → terima pengingat → selesai atau tunda**.
