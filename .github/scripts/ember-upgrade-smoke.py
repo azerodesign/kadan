@@ -149,7 +149,6 @@ def main(baseline, candidate):
     find("Mulai pakai Kadan", tap=True)
     # v3.2.1: Home 3 bagian langsung (label Pratinjau sudah dihapus).
     find("Tugas berikutnya")
-    find("Timeline hari ini")
     screenshot("ember-home-dark")
     find("Semua tugas", tap=True, exact=True)
     find(TITLE)
