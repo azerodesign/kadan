@@ -143,6 +143,10 @@ def main(baseline, candidate):
         assert snapshot(copy_database(folder / "after")) == expected
         print(f"Signed in-place upgrade from versionCode {baseline_version[1]} preserved Room v7 fixtures and onboarding settings.")
 
+    # Pager Compose butuh animator scale normal untuk settle.
+    shell("settings", "put", "global", "window_animation_scale", "1.0")
+    shell("settings", "put", "global", "transition_animation_scale", "1.0")
+    shell("settings", "put", "global", "animator_duration_scale", "1.0")
     prefs = shell("cmd", "uimode", "night", "yes")
     print(prefs)
     launch()

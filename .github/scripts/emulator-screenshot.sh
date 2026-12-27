@@ -56,6 +56,11 @@ if tap_text "Mulai pakai Kadan"; then sleep 3; fi
 adb exec-out screencap -p > emulator-screenshots/02-home.png
 
 echo "== swipe pager 5 halaman (best-effort, bukti v3.2.1) =="
+# Pager Compose butuh animator scale normal untuk settle sesudah fling;
+# emulator-runner mematikannya (disable-animations) untuk stabilitas tap.
+adb shell settings put global window_animation_scale 1.0
+adb shell settings put global transition_animation_scale 1.0
+adb shell settings put global animator_duration_scale 1.0
 # Dari Home: geser kiri berurutan Tasks -> Calendar -> Knote -> Session.
 # Swipe horizontal di tengah layar; pager mengikuti jari + snap.
 for shot in 04-swipe-tasks 05-swipe-calendar 06-swipe-knote 07-swipe-session; do

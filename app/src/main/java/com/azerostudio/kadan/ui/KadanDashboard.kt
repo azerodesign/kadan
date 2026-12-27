@@ -176,9 +176,20 @@ internal fun KadanDashboard(
     val pagerState = rememberPagerState(initialPage = page.ordinal) {
         DashboardPage.entries.size
     }
+    val dashboardContext = LocalContext.current
     LaunchedEffect(page) {
         if (pagerState.currentPage != page.ordinal && !pagerState.isScrollInProgress) {
-            pagerState.animateScrollToPage(page.ordinal)
+            // Animasi sistem mati (skala 0) bisa bikin animateScrollToPage
+            // tidak pernah settle; lompat langsung supaya navbar tetap jalan.
+            val animatorScale = android.provider.Settings.Global.getFloat(
+                dashboardContext.contentResolver,
+                android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f
+            )
+            if (reduceMotion || animatorScale == 0f) {
+                pagerState.scrollToPage(page.ordinal)
+            } else {
+                pagerState.animateScrollToPage(page.ordinal)
+            }
         }
     }
     LaunchedEffect(pagerState) {
