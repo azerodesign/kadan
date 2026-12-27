@@ -31,11 +31,19 @@ Without the owner's stable signing inputs, `assembleDebug` is suitable for a cle
 | Accessible rendering | Verify TalkBack reading order and selected state, 48 dp controls, large fonts, Android insets, reduced motion in both settings, and contrast across rendered colors in both themes. |
 | Performance | Compare the same device, OS, fixture data, refresh rate, and ABI. Sample at least ten cold launches using `adb shell am start -S -W -n com.azerostudio.kadan/.MainActivity` and record median and tail latency. Measure warm preview entry separately. Use `dumpsys meminfo` total PSS after settling in Compose and in the preview, and capture a consistent scroll/filter interaction with Perfetto frame timelines. Compare APK byte sizes and ABI contents. |
 
-Targets for owner review are 60 FPS interaction on the reference device, no more than 20% cold-start regression, and no more than 80 MB additional active memory. The v2.2.3 release APK baseline is **2,731,131 bytes**. Browser visual fixtures and bundle generation cannot establish Android runtime performance.
+Targets for owner review are 60 FPS interaction on the reference device, no more than 20% cold-start regression, and no more than 80 MB additional active memory. Browser visual fixtures and bundle generation cannot establish Android runtime performance.
+
+| Measurement | v2.2.3 baseline | Ember spike |
+| --- | ---: | ---: |
+| APK bytes | 2,731,131 | 119,223,553 |
+| Cold start, active PSS, interaction FPS | Pending supported-device measurement | Pending supported-device measurement |
+
+The spike APK is the minified debug build with four ABIs. It adds 116,492,422 bytes. Native library entries account for 114,258,488 bytes, including 32,032,424 bytes for arm64-v8a. The bundled Hermes bytecode is 934,900 bytes before ZIP compression. Measure an arm64-only, release-equivalent artifact before choosing any distribution strategy. The locally built APK uses the Android debug signer, which differs from the official release signer. Signed upgrade and data preservation remain open gates.
 
 ### Checks completed so far
 
 - TypeScript type checking, Metro production bundle generation, Android Codegen, Kotlin compilation, and native compilation for the four configured ABIs completed.
+- All 26 existing JVM tests passed after the Robolectric Android runtime was cached locally. The suite covers Chat, task parsing, the streak ledger, Compose launch, and Compose screenshots. The initial attempt stopped in nine Robolectric tests on a dependency TLS error.
 - Browser renders of the same React components exercised both themes and the completed-task filter using fixture data. Android rendering, TalkBack, actual font scaling, and native reduced-motion behavior require separate verification.
 - The calculated contrast for primary text at the maximum default Ember hotspot was 6.13:1. Other tested background/text pairs met 4.5:1, and the progress fill against its track met 3:1. These checks use token values and conservative alpha compositing, rather than device pixels.
 - The repository's Room data and native service source directories are unchanged. This source check does not establish signed in-place upgrade compatibility or background behavior on a device.
