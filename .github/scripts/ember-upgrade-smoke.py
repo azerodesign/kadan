@@ -1,0 +1,161 @@
+"""Verify a signed upgrade on a disposable rootable Android CI emulator."""
+
+import datetime
+import json
+import re
+import sqlite3
+import subprocess
+import sys
+import tempfile
+import time
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+PACKAGE = "com.azerostudio.kadan"
+DATA = f"/data/user/0/{PACKAGE}"
+ACTIVITY = f"{PACKAGE}/.MainActivity"
+TITLE = "Ember upgrade fixture"
+TABLES = ("tasks", "notes", "custom_categories")
+REPORT = Path("upgrade-evidence")
+
+
+def adb(*args, **kwargs):
+    return subprocess.check_output(["adb", *args], timeout=65, **kwargs)
+
+
+def shell(*args):
+    return adb("shell", *args).decode().strip()
+
+
+def bounds(node):
+    x1, y1, x2, y2 = map(int, re.findall(r"\d+", node.attrib["bounds"]))
+    return (x1 + x2) // 2, (y1 + y2) // 2
+
+
+def find(text, tap=False, scroll=False):
+    for trial in range(12):
+        try:
+            shell("uiautomator", "dump", "/sdcard/kadan-ci.xml")
+            tree = ET.fromstring(adb("exec-out", "cat", "/sdcard/kadan-ci.xml"))
+            for node in tree.iter("node"):
+                if any(text in node.get(attr, "") for attr in ("text", "content-desc")):
+                    if tap:
+                        shell("input", "tap", *map(str, bounds(node)))
+                    return
+            if scroll and trial in (1, 4, 7):
+                shell("input", "swipe", "530", "1550", "530", "720", "358")
+        except (subprocess.SubprocessError, ET.ParseError):
+            pass
+        time.sleep(2)
+    raise AssertionError(f"Missing screen element: {text}")
+
+
+def launch():
+    shell("am", "start", "-W", "-n", ACTIVITY)
+
+
+def copy_database(directory):
+    directory.mkdir()
+    for suffix in ("", "-wal", "-shm"):
+        source = f"{DATA}/databases/kadan.db{suffix}"
+        if shell(f"test -f {source} && echo yes") == "yes":
+            adb("pull", source, str(directory / f"kadan.db{suffix}"))
+    return directory / "kadan.db"
+
+
+def snapshot(database):
+    with sqlite3.connect(database) as db:
+        return {
+            "schema": db.execute("PRAGMA user_version").fetchone()[0],
+            "rows": {table: db.execute(f"SELECT * FROM {table} ORDER BY id").fetchall() for table in TABLES},
+        }
+
+
+def seed(database):
+    now = int(time.time() * 1000)
+    day = (datetime.date.today() - datetime.date(1970, 1, 1)).days
+    with sqlite3.connect(database) as db:
+        db.execute(
+            """INSERT INTO tasks
+            (title, category, notes, dueDate, dueTimeMinutes, isDone,
+             isRecurring, createdAt, priority, recurrence, reminderOffsetMinutes)
+            VALUES (?, ?, ?, ?, ?, 0, 1, ?, 2, 'harian', 15)""",
+            (TITLE, "Ember fixture category", "Retain reminder and recurrence", day, 540, now),
+        )
+        db.execute(
+            "INSERT INTO notes (title, body, pinned, createdAt, updatedAt) VALUES (?, ?, 1, ?, ?)",
+            ("Ember fixture note", "Retain **Knote** content.", now, now),
+        )
+        db.execute(
+            "INSERT INTO custom_categories (label, icon, createdAt) VALUES (?, ?, ?)",
+            ("Ember fixture category", "task", now),
+        )
+    with sqlite3.connect(database) as db:
+        db.execute("PRAGMA journal_mode=DELETE")
+
+
+def screenshot(name):
+    (REPORT / f"{name}.png").write_bytes(adb("exec-out", "screencap", "-p"))
+
+
+def main(baseline, candidate):
+    REPORT.mkdir(exist_ok=True)
+    adb("root")
+    adb("wait-for-device")
+    assert shell("id", "-u") == "0", "The CI emulator must support adb root"
+    shell("wm", "size", "1080x1920")
+    shell("wm", "density", "360")
+    adb("install", str(baseline))
+    baseline_version = re.search(r"\bversionCode=(\d+)", shell("dumpsys", "package", PACKAGE))
+    assert baseline_version and baseline_version[1] in ("63", "64")
+    launch()
+    find("Nanti saja", tap=True, scroll=True)
+    find("Mulai pakai Kadan", tap=True)
+    find("Daftar tugas", scroll=True)
+    shell("am", "force-stop", PACKAGE)
+
+    preference = f"{DATA}/shared_prefs/kadan_access_setup.xml"
+    original_pref = adb("exec-out", "cat", preference)
+    assert b'name="complete" value="true"' in original_pref
+    with tempfile.TemporaryDirectory() as directory:
+        folder = Path(directory)
+        fixture = copy_database(folder / "before")
+        seed(fixture)
+        expected = snapshot(fixture)
+        assert expected["schema"] == 7
+        adb("push", str(fixture), "/data/local/tmp/kadan-ember-fixture.db")
+        db = f"{DATA}/databases/kadan.db"
+        shell(f"cat /data/local/tmp/kadan-ember-fixture.db > {db} && rm -f {db}-wal {db}-shm")
+        adb("install", "-r", str(candidate))
+        assert re.search(r"\bversionCode=65\b", shell("dumpsys", "package", PACKAGE))
+        assert original_pref == adb("exec-out", "cat", preference)
+        assert snapshot(copy_database(folder / "after")) == expected
+        print(f"Signed in-place upgrade from versionCode {baseline_version[1]} preserved Room v7 fixtures and onboarding settings.")
+
+    prefs = shell("cmd", "uimode", "night", "yes")
+    print(prefs)
+    launch()
+    find("Mulai pakai Kadan", tap=True)
+    find("Buka Kadan Ember", tap=True)
+    find("Kadan Ember")
+    screenshot("ember-home-dark")
+    find("Tugas", tap=True)
+    find(TITLE)
+    screenshot("ember-tasks-dark")
+    find("Kalender", tap=True)
+    find("Kalender")
+    screenshot("ember-calendar-dark")
+    find("Tugas", tap=True)
+    find(TITLE, tap=True)
+    find("Ubah tugas")
+    screenshot("compose-edit-handoff")
+    (REPORT / "result.json").write_text(json.dumps({
+        "baselineVersionCode": int(baseline_version[1]),
+        "candidateVersionCode": 65,
+        "preserved": ["tasks", "notes", "custom categories", "onboarding preference"],
+        "verified": ["Ember Home", "Ember Tasks", "Ember Calendar", "Compose edit handoff"],
+    }, indent=2) + "\n")
+
+
+if __name__ == "__main__":
+    main(*map(Path, sys.argv[1:]))

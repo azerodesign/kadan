@@ -82,3 +82,53 @@ jobs:
           name: kadan-2.7.0-signed-candidate
           path: signed-candidate/Kadan-v2.7.0.apk
           if-no-files-found: error
+
+
+  upgrade:
+    needs: candidate
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - baseline: v2.2.3
+            asset: Kadan-v2.2.3.apk
+          - baseline: v3.0.0
+            asset: app-release.apk
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: kadan-2.7.0-signed-candidate
+          path: signed-candidate
+      - name: Download official baseline
+        env:
+          BASELINE: ${{ matrix.baseline }}
+          ASSET: ${{ matrix.asset }}
+        run: |
+          curl --fail --silent --show-error --location --retry 3 \
+            "https://github.com/azerodesign/kadan/releases/download/$BASELINE/$ASSET" \
+            -o baseline.apk
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' |
+            sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Verify installed upgrade and Ember navigation
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: Nexus 6
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          disable-animations: true
+          script: python3 .github/scripts/ember-upgrade-smoke.py baseline.apk signed-candidate/Kadan-v2.7.0.apk
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: upgrade-evidence-${{ matrix.baseline }}
+          path: upgrade-evidence
+          if-no-files-found: warn
