@@ -135,7 +135,7 @@ def main(baseline, candidate):
         db = f"{DATA}/databases/kadan.db"
         shell(f"cat /data/local/tmp/kadan-ember-fixture.db > {db} && rm -f {db}-wal {db}-shm")
         adb("install", "-r", str(candidate))
-        assert re.search(r"\bversionCode=65\b", shell("dumpsys", "package", PACKAGE))
+        assert re.search(r"\bversionCode=66\b", shell("dumpsys", "package", PACKAGE))
         assert original_pref == adb("exec-out", "cat", preference)
         assert snapshot(copy_database(folder / "after")) == expected
         print(f"Signed in-place upgrade from versionCode {baseline_version[1]} preserved Room v7 fixtures and onboarding settings.")
@@ -159,7 +159,7 @@ def main(baseline, candidate):
     screenshot("compose-edit-handoff")
     (REPORT / "result.json").write_text(json.dumps({
         "baselineVersionCode": int(baseline_version[1]),
-        "candidateVersionCode": 65,
+        "candidateVersionCode": 66,
         "preserved": ["tasks", "notes", "custom categories", "onboarding preference"],
         "verified": ["Ember Home", "Ember Tasks", "Ember Calendar", "Compose edit handoff"],
     }, indent=2) + "\n")
