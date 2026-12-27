@@ -106,7 +106,7 @@ class EmberTasksActivity : ComponentActivity() {
         runOnUiThread {
             if (isFinishing || isDestroyed) return@runOnUiThread
             Log.e("KadanEmber", "Ember task surface failed", failure)
-            Toast.makeText(this, "Pratinjau Ember belum bisa dibuka.", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "Kadan Ember belum bisa dibuka.", Toast.LENGTH_SHORT).show()
             finish()
         }
     }

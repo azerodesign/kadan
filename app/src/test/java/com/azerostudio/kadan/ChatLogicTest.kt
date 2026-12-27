@@ -150,4 +150,53 @@ class ChatLogicTest {
         val empty = engine.handle("hari ini ada apa?", now, tasks) as ChatOutcome.Answer
         assertTrue(empty.text.contains("belum ada tugas"))
     }
+
+    // --- v3.2.1: klarifikasi pagi/malam + sapaan ---
+
+    @Test
+    fun `besok jam 8 tanpa pagi malam ditanya dulu`() {
+        val engine = ChatEngine()
+        val ask = engine.handle("ingetin gw besok jam 8 bawa buku", now, emptyList())
+        assertTrue(ask is ChatOutcome.Ask)
+        assertTrue((ask as ChatOutcome.Ask).text.contains("pagi atau malam"))
+
+        val confirm = engine.handle("pagi", now, emptyList()) as ChatOutcome.Confirm
+        assertEquals("Bawa buku", confirm.draft.title)
+        assertEquals(today.plusDays(1).toEpochDay(), confirm.draft.dueDateEpochDay)
+        assertEquals(8 * 60, confirm.draft.dueTimeMinutes)
+    }
+
+    @Test
+    fun `klarifikasi dijawab malam jadi jam 20`() {
+        val engine = ChatEngine()
+        engine.handle("ingetin gw besok jam 8 bawa buku", now, emptyList())
+        val confirm = engine.handle("malam", now, emptyList()) as ChatOutcome.Confirm
+        assertEquals(20 * 60, confirm.draft.dueTimeMinutes)
+        assertEquals(today.plusDays(1).toEpochDay(), confirm.draft.dueDateEpochDay)
+    }
+
+    @Test
+    fun `jam 8 malam dan format 24 jam tidak ditanya`() {
+        val engine = ChatEngine()
+        val explicit = engine.handle(
+            "ingetin gw besok jam 8 malam bawa buku", now, emptyList()
+        ) as ChatOutcome.Confirm
+        assertEquals(20 * 60, explicit.draft.dueTimeMinutes)
+
+        val engine2 = ChatEngine()
+        val h24 = engine2.handle(
+            "ingetin gw besok 20.00 bawa buku", now, emptyList()
+        ) as ChatOutcome.Confirm
+        assertEquals(20 * 60, h24.draft.dueTimeMinutes)
+    }
+
+    @Test
+    fun `sapaan dijawab kontekstual dan jujur rule-based`() {
+        val engine = ChatEngine()
+        val halo = engine.handle("halo", now, emptyList()) as ChatOutcome.Answer
+        assertTrue(halo.text.contains("selamat sore"))
+        val siapa = engine.handle("kamu ai ya?", now, emptyList()) as ChatOutcome.Answer
+        assertTrue(siapa.text.contains("rule-based"))
+        assertTrue(siapa.text.contains("tanpa LLM"))
+    }
 }

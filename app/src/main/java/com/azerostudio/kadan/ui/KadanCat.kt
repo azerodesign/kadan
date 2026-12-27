@@ -15,8 +15,8 @@ import java.time.ZoneId
 /*
  * Kucing Kadan — variasi bentuk + ekspresi (v2.0.13).
  *
- * Dulu semua tempat memakai satu PNG yang sama
- * (kadan_cat_launcher). Sekarang ada sembilan varian vector
+ * Dulu semua tempat memakai satu PNG yang sama.
+ * Sekarang ada sembilan varian maskot Ember resmi
  * (ic_kadan_cat_*): beda ekspresi (senang, terbuka, ngantuk,
  * fokus, selebrasi, penasaran, jatuh cinta, cool, malu), beda
  * bentuk/pose (telinga menekuk, paw terangkat, ekor, loaf,

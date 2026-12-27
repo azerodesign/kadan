@@ -32,33 +32,27 @@ internal fun KadanUpdateCard(onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
         icon = {
-            Box(
-                Modifier.size(46.dp).clip(RoundedCornerShape(14.dp))
-                    .background(MaterialTheme.colorScheme.primaryContainer),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_kadan_notifications),
-                    contentDescription = null,
-                    modifier = Modifier.size(26.dp),
-                    tint = MaterialTheme.colorScheme.onPrimaryContainer
-                )
-            }
+            DownsampledImage(
+                resId = R.drawable.kadan_brand_logo,
+                contentDescription = "Logo Kadan Ember",
+                modifier = Modifier.size(52.dp).clip(RoundedCornerShape(14.dp)),
+                targetPx = 192
+            )
         },
         title = { Text("Kadan v${BuildConfig.VERSION_NAME}", fontWeight = FontWeight.ExtraBold) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    "Ember kini jadi tampilan utama Kadan, dan pengingat pertamamu lebih cepat dipasang serta jelas siap munculnya.",
+                    "Ember Refinement: Home lebih ringkas, swipe antarhalaman mengikuti jari, dan Mode Chat makin natural — tetap offline.",
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 UpdateRow(
                     R.drawable.ic_kadan_checklist,
-                    "Tampilan Ember",
-                    "Seluruh aplikasi kini memakai identitas Ember: gelap hangat, aksen oranye, dan maskot kucing Kadan."
+                    "Home 3 bagian",
+                    "Ringkasan hari ini, tugas berikutnya, dan timeline kronologis dengan checkbox. Tidak ada info berulang; statistik Knote pindah ke halaman Knote."
                 )
-                UpdateRow(R.drawable.ic_kadan_notifications, "Siap muncul, jujur", "Sesudah simpan (form atau Chat) Kadan menampilkan tanggal, jam WIB, dan mode efektif pengingatmu. Kalau notifikasi mati atau alarm tepat belum diizinkan, dampaknya dijelaskan + ada tombol langsung ke pengaturannya.")
-                UpdateRow(R.drawable.ic_kadan_alarm, "Onboarding & Home ringkas", "Izin awal cuma notifikasi + alarm tepat waktu, tombol Lanjut selalu terlihat. Akses blokir Fokus diminta saat kamu memakainya. Di Home, Pengingat berikutnya sekarang di atas streak, dan labelnya jelas: Tulis satu kalimat vs Pengingat layar penuh.")
+                UpdateRow(R.drawable.ic_kadan_chat, "Swipe fluid + Mode Chat", "Geser Home, Semua tugas, Kalender, Knote, dan Sesi fokus mengikuti jari. Mode Chat offline rule-based: draft interaktif, klarifikasi jam ambigu (pagi/malam), riwayat lokal.")
+                UpdateRow(R.drawable.ic_kadan_flame, "Streak konsisten", "Indikator streak Home dan kartu streak memakai satu sumber kebenaran yang sama. Data lama tetap utuh, update tanpa uninstall.")
             }
         },
         confirmButton = {

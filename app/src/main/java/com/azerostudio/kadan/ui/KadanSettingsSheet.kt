@@ -234,8 +234,8 @@ internal fun KadanSettingsSheet(
                                 color = MaterialTheme.colorScheme.outlineVariant
                             )
                             SettingsNavRow(
-                                R.drawable.ic_kadan_checklist, "Pratinjau Kadan Ember",
-                                "Lihat daftar tugas dalam tampilan baru",
+                                R.drawable.ic_kadan_checklist, "Daftar tugas Ember",
+                                "Daftar tugas ringkas dengan tampilan Ember",
                                 reduceMotion, onOpenEmber
                             )
                             SettingsNavRow(

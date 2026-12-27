@@ -43,7 +43,15 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.stringPreferencesKey
+import com.azerostudio.kadan.ui.theme.kadanDataStore
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -76,6 +84,8 @@ private sealed interface ChatMessage {
     data class Saved(val info: SavedReminderInfo) : ChatMessage
 }
 
+private val CHAT_HISTORY_KEY = stringPreferencesKey("chat_history_v1")
+
 private val CHAT_EXAMPLES = listOf(
     "Ingetin gw nanti jam 8 malem update muse, notif aja",
     "Besok jam 7 pagi bawa buku, pakai alarm",
@@ -104,6 +114,33 @@ internal fun ChatScreen(
     val messages = remember { mutableStateListOf<ChatMessage>() }
     var input by remember { mutableStateOf("") }
     var draftActive by remember { mutableStateOf(false) }
+    var typing by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    // Riwayat percakapan lokal v3.2.1 (DataStore, teks saja).
+    LaunchedEffect(Unit) {
+        val raw = context.kadanDataStore.data.first()[CHAT_HISTORY_KEY].orEmpty()
+        if (messages.isEmpty() && raw.isNotBlank()) {
+            raw.lines().takeLast(60).forEach { line ->
+                when {
+                    line.startsWith("U:") -> messages += ChatMessage.User(line.drop(2))
+                    line.startsWith("K:") -> messages += ChatMessage.Kadan(line.drop(2))
+                }
+            }
+        }
+    }
+    fun persistHistory() {
+        val lines = messages.mapNotNull { m ->
+            when (m) {
+                is ChatMessage.User -> "U:" + m.text.replace("\n", " ")
+                is ChatMessage.Kadan -> "K:" + m.text.replace("\n", " ")
+                else -> null
+            }
+        }.takeLast(60)
+        scope.launch {
+            context.kadanDataStore.edit { it[CHAT_HISTORY_KEY] = lines.joinToString("\n") }
+        }
+    }
     val listState = rememberLazyListState()
     val inputFocus = remember { FocusRequester() }
 
@@ -142,10 +179,18 @@ internal fun ChatScreen(
 
     fun send(raw: String) {
         val text = raw.trim()
-        if (text.isEmpty()) return
+        if (text.isEmpty() || typing) return
         messages += ChatMessage.User(text)
         input = ""
-        pushOutcome(engine.handle(text, LocalDateTime.now(KadanViewModel.ZONE), tasks))
+        typing = true
+        scope.launch {
+            // Indikator memproses ringan; engine lokal tetap
+            // deterministik (bukan LLM, tidak berpura-pura).
+            delay(350)
+            pushOutcome(engine.handle(text, LocalDateTime.now(KadanViewModel.ZONE), tasks))
+            typing = false
+            persistHistory()
+        }
     }
 
     Column(
@@ -166,18 +211,7 @@ internal fun ChatScreen(
                     tint = MaterialTheme.colorScheme.onSurface
                 )
             }
-            Box(
-                Modifier.size(42.dp).clip(RoundedCornerShape(13.dp))
-                    .background(MaterialTheme.colorScheme.primaryContainer),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    painterResource(R.drawable.ic_kadan_chat),
-                    contentDescription = null,
-                    modifier = Modifier.size(23.dp),
-                    tint = MaterialTheme.colorScheme.onPrimaryContainer
-                )
-            }
+            KadanCat(variant = kadanCatForNow(), modifier = Modifier.size(42.dp))
             Column(Modifier.padding(start = 11.dp)) {
                 Text(
                     "Mode chat",
@@ -186,7 +220,7 @@ internal fun ChatScreen(
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Text(
-                    "Mini-AI lokal • offline, tanpa cloud",
+                    "Asisten lokal • offline, rule-based, tanpa cloud",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -261,6 +295,9 @@ internal fun ChatScreen(
                             onCancel = { send("batal") }
                         )
                     }
+                }
+                if (typing) {
+                    item { ChatBubble(text = "Kadan lagi mikir…", fromUser = false) }
                 }
             }
         }

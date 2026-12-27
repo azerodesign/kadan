@@ -74,7 +74,8 @@ import java.time.ZoneOffset
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-internal enum class DashboardPage { Home, Tasks, Calendar }
+// v3.2.1: 5 halaman pager Home/Tasks/Calendar/Knote/Session.
+internal enum class DashboardPage { Home, Tasks, Calendar, Knote, Session }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -169,7 +170,6 @@ fun HomeScreen(
     var showCalendar by remember { mutableStateOf(false) }
     var showSettings by rememberSaveable { mutableStateOf(false) }
     var showDeviceInfo by rememberSaveable { mutableStateOf(false) }
-    var showNotes by rememberSaveable { mutableStateOf(false) }
     var showChat by rememberSaveable { mutableStateOf(false) }
     var notesStartNew by rememberSaveable { mutableStateOf(false) }
     var notesOpenTitle by rememberSaveable { mutableStateOf<String?>(null) }
@@ -227,7 +227,7 @@ fun HomeScreen(
         if (notesRequested) {
             notesStartNew = false
             notesOpenTitle = null
-            showNotes = true
+            page = DashboardPage.Knote
             viewModel.consumeNotesRequest()
         }
     }
@@ -237,7 +237,7 @@ fun HomeScreen(
         val title = noteTitleRequest ?: return@LaunchedEffect
         notesStartNew = false
         notesOpenTitle = title
-        showNotes = true
+        page = DashboardPage.Knote
         viewModel.consumeNoteTitleRequest()
     }
 
@@ -266,6 +266,7 @@ fun HomeScreen(
             DashboardPage.Home -> tasks.filter { it.dueDate <= todayEpoch }
             DashboardPage.Tasks -> tasks
             DashboardPage.Calendar -> tasks.filter { it.dueDate == calendarDay }
+            DashboardPage.Knote, DashboardPage.Session -> emptyList()
         }
         dated.filter { selectedCategory == null || it.category == selectedCategory }
     }
@@ -352,14 +353,14 @@ fun HomeScreen(
                     onOpenNotes = {
                         notesStartNew = false
                         notesOpenTitle = null
-                        showNotes = true
+                        page = DashboardPage.Knote
                     },
                     notes = notes,
                     onOpenChat = { showChat = true },
                     onCreateNote = {
                         notesStartNew = true
                         notesOpenTitle = null
-                        showNotes = true
+                        page = DashboardPage.Knote
                     },
                     onAddTask = { viewModel.openCapture() },
                     customCategories = customCategories,
@@ -374,10 +375,73 @@ fun HomeScreen(
                             chooseDuration = true
                         }
                     },
-                    onOpenFocus = { showFocus = true },
+                    onOpenFocus = { page = DashboardPage.Session },
                     onOpenEmber = openEmber,
                     allTasks = tasks,
-                    reduceMotion = reduceMotion
+                    reduceMotion = reduceMotion,
+                    knoteContent = {
+                        NotesScreen(
+                            notes = notes,
+                            onCreateNote = viewModel::createNote,
+                            onSaveNote = viewModel::saveNote,
+                            onTogglePinned = viewModel::toggleNotePinned,
+                            onDeleteNote = viewModel::deleteNote,
+                            onUpdateNote = viewModel::updateNote,
+                            onDuplicateNote = viewModel::duplicateNote,
+                            onBack = {
+                                page = DashboardPage.Home
+                                notesStartNew = false
+                                notesOpenTitle = null
+                            },
+                            startWithNewNote = notesStartNew,
+                            openNoteTitle = notesOpenTitle
+                        )
+                    },
+                    sessionContent = {
+                        key(focusTask?.id) {
+                            val secondsRemaining = secondsRemainingState.value
+                            FocusSessionScreen(
+                                task = focusTask,
+                                tasksCount = tasks.count { !it.isDone },
+                                remainingSeconds = secondsRemaining,
+                                sessionFinished =
+                                    persistedSession != null && secondsRemaining == 0,
+                                sessionPaused = persistedSession?.isPaused == true,
+                                totalSeconds = persistedSession?.totalSeconds ?: 0,
+                                endsAtMillis = persistedSession?.endsAtMillis ?: 0L,
+                                blockedPackages = blockedApps,
+                                accessibilityGranted = accessibilityGranted,
+                                onOpenAccessibilitySettings = onOpenAccessibilitySettings,
+                                quietModeActive = sessions.isQuietModeActive,
+                                onStartFocus = { chooseDuration = true },
+                                onPauseFocus = { sessions.pause() },
+                                onResumeFocus = { sessions.resume() },
+                                onEndFocus = {
+                                    persistedSession?.let(sessions::clear)
+                                    closeFocus()
+                                    page = DashboardPage.Home
+                                },
+                                onOpenTaskList = { page = DashboardPage.Tasks },
+                                onOpenCapture = { viewModel.openCapture() },
+                                onSnooze = { minutes ->
+                                    focusTask?.let { viewModel.snoozeTask(it, minutes) }
+                                    closeFocus()
+                                    page = DashboardPage.Home
+                                },
+                                onCompleteTask = { task ->
+                                    if (persistedSession != null &&
+                                        secondsRemaining == 0
+                                    ) {
+                                        viewModel.completeFocusedTask(task.id) {
+                                            sessions.clear(persistedSession)
+                                            closeFocus()
+                                            page = DashboardPage.Home
+                                        }
+                                    }
+                                }
+                            )
+                        }
+                    }
                 )
             }
         }
@@ -412,7 +476,7 @@ fun HomeScreen(
             onOpenNotes = {
                 showSettings = false
                 notesStartNew = false
-                showNotes = true
+                page = DashboardPage.Knote
             },
             onOpenDataStructure = {
                 showSettings = false
@@ -432,29 +496,6 @@ fun HomeScreen(
         exit = screenExitTransition(reduceMotion)
     ) {
         DeviceInfoScreen(onBack = { showDeviceInfo = false })
-    }
-
-    AnimatedVisibility(
-        visible = showNotes,
-        enter = screenEnterTransition(reduceMotion),
-        exit = screenExitTransition(reduceMotion)
-    ) {
-        NotesScreen(
-            notes = notes,
-            onCreateNote = viewModel::createNote,
-            onSaveNote = viewModel::saveNote,
-            onTogglePinned = viewModel::toggleNotePinned,
-            onDeleteNote = viewModel::deleteNote,
-            onUpdateNote = viewModel::updateNote,
-            onDuplicateNote = viewModel::duplicateNote,
-            onBack = {
-                showNotes = false
-                notesStartNew = false
-                notesOpenTitle = null
-            },
-            startWithNewNote = notesStartNew,
-            openNoteTitle = notesOpenTitle
-        )
     }
 
     AnimatedVisibility(

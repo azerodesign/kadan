@@ -74,7 +74,11 @@ internal class ChatEngine(
         val categoryLabel: String,
         val priority: Int,
         val recurrence: String,
-        val reminderOffsetMinutes: Int
+        val reminderOffsetMinutes: Int,
+        // "besok jam 8" tanpa pagi/malam: jam 1-11 yang belum jelas
+        // 08.00 atau 20.00 — ditanya dulu, tidak ditebak (v3.2.1).
+        val ambiguousHour: Int? = null,
+        val ambiguousMinute: Int = 0
     )
 
     fun cancel() {
@@ -96,6 +100,10 @@ internal class ChatEngine(
         val lower = text.lowercase().replace(Regex("""\bmalem\b"""), "malam")
         val today = now.toLocalDate()
 
+        // Sapaan + obrolan ringan: dijawab kontekstual dari data
+        // lokal, jujur rule-based (bukan LLM). Draft tidak disentuh.
+        smallTalk(lower, now, tasks)?.let { return ChatOutcome.Answer(it) }
+
         // Pertanyaan tugas selalu dijawab dari data, draft tidak disentuh.
         queryAnswer(lower, today, tasks)?.let { return ChatOutcome.Answer(it) }
 
@@ -115,6 +123,41 @@ internal class ChatEngine(
             }
         }
         return newReminder(text, lower, now)
+    }
+
+    private fun smallTalk(lower: String, now: LocalDateTime, tasks: List<Task>): String? {
+        val today = now.toLocalDate()
+        val openToday = tasks.count { !it.isDone && it.dueDate == today.toEpochDay() }
+        val greeting = when (now.hour) {
+            in 4..10 -> "pagi"
+            in 11..14 -> "siang"
+            in 15..18 -> "sore"
+            else -> "malam"
+        }
+        return when {
+            Regex("""^(halo|hai|hei|hey|hello|p|ping|assalamualaikum)\b""")
+                .containsMatchIn(lower) && lower.length <= 24 ->
+                "Halo, selamat $greeting! " + if (openToday > 0) {
+                    "Hari ini masih ada $openToday tugas belum selesai. " +
+                        "Mau aku ingetin sesuatu? Ketik mis. \"ingetin gw jam 8 malem belajar\"."
+                } else {
+                    "Hari ini belum ada tugas yang belum selesai. " +
+                        "Mau bikin pengingat? Ketik mis. \"besok jam 7 pagi bawa buku\"."
+                }
+            Regex("""\b(makasih|terima kasih|thanks|thank you)\b""").containsMatchIn(lower) &&
+                lower.length <= 32 ->
+                "Sama-sama! Kalau ada yang perlu diingetin lagi, ketik aja."
+            Regex("""\b(siapa kamu|kamu siapa|kamu ai|ini ai|pakai ai|pake ai)\b""")
+                .containsMatchIn(lower) ->
+                "Aku Mode Chat Kadan: asisten lokal rule-based, offline, " +
+                    "tanpa cloud dan tanpa LLM. Aku membaca kalimatmu dengan " +
+                    "aturan bahasa Indonesia, lalu menampilkan draft buat " +
+                    "kamu konfirmasi sebelum disimpan."
+            Regex("""^(oke|ok|sip|mantap|gas|siap)[.!]?$""").containsMatchIn(lower) &&
+                draft == null && pending == null ->
+                "Siap. Ketik pengingatnya, mis. \"ingetin gw 30 menit lagi minum obat\"."
+            else -> null
+        }
     }
 
     // --- Pertanyaan tugas ---
@@ -201,6 +244,33 @@ internal class ChatEngine(
         }
         val time = parsed.dueTimeMinutes
             ?: return ChatOutcome.Ask("Jamnya belum kebaca. Ketik mis. \"jam 8 malem\" atau \"20.00\".")
+        // "besok jam 8" tanpa pagi/malam itu ambigu (08.00 vs 20.00):
+        // tanya dulu, jangan diam-diam memilih pagi (v3.2.1).
+        ambiguousClock(lower)?.let { (hour, minute) ->
+            pending = PendingDraft(
+                title = parsed.title,
+                dueDateEpochDay = parsed.dueDateEpochDay,
+                dayPart = null,
+                reminderMode = parsed.reminderMode ?: Task.REMINDER_NOTIFIKASI,
+                categoryLabel = parsed.categoryLabel ?: Category.LAINNYA.label,
+                priority = parsed.priority ?: Task.PRIORITY_SEDANG,
+                recurrence = parsed.recurrence ?: Task.RECURRENCE_NONE,
+                reminderOffsetMinutes = parsed.reminderOffsetMinutes ?: 0,
+                ambiguousHour = hour,
+                ambiguousMinute = minute
+            )
+            val dayLabel = when (parsed.dueDateEpochDay) {
+                today.plusDays(1).toEpochDay() -> "besok"
+                today.plusDays(2).toEpochDay() -> "lusa"
+                today.toEpochDay() -> "hari ini"
+                else -> null
+            }
+            return ChatOutcome.Ask(
+                "Siap, \"${parsed.title}\"${dayLabel?.let { " $it" } ?: ""} jam $hour" +
+                    (if (minute > 0) ".%02d".format(minute) else "") +
+                    " - pagi atau malam? Ketik \"pagi\" atau \"malam\"."
+            )
+        }
         val date = parsed.dueDateEpochDay?.let { LocalDate.ofEpochDay(it) } ?: today
         val candidate = ChatDraft(
             title = parsed.title,
@@ -228,6 +298,30 @@ internal class ChatEngine(
             return ChatOutcome.Cancelled("Oke, dibatalin. Belum ada yang disimpan.")
         }
         val today = now.toLocalDate()
+        // Jawaban klarifikasi pagi/malam: "pagi" / "malam" / "sore" /
+        // "siang" saja sudah cukup; jam penuh juga diterima di bawah.
+        pendingDraft.ambiguousHour?.let { hour ->
+            val part = DAY_PART_REGEX.find(lower)?.groupValues?.get(1)
+            if (part != null && !hasExplicitClock(lower)) {
+                val resolvedHour = if (part == "pagi") hour else hour + 12
+                val date = pendingDraft.dueDateEpochDay
+                    ?.let { LocalDate.ofEpochDay(it) } ?: today
+                val candidate = ChatDraft(
+                    title = pendingDraft.title,
+                    dueDateEpochDay = date.toEpochDay(),
+                    dueTimeMinutes = resolvedHour * 60 + pendingDraft.ambiguousMinute,
+                    reminderMode = pendingDraft.reminderMode,
+                    categoryLabel = pendingDraft.categoryLabel,
+                    priority = pendingDraft.priority,
+                    recurrence = pendingDraft.recurrence,
+                    reminderOffsetMinutes = pendingDraft.reminderOffsetMinutes
+                )
+                pending = null
+                val (validated, note) = validate(candidate, now)
+                draft = validated
+                return ChatOutcome.Confirm(validated, note)
+            }
+        }
         // Jawaban boleh "jam 8", "8 malem", "20.00", "besok jam 7 pagi",
         // "30 menit lagi". Bagian hari dari pertanyaan ("nanti malem")
         // dipakai kalau jawaban jamnya polos ("jam 8" -> 20.00).
@@ -237,6 +331,22 @@ internal class ChatEngine(
             "$text ${pendingDraft.dayPart}"
         } else {
             text
+        }
+        // Jawaban "jam 8" polos (pending tanpa jam ambigu) juga
+        // diklarifikasi pagi/malam, bukan diam-diam 08.00.
+        if (pendingDraft.ambiguousHour == null) {
+            ambiguousClock(lower)?.let { (hour, minute) ->
+                pending = pendingDraft.copy(
+                    ambiguousHour = hour, ambiguousMinute = minute,
+                    dueDateEpochDay = TaskTextParser.parse(
+                        probe, today, customCategoryLabels, now
+                    ).dueDateEpochDay ?: pendingDraft.dueDateEpochDay
+                )
+                return ChatOutcome.Ask(
+                    "Jam $hour" + (if (minute > 0) ".%02d".format(minute) else "") +
+                        " pagi atau malam? Ketik \"pagi\" atau \"malam\"."
+                )
+            }
         }
         val parsed = TaskTextParser.parse(probe, today, customCategoryLabels, now)
         val time = parsed.dueTimeMinutes
@@ -263,6 +373,41 @@ internal class ChatEngine(
         val (validated, note) = validate(candidate, now)
         draft = validated
         return ChatOutcome.Confirm(validated, note)
+    }
+
+    /**
+     * Jam 1-11 disebut tanpa pagi/siang/sore/malam dan tanpa format
+     * 24 jam (20.00) -> ambigu. Relatif ("30 menit lagi") dan jam
+     * 12/13-23 tidak ambigu. Return (jam, menit) atau null.
+     */
+    private fun ambiguousClock(lower: String): Pair<Int, Int>? {
+        if (DAY_PART_REGEX.containsMatchIn(lower)) return null
+        // "setengah delapan" = 07.30 atau 19.30, sama ambigu.
+        Regex(
+            """\bsetengah\s+(\d{1,2}|satu|dua|tiga|empat|lima|enam|tujuh|delapan|sembilan|sepuluh|sebelas)\b"""
+        ).find(lower)?.let { half ->
+            val named = half.groupValues[1].toIntOrNull()
+                ?: WORD_HOURS[half.groupValues[1]] ?: return null
+            if (named in 2..12) return (named - 1).coerceAtLeast(1) to 30
+            return null
+        }
+        // Format 24 jam polos ("20.00") tidak ambigu; "jam 8.30" tetap
+        // ambigu karena awalan jam + angka 1-11 (ditangani regex bawah).
+        if (Regex("""(?<!jam )(?<!pukul )\b\d{1,2}[:.]\d{2}\b""")
+                .containsMatchIn(lower) &&
+            !Regex("""\b(?:jam|pukul)\s+\d""").containsMatchIn(lower)
+        ) return null
+        if (Regex("""\b(?:menit|jam)\s+lagi\b|\bdalam\s+\d""").containsMatchIn(lower)) {
+            return null
+        }
+        val match = Regex(
+            """\b(?:jam|pukul)\s+(\d{1,2})(?:[.:](\d{2}))?\b""" +
+                """|\b(?:jam|pukul)\s+(satu|dua|tiga|empat|lima|enam|tujuh|delapan|sembilan|sepuluh|sebelas)\b"""
+        ).find(lower) ?: return null
+        val hour = match.groupValues[1].toIntOrNull()
+            ?: WORD_HOURS[match.groupValues[3]] ?: return null
+        if (hour !in 1..11) return null
+        return hour to (match.groupValues[2].toIntOrNull() ?: 0)
     }
 
     /** Jam eksplisit disebut user (bukan jam default bagian hari parser). */
@@ -437,6 +582,11 @@ internal class ChatEngine(
 
     companion object {
         private val DAY_PART_REGEX = Regex("""\b(pagi|siang|sore|malam)\b""")
+        private val WORD_HOURS = mapOf(
+            "satu" to 1, "dua" to 2, "tiga" to 3, "empat" to 4,
+            "lima" to 5, "enam" to 6, "tujuh" to 7, "delapan" to 8,
+            "sembilan" to 9, "sepuluh" to 10, "sebelas" to 11
+        )
         private val DAY_NAMES = listOf(
             "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu", "Minggu"
         )

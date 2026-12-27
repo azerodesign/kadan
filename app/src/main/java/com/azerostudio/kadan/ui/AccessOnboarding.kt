@@ -62,6 +62,11 @@ internal fun AccessOnboarding(
                 Modifier.weight(1f).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.Center
             ) {
+                KadanCat(
+                    variant = KadanCatVariant.OPEN,
+                    modifier = Modifier.size(88.dp)
+                )
+                Spacer(Modifier.height(14.dp))
                 Text(
                     "Siapkan Kadan",
                     style = MaterialTheme.typography.headlineSmall,

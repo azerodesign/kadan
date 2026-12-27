@@ -1665,99 +1665,42 @@ private fun KnoteHeroHeader(
     onBack: () -> Unit,
     onOpenGraph: () -> Unit
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Box(
-            Modifier.fillMaxWidth()
-                .clip(RoundedCornerShape(24.dp))
-                .background(
-                    Brush.linearGradient(listOf(DashboardOcean, DashboardDeepOcean))
-                )
-                .padding(horizontal = 12.dp, vertical = 14.dp)
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onBack, modifier = Modifier.size(40.dp)) {
-                    Icon(
-                        painterResource(R.drawable.ic_kadan_arrow_back),
-                        contentDescription = "Kembali",
-                        tint = DashboardIce,
-                        modifier = Modifier.size(25.dp)
-                    )
-                }
-                Box(
-                    Modifier.size(54.dp).clip(CircleShape)
-                        .background(DashboardIce.copy(alpha = 0.16f))
-                        .border(1.dp, DashboardIce.copy(alpha = 0.35f), CircleShape),
-                    contentAlignment = Alignment.Center
-                ) {
-                    KadanCat(
-                        variant = kadanCatForNow(),
-                        modifier = Modifier.size(44.dp)
-                    )
-                }
-                Spacer(Modifier.width(12.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        "Knote",
-                        style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = DashboardIce
-                    )
-                    Text(
-                        "Catatan markdown yang saling terhubung",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = DashboardIce.copy(alpha = 0.82f)
-                    )
-                }
-                IconButton(onClick = onOpenGraph, modifier = Modifier.size(40.dp)) {
-                    Icon(
-                        painterResource(R.drawable.ic_kadan_graph),
-                        contentDescription = "Graph Knote",
-                        tint = DashboardIce,
-                        modifier = Modifier.size(25.dp)
-                    )
-                }
-            }
-        }
-        Row(
-            modifier = Modifier.horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            KnoteStatChip("$noteCount knote", R.drawable.ic_kadan_note)
-            KnoteStatChip("$pinnedCount disematkan", R.drawable.ic_kadan_pin)
-            KnoteStatChip("$linkCount wikilink", R.drawable.ic_kadan_graph)
-            KnoteStatChip("$tagCount #tag", R.drawable.ic_kadan_flag)
-        }
-    }
-}
-
-@Composable
-private fun KnoteStatChip(label: String, icon: Int) {
-    Surface(
-        shape = RoundedCornerShape(999.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        modifier = Modifier.border(
-            1.dp,
-            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f),
-            RoundedCornerShape(999.dp)
-        )
+    // v3.2.1: header sederhana — judul + ringkasan satu baris.
+    // Statistik pindah ke sini dari Home; tidak ada banner gradient
+    // besar / chip statistik berjejer.
+    Row(
+        Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 2.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(5.dp),
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
-        ) {
+        IconButton(onClick = onBack, modifier = Modifier.size(40.dp)) {
             Icon(
-                painterResource(icon),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(14.dp)
+                painterResource(R.drawable.ic_kadan_arrow_back),
+                contentDescription = "Kembali",
+                tint = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.size(24.dp)
+            )
+        }
+        Column(Modifier.weight(1f)) {
+            Text(
+                "Knote",
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.ExtraBold,
+                color = MaterialTheme.colorScheme.onSurface
             )
             Text(
-                label,
+                "$noteCount knote · $pinnedCount disematkan · " +
+                    "$linkCount wikilink · $tagCount #tag",
                 style = MaterialTheme.typography.bodySmall,
-                fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1
+            )
+        }
+        IconButton(onClick = onOpenGraph, modifier = Modifier.size(40.dp)) {
+            Icon(
+                painterResource(R.drawable.ic_kadan_graph),
+                contentDescription = "Graph Knote",
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(24.dp)
             )
         }
     }

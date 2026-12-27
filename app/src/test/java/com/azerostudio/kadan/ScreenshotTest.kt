@@ -14,7 +14,12 @@ import com.azerostudio.kadan.data.NoteRepository
 import com.azerostudio.kadan.data.Task
 import com.azerostudio.kadan.data.TaskDao
 import com.azerostudio.kadan.data.TaskRepository
+import com.azerostudio.kadan.focus.FocusSessions
 import com.azerostudio.kadan.ui.AccessOnboarding
+import com.azerostudio.kadan.ui.CaptureSheet
+import com.azerostudio.kadan.ui.ChatScreen
+import com.azerostudio.kadan.ui.FocusSessionScreen
+import com.azerostudio.kadan.ui.KadanSettingsSheet
 import com.azerostudio.kadan.ui.HomeScreen
 import com.azerostudio.kadan.ui.SavedReminderDialog
 import com.azerostudio.kadan.ui.savedReminderInfo
@@ -271,5 +276,81 @@ class ScreenshotTest {
             }
         }
         captureLargestRoot("knote-list.png")
+    }
+
+    /** v3.2.1: Mode Chat kosong (maskot Ember + chip contoh). */
+    @Test
+    fun modeChat() {
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            KadanTheme(darkTheme = true) {
+                ChatScreen(
+                    tasks = sampleTasks,
+                    onSaveDraft = { _, _ -> },
+                    onBack = {}
+                )
+            }
+        }
+        captureLargestRoot("mode-chat.png")
+    }
+
+    /** v3.2.1: sheet Tambah Tugas minimal editor. */
+    @Test
+    fun tambahTugas() {
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            KadanTheme(darkTheme = true) {
+                CaptureSheet(
+                    initialCategoryLabel = "PR",
+                    editingTask = null,
+                    onDismiss = {},
+                    onSave = { _, _, _, _, _, _, _, _, _ -> },
+                    onDelete = {}
+                )
+            }
+        }
+        captureLargestRoot("tambah-tugas.png")
+    }
+
+    /** v3.2.1: Kadan Session / Fokus. */
+    @Test
+    fun kadanSession() {
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            KadanTheme(darkTheme = true) {
+                FocusSessionScreen(
+                    task = sampleTasks.first(),
+                    tasksCount = sampleTasks.size
+                )
+            }
+        }
+        captureLargestRoot("kadan-session.png")
+    }
+
+    /** v3.2.1: Pengaturan (logo Ember di kartu Tentang). */
+    @Test
+    fun pengaturan() {
+        compose.mainClock.autoAdvance = false
+        val context = androidx.test.core.app.ApplicationProvider
+            .getApplicationContext<android.content.Context>()
+        compose.setContent {
+            KadanTheme(darkTheme = true) {
+                KadanSettingsSheet(
+                    themeMode = ThemeMode.DARK,
+                    onThemeModeChange = {},
+                    sessions = FocusSessions.get(context),
+                    exactAlarmGranted = true,
+                    onOpenExactAlarmSettings = {},
+                    onOpenNotificationSettings = {},
+                    onOpenDeviceInfo = {},
+                    onOpenEmber = {},
+                    onOpenNotes = {},
+                    onOpenDataStructure = {},
+                    onDismiss = {},
+                    tasks = sampleTasks
+                )
+            }
+        }
+        captureLargestRoot("pengaturan.png")
     }
 }
