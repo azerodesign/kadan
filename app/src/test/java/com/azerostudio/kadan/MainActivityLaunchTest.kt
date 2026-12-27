@@ -48,9 +48,9 @@ class MainActivityLaunchTest {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             assertTrue(scenario.state.isAtLeast(Lifecycle.State.RESUMED))
 
-            // Dashboard Home tampil (teks "Hari ini" di KadanDashboard).
+            // Dashboard Home tampil (kartu "Tugas berikutnya" v3.2.1).
             composeRule.waitUntil(timeoutMillis = 10_000) {
-                composeRule.onAllNodesWithText("Hari ini")
+                composeRule.onAllNodesWithText("Tugas berikutnya")
                     .fetchSemanticsNodes().isNotEmpty()
             }
             composeRule.onRoot().assertIsDisplayed()

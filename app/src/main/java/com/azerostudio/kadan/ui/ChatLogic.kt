@@ -334,7 +334,7 @@ internal class ChatEngine(
         }
         // Jawaban "jam 8" polos (pending tanpa jam ambigu) juga
         // diklarifikasi pagi/malam, bukan diam-diam 08.00.
-        if (pendingDraft.ambiguousHour == null) {
+        if (pendingDraft.ambiguousHour == null && pendingDraft.dayPart == null) {
             ambiguousClock(lower)?.let { (hour, minute) ->
                 pending = pendingDraft.copy(
                     ambiguousHour = hour, ambiguousMinute = minute,
