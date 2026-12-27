@@ -8,6 +8,7 @@ import android.os.Bundle
 import android.util.Log
 import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.activity.OnBackPressedCallback
 import androidx.core.view.WindowCompat
 import com.azerostudio.kadan.KadanApplication
 import com.azerostudio.kadan.R
@@ -23,6 +24,11 @@ class EmberTasksActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         WindowCompat.setDecorFitsSystemWindows(window, true)
         applySystemBars()
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                if (host?.onBackPressed() != true) finish()
+            }
+        })
         try {
             val app = application as KadanApplication
             app.startEmberHost(this)
