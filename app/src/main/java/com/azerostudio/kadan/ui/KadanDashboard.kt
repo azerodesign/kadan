@@ -20,6 +20,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -68,6 +69,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
@@ -169,7 +172,31 @@ internal fun KadanDashboard(
             ) {
                 AnimatedContent(
                     targetState = page,
-                    modifier = Modifier.weight(1f),
+                    // v3.2.0 swipe navigation: geser kiri/kanan pindah
+                    // tab Home <-> Semua tugas <-> Kalender. Ambang
+                    // 140px supaya scroll vertikal & tap tidak ikut
+                    // berpindah; back behavior tidak berubah (tetap
+                    // ditangani HomeScreen). Knote/Fokus bukan tab
+                    // halaman, jadi tidak ikut swipe.
+                    modifier = Modifier.weight(1f).pointerInput(page) {
+                        var dragTotal = 0f
+                        detectHorizontalDragGestures(
+                            onDragStart = { dragTotal = 0f },
+                            onDragEnd = {
+                                val pages = DashboardPage.entries
+                                val next = when {
+                                    dragTotal < -140f -> pages.getOrNull(page.ordinal + 1)
+                                    dragTotal > 140f -> pages.getOrNull(page.ordinal - 1)
+                                    else -> null
+                                }
+                                if (next != null) onChangePage(next)
+                            },
+                            onHorizontalDrag = { change, amount ->
+                                dragTotal += amount
+                                if (kotlin.math.abs(dragTotal) > 24f) change.consume()
+                            }
+                        )
+                    },
                     transitionSpec = {
                         val forward = targetState.ordinal >= initialState.ordinal
                         pageEnterTransition(forward, reduceMotion) togetherWith
@@ -197,10 +224,26 @@ internal fun KadanDashboard(
                                 // Pengingat berikutnya di atas streak:
                                 // yang paling perlu dilihat pengguna baru.
                                 item {
+                                    BentoGrid(
+                                        todayTasks = todayTasks,
+                                        allTasks = allTasks,
+                                        notes = notes,
+                                        nextTask = nextTask,
+                                        onOpenNotes = onOpenNotes,
+                                        onOpenFocus = onOpenFocus,
+                                        onFocusTask = onFocusTask
+                                    )
+                                }
+                                item {
                                     ReminderCard(
                                         nextTask, today, onFocusTask, onAddTask, reduceMotion,
                                         showAddAction = totalTaskCount > 0
                                     )
+                                }
+                                if (todayTasks.isNotEmpty()) {
+                                    item {
+                                        TimelineSection(todayTasks, onOpenTask)
+                                    }
                                 }
                                 if (totalTaskCount > 0) {
                                     item {
@@ -311,7 +354,15 @@ private fun DashboardHeader(onOpenSettings: () -> Unit, onOpenNotes: () -> Unit,
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) {
-            Mascot(Modifier.size(38.dp))
+            // v3.2.0: maskot resmi hasil import aset (imp_f699629f),
+            // latar gelap bawaannya dipotong lingkaran agar menyatu
+            // dengan header terang maupun gelap.
+            Image(
+                painter = painterResource(R.drawable.kadan_mascot_primary),
+                contentDescription = "Maskot Kadan",
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.size(40.dp).clip(CircleShape)
+            )
         }
         DashboardText("Kadan", 21, FontWeight.ExtraBold, modifier = Modifier.weight(1f))
         // Mode chat (v2.2.0): bikin pengingat pakai bahasa santai.
@@ -598,13 +649,15 @@ private fun EmptyTasksCard(firstTask: Boolean, shape: RoundedCornerShape, onAddT
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            KadanCat(
-                variant = if (firstTask) {
-                    KadanCatVariant.CELEBRATE
-                } else {
-                    KadanCatVariant.CURIOUS
-                },
-                modifier = Modifier.size(if (firstTask) 84.dp else 52.dp)
+            Image(
+                painter = painterResource(
+                    if (firstTask) R.drawable.kadan_mascot_empty_state
+                    else R.drawable.kadan_mascot_success
+                ),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.size(if (firstTask) 96.dp else 64.dp)
+                    .clip(RoundedCornerShape(20.dp))
             )
             DashboardText(
                 if (firstTask) "Belum ada tugas" else "Tidak ada tugas aktif.",
@@ -631,6 +684,171 @@ private fun EmptyTasksCard(firstTask: Boolean, shape: RoundedCornerShape, onAddT
                         if (firstTask) "Tambah pengingat pertama" else "Tambah pengingat",
                         14, FontWeight.ExtraBold, DashboardIce
                     )
+                }
+            }
+        }
+    }
+}
+
+
+/**
+ * Bento ringkasan Home (v3.2.0): empat tile dari data yang sudah ada —
+ * progres hari ini, streak, Knote, fokus berikutnya. Tile Knote/Fokus
+ * bisa diketuk ke layar existing; tidak ada data/fitur baru.
+ */
+@Composable
+private fun BentoGrid(
+    todayTasks: List<Task>,
+    allTasks: List<Task>,
+    notes: List<Note>,
+    nextTask: Task?,
+    onOpenNotes: () -> Unit,
+    onOpenFocus: () -> Unit,
+    onFocusTask: (Task) -> Unit
+) {
+    val colors = DashboardPalette.current
+    val done = todayTasks.count { it.isDone }
+    val pct = if (todayTasks.isEmpty()) 0 else done * 100 / todayTasks.size
+    // Streak ringkas dari hari selesai tercatat (ledger lengkap tetap
+    // di StreakCard di bawah).
+    val doneDays = remember(allTasks) { streakDays(allTasks) }
+    val streak = remember(doneDays) {
+        var count = 0
+        var cursor = LocalDate.now().toEpochDay()
+        if (cursor !in doneDays) cursor--
+        while (cursor in doneDays) { count++; cursor-- }
+        count
+    }
+    val knoteCount = notes.count { !it.archived && it.trashedAt == 0L }
+    Column(
+        Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            BentoTile(Modifier.weight(1.25f), "PROGRES HARI INI", "$pct%", "$done dari ${todayTasks.size} tugas selesai")
+            BentoTile(Modifier.weight(1f), "STREAK", "$streak hari", if (streak > 0) "Pertahankan apinya" else "Selesaikan 1 tugas hari ini")
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            BentoTile(
+                Modifier.weight(1f), "KNOTE", "$knoteCount knote",
+                notes.firstOrNull { !it.archived && it.trashedAt == 0L }?.title ?: "Tulis catatan pertamamu",
+                onClick = onOpenNotes
+            )
+            Surface(
+                shape = RoundedCornerShape(18.dp),
+                color = colors.panel,
+                modifier = Modifier.weight(1.25f).clickable(role = Role.Button) {
+                    if (nextTask != null) onFocusTask(nextTask) else onOpenFocus()
+                }
+            ) {
+                Row(
+                    Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Image(
+                        painter = painterResource(R.drawable.kadan_mascot_expression_focus),
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.size(44.dp).clip(CircleShape)
+                    )
+                    Column(Modifier.weight(1f)) {
+                        DashboardText("FOKUS", 11, FontWeight.ExtraBold, colors.accent)
+                        DashboardText(nextTask?.title ?: "Mulai sesi fokus", 15, FontWeight.ExtraBold, maxLines = 1)
+                        DashboardText(
+                            nextTask?.dueTimeMinutes?.let {
+                                LocalTime.of(it / 60, it % 60).format(DashboardTime) + " WIB"
+                            } ?: "Tanpa distraksi",
+                            12, color = colors.muted, maxLines = 1
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun BentoTile(
+    modifier: Modifier,
+    label: String,
+    value: String,
+    caption: String,
+    onClick: (() -> Unit)? = null
+) {
+    val colors = DashboardPalette.current
+    Surface(
+        shape = RoundedCornerShape(18.dp),
+        color = colors.panel,
+        modifier = if (onClick != null) {
+            modifier.clickable(role = Role.Button, onClick = onClick)
+        } else modifier
+    ) {
+        Column(Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
+            DashboardText(label, 11, FontWeight.ExtraBold, colors.accent)
+            DashboardText(value, 20, FontWeight.ExtraBold, maxLines = 1)
+            DashboardText(caption, 12, color = colors.muted, maxLines = 1)
+        }
+    }
+}
+
+/**
+ * Timeline hari ini (v3.2.0): tugas hari ini urut jam, titik + garis
+ * Ember, ketuk baris membuka editor tugas yang sama seperti daftar.
+ */
+@Composable
+private fun TimelineSection(todayTasks: List<Task>, onOpenTask: (Task) -> Unit) {
+    val colors = DashboardPalette.current
+    val ordered = remember(todayTasks) {
+        todayTasks.sortedWith(
+            compareBy<Task> { it.dueTimeMinutes ?: Int.MAX_VALUE }
+                .thenByDescending { it.priority }
+        ).take(5)
+    }
+    Surface(
+        shape = RoundedCornerShape(18.dp),
+        color = colors.panel,
+        modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
+    ) {
+        Column(Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
+            DashboardText("Timeline hari ini", 16, FontWeight.ExtraBold)
+            ordered.forEachIndexed { index, task ->
+                Row(
+                    Modifier.fillMaxWidth()
+                        .clickable(role = Role.Button) { onOpenTask(task) }
+                        .padding(top = 10.dp),
+                    verticalAlignment = Alignment.Top
+                ) {
+                    DashboardText(
+                        task.dueTimeMinutes?.let {
+                            LocalTime.of(it / 60, it % 60).format(DashboardTime)
+                        } ?: "--.--",
+                        13, FontWeight.Bold,
+                        if (task.isDone) colors.muted else colors.accent,
+                        modifier = Modifier.widthIn(min = 44.dp)
+                    )
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Box(
+                            Modifier.size(10.dp).clip(CircleShape)
+                                .background(if (task.isDone) colors.muted else colors.accent)
+                        )
+                        if (index < ordered.lastIndex) {
+                            Box(Modifier.size(width = 2.dp, height = 26.dp).background(colors.divider))
+                        }
+                    }
+                    Column(Modifier.weight(1f).padding(start = 10.dp)) {
+                        DashboardText(
+                            task.title, 14, FontWeight.Bold,
+                            if (task.isDone) colors.muted else colors.ink, maxLines = 1
+                        )
+                        DashboardText(
+                            listOfNotNull(
+                                task.category,
+                                if (task.isDone) "Selesai" else null
+                            ).joinToString(" · "),
+                            12, color = colors.muted, maxLines = 1
+                        )
+                    }
                 }
             }
         }

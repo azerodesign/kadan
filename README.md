@@ -1,4 +1,4 @@
-# Kadan — v3.1.0 Ember
+# Kadan — v3.2.0 Ember
 
 <p align="center"><img src="kadan-logo.png" alt="Logo Kadan" width="160"></p>
 
@@ -16,6 +16,13 @@ aplikasi yang nyamperin lewat notifikasi.
 - **Data:** Room, lokal saja. Tanpa login, tanpa sync, tanpa iklan.
 - **Ringan:** tanpa backend, tanpa gambar berat, target HP mid-range
   dengan storage terbatas.
+
+## Baru di v3.2.0 — Timeline + Bento, Minimal Editor
+
+Lihat `CHANGELOG.md`. Dashboard Home dapat grid bento (progres,
+streak, Knote, fokus) + timeline hari ini, editor tambah tugas jadi
+minimal (detail dilipat), maskot resmi baru di header/splash/empty
+state, dan swipe antar tab Home/Semua tugas/Kalender.
 
 ## Baru di v3.1.0 — Ember jadi identitas utama
 

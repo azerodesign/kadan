@@ -56,6 +56,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.res.painterResource
@@ -222,7 +227,10 @@ fun CaptureSheet(
     // v2.0.14: di mode Teks, kategori/prioritas/jadwal/ulangi sudah
     // dibaca otomatis dari teks, jadi form detailnya dilipat default
     // (tidak dobel). Ketuk "Ubah detail" untuk koreksi manual.
-    var showDetail by remember { mutableStateOf(false) }
+    // v3.2.0 Minimal Editor: tugas baru dibuka ringkas (judul +
+    // ringkasan jadwal), detail dilipat; edit tugas tetap terbuka
+    // penuh supaya nilai tersimpan langsung terlihat.
+    var showDetail by remember { mutableStateOf(editingTask != null) }
     var showDatePicker by remember { mutableStateOf(false) }
     var showTimePicker by remember { mutableStateOf(false) }
     var showAddCategory by remember { mutableStateOf(false) }
@@ -241,16 +249,15 @@ fun CaptureSheet(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    Modifier.size(46.dp).clip(RoundedCornerShape(14.dp))
-                        .background(MaterialTheme.colorScheme.primaryContainer),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(painterResource(R.drawable.ic_kadan_checklist), null, Modifier.size(27.dp), tint = MaterialTheme.colorScheme.onPrimaryContainer)
-                }
+                Image(
+                    painter = painterResource(R.drawable.kadan_mascot_pose_working),
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.size(46.dp).clip(CircleShape)
+                )
                 Column(Modifier.padding(start = 12.dp)) {
                     Text(if (editingTask != null) "Ubah tugas" else "Tambah tugas", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold)
-                    Text("Atur rencana kecilmu hari ini", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("Tulis judulnya, sisanya opsional", color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
 
@@ -492,34 +499,46 @@ fun CaptureSheet(
                     )
                 }
             } else {
+                val titleFocus = remember { FocusRequester() }
+                LaunchedEffect(Unit) {
+                    if (editingTask == null) runCatching { titleFocus.requestFocus() }
+                }
                 OutlinedTextField(
                     value = title,
                     onValueChange = { title = it },
                     label = { Text("Apa yang harus dilakukan?") },
+                    placeholder = { Text("Mis. PR matematika bab 4") },
                     singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                    modifier = Modifier.fillMaxWidth().focusRequester(titleFocus),
                     shape = RoundedCornerShape(18.dp)
                 )
             }
 
-            if (textMode && editingTask == null) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        "Kategori, prioritas & jadwal dibaca otomatis dari teks",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.weight(1f)
-                    )
-                    TextButton(onClick = { showDetail = !showDetail }) {
-                        Text(if (showDetail) "Sembunyikan detail" else "Ubah detail")
-                    }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    // Ringkasan efektif yang akan disimpan walau detail
+                    // dilipat — tidak ada nilai tersembunyi.
+                    categoryLabel + " · " +
+                        LocalDate.ofEpochDay(dueDateEpochDay).format(
+                            DateTimeFormatter.ofPattern("EEE, d MMM", Locale("id", "ID"))
+                        ) + " · " +
+                        if (dueTimeMinutes >= 0) {
+                            "%02d.%02d WIB".format(dueTimeMinutes / 60, dueTimeMinutes % 60)
+                        } else "08.00 WIB",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.weight(1f)
+                )
+                TextButton(onClick = { showDetail = !showDetail }) {
+                    Text(if (showDetail) "Sembunyikan detail" else "Detail")
                 }
             }
-            if (!textMode || showDetail) {
+            if (showDetail) {
             Text("KATEGORI", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
             Row(
                 modifier = Modifier.horizontalScroll(rememberScrollState()),
@@ -693,6 +712,7 @@ fun CaptureSheet(
             }
 
             }
+            if (showDetail) {
             Text("MODE PENGINGAT", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
             Row(
                 modifier = Modifier.horizontalScroll(rememberScrollState()),
@@ -799,8 +819,9 @@ fun CaptureSheet(
                     )
                 }
             }
+            }
 
-            if (!textMode || showDetail) {
+            if (showDetail) {
             Text("INGATKAN SEBELUMNYA", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
             Row(
                 modifier = Modifier.horizontalScroll(rememberScrollState()),
@@ -886,7 +907,7 @@ fun CaptureSheet(
                 label = { Text("Catatan (opsional)") },
                 supportingText = { Text("Link ke Knote pakai [[Judul Knote]]") },
                 modifier = Modifier.fillMaxWidth(),
-                minLines = 2,
+                minLines = 1,
                 shape = RoundedCornerShape(18.dp)
             )
 
