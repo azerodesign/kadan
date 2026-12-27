@@ -4,6 +4,9 @@ import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.test.SemanticsMatcher
 import com.github.takahirom.roborazzi.captureRoboImage
 import androidx.compose.ui.test.isRoot
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.junit4.createComposeRule
 import com.azerostudio.kadan.data.CustomCategory
 import com.azerostudio.kadan.data.CustomCategoryDao
@@ -353,5 +356,34 @@ class ScreenshotTest {
             }
         }
         captureLargestRoot("pengaturan.png")
+    }
+
+    /** v3.2.1: swipe kiri Home -> Semua tugas (pager mengikuti jari). */
+    @Test
+    fun homeSwipeKeTasks() {
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            KadanTheme(darkTheme = true) {
+                HomeScreen(
+                    viewModel = fakeViewModel(),
+                    onOpenExactAlarmSettings = {},
+                    onOpenNotificationSettings = {},
+                    exactAlarmGranted = true,
+                    themeMode = ThemeMode.DARK,
+                    darkTheme = true,
+                    showReleaseNotes = false,
+                    onThemeModeChange = {},
+                    onDismissReleaseNotes = {}
+                )
+            }
+        }
+        compose.mainClock.advanceTimeBy(1_000)
+        compose.onAllNodes(isRoot(), useUnmergedTree = true)[0]
+            .performTouchInput { swipeLeft() }
+        compose.mainClock.advanceTimeBy(2_000)
+        val nodes = compose.onAllNodesWithText("Daftar tugas")
+            .fetchSemanticsNodes()
+        assertTrue("swipe tidak sampai halaman Semua tugas", nodes.isNotEmpty())
+        captureLargestRoot("swipe-tasks.png")
     }
 }
