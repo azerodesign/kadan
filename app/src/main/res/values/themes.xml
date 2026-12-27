@@ -2,14 +2,13 @@
 <resources>
     <!--
       Tema platform minimal. Styling asli Material 3 di Compose
-      (ui/theme/Theme.kt). Sejak v2.1.1 window background-nya navy
-      malam #03061C (background tema gelap Kadan) supaya frame
+      (ui/theme/Theme.kt). Sejak v2.1.1 window background-nya Ember (background tema gelap Kadan) supaya frame
       pertama tidak flash putih sebelum Compose/splash tampil;
       splash-nya sendiri dark elegant di semua mode tema, momen
       brand singkat lalu masuk ke tema pilihan user.
     -->
     <style name="Theme.Kadan" parent="android:Theme.Material.NoActionBar">
-        <item name="android:windowBackground">#03061C</item>
+        <item name="android:windowBackground">@color/kadan_ember_background</item>
         <item name="android:windowLightStatusBar">false</item>
     </style>
 </resources>

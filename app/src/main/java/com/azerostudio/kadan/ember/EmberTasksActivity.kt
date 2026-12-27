@@ -1,5 +1,6 @@
 package com.azerostudio.kadan.ember
 
+import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
@@ -9,6 +10,7 @@ import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.core.view.WindowCompat
 import com.azerostudio.kadan.KadanApplication
+import com.azerostudio.kadan.R
 import com.azerostudio.kadan.ui.theme.ThemeMode
 import com.facebook.react.ReactHost
 import com.facebook.react.interfaces.fabric.ReactSurface
@@ -25,7 +27,7 @@ class EmberTasksActivity : ComponentActivity() {
             (themeMode != ThemeMode.LIGHT.name &&
                 resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES)
         @Suppress("DEPRECATION")
-        val barColor = if (isDark) 0xFF100E0D.toInt() else 0xFFFBF5EF.toInt()
+        val barColor = getColor(if (isDark) R.color.kadan_ember_background else R.color.kadan_ember_canvas_light)
         @Suppress("DEPRECATION")
         window.statusBarColor = barColor
         @Suppress("DEPRECATION")
@@ -89,7 +91,25 @@ class EmberTasksActivity : ComponentActivity() {
         }
     }
 
+    internal fun returnRoute(route: String, taskId: String?, onResult: (Boolean) -> Unit) {
+        runOnUiThread {
+            if (isFinishing || isDestroyed || route !in supportedRoutes ||
+                (route == "edit" && taskId?.toLongOrNull() == null)
+            ) {
+                onResult(false)
+                return@runOnUiThread
+            }
+            setResult(Activity.RESULT_OK, Intent().putExtra(RESULT_ROUTE, route).putExtra(RESULT_TASK_ID, taskId))
+            onResult(true)
+            finish()
+        }
+    }
+
     companion object {
+        internal const val RESULT_ROUTE = "ember_route"
+        internal const val RESULT_TASK_ID = "ember_task_id"
+        private val supportedRoutes = setOf("capture", "edit", "focus", "notes", "chat", "settings")
+
         private const val EXTRA_REDUCE_MOTION = "reduce_motion"
         private const val EXTRA_THEME_MODE = "theme_mode"
 

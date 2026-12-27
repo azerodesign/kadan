@@ -1,5 +1,8 @@
 package com.azerostudio.kadan.ui
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import com.azerostudio.kadan.ember.EmberTasksActivity
 import android.app.Activity
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -173,6 +176,24 @@ fun HomeScreen(
     var showDataStructure by rememberSaveable { mutableStateOf(false) }
     var showFocus by rememberSaveable { mutableStateOf(session != null) }
     var chooseDuration by rememberSaveable { mutableStateOf(false) }
+
+    val emberLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        if (result.resultCode == android.app.Activity.RESULT_OK) {
+            val route = result.data
+            when (route?.getStringExtra(EmberTasksActivity.RESULT_ROUTE)) {
+                "capture" -> viewModel.openCapture()
+                "edit" -> {
+                    val taskId = route.getStringExtra(EmberTasksActivity.RESULT_TASK_ID)?.toLongOrNull()
+                    tasks.firstOrNull { it.id == taskId }?.let(viewModel::openEdit)
+                }
+                "focus" -> showFocus = true
+                "notes" -> viewModel.requestNotes()
+                "chat" -> showChat = true
+                "settings" -> showSettings = true
+            }
+        }
+    }
+    val openEmber = { emberLauncher.launch(EmberTasksActivity.intent(context, reduceMotion, themeMode)) }
 
     val focusVisible = showFocus || focusScreenRequested || focusSessionTask != null
     val persistedSession = session
@@ -352,6 +373,7 @@ fun HomeScreen(
                         }
                     },
                     onOpenFocus = { showFocus = true },
+                    onOpenEmber = openEmber,
                     allTasks = tasks,
                     reduceMotion = reduceMotion
                 )
@@ -377,6 +399,10 @@ fun HomeScreen(
             exactAlarmGranted = exactAlarmGranted,
             onOpenExactAlarmSettings = onOpenExactAlarmSettings,
             onOpenNotificationSettings = onOpenNotificationSettings,
+            onOpenEmber = {
+                showSettings = false
+                openEmber()
+            },
             onOpenDeviceInfo = {
                 showSettings = false
                 showDeviceInfo = true

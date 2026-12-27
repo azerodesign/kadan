@@ -11,6 +11,7 @@ import com.facebook.react.module.model.ReactModuleInfo
 import com.facebook.react.module.model.ReactModuleInfoProvider
 import java.time.LocalDate
 import java.time.LocalTime
+import com.azerostudio.kadan.ui.KadanViewModel
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlinx.coroutines.CancellationException
@@ -34,7 +35,9 @@ internal class KadanTasksModule(context: ReactApplicationContext) : NativeKadanT
                         putString("id", task.id.toString())
                         putString("title", task.title)
                         putString("category", task.category)
-                        putString("date", LocalDate.ofEpochDay(task.dueDate).format(DATE))
+                        val date = LocalDate.ofEpochDay(task.dueDate)
+                        putString("date", date.format(DATE))
+                        putString("dateKey", date.toString())
                         val minutes = task.dueTimeMinutes
                         putString("time", minutes?.let {
                             LocalTime.of(it / 60, it % 60).format(TIME) + " WIB"
@@ -46,12 +49,25 @@ internal class KadanTasksModule(context: ReactApplicationContext) : NativeKadanT
                     putArray("rows", rows)
                     putInt("completed", tasks.count { it.isDone })
                     putInt("total", tasks.size)
+                    putString("todayKey", LocalDate.now(KadanViewModel.ZONE).toString())
                 })
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (failure: Exception) {
                 promise.reject("E_TASK_SNAPSHOT", "Daftar tugas belum bisa dibuka.", failure)
             }
+        }
+    }
+
+    override fun openNativeRoute(route: String, taskId: String?, promise: Promise) {
+        val activity = reactApplicationContext.currentActivity as? EmberTasksActivity
+        if (activity == null) {
+            promise.reject("E_EMBER_ROUTE", "Layar Kadan belum siap.")
+            return
+        }
+        activity.returnRoute(route, taskId) { opened ->
+            if (opened) promise.resolve(null)
+            else promise.reject("E_EMBER_ROUTE", "Tujuan Kadan tidak tersedia.")
         }
     }
 

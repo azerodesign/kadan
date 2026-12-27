@@ -1,6 +1,5 @@
 package com.azerostudio.kadan.ui
 
-import com.azerostudio.kadan.ember.EmberTasksActivity
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -100,6 +99,7 @@ internal fun KadanSettingsSheet(
     onOpenExactAlarmSettings: () -> Unit,
     onOpenNotificationSettings: () -> Unit,
     onOpenDeviceInfo: () -> Unit,
+    onOpenEmber: () -> Unit,
     onOpenNotes: () -> Unit,
     onOpenDataStructure: () -> Unit,
     onDismiss: () -> Unit,
@@ -107,7 +107,6 @@ internal fun KadanSettingsSheet(
     reduceMotion: Boolean = false,
     onReduceMotionChange: (Boolean) -> Unit = {}
 ) {
-    val context = LocalContext.current
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false)
@@ -237,14 +236,8 @@ internal fun KadanSettingsSheet(
                             SettingsNavRow(
                                 R.drawable.ic_kadan_checklist, "Pratinjau Kadan Ember",
                                 "Lihat daftar tugas dalam tampilan baru",
-                                reduceMotion
-                            ) {
-                                context.startActivity(
-                                    EmberTasksActivity.intent(
-                                        context, reduceMotion, themeMode
-                                    )
-                                )
-                            }
+                                reduceMotion, onOpenEmber
+                            )
                             SettingsNavRow(
                                 R.drawable.ic_kadan_smartphone, "Info device",
                                 "Lihat spesifikasi perangkat ini",
@@ -275,7 +268,7 @@ private fun AboutKadanCard() {
         Column(Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 DownsampledImage(
-                    resId = R.drawable.kadan_logo,
+                    resId = R.drawable.kadan_brand_logo,
                     contentDescription = null,
                     modifier = Modifier.size(44.dp).clip(RoundedCornerShape(12.dp)),
                     targetPx = 160

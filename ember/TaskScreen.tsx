@@ -7,6 +7,10 @@ import {LuminousCard} from './LuminousCard';
 import NativeTasks, {type TaskRow, type TaskSnapshot} from './specs/NativeKadanTasks';
 import {dark, light, pressMs, radius, space, type, type Palette} from './tokens';
 
+type Page = 'Hari ini' | 'Tugas' | 'Kalender';
+type NativeRoute = 'capture' | 'edit' | 'focus' | 'notes' | 'chat' | 'settings';
+const pages: Page[] = ['Hari ini', 'Tugas', 'Kalender'];
+
 type Filter = 'Semua' | 'Terbuka' | 'Selesai';
 const filters: Filter[] = ['Semua', 'Terbuka', 'Selesai'];
 
@@ -78,6 +82,9 @@ function TaskList({reduceMotion = false, themeMode}: LaunchProps) {
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(true);
   const [filter, setFilter] = useState<Filter>('Semua');
+  const [page, setPage] = useState<Page>('Hari ini');
+  const [calendarKey, setCalendarKey] = useState<string>();
+  const [routeFailed, setRouteFailed] = useState(false);
   const generation = useRef(0);
   const reduced = reduceMotion || systemReduced;
 
@@ -115,15 +122,32 @@ function TaskList({reduceMotion = false, themeMode}: LaunchProps) {
     return () => { current = false; change.remove(); };
   }, []);
 
-  const tasks = useMemo(() => snapshot?.rows.filter(task =>
-    filter === 'Semua' || task.completed === (filter === 'Selesai'),
-  ) ?? [], [snapshot, filter]);
+  const dates = useMemo(() => {
+    const unique = new Map(snapshot?.rows.map(task => [task.dateKey, task.date]));
+    return [...unique.entries()];
+  }, [snapshot]);
+  const dateKey = calendarKey ?? snapshot?.todayKey;
+  const tasks = useMemo(() => snapshot?.rows.filter(task => {
+    const matchesPage = page === 'Tugas' ||
+      (page === 'Hari ini' && task.dateKey <= snapshot.todayKey) ||
+      (page === 'Kalender' && task.dateKey === dateKey);
+    return matchesPage && (filter === 'Semua' || task.completed === (filter === 'Selesai'));
+  }) ?? [], [snapshot, filter, page, dateKey]);
+
+  const openRoute = useCallback(async (route: NativeRoute, taskId: string | null = null) => {
+    setRouteFailed(false);
+    try {
+      await NativeTasks.openNativeRoute(route, taskId);
+    } catch {
+      setRouteFailed(true);
+    }
+  }, []);
 
   const progress = snapshot && snapshot.total > 0
     ? Math.round(snapshot.completed / snapshot.total * 100) : 0;
 
   const renderTask = ({item}: {item: TaskRow}) => (
-    <View accessible accessibilityLabel={[
+    <Pressable accessibilityRole="button" onPress={() => openRoute('edit', item.id)} accessibilityLabel={[
       item.title, item.category, item.date, item.time,
       item.completed ? 'Selesai' : 'Terbuka',
     ].filter(Boolean).join(', ')} style={[styles.task, {
@@ -139,7 +163,7 @@ function TaskList({reduceMotion = false, themeMode}: LaunchProps) {
           {[item.category, item.date, item.time, item.completed ? 'Selesai' : 'Terbuka'].filter(Boolean).join(' · ')}
         </Text>
       </View>
-    </View>
+    </Pressable>
   );
 
   return (
@@ -158,8 +182,12 @@ function TaskList({reduceMotion = false, themeMode}: LaunchProps) {
         refreshControl={<RefreshControl refreshing={busy} onRefresh={reload} tintColor={colors.primary} colors={[colors.primary]} />}
         ListHeaderComponent={
           <View style={styles.header}>
-            <Text accessibilityRole="header" style={[styles.title, {color: colors.text}]}>Daftar tugas</Text>
-            <LuminousCard palette={colors} variant="ember" isDark={isDark}>
+            <Text accessibilityRole="header" style={[styles.title, {color: colors.text}]}>{page === "Tugas" ? "Daftar tugas" : page}</Text>
+            {page === 'Hari ini' && <View style={styles.filters}>
+              <Action colors={colors} reduced={reduced} selected onPress={() => openRoute('capture')}>Tambah tugas</Action>
+              <Action colors={colors} reduced={reduced} onPress={() => openRoute('focus')}>Mulai fokus</Action>
+            </View>}
+            {page === 'Hari ini' && <LuminousCard palette={colors} variant="ember" isDark={isDark}>
               <Text accessibilityRole="header" style={[styles.section, {color: colors.text}]}>Progres keseluruhan</Text>
               <Text style={[styles.total, {color: colors.text}]}>
                 {snapshot?.total ? `${progress}%` : '—'}
@@ -173,7 +201,23 @@ function TaskList({reduceMotion = false, themeMode}: LaunchProps) {
                 style={[styles.track, {backgroundColor: colors.border}]}>
                 <View style={[styles.trackFill, {width: `${progress}%`, backgroundColor: isDark ? colors.amber : colors.primary}]} />
               </View>}
-            </LuminousCard>
+            </LuminousCard>}
+            {page === 'Kalender' && <View style={styles.filters}>
+              <Action colors={colors} reduced={reduced} selected={dateKey === snapshot?.todayKey}
+                onPress={() => setCalendarKey(undefined)}>Hari ini</Action>
+              {dates.filter(([key]) => key !== snapshot?.todayKey).map(([key, date]) => (
+                <Action key={key} colors={colors} reduced={reduced} selected={key === dateKey}
+                  onPress={() => setCalendarKey(key)}>{date}</Action>
+              ))}
+            </View>}
+            <View style={styles.filters}>
+              <Action colors={colors} reduced={reduced} onPress={() => openRoute('notes')}>Knote</Action>
+              <Action colors={colors} reduced={reduced} onPress={() => openRoute('chat')}>Chat</Action>
+              <Action colors={colors} reduced={reduced} onPress={() => openRoute('settings')}>Pengaturan</Action>
+            </View>
+            {routeFailed && <Text accessibilityLiveRegion="polite" style={[styles.caption, {color: colors.danger}]}>
+              Layar belum bisa dibuka. Coba lagi.
+            </Text>}
             <View style={styles.filters}>
               {filters.map(value => <Action key={value} colors={colors} reduced={reduced}
                 selected={filter === value} onPress={() => setFilter(value)}>{value}</Action>)}
@@ -190,6 +234,10 @@ function TaskList({reduceMotion = false, themeMode}: LaunchProps) {
             filter === 'Terbuka' ? 'Semua tugas sudah selesai.' : 'Belum ada tugas.'}
         </Text>}
       />
+      <View style={[styles.navigation, {borderColor: colors.border}]}>
+        {pages.map(value => <Action key={value} colors={colors} reduced={reduced} selected={page === value}
+          onPress={() => { setPage(value); setFilter('Semua'); }}>{value}</Action>)}
+      </View>
     </View>
   );
 }
@@ -198,6 +246,7 @@ const styles = StyleSheet.create({
   screen: {flex: 1},
   fallback: {flex: 1, justifyContent: 'center', gap: space.row, padding: space.section},
   top: {paddingHorizontal: space.inset, paddingVertical: space.sm, flexDirection: 'row', alignItems: 'center', gap: space.md},
+  navigation: {flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: space.sm, padding: space.sm, borderTopWidth: StyleSheet.hairlineWidth},
   brand: {fontSize: type.body, fontWeight: '700'},
   content: {paddingHorizontal: space.inset, paddingTop: space.sm, paddingBottom: space.end},
   header: {gap: space.row, paddingBottom: space.row},

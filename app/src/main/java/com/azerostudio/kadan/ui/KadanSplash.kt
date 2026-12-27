@@ -42,8 +42,7 @@ import kotlinx.coroutines.delay
 /*
  * Splash Kadan (v2.1.1) — lapisan Compose di atas splash sistem.
  *
- * Splash sistem (values-v31/themes.xml) sekarang navy malam
- * #03061C + kucing, bukan royal terang full-screen. Lapisan ini
+ * Splash sistem (values-v31/themes.xml) sekarang charcoal Ember + kucing, bukan royal terang full-screen. Lapisan ini
  * melanjutkan momen yang sama begitu Compose siap: kucing varian
  * hari ini (malam = ngantuk, sama seperti header/widget) muncul
  * halus di dalam ring tipis, wordmark "Kadan", tagline pendek,

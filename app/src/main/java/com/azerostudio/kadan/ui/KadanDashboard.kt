@@ -141,6 +141,7 @@ internal fun KadanDashboard(
     onOpenSettings: () -> Unit,
     onOpenNotes: () -> Unit,
     onOpenChat: () -> Unit = {},
+    onOpenEmber: (() -> Unit)? = null,
     notes: List<Note>,
     onCreateNote: () -> Unit,
     onAddTask: () -> Unit,
@@ -182,6 +183,11 @@ internal fun KadanDashboard(
                     ) {
                         item {
                             DashboardHeader(onOpenSettings, onOpenNotes, onOpenChat)
+                            if (onOpenEmber != null) {
+                                androidx.compose.material3.TextButton(onClick = onOpenEmber) {
+                                    Text("Buka Kadan Ember")
+                                }
+                            }
                         }
                         when (currentPage) {
                             DashboardPage.Home -> {

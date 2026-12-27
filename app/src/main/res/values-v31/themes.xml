@@ -1,14 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Splash Android 12+ (v2.1.1): navy malam #03061C + kucing
+    <!-- Splash Android 12+ (v2.1.1): Ember + kucing
          Kadan (varian senang), bukan lagi royal terang full-screen
          + monogram. Dilanjutkan lapisan Compose ui/KadanSplash.kt
          (kucing varian hari ini + wordmark) begitu app siap. -->
     <style name="Theme.Kadan" parent="android:Theme.Material.NoActionBar">
-        <item name="android:windowBackground">#03061C</item>
+        <item name="android:windowBackground">@color/kadan_ember_background</item>
         <item name="android:windowLightStatusBar">false</item>
-        <item name="android:windowSplashScreenBackground">#03061C</item>
+        <item name="android:windowSplashScreenBackground">@color/kadan_ember_background</item>
         <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_kadan_cat_happy</item>
-        <item name="android:windowSplashScreenIconBackgroundColor">#122E9E</item>
+        <item name="android:windowSplashScreenIconBackgroundColor">#67270F</item>
     </style>
 </resources>

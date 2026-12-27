@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="kadan_ember_background">#100E0D</color>
+    <color name="kadan_ember_canvas_light">#FBF5EF</color>
+    <item type="drawable" name="kadan_brand_logo">@drawable/kadan_logo</item>
+    <item type="drawable" name="kadan_brand_mascot">@drawable/kadan_cat_launcher</item>
+</resources>
