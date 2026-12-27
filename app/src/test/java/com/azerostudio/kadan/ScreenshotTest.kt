@@ -286,6 +286,7 @@ class ScreenshotTest {
             KadanTheme(darkTheme = true) {
                 ChatScreen(
                     tasks = sampleTasks,
+                    customCategoryLabels = emptyList(),
                     onSaveDraft = { _, _ -> },
                     onBack = {}
                 )
