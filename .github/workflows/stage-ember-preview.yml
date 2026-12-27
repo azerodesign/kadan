@@ -1,0 +1,62 @@
+name: Stage Kadan 3.0.1 release draft
+
+on:
+  push:
+    branches: [release-staging/kadan-3.0.1]
+
+permissions:
+  actions: read
+  contents: write
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  VERIFIED_RUN: '52099356570'
+  CANDIDATE_SHA: 01c905b093d1e5c11ff1d28655321c499e31f242
+  RELEASE_TAG: v3.0.1
+
+jobs:
+  draft:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check the signed candidate and both upgrade gates
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$VERIFIED_RUN" |
+            jq -e --arg sha "$CANDIDATE_SHA" '.head_sha == $sha and .conclusion == "success"'
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$VERIFIED_RUN/jobs" |
+            jq -e '([.jobs[] | select(.conclusion == "success") | .name]) as $passed |
+              ($passed | any(. == "candidate")) and
+              ($passed | any(startswith("upgrade (v2.2.3,"))) and
+              ($passed | any(startswith("upgrade (v3.0.0,")))'
+      - uses: actions/download-artifact@v4
+        with:
+          name: kadan-3.0.1-signed-candidate
+          path: checked-apk
+          run-id: ${{ env.VERIFIED_RUN }}
+          github-token: ${{ github.token }}
+      - name: Check the verified APK and upload it to a draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          apk=checked-apk/Kadan-v3.0.1.apk
+          test -s "$apk"
+          sha256sum "$apk"
+          if gh release view "$RELEASE_TAG" -R "$GITHUB_REPOSITORY" --json isDraft > release.json 2>/dev/null; then
+            jq -e '.isDraft' release.json
+            gh release upload "$RELEASE_TAG" "$apk" -R "$GITHUB_REPOSITORY"
+          else
+            cat > notes.md <<'NOTES'
+          Kadan Ember Preview menghadirkan tampilan Hari ini, Tugas, dan Kalender dalam tema terang dan gelap. Ketuk **Buka Kadan Ember** di Home untuk mencobanya. Pengingat, Focus, Knote, Chat, dan pengaturan tetap tersedia.
+
+          APK ditandatangani dengan sertifikat resmi Kadan. Upgrade langsung dari v2.2.3 dan v3.0.0 telah lulus pengujian emulator dengan data contoh.
+          NOTES
+            gh release create "$RELEASE_TAG" "$apk" -R "$GITHUB_REPOSITORY" \
+              --target "$CANDIDATE_SHA" --draft --title "Kadan 3.0.1 — Ember Preview" --notes-file notes.md
+          fi
+          gh release view "$RELEASE_TAG" -R "$GITHUB_REPOSITORY" --json isDraft,assets,url |
+            jq -e '.isDraft and ([.assets[] | select(.name == "Kadan-v3.0.1.apk")] | length == 1)'
