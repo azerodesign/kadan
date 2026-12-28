@@ -87,13 +87,25 @@ def seed(database):
             VALUES (?, ?, ?, ?, ?, 0, 1, ?, 2, 'harian', 15)""",
             (TITLE, "Ember fixture category", "Retain reminder and recurrence", day, 540, now),
         )
-        db.execute(
-            """INSERT INTO notes
-            (title, body, pinned, createdAt, updatedAt, colorIndex, label, icon,
-             archived, trashedAt, reminderAt, imagePath)
-            VALUES (?, ?, 1, ?, ?, -1, '', '', 0, 0, 0, '')""",
-            ("Ember fixture note", "Retain **Knote** content.", now, now),
-        )
+        # Baseline v3.2.2 sudah schema 8 (notes.attachments NOT NULL
+        # tanpa default di DB fresh); baseline lama schema 7.
+        cols = [r[1] for r in db.execute("PRAGMA table_info(notes)")]
+        if "attachments" in cols:
+            db.execute(
+                """INSERT INTO notes
+                (title, body, pinned, createdAt, updatedAt, colorIndex, label, icon,
+                 archived, trashedAt, reminderAt, imagePath, attachments)
+                VALUES (?, ?, 1, ?, ?, -1, '', '', 0, 0, 0, '', '')""",
+                ("Ember fixture note", "Retain **Knote** content.", now, now),
+            )
+        else:
+            db.execute(
+                """INSERT INTO notes
+                (title, body, pinned, createdAt, updatedAt, colorIndex, label, icon,
+                 archived, trashedAt, reminderAt, imagePath)
+                VALUES (?, ?, 1, ?, ?, -1, '', '', 0, 0, 0, '')""",
+                ("Ember fixture note", "Retain **Knote** content.", now, now),
+            )
         db.execute(
             "INSERT INTO custom_categories (label, icon, createdAt) VALUES (?, ?, ?)",
             ("Ember fixture category", "task", now),
@@ -132,7 +144,7 @@ def main(baseline, candidate):
         fixture = copy_database(folder / "before")
         seed(fixture)
         expected = snapshot(fixture)
-        assert expected["schema"] == 7
+        assert expected["schema"] in (7, 8), expected["schema"]
         adb("push", str(fixture), "/data/local/tmp/kadan-ember-fixture.db")
         db = f"{DATA}/databases/kadan.db"
         shell(f"cat /data/local/tmp/kadan-ember-fixture.db > {db} && rm -f {db}-wal {db}-shm")
@@ -150,8 +162,11 @@ def main(baseline, candidate):
         assert after["schema"] == 8, after["schema"]
         assert after["rows"]["tasks"] == expected["rows"]["tasks"]
         assert after["rows"]["custom_categories"] == expected["rows"]["custom_categories"]
-        assert [row[:-1] for row in after["rows"]["notes"]] == expected["rows"]["notes"]
-        assert all(row[-1] == "" for row in after["rows"]["notes"])
+        if expected["schema"] == 7:
+            assert [row[:-1] for row in after["rows"]["notes"]] == expected["rows"]["notes"]
+            assert all(row[-1] == "" for row in after["rows"]["notes"])
+        else:
+            assert after["rows"]["notes"] == expected["rows"]["notes"]
         print(f"Signed in-place upgrade from versionCode {baseline_version[1]} preserved fixtures (Room 7->8 attachments).")
 
     prefs = shell("cmd", "uimode", "night", "yes")
