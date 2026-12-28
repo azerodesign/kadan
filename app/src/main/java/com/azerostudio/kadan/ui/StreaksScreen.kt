@@ -54,6 +54,7 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlinx.coroutines.launch
+import com.azerostudio.kadan.ui.theme.KadanIcons
 
 // Skala warna heatmap persis spec v3.2.2.
 private val HeatColors = listOf(
@@ -123,7 +124,7 @@ internal fun StreaksScreen(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = onBack, modifier = Modifier.size(44.dp)) {
                     Icon(
-                        painterResource(R.drawable.fa_arrow_left_solid),
+                        painterResource(KadanIcons.ArrowLeft.solid),
                         contentDescription = "Kembali",
                         tint = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.size(24.dp)
@@ -140,7 +141,7 @@ internal fun StreaksScreen(
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     Icon(
-                        painterResource(R.drawable.fa_snowflake_solid),
+                        painterResource(KadanIcons.Snowflake.solid),
                         contentDescription = "Streak Freeze",
                         tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(19.dp)
@@ -170,7 +171,7 @@ internal fun StreaksScreen(
                             } else {
                                 R.raw.lottie_flame_inactive
                             },
-                            fallbackIcon = R.drawable.fa_flame_solid,
+                            fallbackIcon = KadanIcons.Flame.solid,
                             contentDescription = "Api streak",
                             modifier = Modifier.size(62.dp),
                             reduceMotion = reduceMotion
@@ -227,7 +228,7 @@ internal fun StreaksScreen(
                     ) {
                         KadanLottie(
                             rawRes = R.raw.lottie_celebration,
-                            fallbackIcon = R.drawable.fa_trophy_solid,
+                            fallbackIcon = KadanIcons.Trophy.solid,
                             contentDescription = "Perayaan milestone",
                             modifier = Modifier.size(56.dp),
                             reduceMotion = reduceMotion
@@ -485,11 +486,11 @@ internal fun StreaksScreen(
                                     painterResource(
                                         when (state) {
                                             MilestoneState.ACHIEVED ->
-                                                R.drawable.fa_check_solid
+                                                KadanIcons.Check.solid
                                             MilestoneState.CURRENT ->
-                                                R.drawable.fa_flame_solid
+                                                KadanIcons.Flame.solid
                                             MilestoneState.LOCKED ->
-                                                R.drawable.fa_trophy_solid
+                                                KadanIcons.Trophy.solid
                                         }
                                     ),
                                     contentDescription = null,
@@ -551,7 +552,7 @@ internal fun StreaksScreen(
                     if (info.frozeYesterday) {
                         KadanLottie(
                             rawRes = R.raw.lottie_freeze,
-                            fallbackIcon = R.drawable.fa_snowflake_solid,
+                            fallbackIcon = KadanIcons.Snowflake.solid,
                             contentDescription = "Streak Freeze aktif",
                             modifier = Modifier.size(52.dp),
                             reduceMotion = reduceMotion,
@@ -559,7 +560,7 @@ internal fun StreaksScreen(
                         )
                     } else {
                         Icon(
-                            painterResource(R.drawable.fa_snowflake_solid),
+                            painterResource(KadanIcons.Snowflake.solid),
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(34.dp)

@@ -82,6 +82,7 @@ import java.io.File
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import com.azerostudio.kadan.ui.theme.KadanIcons
 
 /*
  * Pengaturan (v1.9.0): kartu Tentang Kadan + Cek update PALING ATAS
@@ -123,7 +124,7 @@ internal fun KadanSettingsSheet(
 
             SettingsEntrance(1, reduceMotion) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    SettingsIconChip(R.drawable.fa_settings_solid, 38)
+                    SettingsIconChip(KadanIcons.Settings.solid, 38)
                     Column(Modifier.padding(start = 12.dp)) {
                         Text("Pengaturan", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold)
                         Text("Tampilan, fokus, dan data Kadan", color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -143,7 +144,7 @@ internal fun KadanSettingsSheet(
                     computeStreak(tasks, prefs)
                 }
                 SettingsNavRow(
-                    icon = R.drawable.fa_flame_solid,
+                    icon = KadanIcons.Flame.solid,
                     title = "Streaks · ${info.current} hari",
                     subtitle = "Heatmap aktivitas, milestone, dan freeze",
                     reduceMotion = reduceMotion,
@@ -162,7 +163,7 @@ internal fun KadanSettingsSheet(
                     ) {
                         Column(Modifier.padding(12.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                SettingsIconChip(R.drawable.fa_moon_solid, 36)
+                                SettingsIconChip(KadanIcons.Moon.solid, 36)
                                 Column(Modifier.padding(start = 12.dp)) {
                                     Text("Tema", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                                     Text("Pilih tema untuk Kadan", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -196,7 +197,7 @@ internal fun KadanSettingsSheet(
                                     .padding(vertical = 2.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                SettingsIconChip(R.drawable.fa_eye_solid, 36)
+                                SettingsIconChip(KadanIcons.Eye.solid, 36)
                                 Column(Modifier.weight(1f).padding(start = 12.dp)) {
                                     Text("Kurangi animasi", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                                     Text(
@@ -236,7 +237,7 @@ internal fun KadanSettingsSheet(
                     ) {
                         Column {
                             SettingsNavRow(
-                                R.drawable.fa_note_solid, "Knote",
+                                KadanIcons.Note.solid, "Knote",
                                 "Knote markdown + wikilink [[…]] ala Obsidian",
                                 reduceMotion, onOpenNotes
                             )
@@ -245,7 +246,7 @@ internal fun KadanSettingsSheet(
                                 color = MaterialTheme.colorScheme.outlineVariant
                             )
                             SettingsNavRow(
-                                R.drawable.fa_database_solid, "Struktur data",
+                                KadanIcons.Database.solid, "Struktur data",
                                 "Isi database lokal, transparan apa adanya",
                                 reduceMotion, onOpenDataStructure
                             )
@@ -254,7 +255,7 @@ internal fun KadanSettingsSheet(
                                 color = MaterialTheme.colorScheme.outlineVariant
                             )
                             SettingsNavRow(
-                                R.drawable.fa_tasks_solid, "Pratinjau Kadan Ember",
+                                KadanIcons.Tasks.solid, "Pratinjau Kadan Ember",
                                 "Lihat daftar tugas dalam tampilan baru",
                                 reduceMotion, onOpenEmber
                             )
@@ -368,7 +369,7 @@ private fun SettingsNavRow(
             }
             Spacer(Modifier.width(8.dp))
             Icon(
-                painterResource(R.drawable.fa_chevron_right_solid),
+                painterResource(KadanIcons.ChevronRight.solid),
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(20.dp)

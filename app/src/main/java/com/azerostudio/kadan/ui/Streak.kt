@@ -62,6 +62,7 @@ import java.time.ZoneId
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import com.azerostudio.kadan.ui.theme.KadanIcons
 
 /*
  * Sistem streak Kadan (v1.9.0).
@@ -361,7 +362,7 @@ internal fun StreakCard(tasks: List<Task>, reduceMotion: Boolean = false) {
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
-                            painterResource(R.drawable.fa_flame_solid),
+                            painterResource(KadanIcons.Flame.solid),
                             contentDescription = "Streak",
                             tint = MaterialTheme.colorScheme.onPrimary,
                             modifier = Modifier.size(24.dp).graphicsLayer {
@@ -397,7 +398,7 @@ internal fun StreakCard(tasks: List<Task>, reduceMotion: Boolean = false) {
                     Column(horizontalAlignment = Alignment.End) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(
-                                painterResource(R.drawable.fa_snowflake_solid),
+                                painterResource(KadanIcons.Snowflake.solid),
                                 contentDescription = "Freeze",
                                 tint = MaterialTheme.colorScheme.onPrimaryContainer,
                                 modifier = Modifier.size(17.dp)
@@ -442,13 +443,13 @@ internal fun StreakCard(tasks: List<Task>, reduceMotion: Boolean = false) {
                             ) {
                                 when (state) {
                                     StreakDayState.DONE -> Icon(
-                                        painterResource(R.drawable.fa_check_solid),
+                                        painterResource(KadanIcons.Check.solid),
                                         contentDescription = "Selesai",
                                         tint = MaterialTheme.colorScheme.onPrimary,
                                         modifier = Modifier.size(16.dp)
                                     )
                                     StreakDayState.FROZEN -> Icon(
-                                        painterResource(R.drawable.fa_snowflake_solid),
+                                        painterResource(KadanIcons.Snowflake.solid),
                                         contentDescription = "Freeze",
                                         tint = MaterialTheme.colorScheme.onTertiaryContainer,
                                         modifier = Modifier.size(15.dp)
@@ -529,7 +530,7 @@ internal fun StreakCard(tasks: List<Task>, reduceMotion: Boolean = false) {
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
-                            painterResource(R.drawable.fa_trophy_solid),
+                            painterResource(KadanIcons.Trophy.solid),
                             contentDescription = "Milestone",
                             tint = MaterialTheme.colorScheme.onPrimary,
                             modifier = Modifier.size(23.dp).graphicsLayer {

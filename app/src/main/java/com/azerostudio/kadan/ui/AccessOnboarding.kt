@@ -34,6 +34,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.azerostudio.kadan.R
+import com.azerostudio.kadan.ui.theme.KadanIcons
 
 /*
  * Onboarding instalasi baru (v2.3.0): hanya dua izin yang menentukan
@@ -76,12 +77,12 @@ internal fun AccessOnboarding(
                 )
                 Spacer(Modifier.height(16.dp))
                 AccessStep(
-                    R.drawable.fa_bell_solid, "Notifikasi",
+                    KadanIcons.Bell.solid, "Notifikasi",
                     "Supaya pengingat muncul di layar saat jamnya tiba. Tanpa ini, pengingat tersimpan tapi tidak tampil.",
                     notificationsGranted, onNotifications
                 )
                 AccessStep(
-                    R.drawable.fa_bell_solid, "Alarm tepat waktu",
+                    KadanIcons.Bell.solid, "Alarm tepat waktu",
                     "Supaya pengingat muncul pas di jamnya, bukan terlambat beberapa menit.",
                     exactAlarmGranted, onExactAlarm
                 )
@@ -153,7 +154,7 @@ private fun AccessStep(icon: Int, title: String, description: String, granted: B
             }
             if (granted) {
                 Icon(
-                    painterResource(R.drawable.fa_check_solid),
+                    painterResource(KadanIcons.Check.solid),
                     contentDescription = "Aktif",
                     tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(20.dp).padding(end = 2.dp)

@@ -77,6 +77,7 @@ import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import com.azerostudio.kadan.ui.theme.KadanIcons
 
 /*
  * Capture sheet — the reminder-first flow.
@@ -269,7 +270,7 @@ fun CaptureSheet(
                         shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
                         icon = {
                             Icon(
-                                painterResource(R.drawable.fa_tasks_solid),
+                                painterResource(KadanIcons.Tasks.solid),
                                 contentDescription = null,
                                 modifier = Modifier.size(17.dp)
                             )
@@ -282,7 +283,7 @@ fun CaptureSheet(
                         shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
                         icon = {
                             Icon(
-                                painterResource(R.drawable.fa_text_solid),
+                                painterResource(KadanIcons.Text.solid),
                                 contentDescription = null,
                                 modifier = Modifier.size(17.dp)
                             )
@@ -332,7 +333,7 @@ fun CaptureSheet(
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Icon(
-                                        painterResource(R.drawable.fa_text_solid),
+                                        painterResource(KadanIcons.Text.solid),
                                         contentDescription = null,
                                         modifier = Modifier.size(13.dp),
                                         tint = MaterialTheme.colorScheme.primary
@@ -361,17 +362,17 @@ fun CaptureSheet(
                         verticalArrangement = Arrangement.spacedBy(7.dp)
                     ) {
                         ParsedChip(
-                            R.drawable.fa_tasks_solid,
+                            KadanIcons.Tasks.solid,
                             title.ifBlank { "Judul belum kebaca" }
                         )
                         ParsedChip(
-                            R.drawable.fa_calendar_solid,
+                            KadanIcons.Calendar.solid,
                             LocalDate.ofEpochDay(dueDateEpochDay).format(
                                 DateTimeFormatter.ofPattern("EEE, d MMM", Locale("id", "ID"))
                             )
                         )
                         ParsedChip(
-                            R.drawable.fa_timer_solid,
+                            KadanIcons.Timer.solid,
                             if (dueTimeMinutes >= 0) {
                                 "%02d.%02d WIB".format(dueTimeMinutes / 60, dueTimeMinutes % 60)
                             } else {
@@ -383,7 +384,7 @@ fun CaptureSheet(
                             categoryLabel
                         )
                         ParsedChip(
-                            R.drawable.fa_flag_solid,
+                            KadanIcons.Flag.solid,
                             "Prioritas " + Task.priorityLabel(priority).lowercase()
                         )
                         Task.recurrenceLabel(recurrence)?.let { label ->
@@ -391,7 +392,7 @@ fun CaptureSheet(
                         }
                         if (reminderOffsetMinutes > 0) {
                             ParsedChip(
-                                R.drawable.fa_bell_solid,
+                                KadanIcons.Bell.solid,
                                 "Diingatkan " + offsetLabel(reminderOffsetMinutes) +
                                     " sebelumnya"
                             )
@@ -593,7 +594,7 @@ fun CaptureSheet(
                     label = { Text("Kategori") },
                     leadingIcon = {
                         Icon(
-                            painterResource(R.drawable.fa_plus_solid),
+                            painterResource(KadanIcons.Plus.solid),
                             contentDescription = null,
                             modifier = Modifier.size(18.dp)
                         )
@@ -668,7 +669,7 @@ fun CaptureSheet(
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Card(onClick = { showDatePicker = true }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
                     Row(Modifier.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(painterResource(R.drawable.fa_calendar_solid), null, Modifier.size(22.dp), tint = MaterialTheme.colorScheme.primary)
+                        Icon(painterResource(KadanIcons.Calendar.solid), null, Modifier.size(22.dp), tint = MaterialTheme.colorScheme.primary)
                         Column(Modifier.padding(start = 8.dp)) {
                             Text("Tanggal", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             Text(LocalDate.ofEpochDay(dueDateEpochDay).format(DateTimeFormatter.ofPattern("d MMM yyyy", Locale("id", "ID"))), fontWeight = FontWeight.Bold)
@@ -677,7 +678,7 @@ fun CaptureSheet(
                 }
                 Card(onClick = { showTimePicker = true }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
                     Row(Modifier.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(painterResource(if (reminderMode == Task.REMINDER_ALARM) R.drawable.fa_bell_solid else R.drawable.fa_timer_solid), null, Modifier.size(22.dp), tint = MaterialTheme.colorScheme.primary)
+                        Icon(painterResource(if (reminderMode == Task.REMINDER_ALARM) KadanIcons.Bell.solid else KadanIcons.Timer.solid), null, Modifier.size(22.dp), tint = MaterialTheme.colorScheme.primary)
                         Column(Modifier.padding(start = 8.dp)) {
                             Text("Jam pengingat", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             Text(if (dueTimeMinutes >= 0) "%02d.%02d WIB".format(dueTimeMinutes / 60, dueTimeMinutes % 60) else "Tambah jam", fontWeight = FontWeight.Bold)
@@ -700,13 +701,13 @@ fun CaptureSheet(
                         modifier = Modifier.heightIn(min = 36.dp),
                         onClick = { showTimePicker = true },
                         label = { Text("Ganti jam") },
-                        leadingIcon = { Icon(painterResource(R.drawable.fa_timer_solid), null, Modifier.size(18.dp)) }
+                        leadingIcon = { Icon(painterResource(KadanIcons.Timer.solid), null, Modifier.size(18.dp)) }
                     )
                     AssistChip(
                         modifier = Modifier.heightIn(min = 36.dp),
                         onClick = { dueTimeMinutes = -1 },
                         label = { Text("Hapus jam") },
-                        leadingIcon = { Icon(painterResource(R.drawable.fa_close_solid), null, Modifier.size(18.dp)) }
+                        leadingIcon = { Icon(painterResource(KadanIcons.Close.solid), null, Modifier.size(18.dp)) }
                     )
                 }
             }
@@ -725,7 +726,7 @@ fun CaptureSheet(
                     label = { Text("Notifikasi saja") },
                     leadingIcon = {
                         Icon(
-                            painterResource(R.drawable.fa_bell_solid),
+                            painterResource(KadanIcons.Bell.solid),
                             contentDescription = null,
                             modifier = Modifier.size(18.dp)
                         )
@@ -743,7 +744,7 @@ fun CaptureSheet(
                     label = { Text("Pengingat layar penuh") },
                     leadingIcon = {
                         Icon(
-                            painterResource(R.drawable.fa_text_solid),
+                            painterResource(KadanIcons.Text.solid),
                             contentDescription = null,
                             modifier = Modifier.size(18.dp)
                         )
@@ -761,7 +762,7 @@ fun CaptureSheet(
                     label = { Text("Alarm suara") },
                     leadingIcon = {
                         Icon(
-                            painterResource(R.drawable.fa_bell_solid),
+                            painterResource(KadanIcons.Bell.solid),
                             contentDescription = null,
                             modifier = Modifier.size(18.dp)
                         )
@@ -789,7 +790,7 @@ fun CaptureSheet(
                         modifier = Modifier.heightIn(min = 36.dp),
                         onClick = { ReminderScheduler.openExactAlarmSettings(context) },
                         label = { Text("Buka pengaturan alarm") },
-                        leadingIcon = { Icon(painterResource(R.drawable.fa_bell_solid), null, Modifier.size(18.dp)) }
+                        leadingIcon = { Icon(painterResource(KadanIcons.Bell.solid), null, Modifier.size(18.dp)) }
                     )
                 }
                 if (!NotificationHelper.canUseFullScreenIntent(context)) {
@@ -815,7 +816,7 @@ fun CaptureSheet(
                             }
                         },
                         label = { Text("Izinkan layar penuh") },
-                        leadingIcon = { Icon(painterResource(R.drawable.fa_eye_solid), null, Modifier.size(18.dp)) }
+                        leadingIcon = { Icon(painterResource(KadanIcons.Eye.solid), null, Modifier.size(18.dp)) }
                     )
                 }
             }
@@ -840,7 +841,7 @@ fun CaptureSheet(
                         },
                         leadingIcon = {
                             Icon(
-                                painterResource(R.drawable.fa_bell_solid),
+                                painterResource(KadanIcons.Bell.solid),
                                 contentDescription = null,
                                 modifier = Modifier.size(17.dp)
                             )
@@ -1047,7 +1048,7 @@ private fun PriorityChip(label: String, value: Int, selected: Int, onSelect: (In
         label = { Text(label) },
         leadingIcon = {
             Icon(
-                painterResource(R.drawable.fa_flag_solid),
+                painterResource(KadanIcons.Flag.solid),
                 contentDescription = null,
                 modifier = Modifier.size(17.dp),
                 tint = if (selected == value) content else MaterialTheme.colorScheme.onSurfaceVariant

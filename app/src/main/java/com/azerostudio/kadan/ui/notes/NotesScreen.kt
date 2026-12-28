@@ -171,6 +171,7 @@ import kotlin.math.ceil
 import kotlin.math.cos
 import kotlin.math.sin
 import org.json.JSONObject
+import com.azerostudio.kadan.ui.theme.KadanIcons
 
 /*
  * NotesScreen / Knote — v2.0.0 richer (owner: masih terlalu plain).
@@ -264,16 +265,16 @@ private fun knoteIconRes(icon: String): Int = when (icon) {
     "briefcase" -> R.drawable.ic_cat_briefcase
     "heart" -> R.drawable.ic_cat_heart
     "plan" -> R.drawable.ic_cat_plan
-    "checklist" -> R.drawable.fa_tasks_solid
-    "flame" -> R.drawable.fa_flame_solid
-    "graph" -> R.drawable.fa_chart_solid
-    "flag" -> R.drawable.fa_flag_solid
-    "layers" -> R.drawable.fa_layers_solid
-    "trophy" -> R.drawable.fa_trophy_solid
-    "focus" -> R.drawable.fa_session_solid
+    "checklist" -> KadanIcons.Tasks.solid
+    "flame" -> KadanIcons.Flame.solid
+    "graph" -> KadanIcons.Chart.solid
+    "flag" -> KadanIcons.Flag.solid
+    "layers" -> KadanIcons.Layers.solid
+    "trophy" -> KadanIcons.Trophy.solid
+    "focus" -> KadanIcons.Session.solid
     "bag" -> R.drawable.ic_cat_bag
     "people" -> R.drawable.ic_cat_people
-    else -> R.drawable.fa_note_solid
+    else -> KadanIcons.Note.solid
 }
 
 private val KnoteLabelSuggestions = listOf(
@@ -819,7 +820,7 @@ private fun NotesHeader(
     ) {
         IconButton(onClick = onBack, modifier = Modifier.size(44.dp)) {
             Icon(
-                painterResource(R.drawable.fa_arrow_left_solid),
+                painterResource(KadanIcons.ArrowLeft.solid),
                 contentDescription = "Kembali",
                 tint = MaterialTheme.colorScheme.onPrimaryContainer,
                 modifier = Modifier.size(22.dp)
@@ -1098,7 +1099,7 @@ private fun NotesList(
                         placeholder = { Text("Cari knote, isi, label, atau #tag…") },
                         leadingIcon = {
                             Icon(
-                                painterResource(R.drawable.fa_search_solid),
+                                painterResource(KadanIcons.Search.solid),
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -1111,7 +1112,7 @@ private fun NotesList(
                             ) {
                                 IconButton(onClick = { query = "" }) {
                                     Icon(
-                                        painterResource(R.drawable.fa_close_solid),
+                                        painterResource(KadanIcons.Close.solid),
                                         contentDescription = "Hapus pencarian",
                                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                         modifier = Modifier.size(20.dp)
@@ -1165,7 +1166,7 @@ private fun NotesList(
                                     KnoteFilterChip(
                                         label = label,
                                         selected = filter == KnoteFilter.Label(label),
-                                        icon = R.drawable.fa_layers_solid
+                                        icon = KadanIcons.Layers.solid
                                     ) { filter = KnoteFilter.Label(label) }
                                 }
                                 allTags.forEach { tag ->
@@ -1177,12 +1178,12 @@ private fun NotesList(
                                 KnoteFilterChip(
                                     label = "Arsip${if (archived.isNotEmpty()) " ${archived.size}" else ""}",
                                     selected = filter == KnoteFilter.Archived,
-                                    icon = R.drawable.fa_layers_solid
+                                    icon = KadanIcons.Layers.solid
                                 ) { filter = KnoteFilter.Archived }
                                 KnoteFilterChip(
                                     label = "Sampah${if (trashed.isNotEmpty()) " ${trashed.size}" else ""}",
                                     selected = filter == KnoteFilter.Trash,
-                                    icon = R.drawable.fa_trash_solid
+                                    icon = KadanIcons.Trash.solid
                                 ) { filter = KnoteFilter.Trash }
                             }
                             Box(
@@ -1213,7 +1214,7 @@ private fun NotesList(
                                 Icon(
                                     painterResource(
                                         if (viewMode == KnoteViewMode.GRID) {
-                                            R.drawable.fa_tasks_solid
+                                            KadanIcons.Tasks.solid
                                         } else {
                                             R.drawable.ic_cat_grid
                                         }
@@ -1373,11 +1374,11 @@ private fun NotesList(
                             Icon(
                                 painterResource(
                                     when (sectionTitle) {
-                                        "Disematkan" -> R.drawable.fa_pin_solid
-                                        "Terbaru" -> R.drawable.fa_session_solid
-                                        "Arsip" -> R.drawable.fa_layers_solid
-                                        "Sampah" -> R.drawable.fa_trash_solid
-                                        else -> R.drawable.fa_note_solid
+                                        "Disematkan" -> KadanIcons.Pin.solid
+                                        "Terbaru" -> KadanIcons.Session.solid
+                                        "Arsip" -> KadanIcons.Layers.solid
+                                        "Sampah" -> KadanIcons.Trash.solid
+                                        else -> KadanIcons.Note.solid
                                     }
                                 ),
                                 contentDescription = null,
@@ -1453,7 +1454,7 @@ private fun NotesList(
             onClick = onNewNote,
             expanded = fabExpanded,
             icon = {
-                Icon(painterResource(R.drawable.fa_plus_solid), null, Modifier.size(20.dp))
+                Icon(painterResource(KadanIcons.Plus.solid), null, Modifier.size(20.dp))
             },
             text = { Text("Knote baru", fontWeight = FontWeight.ExtraBold) },
             containerColor = MaterialTheme.colorScheme.primary,
@@ -1742,8 +1743,8 @@ private fun DailyNoteCard(notes: List<Note>, onOpenDaily: () -> Unit) {
                 ) {
                     Icon(
                         painterResource(
-                            if (todayNote == null) R.drawable.fa_edit_solid
-                            else R.drawable.fa_chevron_right_solid
+                            if (todayNote == null) KadanIcons.Edit.solid
+                            else KadanIcons.ChevronRight.solid
                         ),
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onPrimary,
@@ -1782,7 +1783,7 @@ private fun KnoteHeroHeader(
     ) {
         IconButton(onClick = onBack, modifier = Modifier.size(40.dp)) {
             Icon(
-                painterResource(R.drawable.fa_arrow_left_solid),
+                painterResource(KadanIcons.ArrowLeft.solid),
                 contentDescription = "Kembali",
                 tint = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.size(24.dp)
@@ -1810,7 +1811,7 @@ private fun KnoteHeroHeader(
         )
         IconButton(onClick = onBackup, modifier = Modifier.size(40.dp)) {
             Icon(
-                painterResource(R.drawable.fa_database_solid),
+                painterResource(KadanIcons.Database.solid),
                 contentDescription = "Backup Knote (ZIP + lampiran)",
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(22.dp)
@@ -1818,7 +1819,7 @@ private fun KnoteHeroHeader(
         }
         IconButton(onClick = onRestore, modifier = Modifier.size(40.dp)) {
             Icon(
-                painterResource(R.drawable.fa_arrow_right_solid),
+                painterResource(KadanIcons.ArrowRight.solid),
                 contentDescription = "Restore backup Knote",
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(22.dp)
@@ -1826,7 +1827,7 @@ private fun KnoteHeroHeader(
         }
         IconButton(onClick = onOpenGraph, modifier = Modifier.size(40.dp)) {
             Icon(
-                painterResource(R.drawable.fa_chart_solid),
+                painterResource(KadanIcons.Chart.solid),
                 contentDescription = "Graph Knote",
                 tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(24.dp)
@@ -1874,7 +1875,7 @@ private fun KnoteFilterChip(label: String, selected: Boolean, icon: Int? = null,
         ) {
             if (selected) {
                 Icon(
-                    painterResource(R.drawable.fa_check_solid),
+                    painterResource(KadanIcons.Check.solid),
                     contentDescription = null,
                     tint = content,
                     modifier = Modifier.size(15.dp)
@@ -2035,7 +2036,7 @@ private fun KnoteCard(
                         Spacer(Modifier.weight(1f))
                         if (note.reminderAt > now) {
                             Icon(
-                                painterResource(R.drawable.fa_bell_solid),
+                                painterResource(KadanIcons.Bell.solid),
                                 contentDescription = "Ada pengingat",
                                 tint = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.size(15.dp)
@@ -2043,7 +2044,7 @@ private fun KnoteCard(
                         }
                         if (note.archived) {
                             Icon(
-                                painterResource(R.drawable.fa_layers_solid),
+                                painterResource(KadanIcons.Layers.solid),
                                 contentDescription = "Diarsipkan",
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.size(15.dp)
@@ -2067,7 +2068,7 @@ private fun KnoteCard(
                         if (note.pinned) {
                             Spacer(Modifier.width(6.dp))
                             Icon(
-                                painterResource(R.drawable.fa_pin_solid),
+                                painterResource(KadanIcons.Pin.solid),
                                 contentDescription = "Disematkan",
                                 tint = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.size(18.dp)
@@ -2120,7 +2121,7 @@ private fun KnoteCard(
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
                                         Icon(
-                                            painterResource(R.drawable.fa_layers_solid),
+                                            painterResource(KadanIcons.Layers.solid),
                                             contentDescription = null,
                                             tint = MaterialTheme.colorScheme.onSecondaryContainer,
                                             modifier = Modifier.size(12.dp)
@@ -2162,7 +2163,7 @@ private fun KnoteCard(
                     )
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(
-                            painterResource(R.drawable.fa_session_solid),
+                            painterResource(KadanIcons.Session.solid),
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(13.dp)
@@ -2187,7 +2188,7 @@ private fun KnoteCard(
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Icon(
-                                        painterResource(R.drawable.fa_chart_solid),
+                                        painterResource(KadanIcons.Chart.solid),
                                         contentDescription = null,
                                         tint = MaterialTheme.colorScheme.primary,
                                         modifier = Modifier.size(13.dp)
@@ -2206,7 +2207,7 @@ private fun KnoteCard(
                     if (note.reminderAt > now) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(
-                                painterResource(R.drawable.fa_bell_solid),
+                                painterResource(KadanIcons.Bell.solid),
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.size(13.dp)
@@ -2256,34 +2257,34 @@ private fun KnoteCard(
                 )
             }
             if (inTrash) {
-                item("Pulihkan", R.drawable.fa_arrow_right_solid, action = onRestore)
-                item("Buka knote", R.drawable.fa_note_solid, action = onOpen)
+                item("Pulihkan", KadanIcons.ArrowRight.solid, action = onRestore)
+                item("Buka knote", KadanIcons.Note.solid, action = onOpen)
                 item(
-                    "Hapus permanen", R.drawable.fa_trash_solid,
+                    "Hapus permanen", KadanIcons.Trash.solid,
                     danger = true, action = onPermanentDelete
                 )
             } else {
-                item("Buka knote", R.drawable.fa_note_solid, action = onOpen)
+                item("Buka knote", KadanIcons.Note.solid, action = onOpen)
                 item(
                     if (note.pinned) "Lepas sematan" else "Sematkan",
-                    R.drawable.fa_pin_solid, action = onTogglePinned
+                    KadanIcons.Pin.solid, action = onTogglePinned
                 )
                 item(
                     if (note.archived) "Keluarkan dari arsip" else "Arsipkan",
-                    R.drawable.fa_layers_solid, action = onArchiveToggle
+                    KadanIcons.Layers.solid, action = onArchiveToggle
                 )
                 item("Duplikat", R.drawable.ic_dev_copy, action = onDuplicate)
-                item("Bagikan Markdown (.md)", R.drawable.fa_arrow_right_solid) {
+                item("Bagikan Markdown (.md)", KadanIcons.ArrowRight.solid) {
                     onShare(true)
                 }
-                item("Bagikan teks (.txt)", R.drawable.fa_arrow_right_solid) {
+                item("Bagikan teks (.txt)", KadanIcons.ArrowRight.solid) {
                     onShare(false)
                 }
-                item("Link bagikan…", R.drawable.fa_arrow_right_solid) {
+                item("Link bagikan…", KadanIcons.ArrowRight.solid) {
                     onShareLink()
                 }
                 item(
-                    "Pindah ke sampah", R.drawable.fa_trash_solid,
+                    "Pindah ke sampah", KadanIcons.Trash.solid,
                     danger = true, action = onTrash
                 )
             }
@@ -2333,9 +2334,9 @@ private fun KnoteEmptyState(
                 verticalArrangement = Arrangement.spacedBy(5.dp)
             ) {
                 listOf(
-                    R.drawable.fa_chart_solid to "[[Judul Knote]] buat menghubungkan catatan",
-                    R.drawable.fa_tasks_solid to "- [ ] checklist yang bisa dicentang",
-                    R.drawable.fa_flag_solid to "#tag buat mengelompokkan knote"
+                    KadanIcons.Chart.solid to "[[Judul Knote]] buat menghubungkan catatan",
+                    KadanIcons.Tasks.solid to "- [ ] checklist yang bisa dicentang",
+                    KadanIcons.Flag.solid to "#tag buat mengelompokkan knote"
                 ).forEach { (iconRes, example) ->
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -2361,7 +2362,7 @@ private fun KnoteEmptyState(
                 modifier = Modifier.padding(top = 4.dp).heightIn(min = 50.dp),
                 shape = RoundedCornerShape(16.dp)
             ) {
-                Icon(painterResource(R.drawable.fa_plus_solid), null, Modifier.size(20.dp))
+                Icon(painterResource(KadanIcons.Plus.solid), null, Modifier.size(20.dp))
                 Spacer(Modifier.width(8.dp))
                 Text("Buat knote pertama", fontWeight = FontWeight.Bold)
             }
@@ -2628,24 +2629,24 @@ private fun NoteEditor(
             ) {
                 KnoteModeIcon(
                     description = "Mode Baca",
-                    iconRes = R.drawable.fa_eye_solid,
+                    iconRes = KadanIcons.Eye.solid,
                     selected = preview
                 ) { preview = true }
                 KnoteModeIcon(
                     description = "Mode Tulis",
-                    iconRes = R.drawable.fa_edit_solid,
+                    iconRes = KadanIcons.Edit.solid,
                     selected = !preview
                 ) { preview = false }
                 KnoteModeIcon(
                     description = "Properti knote — buka panel properti",
-                    iconRes = R.drawable.fa_info_solid,
+                    iconRes = KadanIcons.Info.solid,
                     selected = showProperties
                 ) { showProperties = true }
             }
             if (existing != null) {
                 IconButton(onClick = { onTogglePinned(existing) }, modifier = Modifier.size(44.dp)) {
                     Icon(
-                        painterResource(R.drawable.fa_pin_solid),
+                        painterResource(KadanIcons.Pin.solid),
                         contentDescription = if (existing.pinned) "Lepas sematan" else "Sematkan",
                         tint = if (existing.pinned) {
                             MaterialTheme.colorScheme.onPrimaryContainer
@@ -2659,7 +2660,7 @@ private fun NoteEditor(
             Box {
                 IconButton(onClick = { menuOpen = true }, modifier = Modifier.size(44.dp)) {
                     Icon(
-                        painterResource(R.drawable.fa_more_solid),
+                        painterResource(KadanIcons.More.solid),
                         contentDescription = "Menu knote",
                         tint = MaterialTheme.colorScheme.onPrimaryContainer,
                         modifier = Modifier.size(24.dp)
@@ -2703,7 +2704,7 @@ private fun NoteEditor(
                         }
                         item(
                             if (existing.archived) "Keluarkan dari arsip" else "Arsipkan",
-                            R.drawable.fa_layers_solid
+                            KadanIcons.Layers.solid
                         ) {
                             leave {
                                 onUpdateNote(existing.copy(archived = !existing.archived))
@@ -2711,31 +2712,31 @@ private fun NoteEditor(
                             }
                         }
                     }
-                    item("Bagikan Markdown (.md)", R.drawable.fa_arrow_right_solid) {
+                    item("Bagikan Markdown (.md)", KadanIcons.ArrowRight.solid) {
                         shareNoteFile(context, title, bodyValue.text, markdown = true)
                     }
-                    item("Bagikan teks (.txt)", R.drawable.fa_arrow_right_solid) {
+                    item("Bagikan teks (.txt)", KadanIcons.ArrowRight.solid) {
                         shareNoteFile(context, title, bodyValue.text, markdown = false)
                     }
                     item("Salin isi", R.drawable.ic_dev_copy) {
                         clipboard.setText(AnnotatedString(bodyValue.text))
                     }
-                    item("Tambah gambar", R.drawable.fa_eye_solid) {
+                    item("Tambah gambar", KadanIcons.Eye.solid) {
                         launchPicker()
                     }
-                    item("Foto dari kamera", R.drawable.fa_eye_solid) {
+                    item("Foto dari kamera", KadanIcons.Eye.solid) {
                         launchCamera()
                     }
                     if (existing != null && existing.trashedAt != 0L) {
-                        item("Pulihkan dari sampah", R.drawable.fa_arrow_right_solid) {
+                        item("Pulihkan dari sampah", KadanIcons.ArrowRight.solid) {
                             onUpdateNote(existing.copy(trashedAt = 0))
                             onBackToList()
                         }
-                        item("Hapus permanen", R.drawable.fa_trash_solid, danger = true) {
+                        item("Hapus permanen", KadanIcons.Trash.solid, danger = true) {
                             confirmPermanentDelete = true
                         }
                     } else if (existing != null) {
-                        item("Pindah ke sampah", R.drawable.fa_trash_solid, danger = true) {
+                        item("Pindah ke sampah", KadanIcons.Trash.solid, danger = true) {
                             onUpdateNote(
                                 existing.copy(
                                     trashedAt = System.currentTimeMillis(),
@@ -2800,9 +2801,9 @@ private fun NoteEditor(
         ) {
             EditorMetaItem(
                 iconRes = when {
-                    duplicateTitle -> R.drawable.fa_flag_solid
-                    saving || dirty -> R.drawable.fa_timer_solid
-                    else -> R.drawable.fa_check_solid
+                    duplicateTitle -> KadanIcons.Flag.solid
+                    saving || dirty -> KadanIcons.Timer.solid
+                    else -> KadanIcons.Check.solid
                 },
                 label = when {
                     duplicateTitle -> "Judul duplikat"
@@ -2817,27 +2818,27 @@ private fun NoteEditor(
                 }
             )
             if (label.isNotBlank()) {
-                EditorMetaItem(R.drawable.fa_layers_solid, label)
+                EditorMetaItem(KadanIcons.Layers.solid, label)
             }
-            EditorMetaItem(R.drawable.fa_text_solid, "$liveWords kata")
+            EditorMetaItem(KadanIcons.Text.solid, "$liveWords kata")
             if (totalChecks > 0) {
                 EditorMetaItem(
-                    R.drawable.fa_tasks_solid,
+                    KadanIcons.Tasks.solid,
                     "Checklist $doneChecks/$totalChecks"
                 )
             }
             if (liveTags.isNotEmpty()) {
-                EditorMetaItem(R.drawable.fa_flag_solid, "${liveTags.size} #tag")
+                EditorMetaItem(KadanIcons.Flag.solid, "${liveTags.size} #tag")
             }
             if (reminderAt > System.currentTimeMillis()) {
                 EditorMetaItem(
-                    R.drawable.fa_bell_solid,
+                    KadanIcons.Bell.solid,
                     "Pengingat ${noteDateLabel(reminderAt)}"
                 )
             }
             if (existing != null) {
                 EditorMetaItem(
-                    R.drawable.fa_calendar_solid,
+                    KadanIcons.Calendar.solid,
                     "Diubah ${relativeTimeLabel(existing.updatedAt, System.currentTimeMillis())}"
                 )
             }
@@ -2915,7 +2916,7 @@ private fun NoteEditor(
                                         .copy(alpha = 0.92f)
                                 ) {
                                     Icon(
-                                        painterResource(R.drawable.fa_trash_solid),
+                                        painterResource(KadanIcons.Trash.solid),
                                         contentDescription = "Hapus gambar",
                                         tint = MaterialTheme.colorScheme.error,
                                         modifier = Modifier.padding(5.dp).size(16.dp)
@@ -2949,7 +2950,7 @@ private fun NoteEditor(
                                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                                 ) {
                                     Icon(
-                                        painterResource(R.drawable.fa_layers_solid),
+                                        painterResource(KadanIcons.Layers.solid),
                                         contentDescription = null,
                                         tint = MaterialTheme.colorScheme.onSecondaryContainer,
                                         modifier = Modifier.size(12.dp)
@@ -3005,7 +3006,7 @@ private fun NoteEditor(
                             .padding(vertical = 10.dp, horizontal = 4.dp)
                     ) {
                         Icon(
-                            painterResource(R.drawable.fa_edit_solid),
+                            painterResource(KadanIcons.Edit.solid),
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(18.dp)
@@ -3050,7 +3051,7 @@ private fun NoteEditor(
                         color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
                     )
                     KnoteLinkSectionHeader(
-                        iconRes = R.drawable.fa_chart_solid,
+                        iconRes = KadanIcons.Chart.solid,
                         title = "Backlinks",
                         count = backlinks.size
                     )
@@ -3070,7 +3071,7 @@ private fun NoteEditor(
                     }
                     if (outgoing.isNotEmpty() || unresolved.isNotEmpty()) {
                         KnoteLinkSectionHeader(
-                            iconRes = R.drawable.fa_arrow_right_solid,
+                            iconRes = KadanIcons.ArrowRight.solid,
                             title = "Tautan keluar",
                             count = outgoing.size + unresolved.size
                         )
@@ -3196,7 +3197,7 @@ private fun NoteEditor(
                     modifier = Modifier.align(Alignment.TopEnd).padding(12.dp)
                 ) {
                     Icon(
-                        painterResource(R.drawable.fa_close_solid),
+                        painterResource(KadanIcons.Close.solid),
                         contentDescription = "Tutup preview",
                         tint = Color.White,
                         modifier = Modifier.size(26.dp)
@@ -3263,7 +3264,7 @@ private fun NoteEditor(
                         modifier = Modifier.size(40.dp)
                     ) {
                         Icon(
-                            painterResource(R.drawable.fa_close_solid),
+                            painterResource(KadanIcons.Close.solid),
                             contentDescription = "Tutup properti",
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(20.dp)
@@ -3312,7 +3313,7 @@ private fun NoteEditor(
                         ) {
                             if (colorIndex == index) {
                                 Icon(
-                                    painterResource(R.drawable.fa_check_solid),
+                                    painterResource(KadanIcons.Check.solid),
                                     contentDescription = "Warna terpilih",
                                     tint = DashboardIce,
                                     modifier = Modifier.size(18.dp)
@@ -3381,7 +3382,7 @@ private fun NoteEditor(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Icon(
-                        painterResource(R.drawable.fa_bell_solid),
+                        painterResource(KadanIcons.Bell.solid),
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(19.dp)
@@ -3415,7 +3416,7 @@ private fun NoteEditor(
                     KnoteFilterChip(
                         label = "Tambah gambar (${attachments.size})",
                         selected = false,
-                        icon = R.drawable.fa_eye_solid
+                        icon = KadanIcons.Eye.solid
                     ) { launchPicker() }
                 }
                 // Metadata rapi (v2.0.7): dibuat/diubah/kata/tautan.
@@ -3426,21 +3427,21 @@ private fun NoteEditor(
                 Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     if (metaNote != null) {
                         EditorMetaItem(
-                            R.drawable.fa_calendar_solid,
+                            KadanIcons.Calendar.solid,
                             "Dibuat ${noteDateLabel(metaNote.createdAt)}"
                         )
                         EditorMetaItem(
-                            R.drawable.fa_edit_solid,
+                            KadanIcons.Edit.solid,
                             "Diubah ${noteDateLabel(metaNote.updatedAt)}"
                         )
                         EditorMetaItem(
-                            R.drawable.fa_chart_solid,
+                            KadanIcons.Chart.solid,
                             "Tautan keluar ${outgoingLinksOf(linkNotes, metaNote).size}" +
                                 " · Backlinks ${backlinksOf(linkNotes, metaNote).size}"
                         )
                     }
                     EditorMetaItem(
-                        R.drawable.fa_text_solid,
+                        KadanIcons.Text.solid,
                         "$liveWords kata · ~${readingMinutes(liveWords)} mnt baca" +
                             if (totalChecks > 0) " · Checklist $doneChecks/$totalChecks" else ""
                     )
@@ -3451,7 +3452,7 @@ private fun NoteEditor(
                     shape = RoundedCornerShape(14.dp)
                 ) {
                     Icon(
-                        painterResource(R.drawable.fa_check_solid),
+                        painterResource(KadanIcons.Check.solid),
                         contentDescription = null,
                         modifier = Modifier.size(18.dp)
                     )
@@ -3617,7 +3618,7 @@ private fun LinkRow(label: String, subtitle: String, exists: Boolean, onClick: (
             contentAlignment = Alignment.Center
         ) {
             Icon(
-                painterResource(R.drawable.fa_note_solid),
+                painterResource(KadanIcons.Note.solid),
                 contentDescription = null,
                 tint = if (exists) {
                     MaterialTheme.colorScheme.onPrimaryContainer
@@ -3649,7 +3650,7 @@ private fun LinkRow(label: String, subtitle: String, exists: Boolean, onClick: (
             )
         }
         Icon(
-            painterResource(R.drawable.fa_chevron_right_solid),
+            painterResource(KadanIcons.ChevronRight.solid),
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.size(16.dp)
@@ -3674,15 +3675,15 @@ private fun MarkdownToolbar(
         Triple("B", ToolbarAction.BOLD, null),
         Triple("I", ToolbarAction.ITALIC, null),
         Triple("Coret", ToolbarAction.STRIKETHROUGH, null),
-        Triple("Judul", ToolbarAction.HEADING, R.drawable.fa_text_solid),
-        Triple("Daftar", ToolbarAction.BULLET, R.drawable.fa_layers_solid),
-        Triple("Nomor", ToolbarAction.NUMBERED, R.drawable.fa_tasks_solid),
-        Triple("Checklist", ToolbarAction.CHECKBOX, R.drawable.fa_tasks_solid),
-        Triple("Tautan", ToolbarAction.WIKILINK, R.drawable.fa_chart_solid),
-        Triple("Link", ToolbarAction.LINK, R.drawable.fa_arrow_right_solid),
-        Triple("#Tag", ToolbarAction.TAG, R.drawable.fa_flag_solid),
+        Triple("Judul", ToolbarAction.HEADING, KadanIcons.Text.solid),
+        Triple("Daftar", ToolbarAction.BULLET, KadanIcons.Layers.solid),
+        Triple("Nomor", ToolbarAction.NUMBERED, KadanIcons.Tasks.solid),
+        Triple("Checklist", ToolbarAction.CHECKBOX, KadanIcons.Tasks.solid),
+        Triple("Tautan", ToolbarAction.WIKILINK, KadanIcons.Chart.solid),
+        Triple("Link", ToolbarAction.LINK, KadanIcons.ArrowRight.solid),
+        Triple("#Tag", ToolbarAction.TAG, KadanIcons.Flag.solid),
         Triple("Kode", ToolbarAction.CODE, null),
-        Triple("Kutipan", ToolbarAction.QUOTE, R.drawable.fa_note_solid)
+        Triple("Kutipan", ToolbarAction.QUOTE, KadanIcons.Note.solid)
     )
     // Bar nempel bawah: tanpa animasi spring per chip (HP kentang
     // tidak perlu kerja ekstra buat toolbar).
@@ -3761,7 +3762,7 @@ private fun MarkdownToolbar(
                     horizontalArrangement = Arrangement.spacedBy(5.dp)
                 ) {
                     Icon(
-                        painterResource(R.drawable.fa_eye_solid),
+                        painterResource(KadanIcons.Eye.solid),
                         contentDescription = label,
                         tint = MaterialTheme.colorScheme.onPrimaryContainer,
                         modifier = Modifier.size(16.dp)
@@ -3964,7 +3965,7 @@ private fun MarkdownBody(
                             ) {
                                 if (block.checked) {
                                     Icon(
-                                        painterResource(R.drawable.fa_check_solid),
+                                        painterResource(KadanIcons.Check.solid),
                                         contentDescription = "Selesai",
                                         tint = MaterialTheme.colorScheme.onPrimaryContainer,
                                         modifier = Modifier.size(14.dp)
@@ -4060,7 +4061,7 @@ private fun MarkdownBody(
                                     horizontalArrangement = Arrangement.spacedBy(5.dp)
                                 ) {
                                     Icon(
-                                        painterResource(R.drawable.fa_flag_solid),
+                                        painterResource(KadanIcons.Flag.solid),
                                         contentDescription = null,
                                         tint = MaterialTheme.colorScheme.primary,
                                         modifier = Modifier.size(14.dp)

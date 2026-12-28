@@ -43,4 +43,33 @@ class EmberSnapshot1Test {
         // Tanpa varian regular di FA Free: fallback solid konsisten.
         assertEquals(KadanIcons.Tasks.regular, KadanIcons.Tasks.solid)
     }
+    @Test fun iconRegistryTahap2Lengkap() {
+        // Semua konsep Tahap 2 terdaftar, resource valid, forState konsisten.
+        val all = listOf(
+            KadanIcons.Home, KadanIcons.Tasks, KadanIcons.Calendar, KadanIcons.Note,
+            KadanIcons.Session, KadanIcons.Settings, KadanIcons.Search, KadanIcons.Bell,
+            KadanIcons.Flame, KadanIcons.Check, KadanIcons.Plus, KadanIcons.Trash,
+            KadanIcons.Edit, KadanIcons.Pin, KadanIcons.Flag, KadanIcons.Star,
+            KadanIcons.Heart, KadanIcons.User, KadanIcons.ChevronRight,
+            KadanIcons.ChevronDown, KadanIcons.ArrowLeft, KadanIcons.ArrowRight,
+            KadanIcons.Close, KadanIcons.Eye, KadanIcons.Moon, KadanIcons.Sun,
+            KadanIcons.Chart, KadanIcons.Trophy, KadanIcons.Snowflake,
+            KadanIcons.Database, KadanIcons.Layers, KadanIcons.Text, KadanIcons.Timer,
+            KadanIcons.Play, KadanIcons.Pause, KadanIcons.Send, KadanIcons.Chat,
+            KadanIcons.More, KadanIcons.Info, KadanIcons.CircleCheck,
+            KadanIcons.CalendarCheck, KadanIcons.Copy, KadanIcons.Share,
+            KadanIcons.Download, KadanIcons.Image, KadanIcons.Camera, KadanIcons.Link,
+            KadanIcons.Bold, KadanIcons.Italic, KadanIcons.ListUl, KadanIcons.ListOl,
+            KadanIcons.Heading, KadanIcons.Strikethrough,
+        )
+        assertEquals(53, all.size)
+        for (icon in all) {
+            org.junit.Assert.assertTrue(icon.regular != 0 && icon.solid != 0)
+            assertEquals(icon.regular, icon.forState(false))
+            assertEquals(icon.solid, icon.forState(true))
+        }
+        // Navigasi: regular dan solid benar-benar beda glyph.
+        assertNotEquals(KadanIcons.Home.regular, KadanIcons.Home.solid)
+        assertNotEquals(KadanIcons.Session.regular, KadanIcons.Session.solid)
+    }
 }

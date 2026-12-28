@@ -58,6 +58,7 @@ import java.time.format.DateTimeFormatter
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import com.azerostudio.kadan.ui.theme.KadanIcons
 
 /*
  * Layar alarm pengingat (v1.9.12) — hanya untuk tugas yang modenya
@@ -268,7 +269,7 @@ private fun AlarmScreen(
             contentAlignment = Alignment.Center
         ) {
             Icon(
-                painterResource(R.drawable.fa_bell_solid),
+                painterResource(KadanIcons.Bell.solid),
                 contentDescription = null,
                 modifier = Modifier.size(52.dp),
                 tint = MaterialTheme.colorScheme.onPrimaryContainer
@@ -306,7 +307,7 @@ private fun AlarmScreen(
             shape = RoundedCornerShape(18.dp)
         ) {
             Icon(
-                painterResource(R.drawable.fa_check_solid),
+                painterResource(KadanIcons.Check.solid),
                 contentDescription = null,
                 modifier = Modifier.size(22.dp)
             )
@@ -375,7 +376,7 @@ private fun TextReminderScreen(
             contentAlignment = Alignment.Center
         ) {
             Icon(
-                painterResource(R.drawable.fa_text_solid),
+                painterResource(KadanIcons.Text.solid),
                 contentDescription = null,
                 modifier = Modifier.size(52.dp),
                 tint = MaterialTheme.colorScheme.onPrimaryContainer
@@ -423,7 +424,7 @@ private fun TextReminderScreen(
             shape = RoundedCornerShape(18.dp)
         ) {
             Icon(
-                painterResource(R.drawable.fa_check_solid),
+                painterResource(KadanIcons.Check.solid),
                 contentDescription = null,
                 modifier = Modifier.size(22.dp)
             )

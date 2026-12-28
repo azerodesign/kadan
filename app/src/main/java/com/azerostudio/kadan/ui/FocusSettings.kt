@@ -55,6 +55,7 @@ import com.azerostudio.kadan.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import androidx.compose.runtime.produceState
+import com.azerostudio.kadan.ui.theme.KadanIcons
 
 @Composable
 internal fun FocusSettings(
@@ -94,7 +95,7 @@ internal fun FocusSettings(
     Text("Pilih aplikasi yang ingin dijeda dan kelola akses Kadan.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     Card(onClick = { chooseApps = true }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(painterResource(R.drawable.fa_session_solid), null, Modifier.size(30.dp), tint = MaterialTheme.colorScheme.primary)
+            Icon(painterResource(KadanIcons.Session.solid), null, Modifier.size(30.dp), tint = MaterialTheme.colorScheme.primary)
             Column(Modifier.weight(1f).padding(start = 12.dp)) {
                 Text("Aplikasi yang dijeda", style = MaterialTheme.typography.titleMedium)
                 Text(if (blocked.isEmpty()) "Belum ada aplikasi dipilih" else "${blocked.size} aplikasi dipilih", style = MaterialTheme.typography.bodySmall)
@@ -159,8 +160,8 @@ internal fun FocusSettings(
         }
     }
     Text("AKSES APLIKASI", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-    PermissionCard("Notifikasi", NotificationManagerCompat.from(context).areNotificationsEnabled(), R.drawable.fa_bell_solid, onClick = onOpenNotificationSettings)
-    PermissionCard("Tampil di atas aplikasi lain", overlayGranted, R.drawable.fa_layers_solid, onClick = {
+    PermissionCard("Notifikasi", NotificationManagerCompat.from(context).areNotificationsEnabled(), KadanIcons.Bell.solid, onClick = onOpenNotificationSettings)
+    PermissionCard("Tampil di atas aplikasi lain", overlayGranted, KadanIcons.Layers.solid, onClick = {
         context.startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${context.packageName}")))
     })
     // Status jujur 3 keadaan: berjalan / toggle nyala tapi tidak berjalan
@@ -218,14 +219,14 @@ internal fun FocusSettings(
             }
         }
     }
-    if (android.os.Build.VERSION.SDK_INT >= 31) PermissionCard("Alarm & pengingat", exactAlarmGranted, R.drawable.fa_bell_solid, onClick = onOpenExactAlarmSettings)
-    PermissionCard("Akses Jangan Ganggu", quietGranted, R.drawable.fa_moon_solid, onClick = {
+    if (android.os.Build.VERSION.SDK_INT >= 31) PermissionCard("Alarm & pengingat", exactAlarmGranted, KadanIcons.Bell.solid, onClick = onOpenExactAlarmSettings)
+    PermissionCard("Akses Jangan Ganggu", quietGranted, KadanIcons.Moon.solid, onClick = {
         context.startActivity(Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS))
     })
     PermissionCard(
         "Akses penggunaan (penjaga cadangan)",
         usageGranted,
-        R.drawable.fa_layers_solid,
+        KadanIcons.Layers.solid,
         statusText = if (usageGranted) {
             "Aktif — sesi tetap dijaga walau aksesibilitas mati"
         } else {
@@ -309,7 +310,7 @@ private fun PermissionCard(
             }
             if (granted) {
                 Icon(
-                    painterResource(R.drawable.fa_check_solid),
+                    painterResource(KadanIcons.Check.solid),
                     contentDescription = "Aktif",
                     tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(20.dp)

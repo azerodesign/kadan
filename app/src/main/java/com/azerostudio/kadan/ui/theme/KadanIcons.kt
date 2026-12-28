@@ -11,6 +11,12 @@ import com.azerostudio.kadan.R
  * Konsep tanpa varian regular di FA Free fallback ke solid yang sama
  * (konsisten, bukan campur family lain). Maskot kucing 3D + logo
  * tetap aset brand terpisah, bukan ikon UI. Tanpa emoji ikon UI.
+ * Tahap 2 (v3.2.3 Snapshot 1): registry ini SATU-SATUNYA sumber ikon
+ * FA di seluruh halaman — call site wajib KadanIcons.<Konsep>.regular/
+ * .solid/.forState(active), dilarang R.drawable.fa_* langsung di luar
+ * file ini. Pengecualian terdokumentasi (bukan ikon UI FA): logo +
+ * maskot brand, ikon kategori kustom ic_cat_*, ikon info perangkat
+ * ic_dev_*, sel/dot widget, dan ic_stat_kadan notifikasi.
  * Ukuran standar: nav 22dp, aksi 24dp, inline 16-18dp (padding call site).
  */
 data class KadanIcon(@DrawableRes val regular: Int, @DrawableRes val solid: Int) {

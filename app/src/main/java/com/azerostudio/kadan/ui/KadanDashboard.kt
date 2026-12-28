@@ -116,6 +116,7 @@ import java.time.LocalDate
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import com.azerostudio.kadan.ui.theme.KadanIcons
 
 private val DashboardPalette = staticCompositionLocalOf { LightDashboardColors }
 // Typography terpusat v3.2.3: Manrope UI (lihat ui/theme/Type.kt).
@@ -301,7 +302,7 @@ internal fun KadanDashboard(
                                                     FontWeight.Bold, colors.accent
                                                 )
                                                 DashboardIcon(
-                                                    R.drawable.fa_chevron_down_solid,
+                                                    KadanIcons.ChevronDown.solid,
                                                     colors.accent
                                                 )
                                             }
@@ -556,7 +557,7 @@ private fun DashboardHeader(onOpenSettings: () -> Unit, onOpenNotes: () -> Unit,
                 contentAlignment = Alignment.Center
             ) {
                 DashboardIcon(
-                    R.drawable.fa_chat_solid,
+                    KadanIcons.Chat.solid,
                     MaterialTheme.colorScheme.onPrimaryContainer,
                     "Mode chat",
                     Modifier.size(21.dp)
@@ -570,7 +571,7 @@ private fun DashboardHeader(onOpenSettings: () -> Unit, onOpenNotes: () -> Unit,
                 contentAlignment = Alignment.Center
             ) {
                 DashboardIcon(
-                    R.drawable.fa_note_solid,
+                    KadanIcons.Note.solid,
                     MaterialTheme.colorScheme.onPrimaryContainer,
                     "Knote",
                     Modifier.size(21.dp)
@@ -579,7 +580,7 @@ private fun DashboardHeader(onOpenSettings: () -> Unit, onOpenNotes: () -> Unit,
         }
         IconButton(onClick = onOpenSettings) {
             DashboardIcon(
-                R.drawable.fa_settings_solid,
+                KadanIcons.Settings.solid,
                 DashboardPalette.current.ink,
                 "Pengaturan",
                 Modifier.size(22.dp)
@@ -597,7 +598,7 @@ private fun ReminderCard(task: Task?, today: LocalDate, onFocusTask: (Task) -> U
     val colors = MaterialTheme.colorScheme
     LuminousCard(Modifier.fillMaxWidth().heightIn(min = 84.dp)) {
         DashboardIcon(
-            R.drawable.fa_session_solid,
+            KadanIcons.Session.solid,
             colors.primary.copy(alpha = 0.12f),
             modifier = Modifier.align(Alignment.BottomEnd).offset(x = 20.dp, y = 20.dp).size(84.dp)
         )
@@ -641,7 +642,7 @@ private fun ReminderCard(task: Task?, today: LocalDate, onFocusTask: (Task) -> U
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     DashboardIcon(
-                        if (task != null) R.drawable.fa_play_solid else R.drawable.fa_plus_solid,
+                        if (task != null) KadanIcons.Play.solid else KadanIcons.Plus.solid,
                         colors.onPrimaryContainer,
                         modifier = Modifier.size(18.dp)
                     )
@@ -699,7 +700,7 @@ private fun EmptyTasksCard(firstTask: Boolean, shape: RoundedCornerShape, onAddT
                 contentAlignment = Alignment.Center
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                    DashboardIcon(R.drawable.fa_plus_solid, DashboardIce, modifier = Modifier.size(19.dp))
+                    DashboardIcon(KadanIcons.Plus.solid, DashboardIce, modifier = Modifier.size(19.dp))
                     DashboardText(
                         if (firstTask) "Tambah pengingat pertama" else "Tambah pengingat",
                         14, FontWeight.ExtraBold, DashboardIce
@@ -765,7 +766,7 @@ private fun TimelineSection(
                         ) {
                             if (task.isDone) {
                                 DashboardIcon(
-                                    R.drawable.fa_check_solid, Color.White,
+                                    KadanIcons.Check.solid, Color.White,
                                     modifier = Modifier.size(14.dp)
                                 )
                             }
@@ -853,7 +854,7 @@ private fun TaskSectionHeader(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     DashboardText(selectedCategory ?: "Semua", 14, FontWeight.Bold, modifier = Modifier.weight(1f, fill = false), maxLines = 1)
-                    DashboardIcon(R.drawable.fa_chevron_down_solid, colors.ink, modifier = Modifier.size(19.dp))
+                    DashboardIcon(KadanIcons.ChevronDown.solid, colors.ink, modifier = Modifier.size(19.dp))
                 }
             }
             DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
@@ -1031,7 +1032,7 @@ private fun DashboardTask(
                                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                                 ) {
                                     DashboardIcon(
-                                        R.drawable.fa_note_solid,
+                                        KadanIcons.Note.solid,
                                         MaterialTheme.colorScheme.onPrimaryContainer,
                                         modifier = Modifier.size(13.dp)
                                     )
@@ -1046,11 +1047,11 @@ private fun DashboardTask(
                     }
                 }
             }
-            DashboardIcon(R.drawable.fa_chevron_right_solid, colors.muted, modifier = Modifier.size(17.dp))
+            DashboardIcon(KadanIcons.ChevronRight.solid, colors.muted, modifier = Modifier.size(17.dp))
         }
         if (onFocus != null) {
             IconButton(onClick = onFocus) {
-                DashboardIcon(R.drawable.fa_timer_solid, colors.accent, "Fokus pada ${task.title}")
+                DashboardIcon(KadanIcons.Timer.solid, colors.accent, "Fokus pada ${task.title}")
             }
         }
     }
@@ -1078,7 +1079,7 @@ private fun CompletedToggle(count: Int, expanded: Boolean, onToggle: () -> Unit,
             val label = if (expanded) "Sembunyikan tugas selesai" else "Lihat $count tugas selesai"
             DashboardText(label, 14, FontWeight.ExtraBold, colors.accent)
             DashboardIcon(
-                R.drawable.fa_chevron_down_solid,
+                KadanIcons.ChevronDown.solid,
                 colors.accent,
                 modifier = Modifier.size(20.dp).graphicsLayer {
                     rotationZ = chevronRotation.value
@@ -1218,7 +1219,7 @@ private fun AddTaskAction(onAddTask: () -> Unit, modifier: Modifier = Modifier, 
             contentAlignment = Alignment.Center
         ) {
             DashboardIcon(
-                R.drawable.fa_plus_solid,
+                KadanIcons.Plus.solid,
                 DashboardIce,
                 modifier = Modifier.size(28.dp)
             )
@@ -1239,7 +1240,7 @@ private fun AddTaskAction(onAddTask: () -> Unit, modifier: Modifier = Modifier, 
                 .background(DashboardIce, CircleShape),
             contentAlignment = Alignment.Center
         ) {
-            DashboardIcon(R.drawable.fa_plus_solid, DashboardNavInk, modifier = Modifier.size(14.dp))
+            DashboardIcon(KadanIcons.Plus.solid, DashboardNavInk, modifier = Modifier.size(14.dp))
         }
     }
 }
@@ -1318,6 +1319,6 @@ private fun AnimatedCheckMark(done: Boolean, tint: Color) {
         ),
         exit = fadeOut(tween(100))
     ) {
-        DashboardIcon(R.drawable.fa_check_solid, tint, modifier = Modifier.size(16.dp))
+        DashboardIcon(KadanIcons.Check.solid, tint, modifier = Modifier.size(16.dp))
     }
 }

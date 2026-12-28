@@ -64,6 +64,7 @@ import androidx.compose.ui.unit.dp
 import com.azerostudio.kadan.R
 import com.azerostudio.kadan.data.Task
 import java.time.LocalDateTime
+import com.azerostudio.kadan.ui.theme.KadanIcons
 
 /*
  * Mode chat (v2.2.0): layar ngobrol buat bikin pengingat pakai
@@ -206,7 +207,7 @@ internal fun ChatScreen(
         ) {
             IconButton(onClick = onBack) {
                 Icon(
-                    painterResource(R.drawable.fa_arrow_left_solid),
+                    painterResource(KadanIcons.ArrowLeft.solid),
                     contentDescription = "Kembali",
                     tint = MaterialTheme.colorScheme.onSurface
                 )
@@ -355,7 +356,7 @@ internal fun ChatScreen(
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
-                        painterResource(R.drawable.fa_send_solid),
+                        painterResource(KadanIcons.Send.solid),
                         contentDescription = "Kirim",
                         modifier = Modifier.size(23.dp)
                     )
@@ -468,9 +469,9 @@ private fun DraftCardView(
                     Icon(
                         painterResource(
                             if (card.draft.reminderMode == Task.REMINDER_ALARM) {
-                                R.drawable.fa_bell_solid
+                                KadanIcons.Bell.solid
                             } else {
-                                R.drawable.fa_bell_solid
+                                KadanIcons.Bell.solid
                             }
                         ),
                         contentDescription = null,
@@ -513,7 +514,7 @@ private fun DraftCardView(
                             modifier = Modifier.heightIn(min = 44.dp)
                         ) {
                             Icon(
-                                painterResource(R.drawable.fa_check_solid),
+                                painterResource(KadanIcons.Check.solid),
                                 contentDescription = null,
                                 modifier = Modifier.size(17.dp)
                             )
@@ -524,7 +525,7 @@ private fun DraftCardView(
                             modifier = Modifier.heightIn(min = 44.dp)
                         ) {
                             Icon(
-                                painterResource(R.drawable.fa_edit_solid),
+                                painterResource(KadanIcons.Edit.solid),
                                 contentDescription = null,
                                 modifier = Modifier.size(17.dp)
                             )

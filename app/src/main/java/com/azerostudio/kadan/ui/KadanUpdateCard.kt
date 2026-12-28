@@ -26,6 +26,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.azerostudio.kadan.R
 import com.azerostudio.kadan.BuildConfig
+import com.azerostudio.kadan.ui.theme.KadanIcons
 
 @Composable
 internal fun KadanUpdateCard(onDismiss: () -> Unit) {
@@ -38,7 +39,7 @@ internal fun KadanUpdateCard(onDismiss: () -> Unit) {
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
-                    painter = painterResource(R.drawable.fa_bell_solid),
+                    painter = painterResource(KadanIcons.Bell.solid),
                     contentDescription = null,
                     modifier = Modifier.size(26.dp),
                     tint = MaterialTheme.colorScheme.onPrimaryContainer
@@ -53,12 +54,12 @@ internal fun KadanUpdateCard(onDismiss: () -> Unit) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 UpdateRow(
-                    R.drawable.fa_text_solid,
+                    KadanIcons.Text.solid,
                     "Tipografi Ember",
                     "Fredoka untuk judul dan angka besar, Manrope untuk UI, Sentient khusus editor Knote. Semua lokal offline."
                 )
-                UpdateRow(R.drawable.fa_layers_solid, "Ikon + warna Ember", "Ikon utama Font Awesome (regular/solid), warna 90% charcoal + 10% orange, brown tint dibuang di semua halaman utama.")
-                UpdateRow(R.drawable.fa_flame_solid, "Splash baru", "Logo Ember di tengah splash Android resmi, latar charcoal, tanpa flash putih. Data, tugas, Knote, dan streak tetap utuh.")
+                UpdateRow(KadanIcons.Layers.solid, "Ikon + warna Ember", "Ikon utama Font Awesome (regular/solid), warna 90% charcoal + 10% orange, brown tint dibuang di semua halaman utama.")
+                UpdateRow(KadanIcons.Flame.solid, "Splash baru", "Logo Ember di tengah splash Android resmi, latar charcoal, tanpa flash putih. Data, tugas, Knote, dan streak tetap utuh.")
             }
         },
         confirmButton = {

@@ -73,6 +73,7 @@ import java.time.LocalDateTime
 import java.time.ZoneOffset
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import com.azerostudio.kadan.ui.theme.KadanIcons
 
 // v3.2.1: 5 halaman pager Home/Tasks/Calendar/Knote/Session.
 internal enum class DashboardPage { Home, Tasks, Calendar, Knote, Session }
@@ -483,7 +484,7 @@ fun HomeScreen(
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     KadanLottie(
                         rawRes = com.azerostudio.kadan.R.raw.lottie_task_complete,
-                        fallbackIcon = com.azerostudio.kadan.R.drawable.fa_check_solid,
+                        fallbackIcon = com.azerostudio.kadan.KadanIcons.Check.solid,
                         contentDescription = "Tugas selesai",
                         modifier = Modifier.height(120.dp).fillMaxWidth(0.4f),
                         reduceMotion = reduceMotion,
