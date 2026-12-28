@@ -181,23 +181,24 @@ internal val KnoteAccents: List<Pair<Color, Color>> = listOf(
 
 /**
  * Heatmap streak: level 0 netral (tanpa oranye), lalu rona ember yang
- * naik terang. Menggantikan ramp cokelat #25252D/#60351F/#A84D24 yang
- * hue-nya melenceng dari palet.
+ * naik terang. Hue dikunci ke aksen (#FF7835, LCh hue 50,9) dengan
+ * chroma tinggi supaya tidak terbaca cokelat seperti ramp lama
+ * #4A2A16/#7C3F14 yang chroma-nya cuma 23/43.
  */
 internal val EmberHeat: List<Color> = listOf(
     EmberTokens.Elevated,
-    Color(0xFF4A2A16),
-    Color(0xFF7C3F14),
-    Color(0xFFC25A15),
+    Color(0xFF6A2A0A),
+    Color(0xFF923808),
+    Color(0xFFBD4603),
     EmberTokens.Accent
 )
 
 /** Versi ARGB untuk RemoteViews (widget) yang tidak bisa baca Compose. */
 internal val EmberHeatArgb: IntArray = intArrayOf(
     0xFF23232B.toInt(),
-    0xFF4A2A16.toInt(),
-    0xFF7C3F14.toInt(),
-    0xFFC25A15.toInt(),
+    0xFF6A2A0A.toInt(),
+    0xFF923808.toInt(),
+    0xFFBD4603.toInt(),
     0xFFFF7835.toInt()
 )
 
