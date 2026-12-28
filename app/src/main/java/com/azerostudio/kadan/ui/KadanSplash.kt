@@ -83,21 +83,40 @@ internal fun KadanSplash(reduceMotion: Boolean, onDone: () -> Unit) {
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null
             ) { onDone() }
-            .semantics { contentDescription = "Kadan, ketuk untuk melewati splash" },
-        contentAlignment = Alignment.Center
+            .semantics { contentDescription = "Kadan, ketuk untuk melewati splash" }
     ) {
+        KadanSplashVisual(
+            enter = enter.value,
+            showBottomBrand = true,
+            modifier = Modifier.fillMaxSize()
+        )
+    }
+}
+
+/**
+ * Isi visual splash, dipisah dari animasi + timer supaya bisa
+ * di-screenshot deterministik di JVM (ScreenshotTest) dan tetap
+ * satu sumber kebenaran untuk tampilan aslinya.
+ *
+ * @param enter 0f = baru muncul, 1f = sudah masuk penuh.
+ */
+@Composable
+internal fun KadanSplashVisual(
+    enter: Float,
+    modifier: Modifier = Modifier,
+    showBottomBrand: Boolean = true
+) {
+    Box(modifier = modifier, contentAlignment = Alignment.Center) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(14.dp),
-            modifier = Modifier.padding(horizontal = 32.dp)
-                .graphicsLayer {
-                    val t = enter.value
-                    alpha = t
-                    val scale = 0.94f + 0.06f * t
-                    scaleX = scale
-                    scaleY = scale
-                    translationY = (1f - t) * 18.dp.toPx()
-                }
+            modifier = Modifier.padding(horizontal = 32.dp).graphicsLayer {
+                alpha = enter
+                val scale = 0.94f + 0.06f * enter
+                scaleX = scale
+                scaleY = scale
+                translationY = (1f - enter) * 18.dp.toPx()
+            }
         ) {
             // Logo resmi (monogram mark, bukan maskot) supaya
             // identitas splash sama dengan splash sistem + app icon.
@@ -139,19 +158,21 @@ internal fun KadanSplash(reduceMotion: Boolean, onDone: () -> Unit) {
                     .background(EmberTokens.Accent.copy(alpha = 0.18f))
             ) {
                 Box(
-                    Modifier.fillMaxWidth(enter.value).height(3.dp)
+                    Modifier.fillMaxWidth(enter).height(3.dp)
                         .clip(RoundedCornerShape(999.dp))
                         .background(EmberTokens.Accent)
                 )
             }
         }
-        Text(
-            "AzeroStudio",
-            style = MaterialTheme.typography.labelSmall,
-            color = EmberTokens.TextSecondary.copy(alpha = 0.55f),
-            modifier = Modifier.align(Alignment.BottomCenter)
-                .padding(bottom = 28.dp)
-                .graphicsLayer { alpha = enter.value }
-        )
+        if (showBottomBrand) {
+            Text(
+                "AzeroStudio",
+                style = MaterialTheme.typography.labelSmall,
+                color = EmberTokens.TextSecondary.copy(alpha = 0.55f),
+                modifier = Modifier.align(Alignment.BottomCenter)
+                    .padding(bottom = 28.dp)
+                    .graphicsLayer { alpha = enter }
+            )
+        }
     }
 }

@@ -1,5 +1,9 @@
 package com.azerostudio.kadan
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.test.SemanticsMatcher
 import com.github.takahirom.roborazzi.captureRoboImage
@@ -16,12 +20,13 @@ import com.azerostudio.kadan.data.TaskDao
 import com.azerostudio.kadan.data.TaskRepository
 import com.azerostudio.kadan.ui.AccessOnboarding
 import com.azerostudio.kadan.ui.HomeScreen
-import com.azerostudio.kadan.ui.KadanSplash
+import com.azerostudio.kadan.ui.KadanSplashVisual
 import com.azerostudio.kadan.ui.SavedReminderDialog
 import com.azerostudio.kadan.ui.savedReminderInfo
 import com.azerostudio.kadan.ui.KadanViewModel
 import com.azerostudio.kadan.ui.StreaksScreen
 import com.azerostudio.kadan.ui.notes.NotesScreen
+import com.azerostudio.kadan.ui.theme.EmberTokens
 import com.azerostudio.kadan.ui.theme.KadanTheme
 import com.azerostudio.kadan.ui.theme.ThemeMode
 import java.io.File
@@ -321,10 +326,17 @@ class ScreenshotTest {
     fun splashDark() {
         // Bukti visual splash Compose: background #101014, logo resmi
         // Ember (kadan_logo_mark), tanpa maskot biru legacy.
+        //
+        // KadanSplash sendiri auto-dismiss dalam ~250ms, jadi kalau
+        // di-screenshot lewat KadanSplash hasilnya kosong. Yang dirender
+        // adalah KadanSplashVisual (isi visual yang sama, dipakai juga
+        // oleh KadanSplash) dengan enter = 1f supaya deterministik.
         compose.mainClock.autoAdvance = false
         compose.setContent {
             KadanTheme(darkTheme = true) {
-                KadanSplash(reduceMotion = false) {}
+                Box(Modifier.fillMaxSize().background(EmberTokens.Background)) {
+                    KadanSplashVisual(enter = 1f, modifier = Modifier.fillMaxSize())
+                }
             }
         }
         captureLargestRoot("splash-dark.png")
