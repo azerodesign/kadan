@@ -99,6 +99,10 @@ jobs:
           ALLOW_CREATE_TAG: ${{ matrix.allow_create_tag }}
         run: |
           set -euo pipefail
+          gh api user --jq '.login' >/dev/null
+          repo_access="$(gh api "repos/$GITHUB_REPOSITORY" --jq '.permissions | {pull, push, admin}')"
+          echo "Release-token repository access: $repo_access"
+          jq -e '.pull == true and .push == true' <<< "$repo_access" >/dev/null
           apk="signed-candidate/Kadan-v$VERSION_NAME.apk"
           asset="Kadan-v$VERSION_NAME.apk"
 
