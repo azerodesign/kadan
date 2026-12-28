@@ -204,6 +204,50 @@ internal val EmberHeatArgb: IntArray = intArrayOf(
     0xFFFF7835.toInt()
 )
 
+/**
+ * Tingkatan api streak (v3.2.3-snapshot.3).
+ *
+ * Api streak tumbuh seiring panjang streak: bukan angka karangan, tapi
+ * ambang yang sama dengan milestone yang sudah ada di StreaksScreen
+ * (7/14/30/60/100/365). Warna tetap hue-locked ember supaya tidak ada
+ * lompatan hue (dulu heatmap sempat cokelat); yang berubah hanya
+ * intensitas + skala, jadi terasa "memanas" bukan berubah tema.
+ *
+ * - Sparka   0-6    : satu percikan, netral
+ * - Nyala    7-13   : ember muda, aksen standar
+ * - Membara  14-29  : ember lebih pekat
+ * - Membakar 30-59  : ember terang + cincin tipis
+ * - Bara     60-99  : ember dalam + glow
+ * - Inferno  100+   : aksen penuh + glow terkuat
+ */
+internal enum class StreakFlameTier(
+    val label: String,
+    val minDays: Int,
+    val color: Color,
+    val scale: Float,
+    val glowAlpha: Float
+) {
+    SPARK("Percikan", 0, EmberTokens.TextSecondary, 0.88f, 0f),
+    LIT("Nyala", 7, EmberTokens.AccentSoft, 0.96f, 0.10f),
+    EMBER("Membara", 14, EmberTokens.Accent, 1.02f, 0.18f),
+    BURNING("Membakar", 30, EmberTokens.AccentPressed, 1.08f, 0.26f),
+    BLAZE("Bara", 60, EmberTokens.AccentDeep, 1.14f, 0.34f),
+    INFERNO("Inferno", 100, EmberTokens.Accent, 1.20f, 0.44f);
+
+    companion object {
+        /** Tingkatan untuk streak hari ini. Selalu mengembalikan nilai. */
+        fun forDays(days: Int): StreakFlameTier {
+            var result = SPARK
+            for (tier in entries) if (days >= tier.minDays) result = tier
+            return result
+        }
+
+        /** Ambang berikutnya, atau null kalau sudah tingkatan tertinggi. */
+        fun next(days: Int): StreakFlameTier? =
+            entries.firstOrNull { it.minDays > days }
+    }
+}
+
 /** Sel "freeze" sengaja sejuk, tapi ditahan agar tetap kalem. */
 internal val EmberFrozen = Color(0xFF3B4553)
 

@@ -1,5 +1,0 @@
-{
-  "extends": "@react-native/typescript-config",
-  "compilerOptions": { "types": ["react"] },
-  "include": ["ember/**/*.ts", "ember/**/*.tsx"]
-}

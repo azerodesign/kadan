@@ -2049,9 +2049,15 @@ private fun KnoteCard(
                         }
                     }
                 }
+                // Snapshot 3: padding/rapat baris lebih ketat di mode
+                // daftar supaya satu layar menampilkan lebih banyak
+                // knote tanpa memotong informasi penting.
                 Column(
-                    Modifier.padding(horizontal = 14.dp, vertical = 11.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                    Modifier.padding(
+                        horizontal = 14.dp,
+                        vertical = if (listMode) 9.dp else 11.dp
+                    ),
+                    verticalArrangement = Arrangement.spacedBy(if (listMode) 4.dp else 6.dp)
                 ) {
                     Row(verticalAlignment = Alignment.Top) {
                         Text(
@@ -2078,7 +2084,7 @@ private fun KnoteCard(
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = when {
-                                listMode -> 2
+                                listMode -> 1
                                 preview.length < 70 -> 3
                                 preview.length < 170 -> 5
                                 else -> 7
@@ -2087,17 +2093,21 @@ private fun KnoteCard(
                         )
                     }
                     if (totalChecks > 0) {
-                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
                             LinearProgressIndicator(
                                 progress = { doneChecks.toFloat() / totalChecks },
-                                modifier = Modifier.fillMaxWidth().height(6.dp)
+                                modifier = Modifier.weight(1f).height(5.dp)
                                     .clip(RoundedCornerShape(999.dp)),
                                 color = MaterialTheme.colorScheme.primary,
                                 trackColor = MaterialTheme.colorScheme.surfaceContainerHighest
                             )
                             Text(
-                                "Checklist $doneChecks/$totalChecks selesai",
-                                style = MaterialTheme.typography.bodySmall,
+                                "$doneChecks/$totalChecks",
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }

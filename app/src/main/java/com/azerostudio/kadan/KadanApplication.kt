@@ -1,15 +1,6 @@
 package com.azerostudio.kadan
 
 import android.app.Application
-import android.util.Log
-import com.azerostudio.kadan.ember.EmberTasksActivity
-import com.azerostudio.kadan.ember.KadanTasksPackage
-import com.facebook.react.PackageList
-import com.facebook.react.ReactApplication
-import com.facebook.react.ReactHost
-import com.facebook.react.ReactNativeApplicationEntryPoint.loadReactNative
-import com.facebook.react.defaults.DefaultReactHost.getDefaultReactHost
-import java.lang.ref.WeakReference
 import com.azerostudio.kadan.notifications.NotificationHelper
 import com.azerostudio.kadan.notifications.ReminderScheduler
 
@@ -19,35 +10,13 @@ import com.azerostudio.kadan.notifications.ReminderScheduler
  * on every launch. Seeding is idempotent: schedulePrNudge() computes the
  * next weekday 15:15 and replaces the same PendingIntent, so calling it
  * on every launch cannot double-schedule the nudge.
+ *
+ * v3.2.3-snapshot.3: host React Native "Kadan Ember" dihapus. Preview
+ * tugas sekarang sepenuhnya Compose (KadanDashboard), jadi tidak ada
+ * lagi Hermes/ReactHost yang dimuat di startup — APK lebih kecil dan
+ * waktu buka aplikasi tidak lagi menunggu inisialisasi RN.
  */
-class KadanApplication : Application(), ReactApplication {
-    private var emberActivity = WeakReference<EmberTasksActivity>(null)
-    private var emberLoaded = false
-
-    override val reactHost: ReactHost by lazy {
-        getDefaultReactHost(
-            context = applicationContext,
-            packageList = PackageList(this).packages.apply { add(KadanTasksPackage()) },
-            useDevSupport = false,
-            exceptionHandler = { failure ->
-                val activity = emberActivity.get()
-                if (activity != null) {
-                    activity.returnToCompose(failure)
-                } else {
-                    Log.e("KadanEmber", "Ember host failed", failure)
-                }
-            }
-        )
-    }
-
-    internal fun startEmberHost(activity: EmberTasksActivity) {
-        emberActivity = WeakReference(activity)
-        if (!emberLoaded) {
-            loadReactNative(this)
-            emberLoaded = true
-        }
-    }
-
+class KadanApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         NotificationHelper.createChannel(this)

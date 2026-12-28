@@ -39,13 +39,18 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.azerostudio.kadan.R
@@ -57,6 +62,7 @@ import kotlinx.coroutines.launch
 import com.azerostudio.kadan.ui.theme.EmberFrozen
 import com.azerostudio.kadan.ui.theme.EmberHeat
 import com.azerostudio.kadan.ui.theme.KadanIcons
+import com.azerostudio.kadan.ui.theme.StreakFlameTier
 
 // Heatmap memakai ramp ember terpusat (ui/theme/Color.kt). Level 0
 // netral; tidak ada lagi cokelat #60351F/#A84D24 di skala ini.
@@ -164,7 +170,34 @@ internal fun StreaksScreen(
                     Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Box(contentAlignment = Alignment.Center) {
+                    // Api streak tumbuh per tingkatan (snapshot.3):
+                    // skala + glow naik di ambang 7/14/30/60/100, warna
+                    // tetap hue-locked ember. Reduce-motion mematikan
+                    // animasi tapi tingkatan tetap terlihat dari skala.
+                    val tier = StreakFlameTier.forDays(info.current)
+                    val tierScale by animateFloatAsState(
+                        targetValue = tier.scale,
+                        animationSpec = tween(
+                            durationMillis = if (reduceMotion) 0 else 420
+                        ),
+                        label = "flameTierScale"
+                    )
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier.size(70.dp)
+                    ) {
+                        if (tier.glowAlpha > 0f) {
+                            Box(
+                                Modifier.size(64.dp).clip(CircleShape).background(
+                                    Brush.radialGradient(
+                                        listOf(
+                                            tier.color.copy(alpha = tier.glowAlpha),
+                                            Color.Transparent
+                                        )
+                                    )
+                                )
+                            )
+                        }
                         KadanLottie(
                             rawRes = if (info.current > 0 || info.todayRecorded) {
                                 R.raw.lottie_flame
@@ -172,8 +205,11 @@ internal fun StreaksScreen(
                                 R.raw.lottie_flame_inactive
                             },
                             fallbackIcon = KadanIcons.Flame.solid,
-                            contentDescription = "Api streak",
-                            modifier = Modifier.size(62.dp),
+                            contentDescription = "Api streak, tingkatan ${tier.label}",
+                            modifier = Modifier.size(62.dp).graphicsLayer {
+                                scaleX = tierScale
+                                scaleY = tierScale
+                            },
                             reduceMotion = reduceMotion
                         )
                     }
@@ -193,6 +229,34 @@ internal fun StreaksScreen(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.padding(bottom = 7.dp)
                             )
+                        }
+                        val tierNow = StreakFlameTier.forDays(info.current)
+                        val tierNext = StreakFlameTier.next(info.current)
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Surface(
+                                shape = RoundedCornerShape(999.dp),
+                                color = tierNow.color.copy(alpha = 0.16f)
+                            ) {
+                                Text(
+                                    tierNow.label,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = tierNow.color,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                                )
+                            }
+                            if (tierNext != null) {
+                                Text(
+                                    "${tierNext.minDays - info.current} hari lagi ke ${tierNext.label}",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
                         }
                         Text(
                             message,

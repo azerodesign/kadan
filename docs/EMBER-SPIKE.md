@@ -1,6 +1,15 @@
+# Kadan Ember spike (historical, removed)
+
+> **Status: removed in v3.2.3-snapshot.3.** The React Native surface,
+> the `ember/` TypeScript sources, `index.js`, `package.json`,
+> `package-lock.json`, `metro.config.js`, `babel.config.js`,
+> `react-native.config.js`, `tsconfig.json`, and the RN Gradle plugin
+> have all been deleted. The notes below are kept as a record of what
+> was tried and measured. Nothing here describes the current build.
+
 # Kadan Ember Android integration spike
 
-Branch: `experiment/kadan-ember-rn`. Scope: [migration phase 1](../MIGRATION.md#1-prove-release-host-coexistence). Visual authority: [DESIGN.md](../DESIGN.md). The experimental UI opens from **Pengaturan → Pratinjau Kadan Ember**. The existing Compose UI remains the app entry point.
+Branch: `experiment/kadan-ember-rn`. Scope: [migration phase 1](../MIGRATION.md#1-prove-release-host-coexistence). Visual authority: [DESIGN.md](../DESIGN.md). The experimental UI opened from **Pengaturan → Pratinjau Kadan Ember**; that entry point no longer exists.
 
 ## Host and data contract
 

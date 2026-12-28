@@ -149,7 +149,6 @@ internal fun KadanDashboard(
     onOpenSettings: () -> Unit,
     onOpenNotes: () -> Unit,
     onOpenChat: () -> Unit = {},
-    onOpenEmber: (() -> Unit)? = null,
     notes: List<Note>,
     onCreateNote: () -> Unit,
     onAddTask: () -> Unit,

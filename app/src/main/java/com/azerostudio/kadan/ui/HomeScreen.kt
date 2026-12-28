@@ -1,8 +1,5 @@
 package com.azerostudio.kadan.ui
 
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
-import com.azerostudio.kadan.ember.EmberTasksActivity
 import android.app.Activity
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -195,24 +192,6 @@ fun HomeScreen(
     // Konfirmasi sesudah simpan (form): tanggal, jam WIB, mode efektif.
     var savedReminder by remember { mutableStateOf<SavedReminderInfo?>(null) }
 
-    val emberLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-        if (result.resultCode == android.app.Activity.RESULT_OK) {
-            val route = result.data
-            when (route?.getStringExtra(EmberTasksActivity.RESULT_ROUTE)) {
-                "capture" -> viewModel.openCapture()
-                "edit" -> {
-                    val taskId = route.getStringExtra(EmberTasksActivity.RESULT_TASK_ID)?.toLongOrNull()
-                    tasks.firstOrNull { it.id == taskId }?.let(viewModel::openEdit)
-                }
-                "focus" -> showFocus = true
-                "notes" -> viewModel.requestNotes()
-                "chat" -> showChat = true
-                "settings" -> showSettings = true
-            }
-        }
-    }
-    val openEmber = { emberLauncher.launch(EmberTasksActivity.intent(context, reduceMotion, themeMode)) }
-
     val focusVisible = showFocus || focusScreenRequested || focusSessionTask != null
     val persistedSession = session
     val focusTask = if (persistedSession != null) {
@@ -402,7 +381,6 @@ fun HomeScreen(
                         }
                     },
                     onOpenFocus = { page = DashboardPage.Session },
-                    onOpenEmber = openEmber,
                     allTasks = tasks,
                     reduceMotion = reduceMotion,
                     onOpenStreaks = { showStreaks = true },

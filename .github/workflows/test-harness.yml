@@ -45,14 +45,6 @@ jobs:
       - name: Check out
         uses: actions/checkout@v4
 
-      - name: Set up Node and install dependencies
-        uses: actions/setup-node@v4
-        with:
-          node-version: "24"
-          cache: npm
-
-      - run: npm ci
-
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
@@ -67,7 +59,7 @@ jobs:
           done
           if [ -z "$SDKMANAGER" ]; then echo "sdkmanager not found"; exit 1; fi
           yes | "$SDKMANAGER" --licenses > /dev/null || true
-          "$SDKMANAGER" "platform-tools" "platforms;android-37.0" "build-tools;37.0.0" "ndk;28.2.13676358" "cmake;3.22.1"
+          "$SDKMANAGER" "platform-tools" "platforms;android-37.0" "build-tools;37.0.0"
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -102,14 +94,6 @@ jobs:
       - name: Check out
         uses: actions/checkout@v4
 
-      - name: Set up Node and install dependencies
-        uses: actions/setup-node@v4
-        with:
-          node-version: "24"
-          cache: npm
-
-      - run: npm ci
-
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
@@ -124,7 +108,7 @@ jobs:
           done
           if [ -z "$SDKMANAGER" ]; then echo "sdkmanager not found"; exit 1; fi
           yes | "$SDKMANAGER" --licenses > /dev/null || true
-          "$SDKMANAGER" "platform-tools" "platforms;android-37.0" "build-tools;37.0.0" "ndk;28.2.13676358" "cmake;3.22.1"
+          "$SDKMANAGER" "platform-tools" "platforms;android-37.0" "build-tools;37.0.0"
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4

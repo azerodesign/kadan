@@ -1,8 +1,16 @@
 # Kadan architecture proposal
 
-Status: feasibility assessment for owner review. Baseline: Android v2.2.3 at `5d0d8f2`. See [MIGRATION.md](MIGRATION.md) for sequencing and approval gates. [DESIGN.md](DESIGN.md) is the platform-independent authority for tokens, interaction, accessibility, and visual behavior.
+Status: proposal, not current implementation. **As of v3.2.3-snapshot.3 the
+React Native host was removed from the app** (`ember/`, `index.js`,
+`package*.json`, and the RN Gradle plugin are gone). The shipped app is
+100% Kotlin + Jetpack Compose; every table row below that names React
+Native describes a proposed future architecture, not today's code.
+Baseline: Android v2.2.3 at `5d0d8f2`. See [MIGRATION.md](MIGRATION.md) for sequencing and approval gates. [DESIGN.md](DESIGN.md) is the platform-independent authority for tokens, interaction, accessibility, and visual behavior.
 
-See [Android integration spike](docs/EMBER-SPIKE.md) for the experimental host, current bridge, and verification gates.
+See [Android integration spike](docs/EMBER-SPIKE.md) for the historical
+spike record. That spike was built, verified on CI, then removed in
+snapshot.3 because the Compose dashboard covered the same ground with a
+smaller APK and no extra runtime at startup.
 
 ## Target and feasibility
 

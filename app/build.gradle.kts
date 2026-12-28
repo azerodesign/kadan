@@ -3,16 +3,6 @@ plugins {
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
-    id("com.facebook.react")
-}
-
-react {
-    root.set(rootProject.layout.projectDirectory)
-    reactNativeDir.set(rootProject.layout.projectDirectory.dir("node_modules/react-native"))
-    codegenDir.set(rootProject.layout.projectDirectory.dir("node_modules/@react-native/codegen"))
-    cliFile.set(rootProject.layout.projectDirectory.file("node_modules/react-native/cli.js"))
-    debuggableVariants.set(emptyList())
-    autolinkLibrariesWithApp()
 }
 
 android {
@@ -25,8 +15,8 @@ android {
         applicationId = "com.azerostudio.kadan"
         minSdk = 26
         targetSdk = 34
-        versionCode = 73
-        versionName = "3.2.3-snapshot.1"
+        versionCode = 75
+        versionName = "3.2.3-snapshot.3"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -129,8 +119,6 @@ kotlin {
 }
 
 dependencies {
-    implementation("com.facebook.react:react-android")
-    implementation("com.facebook.react:hermes-android")
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.core.splashscreen)
     implementation(libs.androidx.lifecycle.runtime.ktx)
