@@ -131,6 +131,8 @@ jobs:
           release_json="$(gh release view "$TAG" --json isDraft,isPrerelease,assets,url 2>/dev/null || true)"
           if [[ -z "$release_json" ]]; then
             notes_file="$RUNNER_TEMP/$TAG-notes.md"
+            response_headers="$RUNNER_TEMP/$TAG-release-headers.txt"
+            response_body="$RUNNER_TEMP/$TAG-release-body.json"
             cat > "$notes_file" <<NOTES
           Officially production-signed APK.
 
@@ -140,11 +142,30 @@ jobs:
           - Signing certificate SHA-256: 13c191350bfaa8f3dda238a327952a2552ceeca2c175374a323218bee6184c20
           - Signed in-place upgrade matrix: all six baselines passed in CI run https://github.com/$GITHUB_REPOSITORY/actions/runs/${{ matrix.run_id }}
           NOTES
-            gh release create "$TAG" "$apk" \
-              --title "Kadan v$VERSION_NAME — Ember Polish Snapshot" \
-              --notes-file "$notes_file" \
-              --prerelease \
-              --target "$EXPECTED_COMMIT"
+            request_body="$(jq -n \
+              --arg tag "$TAG" \
+              --arg title "Kadan v$VERSION_NAME — Ember Polish Snapshot" \
+              --rawfile body "$notes_file" \
+              --arg target "$EXPECTED_COMMIT" \
+              '{tag_name:$tag,name:$title,body:$body,draft:true,prerelease:true,target_commitish:$target}')"
+            http_status="$(curl --silent --show-error --request POST \
+              --header "Accept: application/vnd.github+json" \
+              --header "Authorization: Bearer $GH_TOKEN" \
+              --header "X-GitHub-Api-Version: 2022-11-28" \
+              --header 'Content-Type: application/json' \
+              --data-binary "$request_body" \
+              --dump-header "$response_headers" \
+              --output "$response_body" \
+              --write-out '%{http_code}' \
+              "https://api.github.com/repos/$GITHUB_REPOSITORY/releases")"
+            echo "Create release HTTP status: $http_status"
+            grep -iE '^(HTTP/|x-accepted-github-permissions:|x-github-sso:|x-oauth-scopes:|x-github-request-id:)' "$response_headers" || true
+            if [[ "$http_status" != 201 ]]; then
+              cat "$response_body"
+              exit 1
+            fi
+            gh release upload "$TAG" "$apk"
+            gh release edit "$TAG" --draft=false --prerelease
           else
             jq -e '.isPrerelease == true' <<< "$release_json" >/dev/null
             existing_asset="$(jq -r --arg asset "$asset" '[.assets[] | select(.name == $asset)] | length' <<< "$release_json")"
