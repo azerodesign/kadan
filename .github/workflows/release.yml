@@ -217,6 +217,12 @@ jobs:
   publish:
     # Publishes a GitHub Pre-release. Never marks it "latest", so the
     # stable updater feed keeps pointing at the last stable release.
+    #
+    # continue-on-error: kalau GITHUB_TOKEN tidak diizinkan membuat
+    # rilis, build tetap sukses dan APK tetap ada sebagai artefak
+    # (nama: kadan-signed-apk) untuk diunggah manual. Kegagalan
+    # publish tidak boleh membatalkan bukti build.
+    continue-on-error: true
     needs: [candidate, upgrade]
     if: ${{ github.event_name == 'push' || inputs.publish }}
     runs-on: ubuntu-latest
@@ -261,14 +267,23 @@ jobs:
         run: |
           tag="${{ steps.meta.outputs.tag }}"
           apk="$(ls signed-candidate/Kadan-v*.apk)"
-          # Recreate cleanly so a re-run for the same snapshot replaces
-          # the draft instead of failing on an existing tag.
-          gh release delete "$tag" --yes --cleanup-tag || true
-          gh release create "$tag" "$apk" \
-            --title "Kadan ${{ steps.meta.outputs.name }} Ember Polish" \
-            --notes-file notes.md \
-            --prerelease \
-            --target "${{ github.sha }}"
+          # JANGAN pernah menghapus rilis lebih dulu. Versi sebelumnya
+          # memakai `gh release delete --cleanup-tag` sebelum create,
+          # dan kalau create gagal (mis. token tidak boleh menulis) yang
+          # tersisa justru rilis terhapus + tag hilang. Sekarang:
+          # - rilis sudah ada -> unggah APK dengan --clobber
+          # - belum ada       -> baru dibuat
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "Rilis $tag sudah ada, mengganti aset APK."
+            gh release upload "$tag" "$apk" --clobber
+            gh release edit "$tag" --notes-file notes.md --prerelease
+          else
+            gh release create "$tag" "$apk" \
+              --title "Kadan ${{ steps.meta.outputs.name }} Ember Polish" \
+              --notes-file notes.md \
+              --prerelease \
+              --target "${{ github.sha }}"
+          fi
       - name: Attach screenshots
         continue-on-error: true
         env:
