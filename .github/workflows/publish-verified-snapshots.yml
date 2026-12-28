@@ -43,6 +43,12 @@ jobs:
             allow_create_tag: false
 
     steps:
+      - name: Check out main for tag-aware release tooling
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+
       - name: Download the already signed CI artifact
         uses: actions/download-artifact@v4
         with:
