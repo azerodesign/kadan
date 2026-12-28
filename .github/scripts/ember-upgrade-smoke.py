@@ -119,7 +119,9 @@ def main(baseline, candidate):
     launch()
     find("Nanti saja", tap=True, scroll=True)
     find("Mulai pakai Kadan", tap=True)
-    find("Daftar tugas", scroll=True)
+    # Home semua baseline menampilkan brand "Kadan" di header
+    # ("Daftar tugas" hanya ada di halaman Tasks v3.2.x).
+    find("Kadan", scroll=True)
     shell("am", "force-stop", PACKAGE)
 
     preference = f"{DATA}/shared_prefs/kadan_access_setup.xml"

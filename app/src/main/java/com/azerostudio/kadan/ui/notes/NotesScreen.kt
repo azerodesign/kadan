@@ -1796,8 +1796,7 @@ private fun KnoteHeroHeader(
                 color = MaterialTheme.colorScheme.onSurface
             )
             Text(
-                "$noteCount knote · $pinnedCount disematkan · " +
-                    "$linkCount wikilink · $tagCount #tag",
+                "$noteCount knote · $pinnedCount disematkan · $tagCount #tag",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1
