@@ -136,6 +136,11 @@ def main(baseline, candidate):
         shell(f"cat /data/local/tmp/kadan-ember-fixture.db > {db} && rm -f {db}-wal {db}-shm")
         adb("install", "-r", str(candidate))
         assert re.search(r"\bversionCode=71\b", shell("dumpsys", "package", PACKAGE))
+        # Migrasi Room jalan saat database dibuka: launch sekali,
+        # tunggu, force-stop, baru snapshot sesudah upgrade.
+        launch()
+        time.sleep(8)
+        shell("am", "force-stop", PACKAGE)
         assert original_pref == adb("exec-out", "cat", preference)
         after = snapshot(copy_database(folder / "after"))
         # v3.2.2: Room 7 -> 8 menambah notes.attachments default ''.
@@ -168,10 +173,10 @@ def main(baseline, candidate):
     # Swipe dua arah urutan Home-Tasks-Calendar-Knote-Session.
     # Regresi v3.2.1: swipe ke Calendar membuka Knote (Dialog).
     def swipe_left():
-        shell("input", "swipe", "900", "1000", "180", "1000", "300")
+        shell("input", "swipe", "950", "1000", "130", "1000", "500")
         time.sleep(2)
     def swipe_right():
-        shell("input", "swipe", "180", "1000", "900", "1000", "300")
+        shell("input", "swipe", "130", "1000", "950", "1000", "500")
         time.sleep(2)
     swipe_left(); find("Daftar tugas", exact=True); screenshot("swipe-tasks")
     swipe_left(); find("Tugas terjadwal", exact=True); screenshot("swipe-calendar")

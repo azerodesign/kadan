@@ -56,16 +56,16 @@ if tap_text "Mulai pakai Kadan"; then sleep 3; fi
 adb exec-out screencap -p > emulator-screenshots/02-home.png
 
 echo "== swipe Tasks -> Calendar -> Knote (best-effort) =="
-adb shell input swipe 900 1200 180 1200 300; sleep 3
+adb shell input swipe 1250 1200 200 1200 500; sleep 3
 adb exec-out screencap -p > emulator-screenshots/04-swipe-tasks.png
-adb shell input swipe 900 1200 180 1200 300; sleep 3
+adb shell input swipe 1250 1200 200 1200 500; sleep 3
 adb exec-out screencap -p > emulator-screenshots/05-swipe-calendar.png
-adb shell input swipe 900 1200 180 1200 300; sleep 3
+adb shell input swipe 1250 1200 200 1200 500; sleep 3
 adb exec-out screencap -p > emulator-screenshots/06-swipe-knote.png
-adb shell input swipe 900 1200 180 1200 300; sleep 3
+adb shell input swipe 1250 1200 200 1200 500; sleep 3
 adb exec-out screencap -p > emulator-screenshots/07-swipe-session.png
 # Balik ke Home lalu buka Streaks dari indikator streak.
-for i in 1 2 3 4; do adb shell input swipe 180 1200 900 1200 300; sleep 2; done
+for i in 1 2 3 4; do adb shell input swipe 200 1200 1250 1200 500; sleep 2; done
 if tap_text "🔥 0 hari ›" "0 hari"; then
   sleep 3
   adb exec-out screencap -p > emulator-screenshots/08-streaks.png

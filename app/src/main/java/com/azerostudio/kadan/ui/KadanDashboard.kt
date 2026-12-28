@@ -544,7 +544,7 @@ private fun DashboardHeader(onOpenSettings: () -> Unit, onOpenNotes: () -> Unit,
             // latar gelap bawaannya dipotong lingkaran agar menyatu
             // dengan header terang maupun gelap.
             Image(
-                painter = painterResource(R.drawable.kadan_pose_waving),
+                painter = painterResource(R.drawable.kadan_pose_laptop),
                 contentDescription = "Maskot Kadan",
                 contentScale = ContentScale.Fit,
                 modifier = Modifier.size(42.dp)
@@ -675,7 +675,7 @@ private fun EmptyTasksCard(firstTask: Boolean, shape: RoundedCornerShape, onAddT
         ) {
             Image(
                 painter = painterResource(
-                    if (firstTask) R.drawable.kadan_pose_waving
+                    if (firstTask) R.drawable.kadan_pose_laptop
                     else R.drawable.kadan_pose_celebration
                 ),
                 contentDescription = null,

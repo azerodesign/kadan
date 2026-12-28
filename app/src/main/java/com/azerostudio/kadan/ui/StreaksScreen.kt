@@ -172,7 +172,7 @@ internal fun StreaksScreen(
                             },
                             fallbackIcon = R.drawable.ic_kadan_flame,
                             contentDescription = "Api streak",
-                            modifier = Modifier.size(76.dp),
+                            modifier = Modifier.size(62.dp),
                             reduceMotion = reduceMotion
                         )
                     }
@@ -210,7 +210,7 @@ internal fun StreaksScreen(
                         painter = painterResource(mascot),
                         contentDescription = "Maskot Kadan",
                         contentScale = ContentScale.Fit,
-                        modifier = Modifier.size(84.dp)
+                        modifier = Modifier.size(72.dp)
                     )
                 }
             }
@@ -308,13 +308,15 @@ internal fun StreaksScreen(
                     val weeks = remember(today, yearly) {
                         heatmapWeeks(today, if (yearly) 53 else 12)
                     }
+                    val cellSize = if (yearly) 13.dp else 20.dp
+                    val cellGap = if (yearly) 3.dp else 4.dp
                     Row {
                         Column(
-                            verticalArrangement = Arrangement.spacedBy(3.dp),
+                            verticalArrangement = Arrangement.spacedBy(cellGap),
                             modifier = Modifier.padding(end = 6.dp, top = 16.dp)
                         ) {
                             listOf("Sen", "", "Rab", "", "Jum", "", "Min").forEach { label ->
-                                Box(Modifier.height(13.dp), contentAlignment = Alignment.CenterStart) {
+                                Box(Modifier.height(cellSize), contentAlignment = Alignment.CenterStart) {
                                     Text(
                                         label,
                                         style = MaterialTheme.typography.labelSmall,
@@ -329,12 +331,12 @@ internal fun StreaksScreen(
                             Modifier.weight(1f)
                                 .horizontalScroll(rememberScrollState())
                         ) {
-                            Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(cellGap)) {
                                 weeks.forEachIndexed { index, week ->
                                     val first = week.first()
                                     val showMonth = index == 0 ||
                                         first.month != weeks[index - 1].first().month
-                                    Box(Modifier.width(13.dp).height(14.dp)) {
+                                    Box(Modifier.width(cellSize).height(14.dp)) {
                                         if (showMonth) {
                                             Text(
                                                 first.format(HeatMonthFormat),
@@ -349,16 +351,16 @@ internal fun StreaksScreen(
                                 }
                             }
                             Spacer(Modifier.height(2.dp))
-                            Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(cellGap)) {
                                 weeks.forEach { week ->
-                                    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                    Column(verticalArrangement = Arrangement.spacedBy(cellGap)) {
                                         week.forEach { date ->
                                             val epoch = date.toEpochDay()
                                             val future = date.isAfter(today)
                                             val frozen = epoch in info.frozenDaySet
                                             val count = counts[epoch] ?: 0
                                             Box(
-                                                Modifier.size(13.dp)
+                                                Modifier.size(cellSize)
                                                     .clip(RoundedCornerShape(3.dp))
                                                     .background(
                                                         when {
