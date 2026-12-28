@@ -29,8 +29,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -38,24 +38,23 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.azerostudio.kadan.R
-import com.azerostudio.kadan.ui.theme.DashboardIce
-import com.azerostudio.kadan.ui.theme.KadanFocusDarkBackground
-import com.azerostudio.kadan.ui.theme.RoyalBluePale
-import kotlinx.coroutines.delay
+import com.azerostudio.kadan.ui.theme.EmberTokens
 
 /*
- * Splash Kadan (v2.1.1) — lapisan Compose di atas splash sistem.
+ * Splash Kadan — lapisan Compose di atas splash sistem.
  *
- * Splash sistem (values-v31/themes.xml) sekarang charcoal Ember + kucing, bukan royal terang full-screen. Lapisan ini
- * melanjutkan momen yang sama begitu Compose siap: maskot tampil
- * dengan wordmark, tagline, dan aksen tipis. Transisi berlangsung sekitar 400ms.
+ * Splash sistem (values/themes.xml) memakai SplashScreen API dengan
+ * background #101014 dan logo resmi Kadan Ember di safe zone, jadi
+ * tidak ada white flash. Lapisan ini melanjutkan momen yang sama
+ * begitu Compose siap: logo resmi yang sama, wordmark, tagline, dan
+ * aksen tipis. Transisi sekitar 250ms.
  *
- * Tidak memperlambat startup: konten di bawahnya tetap
- * ter-compose + memuat data selama splash tampil, ketuk layar
- * langsung melewatinya, dan MainActivity tidak menampilkannya
- * saat dibuka dari notifikasi (capture/knote/fokus langsung
- * terbuka). "Kurangi animasi" aktif = tanpa scale/geser, splash
- * langsung hilang begitu preferensinya terbaca.
+ * Tidak memperlambat startup: konten di bawahnya tetap ter-compose +
+ * memuat data selama splash tampil, ketuk layar langsung melewatinya,
+ * dan MainActivity tidak menampilkannya saat dibuka dari notifikasi
+ * (capture/knote/fokus langsung terbuka). "Kurangi animasi" aktif =
+ * tanpa scale/geser, splash langsung hilang begitu preferensinya
+ * terbaca.
  */
 @Composable
 internal fun KadanSplash(reduceMotion: Boolean, onDone: () -> Unit) {
@@ -78,7 +77,7 @@ internal fun KadanSplash(reduceMotion: Boolean, onDone: () -> Unit) {
 
     Box(
         modifier = Modifier.fillMaxSize()
-            .background(KadanFocusDarkBackground)
+            .background(EmberTokens.Background)
             .graphicsLayer { alpha = exit.value }
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
@@ -97,24 +96,26 @@ internal fun KadanSplash(reduceMotion: Boolean, onDone: () -> Unit) {
                     val scale = 0.94f + 0.06f * t
                     scaleX = scale
                     scaleY = scale
-                    translationY = (1f - t) * 18f
+                    translationY = (1f - t) * 18.dp.toPx()
                 }
         ) {
+            // Logo resmi (monogram mark, bukan maskot) supaya
+            // identitas splash sama dengan splash sistem + app icon.
             Box(contentAlignment = Alignment.Center) {
                 Box(
                     Modifier.size(148.dp).clip(CircleShape)
-                        .background(RoyalBluePale.copy(alpha = 0.08f))
+                        .background(EmberTokens.Accent.copy(alpha = 0.06f))
                         .border(
                             1.dp,
-                            RoyalBluePale.copy(alpha = 0.28f),
+                            EmberTokens.Accent.copy(alpha = 0.22f),
                             CircleShape
                         )
                 )
                 Image(
-                    painter = painterResource(R.drawable.kadan_mascot_primary),
+                    painter = painterResource(R.drawable.kadan_logo_mark),
                     contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.size(118.dp).clip(CircleShape)
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier.size(104.dp)
                 )
             }
             Text(
@@ -123,31 +124,31 @@ internal fun KadanSplash(reduceMotion: Boolean, onDone: () -> Unit) {
                 fontSize = 34.sp,
                 fontWeight = FontWeight.ExtraBold,
                 letterSpacing = (-0.5).sp,
-                color = DashboardIce
+                color = EmberTokens.TextPrimary
             )
             Text(
                 "Pengingat & Knote, ditemani kucingmu",
                 style = MaterialTheme.typography.bodyMedium,
-                color = RoyalBluePale
+                color = EmberTokens.TextSecondary
             )
             // Garis progres tipis: terisi seiring animasi masuk,
             // aksen hemat satu warna, tanpa glow.
             Box(
                 Modifier.width(96.dp).height(3.dp)
                     .clip(RoundedCornerShape(999.dp))
-                    .background(RoyalBluePale.copy(alpha = 0.18f))
+                    .background(EmberTokens.Accent.copy(alpha = 0.18f))
             ) {
                 Box(
                     Modifier.fillMaxWidth(enter.value).height(3.dp)
                         .clip(RoundedCornerShape(999.dp))
-                        .background(RoyalBluePale)
+                        .background(EmberTokens.Accent)
                 )
             }
         }
         Text(
             "AzeroStudio",
             style = MaterialTheme.typography.labelSmall,
-            color = RoyalBluePale.copy(alpha = 0.55f),
+            color = EmberTokens.TextSecondary.copy(alpha = 0.55f),
             modifier = Modifier.align(Alignment.BottomCenter)
                 .padding(bottom = 28.dp)
                 .graphicsLayer { alpha = enter.value }

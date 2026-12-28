@@ -1,8 +1,17 @@
 # Changelog Kadan
 
-## v3.2.3-snapshot.1 (versionCode 72) — 2026-12-28
+## v3.2.3-snapshot.1 (versionCode 73) — 2026-12-28
 
 Snapshot 1 Ember Polish (Design Foundation), pre-release:
+
+- Splash fix: ikon splash sistem kini logo resmi Kadan Ember
+  (monogram dari assets/brand/kadan-logo.svg, vector
+  kadan_splash_icon) menggantikan PNG logo biru legacy. Background
+  #101014, konten dibatasi lingkaran 72dp/108dp (safe zone 2/3),
+  jadi tidak terpotong masking. Lapisan Compose juga memakai logo
+  resmi, bukan maskot. Jendela Post mengikuti night qualifier
+  supaya light mode tidak menampilkan bingkai gelap. Tanpa white
+  flash, tanpa delay buatan.
 
 - Typography terpusat (ui/theme/Type.kt): Fredoka heading/angka
   besar/streak/timer, Manrope UI utama, Sentient hanya editor/

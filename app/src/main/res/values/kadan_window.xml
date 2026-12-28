@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Jendela setelah splash selesai. Splash sendiri selalu charcoal
+         #101014 (identitas brand), tapi jendela Post mengikuti night
+         qualifier supaya transisi ke light mode tidak menampilkan
+         bingkai gelap. Nilai light = canvas Ember. -->
+    <color name="kadan_window_background">#F7F7F8</color>
+</resources>

@@ -16,6 +16,7 @@ import com.azerostudio.kadan.data.TaskDao
 import com.azerostudio.kadan.data.TaskRepository
 import com.azerostudio.kadan.ui.AccessOnboarding
 import com.azerostudio.kadan.ui.HomeScreen
+import com.azerostudio.kadan.ui.KadanSplash
 import com.azerostudio.kadan.ui.SavedReminderDialog
 import com.azerostudio.kadan.ui.savedReminderInfo
 import com.azerostudio.kadan.ui.KadanViewModel
@@ -314,5 +315,18 @@ class ScreenshotTest {
             }
         }
         captureLargestRoot("streaks.png")
+    }
+
+    @Test
+    fun splashDark() {
+        // Bukti visual splash Compose: background #101014, logo resmi
+        // Ember (kadan_logo_mark), tanpa maskot biru legacy.
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            KadanTheme(darkTheme = true) {
+                KadanSplash(reduceMotion = false) {}
+            }
+        }
+        captureLargestRoot("splash-dark.png")
     }
 }

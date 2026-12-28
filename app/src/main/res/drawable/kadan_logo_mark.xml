@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Logo mark v3.2.3-snapshot.1: monogram Kadan Ember tanpa bidang,
+     untuk dipasang di atas latar charcoal yang sudah ada (splash
+     Compose, About Kadan, empty state). Path identik dengan
+     assets/brand/kadan-logo.svg; tidak digambar ulang.
+
+     Konten mengisi kotak 72 dari viewport 108 (safe zone), jadi
+     aman dipakai sebagai titik fokus tanpa terpotong. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <group android:scaleX="0.078641" android:scaleY="0.078641"
+        android:translateX="12.576" android:translateY="15.328">
+        <path android:fillColor="#F5F5F7" android:pathData="M218.5,225.5 C310,213 418.5,232 418.5,328 L418.5,597.5 L835,191.5 L835,402 L418.5,792 L218.5,792 Z" />
+        <path android:fillColor="#F5F5F7" android:pathData="M835,577 C735,569 611,685 635,777 L835,777 Z" />
+    </group>
+</vector>

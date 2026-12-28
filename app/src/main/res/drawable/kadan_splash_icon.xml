@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Splash icon v3.2.3-snapshot.1: logo resmi Kadan Ember.
+     Monogram resmi dari assets/brand/kadan-logo.svg (path identik,
+     tidak digambar ulang) di atas bidang charcoal-ember dengan glow
+     oranye lembut seperti app icon resmi.
+
+     Safe zone: konten dibatasi ke lingkaran 72dp di dalam viewport
+     108dp (2/3, sesuai spesifikasi SplashScreen API + adaptive icon),
+     jadi tidak terpotong masking lingkaran di Android 12+ maupun
+     di tema pre-31. Skala dihitung dari diagonal bbox monogram
+     (860,6 unit) supaya keempat sudut jatuh tepat di radius 36dp. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+
+    <!-- Bidang charcoal dengan glow ember: identitas app icon resmi. -->
+    <path android:pathData="M54,0 A54,54 0 1,1 53.99,0 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="radial"
+                android:centerX="86" android:centerY="88"
+                android:gradientRadius="78">
+                <item android:offset="0.0" android:color="#FFE85D1F" />
+                <item android:offset="0.28" android:color="#FF8E3A16" />
+                <item android:offset="0.62" android:color="#FF2A1A19" />
+                <item android:offset="1.0" android:color="#FF141014" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Glow kedua di sudut kiri atas, seperti logo resmi. -->
+    <path android:pathData="M54,0 A54,54 0 1,1 53.99,0 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="radial"
+                android:centerX="12" android:centerY="8"
+                android:gradientRadius="52">
+                <item android:offset="0.0" android:color="#66FF9A4D" />
+                <item android:offset="0.45" android:color="#1FFF7835" />
+                <item android:offset="1.0" android:color="#00FF7835" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Monogram resmi, diskala masuk lingkaran 72dp. -->
+    <group android:scaleX="0.078641" android:scaleY="0.078641"
+        android:translateX="12.576" android:translateY="15.328">
+        <path android:fillColor="#F5F5F7" android:pathData="M218.5,225.5 C310,213 418.5,232 418.5,328 L418.5,597.5 L835,191.5 L835,402 L418.5,792 L218.5,792 Z" />
+        <path android:fillColor="#F5F5F7" android:pathData="M835,577 C735,569 611,685 635,777 L835,777 Z" />
+    </group>
+</vector>

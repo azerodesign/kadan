@@ -1,21 +1,51 @@
 # Kadan — signed release candidate build.
 #
-# Deliberately NOT triggered by push to main (Stage 3, v3.2.3-snapshot.1):
-# a normal push must never produce release-signed artifacts. This workflow
-# only runs on manual dispatch, so releasing stays an explicit decision.
-# It still does NOT publish a GitHub Release or upload a feed; it only
-# stages a signed candidate APK as a workflow artifact.
+# Trigger: manual dispatch or tag push `v*` (used by the snapshot
+# pipeline). Never triggered by a plain push to main, so ordinary
+# commits cannot produce release-signed artifacts.
+#
+# Inputs let one workflow build any snapshot without editing files:
+#   version_name / version_code  -> applied to app/build.gradle.kts
+#   publish                      -> create a GitHub Pre-release with the APK
+#
+# The release is always marked pre-release and is never the "latest"
+# stable release, so the stable updater feed is untouched.
 name: Kadan signed release
 
 on:
+  push:
+    tags: ['v*']
   workflow_dispatch:
+    inputs:
+      version_name:
+        description: 'versionName to build (e.g. 3.2.3-snapshot.2)'
+        required: true
+      version_code:
+        description: 'versionCode (must be greater than the previous snapshot)'
+        required: true
+      publish:
+        description: 'Create a GitHub Pre-release with the signed APK'
+        type: boolean
+        default: true
+      prerelease_label:
+        description: 'Pre-release title suffix'
+        required: false
+        default: 'Ember Polish' 
 
 permissions:
-  contents: read
+  contents: write
 
 defaults:
   run:
     shell: bash
+
+env:
+  # Single source of truth for the build identity of this run.
+  # Tag push derives it from the tag (vX.Y.Z[-suffix]); manual dispatch
+  # takes the inputs. Either way app/build.gradle.kts is patched before
+  # Gradle configures, so no file edit + commit is needed per snapshot.
+  VERSION_NAME: ${{ inputs.version_name || github.ref_name }}
+  VERSION_CODE: ${{ inputs.version_code || '' }}
 
 jobs:
   candidate:
@@ -34,6 +64,38 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '9.4.1'
+      - name: Resolve build identity
+        id: meta
+        run: |
+          name="${{ inputs.version_name }}"
+          code="${{ inputs.version_code }}"
+          if [[ -z "$name" ]]; then
+            # Tag push: v3.2.3-snapshot.2 -> 3.2.3-snapshot.2
+            name="${GITHUB_REF_NAME#v}"
+          fi
+          if [[ -z "$code" ]]; then
+            # Derive a monotonic versionCode from the snapshot suffix so
+            # tags and manual runs agree: base 73 + (snapshot - 1), so the
+            # re-published snapshot.1 (73) still exceeds the old 72.
+            base=73
+            snap=$(sed -n 's/.*snapshot\.\([0-9]\+\).*/\1/p' <<< "$name")
+            if [[ -n "$snap" ]]; then code=$((base + snap - 1)); else code=$base; fi
+          fi
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          echo "Building $name (versionCode $code)"
+      - name: Apply version to build config
+        run: |
+          python3 - "${{ steps.meta.outputs.name }}" "${{ steps.meta.outputs.code }}" <<'EOF'
+          import pathlib, re, sys
+          name, code = sys.argv[1], sys.argv[2]
+          path = pathlib.Path('app/build.gradle.kts')
+          text = path.read_text()
+          text = re.sub(r'versionCode = \d+', f'versionCode = {code}', text)
+          text = re.sub(r'versionName = "[^"]*"', f'versionName = "{name}"', text)
+          path.write_text(text)
+          print(re.search(r'versionCode = \d+.*\n.*versionName = "[^"]*"', text).group(0))
+          EOF
       - name: Install toolchain and JavaScript dependencies
         run: |
           sdkmanager=$(command -v sdkmanager || true)
@@ -76,16 +138,28 @@ jobs:
           fingerprint=$(sed -n 's/^.*certificate SHA-256 digest: //p' <<< "$certificates" | sort -u)
           test "$fingerprint" = 13c191350bfaa8f3dda238a327952a2552ceeca2c175374a323218bee6184c20
           metadata=$("$tools/aapt" dump badging "$apk")
-          grep -F "package: name='com.azerostudio.kadan' versionCode='72' versionName='3.2.3-snapshot.1'" <<< "$metadata"
+          grep -F "package: name='com.azerostudio.kadan' versionCode='${{ steps.meta.outputs.code }}' versionName='${{ steps.meta.outputs.name }}'" <<< "$metadata"
       - name: Stage the verified universal APK
         run: |
           mkdir -p signed-candidate
-          cp app/build/outputs/apk/release/app-release.apk signed-candidate/Kadan-v3.2.3-snapshot.1.apk
-          wc -c signed-candidate/Kadan-v3.2.3-snapshot.1.apk
+          cp app/build/outputs/apk/release/app-release.apk "signed-candidate/Kadan-v${{ steps.meta.outputs.name }}.apk"
+          wc -c "signed-candidate/Kadan-v${{ steps.meta.outputs.name }}.apk"
+          sha256sum "signed-candidate/Kadan-v${{ steps.meta.outputs.name }}.apk"
+      - name: Write build metadata
+        run: |
+          apk="signed-candidate/Kadan-v${{ steps.meta.outputs.name }}.apk"
+          {
+            echo "name=${{ steps.meta.outputs.name }}"
+            echo "code=${{ steps.meta.outputs.code }}"
+            echo "sha256=$(sha256sum "$apk" | cut -d' ' -f1)"
+            echo "size=$(stat -c%s "$apk")"
+            echo "fingerprint=13c191350bfaa8f3dda238a327952a2552ceeca2c175374a323218bee6184c20"
+          } > signed-candidate/build-meta.txt
+          cat signed-candidate/build-meta.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: kadan-3.2.3-snapshot.1-signed
-          path: signed-candidate/Kadan-v3.2.3-snapshot.1.apk
+          name: kadan-signed-apk
+          path: signed-candidate/
           if-no-files-found: error
 
 
@@ -113,7 +187,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: kadan-3.2.3-snapshot.1-signed
+          name: kadan-signed-apk
           path: signed-candidate
       - name: Download official baseline
         env:
@@ -138,10 +212,81 @@ jobs:
           profile: Nexus 6
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           disable-animations: true
-          script: python3 .github/scripts/ember-upgrade-smoke.py baseline.apk signed-candidate/Kadan-v3.2.3-snapshot.1.apk
+          script: python3 .github/scripts/ember-upgrade-smoke.py baseline.apk signed-candidate/Kadan-v*.apk
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: upgrade-evidence-${{ matrix.baseline }}
           path: upgrade-evidence
           if-no-files-found: warn
+
+
+  publish:
+    # Publishes a GitHub Pre-release. Never marks it "latest", so the
+    # stable updater feed keeps pointing at the last stable release.
+    needs: [candidate, upgrade]
+    if: ${{ github.event_name == 'push' || inputs.publish }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: kadan-signed-apk
+          path: signed-candidate
+      - name: Download screenshots (non-blocking)
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          pattern: upgrade-evidence-*
+          path: evidence
+          merge-multiple: true
+      - name: Resolve release identity
+        id: meta
+        run: |
+          if [[ -n "${{ inputs.version_name }}" ]]; then
+            name="${{ inputs.version_name }}"
+          else
+            name="${GITHUB_REF_NAME#v}"
+          fi
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+          echo "tag=v$name" >> "$GITHUB_OUTPUT"
+          cat signed-candidate/build-meta.txt >> "$GITHUB_STEP_SUMMARY"
+          {
+            echo "### Kadan $name"
+            echo
+            sed 's/^/- /' signed-candidate/build-meta.txt
+          } > notes.md
+          find evidence -name '*.png' -maxdepth 3 2>/dev/null | sort | while read -r f; do
+            echo "" >> notes.md
+            echo "![$(basename "$f")](https://github.com/${{ github.repository }}/releases/download/v$name/$(basename "$f"))" >> notes.md
+          done
+          echo "Notes:"; cat notes.md
+      - name: Create pre-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="${{ steps.meta.outputs.tag }}"
+          apk="$(ls signed-candidate/Kadan-v*.apk)"
+          # Recreate cleanly so a re-run for the same snapshot replaces
+          # the draft instead of failing on an existing tag.
+          gh release delete "$tag" --yes --cleanup-tag || true
+          gh release create "$tag" "$apk" \
+            --title "Kadan ${{ steps.meta.outputs.name }} Ember Polish" \
+            --notes-file notes.md \
+            --prerelease \
+            --target "${{ github.sha }}"
+      - name: Attach screenshots
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="${{ steps.meta.outputs.tag }}"
+          find evidence -name '*.png' -maxdepth 3 2>/dev/null | while read -r f; do
+            gh release upload "$tag" "$f" --clobber
+          done
+      - name: Report direct download URL
+        run: |
+          name="${{ steps.meta.outputs.name }}"
+          echo "### Direct APK download" >> "$GITHUB_STEP_SUMMARY"
+          echo "https://github.com/${{ github.repository }}/releases/download/v$name/Kadan-v$name.apk" >> "$GITHUB_STEP_SUMMARY"

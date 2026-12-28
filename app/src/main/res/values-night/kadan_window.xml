@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Jendela Post di night mode: charcoal Ember, tanpa white flash. -->
+    <color name="kadan_window_background">#101014</color>
+
+    <!-- Status bar harus ikon terang di atas charcoal. Di light mode
+         nilai ini datang dari values/themes.xml (ikon gelap). -->
+    <style name="Theme.Kadan.Post" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/kadan_window_background</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+</resources>

@@ -3,6 +3,7 @@
 from contextlib import closing
 import datetime
 import json
+import os
 import re
 import sqlite3
 import subprocess
@@ -118,6 +119,20 @@ def screenshot(name):
     (REPORT / f"{name}.png").write_bytes(adb("exec-out", "screencap", "-p"))
 
 
+def apk_version_code(apk):
+    """Read versionCode straight from the candidate APK with aapt."""
+    import glob as _glob
+    tools = sorted(_glob.glob(os.environ.get("ANDROID_HOME", "/usr/local/lib/android/sdk")
+                              + "/build-tools/*/aapt"), key=lambda p: [int(x) for x in re.findall(r"\d+", p.split("/build-tools/")[-1].split("/")[0])])
+    if not tools:
+        raise AssertionError("aapt not found under $ANDROID_HOME/build-tools")
+    out = subprocess.run([tools[-1], "dump", "badging", str(apk)],
+                         capture_output=True, text=True, check=True).stdout
+    match = re.search(r"versionCode='(\d+)'", out)
+    assert match, f"versionCode missing from {apk}"
+    return int(match.group(1))
+
+
 def main(baseline, candidate):
     REPORT.mkdir(exist_ok=True)
     adb("root")
@@ -127,7 +142,7 @@ def main(baseline, candidate):
     shell("wm", "density", "360")
     adb("install", str(baseline))
     baseline_version = re.search(r"\bversionCode=(\d+)", shell("dumpsys", "package", PACKAGE))
-    assert baseline_version and baseline_version[1] in ("63", "64", "68", "69", "70", "71")
+    assert baseline_version and baseline_version[1] in ("63", "64", "68", "69", "70", "71", "72")
     launch()
     find("Nanti saja", tap=True, scroll=True)
     find("Mulai pakai Kadan", tap=True)
@@ -149,7 +164,13 @@ def main(baseline, candidate):
         db = f"{DATA}/databases/kadan.db"
         shell(f"cat /data/local/tmp/kadan-ember-fixture.db > {db} && rm -f {db}-wal {db}-shm")
         adb("install", "-r", str(candidate))
-        assert re.search(r"\bversionCode=72\b", shell("dumpsys", "package", PACKAGE))
+        # Candidate versionCode is whatever CI built; read it from the
+        # APK so the snapshot pipeline never has to edit this script.
+        expected_code = apk_version_code(candidate)
+        assert expected_code > int(baseline_version[1]), (
+            f"candidate versionCode {expected_code} must exceed baseline {baseline_version[1]}"
+        )
+        assert re.search(rf"\bversionCode={expected_code}\b", shell("dumpsys", "package", PACKAGE))
         # Migrasi Room jalan saat database dibuka: launch sekali,
         # tunggu, force-stop, baru snapshot sesudah upgrade.
         launch()
@@ -205,7 +226,7 @@ def main(baseline, candidate):
     swipe_right(); find(TITLE); screenshot("swipe-back-home")
     (REPORT / "result.json").write_text(json.dumps({
         "baselineVersionCode": int(baseline_version[1]),
-        "candidateVersionCode": 72,
+        "candidateVersionCode": expected_code,
         "preserved": ["tasks", "notes (+attachments default)", "custom categories", "onboarding preference"],
         "verified": ["Home", "Streaks heatmap", "swipe Tasks/Calendar/Knote/Session dua arah"],
     }, indent=2) + "\n")
