@@ -123,7 +123,7 @@ internal fun StreaksScreen(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = onBack, modifier = Modifier.size(44.dp)) {
                     Icon(
-                        painterResource(R.drawable.ic_kadan_arrow_back),
+                        painterResource(R.drawable.fa_arrow_left_solid),
                         contentDescription = "Kembali",
                         tint = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.size(24.dp)
@@ -140,7 +140,7 @@ internal fun StreaksScreen(
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     Icon(
-                        painterResource(R.drawable.ic_kadan_snowflake),
+                        painterResource(R.drawable.fa_snowflake_solid),
                         contentDescription = "Streak Freeze",
                         tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(19.dp)
@@ -170,7 +170,7 @@ internal fun StreaksScreen(
                             } else {
                                 R.raw.lottie_flame_inactive
                             },
-                            fallbackIcon = R.drawable.ic_kadan_flame,
+                            fallbackIcon = R.drawable.fa_flame_solid,
                             contentDescription = "Api streak",
                             modifier = Modifier.size(62.dp),
                             reduceMotion = reduceMotion
@@ -227,7 +227,7 @@ internal fun StreaksScreen(
                     ) {
                         KadanLottie(
                             rawRes = R.raw.lottie_celebration,
-                            fallbackIcon = R.drawable.ic_kadan_trophy,
+                            fallbackIcon = R.drawable.fa_trophy_solid,
                             contentDescription = "Perayaan milestone",
                             modifier = Modifier.size(56.dp),
                             reduceMotion = reduceMotion
@@ -485,11 +485,11 @@ internal fun StreaksScreen(
                                     painterResource(
                                         when (state) {
                                             MilestoneState.ACHIEVED ->
-                                                R.drawable.ic_dashboard_check
+                                                R.drawable.fa_check_solid
                                             MilestoneState.CURRENT ->
-                                                R.drawable.ic_kadan_flame
+                                                R.drawable.fa_flame_solid
                                             MilestoneState.LOCKED ->
-                                                R.drawable.ic_kadan_trophy
+                                                R.drawable.fa_trophy_solid
                                         }
                                     ),
                                     contentDescription = null,
@@ -551,7 +551,7 @@ internal fun StreaksScreen(
                     if (info.frozeYesterday) {
                         KadanLottie(
                             rawRes = R.raw.lottie_freeze,
-                            fallbackIcon = R.drawable.ic_kadan_snowflake,
+                            fallbackIcon = R.drawable.fa_snowflake_solid,
                             contentDescription = "Streak Freeze aktif",
                             modifier = Modifier.size(52.dp),
                             reduceMotion = reduceMotion,
@@ -559,7 +559,7 @@ internal fun StreaksScreen(
                         )
                     } else {
                         Icon(
-                            painterResource(R.drawable.ic_kadan_snowflake),
+                            painterResource(R.drawable.fa_snowflake_solid),
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(34.dp)

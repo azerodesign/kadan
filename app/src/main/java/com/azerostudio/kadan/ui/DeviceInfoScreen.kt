@@ -163,7 +163,7 @@ internal fun DeviceInfoScreen(onBack: () -> Unit) {
                         onClick = onBack,
                         modifier = Modifier.size(48.dp).semantics { contentDescription = "Kembali" }
                     ) {
-                        Icon(painterResource(R.drawable.ic_kadan_arrow_back), contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp))
+                        Icon(painterResource(R.drawable.fa_arrow_left_solid), contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp))
                     }
                     Column(Modifier.weight(1f).padding(start = 4.dp)) {
                         Text("Info device", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold)
@@ -277,7 +277,7 @@ internal fun DeviceInfoScreen(onBack: () -> Unit) {
                             add(InfoItem(R.drawable.ic_dev_build, "Build", clean(Build.DISPLAY)))
                             add(InfoItem(R.drawable.ic_dev_system, "Kernel", clean(System.getProperty("os.version"))))
                             add(InfoItem(R.drawable.ic_dev_arch, "Arsitektur", Build.SUPPORTED_ABIS.joinToString(" · ")))
-                            add(InfoItem(R.drawable.ic_dashboard_schedule, "Waktu nyala", uptime))
+                            add(InfoItem(R.drawable.fa_session_solid, "Waktu nyala", uptime))
                             add(InfoItem(R.drawable.ic_dev_arch, "Zona waktu", timeZoneLabel))
                             add(InfoItem(R.drawable.ic_dev_name, "Bahasa", languageLabel))
                         }

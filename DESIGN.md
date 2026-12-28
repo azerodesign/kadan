@@ -18,16 +18,16 @@ These are starting values, not a replacement for verified brand assets. Confirm 
 
 | Token | Value | Purpose |
 |---|---|---|
-| background | #100E0D | Main dark canvas |
-| surface | #191614 | Standard card |
-| surface-raised | #24201D | Elevated surface |
-| primary | #F47732 | Brand accent |
+| background | #101014 | Main dark canvas |
+| surface | #19191F | Standard card |
+| surface-raised | #23232B | Elevated surface |
+| primary | #FF7835 | Brand accent |
 | ember | #C34B18 | Deep illumination |
 | amber | #FFB46E | Highlight |
 | light-core | #FFE0B8 | Small luminous hotspot |
-| text-primary | #FFF6EF | Main text |
-| text-secondary | #BDB0A6 | Supporting text |
-| border | #39312C | Subtle separation |
+| text-primary | #F5F5F7 | Main text |
+| text-secondary | #A1A1AA | Supporting text |
+| border | #2E2E36 | Subtle separation |
 | success | #75C99A | Completed state |
 | danger | #F07878 | Destructive state |
 
@@ -35,7 +35,7 @@ Use semantic tokens rather than hardcoded colors in feature screens. Provide lig
 
 ## 4. Typography and layout
 
-- Use a clean sans-serif such as Inter, with platform fallbacks and scalable text.
+- Typography (v3.2.3-snapshot.1): Fredoka heading/large numerals/streak, Manrope UI, Sentient only Knote editor/reading. Local fonts + licenses in assets/licenses; centralized tokens in ui/theme/Type.kt, scalable sp text.
 - Suggested sizes: display 32–40, heading 24, section 18–20, body 15–16, metadata 12–13 logical units.
 - Use tabular numerals for timers and statistics.
 - Spacing scale: 4, 8, 12, 16, 20, 24, 32, 40, 48.
@@ -72,7 +72,7 @@ Expose variants: `neutral`, `ember`, `active`, `completed`, with parameters for 
 | Navigation | Compact, legible icons and labels | Clear active destination; preserve native back behavior |
 | Dialog / Sheet | Opaque elevated surface | Clear actions, accessible dismissal |
 
-Use a consistent outline icon family. Reserve custom 3D mascot artwork for onboarding, meaningful empty states, and celebrations. Avoid decorative oversized icons in everyday task lists.
+Icons: Font Awesome Free regular (navigation/secondary) + solid (active/primary/status) via KadanIcons registry. Reserve custom 3D mascot artwork for onboarding, meaningful empty states, and celebrations. Avoid decorative oversized icons in everyday task lists.
 
 ## 7. Screen direction
 

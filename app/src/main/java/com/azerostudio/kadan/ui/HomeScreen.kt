@@ -483,7 +483,7 @@ fun HomeScreen(
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     KadanLottie(
                         rawRes = com.azerostudio.kadan.R.raw.lottie_task_complete,
-                        fallbackIcon = com.azerostudio.kadan.R.drawable.ic_dashboard_check,
+                        fallbackIcon = com.azerostudio.kadan.R.drawable.fa_check_solid,
                         contentDescription = "Tugas selesai",
                         modifier = Modifier.height(120.dp).fillMaxWidth(0.4f),
                         reduceMotion = reduceMotion,

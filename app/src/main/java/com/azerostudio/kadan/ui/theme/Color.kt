@@ -4,9 +4,20 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
 
-// Ember colors v3.2.1: netral gelap (#101014/#19191F/#23232B)
-// + aksen orange #FF7835 seperlunya. Cokelat kusam v3.2.0 dibuang. Existing property names remain stable
+// Ember tokens v3.2.3-snapshot.1: 90% charcoal + 10% orange.
+// Dark: bg #101014, surface #19191F, elevated #23232B, accent #FF7835,
+// text #F5F5F7, secondary #A1A1AA. Brown tint dibuang; orange hanya
+// active/CTA/progress/highlight. Nama lama stabil untuk call site. Existing property names remain stable
 // for call sites and any persisted settings that depend on existing identifiers.
+object EmberTokens {
+    val Background = Color(0xFF101014)
+    val Surface = Color(0xFF19191F)
+    val Elevated = Color(0xFF23232B)
+    val Accent = Color(0xFFFF7835)
+    val TextPrimary = Color(0xFFF5F5F7)
+    val TextSecondary = Color(0xFFA1A1AA)
+    val Border = Color(0xFF2E2E36)
+}
 val RoyalBlue = Color(0xFFE85D1F)
 val RoyalBlueBright = Color(0xFFFF7835)
 val RoyalBlueDeep = Color(0xFFB34A1B)
@@ -21,14 +32,14 @@ val LightColorScheme = lightColorScheme(
     onPrimary = Color(0xFFFFFFFF),
     primaryContainer = Color(0xFFFFE3D3),
     onPrimaryContainer = Color(0xFF2A1508),
-    secondary = Color(0xFF8A4A2B),
+    secondary = Color(0xFF5F5F68),
     onSecondary = Color(0xFFFFFFFF),
     secondaryContainer = Color(0xFFFFE3D3),
     onSecondaryContainer = Color(0xFF2A1508),
-    tertiary = Color(0xFF7A5A43),
+    tertiary = Color(0xFF5F5F68),
     onTertiary = Color(0xFFFFFFFF),
-    tertiaryContainer = Color(0xFFF3E7DC),
-    onTertiaryContainer = Color(0xFF3A2415),
+    tertiaryContainer = Color(0xFFEEEEF1),
+    onTertiaryContainer = Color(0xFF17171C),
     error = Color(0xFFB3261E),
     onError = Color(0xFFFFFFFF),
     errorContainer = Color(0xFFF9DEDC),
@@ -40,7 +51,7 @@ val LightColorScheme = lightColorScheme(
     surfaceContainerLowest = Color(0xFFFFFFFF),
     surfaceContainerLow = Color(0xFFFFFFFF),
     surfaceContainer = Color(0xFFEEEEF1),
-    surfaceContainerHigh = Color(0xFFFFE3D3),
+    surfaceContainerHigh = Color(0xFFE8E8EC),
     surfaceContainerHighest = Color(0xFFE2E2E8),
     outline = Color(0xFF8E8E96),
     outlineVariant = Color(0xFFD8D8DE),
@@ -53,16 +64,16 @@ val LightColorScheme = lightColorScheme(
 val DarkColorScheme = darkColorScheme(
     primary = Color(0xFFFF7835),
     onPrimary = Color(0xFF2A1508),
-    primaryContainer = Color(0xFF3D2A20),
+    primaryContainer = Color(0xFF23232B),
     onPrimaryContainer = Color(0xFFFFE3D3),
     secondary = Color(0xFFFFA26B),
     onSecondary = Color(0xFF2A1508),
-    secondaryContainer = Color(0xFF2E2622),
+    secondaryContainer = Color(0xFF23232B),
     onSecondaryContainer = Color(0xFFFFE3D3),
     tertiary = Color(0xFFFFC39B),
     onTertiary = Color(0xFF3A2415),
-    tertiaryContainer = Color(0xFF33291F),
-    onTertiaryContainer = Color(0xFFF3E7DC),
+    tertiaryContainer = Color(0xFF2B2B33),
+    onTertiaryContainer = Color(0xFFF5F5F7),
     error = Color(0xFFF2B8B5),
     onError = Color(0xFF601410),
     errorContainer = Color(0xFF8C1D18),
@@ -129,10 +140,10 @@ internal val DashboardOceanButton = Color(0xFFE85D1F)
 internal val KnoteAccents: List<Pair<Color, Color>> = listOf(
     RoyalBlueBright to RoyalBlueDeep,
     Color(0xFFFF7835) to Color(0xFFE85D1F),
-    Color(0xFFFF8A4C) to Color(0xFF8A4A2B),
+    Color(0xFFFF8A4C) to Color(0xFFE85D1F),
     Color(0xFFF06A2A) to Color(0xFF9A4E24),
-    Color(0xFFFFA26B) to Color(0xFF8A4A2B),
-    Color(0xFFFF9A5C) to Color(0xFF3A2415)
+    Color(0xFFFFA26B) to Color(0xFFFF7835),
+    Color(0xFFFF9A5C) to Color(0xFFB34A1B)
 )
 
 // Aksen ikon kategori bawaan (v1.9.12): satu rona per kategori, hanya

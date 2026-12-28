@@ -115,7 +115,7 @@ def main(baseline, candidate):
     shell("wm", "density", "360")
     adb("install", str(baseline))
     baseline_version = re.search(r"\bversionCode=(\d+)", shell("dumpsys", "package", PACKAGE))
-    assert baseline_version and baseline_version[1] in ("63", "64", "68", "69", "70")
+    assert baseline_version and baseline_version[1] in ("63", "64", "68", "69", "70", "71")
     launch()
     find("Nanti saja", tap=True, scroll=True)
     find("Mulai pakai Kadan", tap=True)
@@ -137,7 +137,7 @@ def main(baseline, candidate):
         db = f"{DATA}/databases/kadan.db"
         shell(f"cat /data/local/tmp/kadan-ember-fixture.db > {db} && rm -f {db}-wal {db}-shm")
         adb("install", "-r", str(candidate))
-        assert re.search(r"\bversionCode=71\b", shell("dumpsys", "package", PACKAGE))
+        assert re.search(r"\bversionCode=72\b", shell("dumpsys", "package", PACKAGE))
         # Migrasi Room jalan saat database dibuka: launch sekali,
         # tunggu, force-stop, baru snapshot sesudah upgrade.
         launch()
@@ -190,7 +190,7 @@ def main(baseline, candidate):
     swipe_right(); find(TITLE); screenshot("swipe-back-home")
     (REPORT / "result.json").write_text(json.dumps({
         "baselineVersionCode": int(baseline_version[1]),
-        "candidateVersionCode": 71,
+        "candidateVersionCode": 72,
         "preserved": ["tasks", "notes (+attachments default)", "custom categories", "onboarding preference"],
         "verified": ["Home", "Streaks heatmap", "swipe Tasks/Calendar/Knote/Session dua arah"],
     }, indent=2) + "\n")

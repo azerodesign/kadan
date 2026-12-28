@@ -118,11 +118,8 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 private val DashboardPalette = staticCompositionLocalOf { LightDashboardColors }
-private val Jakarta = FontFamily(
-    Font(R.font.jakarta_medium, FontWeight.Medium),
-    Font(R.font.jakarta_bold, FontWeight.Bold),
-    Font(R.font.jakarta_extra_bold, FontWeight.ExtraBold)
-)
+// Typography terpusat v3.2.3: Manrope UI (lihat ui/theme/Type.kt).
+private val Jakarta = com.azerostudio.kadan.ui.theme.KadanFonts.Manrope
 private val Indonesian = Locale.forLanguageTag("id-ID")
 private val DashboardDate = DateTimeFormatter.ofPattern("EEEE, d MMMM", Indonesian)
 private val DashboardTime = DateTimeFormatter.ofPattern("HH.mm", Indonesian)
@@ -304,7 +301,7 @@ internal fun KadanDashboard(
                                                     FontWeight.Bold, colors.accent
                                                 )
                                                 DashboardIcon(
-                                                    R.drawable.ic_dashboard_keyboard_arrow_down,
+                                                    R.drawable.fa_chevron_down_solid,
                                                     colors.accent
                                                 )
                                             }
@@ -559,7 +556,7 @@ private fun DashboardHeader(onOpenSettings: () -> Unit, onOpenNotes: () -> Unit,
                 contentAlignment = Alignment.Center
             ) {
                 DashboardIcon(
-                    R.drawable.ic_kadan_chat,
+                    R.drawable.fa_chat_solid,
                     MaterialTheme.colorScheme.onPrimaryContainer,
                     "Mode chat",
                     Modifier.size(21.dp)
@@ -573,7 +570,7 @@ private fun DashboardHeader(onOpenSettings: () -> Unit, onOpenNotes: () -> Unit,
                 contentAlignment = Alignment.Center
             ) {
                 DashboardIcon(
-                    R.drawable.ic_kadan_note,
+                    R.drawable.fa_note_solid,
                     MaterialTheme.colorScheme.onPrimaryContainer,
                     "Knote",
                     Modifier.size(21.dp)
@@ -582,7 +579,7 @@ private fun DashboardHeader(onOpenSettings: () -> Unit, onOpenNotes: () -> Unit,
         }
         IconButton(onClick = onOpenSettings) {
             DashboardIcon(
-                R.drawable.ic_dashboard_settings,
+                R.drawable.fa_settings_solid,
                 DashboardPalette.current.ink,
                 "Pengaturan",
                 Modifier.size(22.dp)
@@ -600,7 +597,7 @@ private fun ReminderCard(task: Task?, today: LocalDate, onFocusTask: (Task) -> U
     val colors = MaterialTheme.colorScheme
     LuminousCard(Modifier.fillMaxWidth().heightIn(min = 84.dp)) {
         DashboardIcon(
-            R.drawable.ic_dashboard_schedule,
+            R.drawable.fa_session_solid,
             colors.primary.copy(alpha = 0.12f),
             modifier = Modifier.align(Alignment.BottomEnd).offset(x = 20.dp, y = 20.dp).size(84.dp)
         )
@@ -644,7 +641,7 @@ private fun ReminderCard(task: Task?, today: LocalDate, onFocusTask: (Task) -> U
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     DashboardIcon(
-                        if (task != null) R.drawable.ic_dashboard_play_arrow else R.drawable.ic_dashboard_add,
+                        if (task != null) R.drawable.fa_play_solid else R.drawable.fa_plus_solid,
                         colors.onPrimaryContainer,
                         modifier = Modifier.size(18.dp)
                     )
@@ -702,7 +699,7 @@ private fun EmptyTasksCard(firstTask: Boolean, shape: RoundedCornerShape, onAddT
                 contentAlignment = Alignment.Center
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                    DashboardIcon(R.drawable.ic_dashboard_add, DashboardIce, modifier = Modifier.size(19.dp))
+                    DashboardIcon(R.drawable.fa_plus_solid, DashboardIce, modifier = Modifier.size(19.dp))
                     DashboardText(
                         if (firstTask) "Tambah pengingat pertama" else "Tambah pengingat",
                         14, FontWeight.ExtraBold, DashboardIce
@@ -768,7 +765,7 @@ private fun TimelineSection(
                         ) {
                             if (task.isDone) {
                                 DashboardIcon(
-                                    R.drawable.ic_dashboard_check, Color.White,
+                                    R.drawable.fa_check_solid, Color.White,
                                     modifier = Modifier.size(14.dp)
                                 )
                             }
@@ -856,7 +853,7 @@ private fun TaskSectionHeader(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     DashboardText(selectedCategory ?: "Semua", 14, FontWeight.Bold, modifier = Modifier.weight(1f, fill = false), maxLines = 1)
-                    DashboardIcon(R.drawable.ic_dashboard_keyboard_arrow_down, colors.ink, modifier = Modifier.size(19.dp))
+                    DashboardIcon(R.drawable.fa_chevron_down_solid, colors.ink, modifier = Modifier.size(19.dp))
                 }
             }
             DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
@@ -1034,7 +1031,7 @@ private fun DashboardTask(
                                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                                 ) {
                                     DashboardIcon(
-                                        R.drawable.ic_kadan_note,
+                                        R.drawable.fa_note_solid,
                                         MaterialTheme.colorScheme.onPrimaryContainer,
                                         modifier = Modifier.size(13.dp)
                                     )
@@ -1049,11 +1046,11 @@ private fun DashboardTask(
                     }
                 }
             }
-            DashboardIcon(R.drawable.ic_dashboard_chevron_right, colors.muted, modifier = Modifier.size(17.dp))
+            DashboardIcon(R.drawable.fa_chevron_right_solid, colors.muted, modifier = Modifier.size(17.dp))
         }
         if (onFocus != null) {
             IconButton(onClick = onFocus) {
-                DashboardIcon(R.drawable.ic_dashboard_timer, colors.accent, "Fokus pada ${task.title}")
+                DashboardIcon(R.drawable.fa_timer_solid, colors.accent, "Fokus pada ${task.title}")
             }
         }
     }
@@ -1081,7 +1078,7 @@ private fun CompletedToggle(count: Int, expanded: Boolean, onToggle: () -> Unit,
             val label = if (expanded) "Sembunyikan tugas selesai" else "Lihat $count tugas selesai"
             DashboardText(label, 14, FontWeight.ExtraBold, colors.accent)
             DashboardIcon(
-                R.drawable.ic_dashboard_keyboard_arrow_down,
+                R.drawable.fa_chevron_down_solid,
                 colors.accent,
                 modifier = Modifier.size(20.dp).graphicsLayer {
                     rotationZ = chevronRotation.value
@@ -1119,20 +1116,20 @@ private fun DashboardNavigation(
                 Modifier.weight(1.9f), showLabel = true, isMascot = true, reduceMotion = reduceMotion
             ) { onChangePage(DashboardPage.Home) }
             NavigationItem(
-                R.drawable.ic_kadan_checklist, "Semua tugas", page == DashboardPage.Tasks, Modifier.weight(0.75f), reduceMotion = reduceMotion
+                com.azerostudio.kadan.ui.theme.KadanIcons.Tasks.forState(page == DashboardPage.Tasks), "Semua tugas", page == DashboardPage.Tasks, Modifier.weight(0.75f), reduceMotion = reduceMotion
             ) { onChangePage(DashboardPage.Tasks) }
 
             Box(Modifier.weight(1.3f))
 
             NavigationItem(
-                R.drawable.ic_dashboard_calendar_today, "Kalender", page == DashboardPage.Calendar, Modifier.weight(0.85f), reduceMotion = reduceMotion
+                com.azerostudio.kadan.ui.theme.KadanIcons.Calendar.forState(page == DashboardPage.Calendar), "Kalender", page == DashboardPage.Calendar, Modifier.weight(0.85f), reduceMotion = reduceMotion
             ) { onChangePage(DashboardPage.Calendar) }
             NavigationItem(
-                R.drawable.ic_kadan_note, "Knote", page == DashboardPage.Knote,
+                com.azerostudio.kadan.ui.theme.KadanIcons.Note.forState(page == DashboardPage.Knote), "Knote", page == DashboardPage.Knote,
                 Modifier.weight(0.85f), showLabel = true, reduceMotion = reduceMotion
             ) { onChangePage(DashboardPage.Knote) }
             NavigationItem(
-                R.drawable.ic_dashboard_timer, "Sesi fokus",
+                com.azerostudio.kadan.ui.theme.KadanIcons.Session.forState(page == DashboardPage.Session), "Sesi fokus",
                 page == DashboardPage.Session, Modifier.weight(0.85f),
                 reduceMotion = reduceMotion
             ) { onChangePage(DashboardPage.Session) }
@@ -1221,7 +1218,7 @@ private fun AddTaskAction(onAddTask: () -> Unit, modifier: Modifier = Modifier, 
             contentAlignment = Alignment.Center
         ) {
             DashboardIcon(
-                R.drawable.ic_dashboard_add,
+                R.drawable.fa_plus_solid,
                 DashboardIce,
                 modifier = Modifier.size(28.dp)
             )
@@ -1242,7 +1239,7 @@ private fun AddTaskAction(onAddTask: () -> Unit, modifier: Modifier = Modifier, 
                 .background(DashboardIce, CircleShape),
             contentAlignment = Alignment.Center
         ) {
-            DashboardIcon(R.drawable.ic_dashboard_add, DashboardNavInk, modifier = Modifier.size(14.dp))
+            DashboardIcon(R.drawable.fa_plus_solid, DashboardNavInk, modifier = Modifier.size(14.dp))
         }
     }
 }
@@ -1321,6 +1318,6 @@ private fun AnimatedCheckMark(done: Boolean, tint: Color) {
         ),
         exit = fadeOut(tween(100))
     ) {
-        DashboardIcon(R.drawable.ic_dashboard_check, tint, modifier = Modifier.size(16.dp))
+        DashboardIcon(R.drawable.fa_check_solid, tint, modifier = Modifier.size(16.dp))
     }
 }

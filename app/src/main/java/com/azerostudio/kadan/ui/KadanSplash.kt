@@ -68,8 +68,7 @@ internal fun KadanSplash(reduceMotion: Boolean, onDone: () -> Unit) {
             onDone()
             return@LaunchedEffect
         }
-        enter.animateTo(1f, tween(durationMillis = 150))
-        delay(120)
+        enter.animateTo(1f, tween(durationMillis = 120))
         if (!leaving) {
             leaving = true
             exit.animateTo(0f, tween(durationMillis = 130))

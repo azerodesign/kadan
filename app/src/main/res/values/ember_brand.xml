@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="kadan_ember_background">#100E0D</color>
-    <color name="kadan_ember_canvas_light">#FBF5EF</color>
-    <color name="kadan_ember_splash_accent">#67270F</color>
+    <color name="kadan_ember_background">#101014</color>
+    <color name="kadan_ember_canvas_light">#F7F7F8</color>
+    <color name="kadan_ember_splash_accent">#23232B</color>
     <item type="drawable" name="kadan_brand_logo">@drawable/kadan_logo</item>
     <item type="drawable" name="kadan_brand_mascot">@drawable/kadan_mascot_primary</item>
 </resources>

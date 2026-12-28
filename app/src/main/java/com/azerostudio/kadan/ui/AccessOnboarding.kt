@@ -62,11 +62,6 @@ internal fun AccessOnboarding(
                 Modifier.weight(1f).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.Center
             ) {
-                KadanCat(
-                    variant = KadanCatVariant.OPEN,
-                    modifier = Modifier.size(88.dp)
-                )
-                Spacer(Modifier.height(14.dp))
                 Text(
                     "Siapkan Kadan",
                     style = MaterialTheme.typography.headlineSmall,
@@ -81,12 +76,12 @@ internal fun AccessOnboarding(
                 )
                 Spacer(Modifier.height(16.dp))
                 AccessStep(
-                    R.drawable.ic_kadan_notifications, "Notifikasi",
+                    R.drawable.fa_bell_solid, "Notifikasi",
                     "Supaya pengingat muncul di layar saat jamnya tiba. Tanpa ini, pengingat tersimpan tapi tidak tampil.",
                     notificationsGranted, onNotifications
                 )
                 AccessStep(
-                    R.drawable.ic_kadan_alarm, "Alarm tepat waktu",
+                    R.drawable.fa_bell_solid, "Alarm tepat waktu",
                     "Supaya pengingat muncul pas di jamnya, bukan terlambat beberapa menit.",
                     exactAlarmGranted, onExactAlarm
                 )
@@ -158,7 +153,7 @@ private fun AccessStep(icon: Int, title: String, description: String, granted: B
             }
             if (granted) {
                 Icon(
-                    painterResource(R.drawable.ic_dashboard_check),
+                    painterResource(R.drawable.fa_check_solid),
                     contentDescription = "Aktif",
                     tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(20.dp).padding(end = 2.dp)

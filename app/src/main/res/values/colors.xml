@@ -1,20 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Ember #C34B18: latar adaptive icon monogram K (DESIGN.md). -->
-    <color name="ic_launcher_background">#100E0D</color>
+    <!-- Ember v3.2.3-snapshot.1: 90% charcoal + 10% orange #FF7835.
+         Cerminan EmberTokens (ui/theme/Color.kt) untuk RemoteViews
+         widget + launcher. Nama lama dipertahankan untuk call site. -->
+    <color name="ic_launcher_background">#101014</color>
     <color name="ic_launcher_foreground">#FFFFFF</color>
-
-    <!-- Ember v3.1.0 — cerminan token DESIGN.md untuk RemoteViews
-         widget (yang tidak bisa membaca Compose theme). Nama lama
-         dipertahankan supaya call site layout tidak berubah. -->
-    <color name="kadan_royal">#F47732</color>
-    <color name="kadan_royal_bright">#FFB46E</color>
-    <color name="kadan_royal_deep">#67270F</color>
-    <color name="kadan_royal_night">#100E0D</color>
-    <color name="kadan_royal_card">#191614</color>
-    <color name="kadan_royal_stroke">#39312C</color>
-    <color name="kadan_royal_button">#C34B18</color>
-    <color name="kadan_royal_pale">#FFB46E</color>
-    <color name="kadan_royal_ice">#FFF6EF</color>
-    <color name="kadan_royal_muted">#BDB0A6</color>
+    <color name="kadan_royal">#FF7835</color>
+    <color name="kadan_royal_bright">#FFA26B</color>
+    <color name="kadan_royal_deep">#B34A1B</color>
+    <color name="kadan_royal_night">#101014</color>
+    <color name="kadan_royal_card">#19191F</color>
+    <color name="kadan_royal_stroke">#2E2E36</color>
+    <color name="kadan_royal_button">#E85D1F</color>
+    <color name="kadan_royal_pale">#FFA26B</color>
+    <color name="kadan_royal_ice">#F5F5F7</color>
+    <color name="kadan_royal_muted">#A1A1AA</color>
 </resources>

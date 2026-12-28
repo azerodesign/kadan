@@ -1,5 +1,28 @@
 # Changelog Kadan
 
+## v3.2.3-snapshot.1 (versionCode 72) — 2026-12-28
+
+Snapshot 1 Ember Polish (Design Foundation), pre-release:
+
+- Typography terpusat (ui/theme/Type.kt): Fredoka heading/angka
+  besar/streak/timer, Manrope UI utama, Sentient hanya editor/
+  reading Knote. Font lokal offline res/font + lisensi di
+  assets/licenses (Fredoka OFL Google Fonts; Manrope OFL +
+  Sentient FFL Fontshare). Jakarta/Inter tidak dipakai lagi.
+- Ikon utama Font Awesome Free 6.7.2 lokal (fa_* vector +
+  KadanIcons registry): regular navigasi/sekunder, solid
+  active/primary/status, fallback solid konsisten. Maskot
+  kucing 3D + logo dipertahankan, tanpa emoji ikon UI.
+- Ember tokens 90% charcoal + 10% orange: dark #101014/#19191F/
+  #23232B, accent #FF7835, text #F5F5F7/#A1A1AA. Brown tint
+  dibuang (Compose container, XML widget/launcher, notifikasi).
+  Light mode dipertahankan.
+- Splash Android SplashScreen API (androidx core-splashscreen,
+  minSdk 26): logo Ember safe-zone di tengah, background
+  #101014, tanpa white flash/artificial delay.
+- Tanpa ubah schema DB/fitur/layout besar; signing produksi
+  sama, upgrade in-place mempertahankan data.
+
 ## v3.2.2 (versionCode 71) — 2026-12-28
 
 - Navigasi satu sumber state (pager): urutan Home-Tasks-Calendar-

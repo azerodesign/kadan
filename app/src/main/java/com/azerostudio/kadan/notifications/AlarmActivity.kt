@@ -268,7 +268,7 @@ private fun AlarmScreen(
             contentAlignment = Alignment.Center
         ) {
             Icon(
-                painterResource(R.drawable.ic_kadan_alarm),
+                painterResource(R.drawable.fa_bell_solid),
                 contentDescription = null,
                 modifier = Modifier.size(52.dp),
                 tint = MaterialTheme.colorScheme.onPrimaryContainer
@@ -306,7 +306,7 @@ private fun AlarmScreen(
             shape = RoundedCornerShape(18.dp)
         ) {
             Icon(
-                painterResource(R.drawable.ic_dashboard_check),
+                painterResource(R.drawable.fa_check_solid),
                 contentDescription = null,
                 modifier = Modifier.size(22.dp)
             )
@@ -375,7 +375,7 @@ private fun TextReminderScreen(
             contentAlignment = Alignment.Center
         ) {
             Icon(
-                painterResource(R.drawable.ic_kadan_text),
+                painterResource(R.drawable.fa_text_solid),
                 contentDescription = null,
                 modifier = Modifier.size(52.dp),
                 tint = MaterialTheme.colorScheme.onPrimaryContainer
@@ -423,7 +423,7 @@ private fun TextReminderScreen(
             shape = RoundedCornerShape(18.dp)
         ) {
             Icon(
-                painterResource(R.drawable.ic_dashboard_check),
+                painterResource(R.drawable.fa_check_solid),
                 contentDescription = null,
                 modifier = Modifier.size(22.dp)
             )

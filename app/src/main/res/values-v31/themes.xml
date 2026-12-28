@@ -1,14 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Splash Android 12+ (v2.1.1): Ember + kucing
-         Kadan (varian senang), bukan lagi royal terang full-screen
-         + monogram. Dilanjutkan lapisan Compose ui/KadanSplash.kt
-         (kucing varian hari ini + wordmark) begitu app siap. -->
-    <style name="Theme.Kadan" parent="android:Theme.Material.NoActionBar">
+    <!-- Splash v3.2.3-snapshot.1: Android SplashScreen API (androidx
+         core-splashscreen, kompatibel minSdk 26). Background Ember
+         #101014, logo resmi di tengah dengan safe-zone padding
+         (kadan_splash_icon) supaya tidak terpotong masking lingkaran,
+         tanpa white flash / logo default / artificial delay. -->
+    <style name="Theme.Kadan" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/kadan_ember_background</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/kadan_splash_icon</item>
+        <item name="windowSplashScreenIconBackgroundColor">@color/kadan_ember_background</item>
+        <item name="postSplashScreenTheme">@style/Theme.Kadan.Post</item>
         <item name="android:windowBackground">@color/kadan_ember_background</item>
         <item name="android:windowLightStatusBar">false</item>
-        <item name="android:windowSplashScreenBackground">@color/kadan_ember_background</item>
-        <item name="android:windowSplashScreenAnimatedIcon">@drawable/kadan_brand_mascot</item>
-        <item name="android:windowSplashScreenIconBackgroundColor">@color/kadan_ember_splash_accent</item>
+    </style>
+    <style name="Theme.Kadan.Post" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/kadan_ember_background</item>
+        <item name="android:windowLightStatusBar">false</item>
     </style>
 </resources>

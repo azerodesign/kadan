@@ -131,13 +131,8 @@ fun FocusSessionScreen(
     onSnooze: (minutes: Int) -> Unit = {},
     onCompleteTask: (Task) -> Unit = {}
 ) {
-    val focusFont = remember {
-        FontFamily(
-            Font(R.font.jakarta_medium, FontWeight.Medium),
-            Font(R.font.jakarta_bold, FontWeight.Bold),
-            Font(R.font.jakarta_extra_bold, FontWeight.ExtraBold)
-        )
-    }
+    // Angka timer besar = Fredoka (token terpusat Type.kt).
+    val focusFont = com.azerostudio.kadan.ui.theme.KadanFonts.Fredoka
     val focusColors = com.azerostudio.kadan.ui.theme.DashboardColors(
         background = MaterialTheme.colorScheme.background,
         panel = MaterialTheme.colorScheme.surfaceContainerLow,

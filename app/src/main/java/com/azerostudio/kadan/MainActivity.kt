@@ -8,6 +8,7 @@ import android.os.Bundle
 import android.net.Uri
 import android.provider.Settings
 import androidx.activity.ComponentActivity
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
@@ -123,6 +124,8 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        // SplashScreen API: harus sebelum super.onCreate/setContent.
+        installSplashScreen()
         super.onCreate(savedInstanceState)
         accessSetupComplete = getSharedPreferences("kadan_access_setup", MODE_PRIVATE)
             .getBoolean("complete", false)

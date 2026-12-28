@@ -206,7 +206,7 @@ internal fun ChatScreen(
         ) {
             IconButton(onClick = onBack) {
                 Icon(
-                    painterResource(R.drawable.ic_kadan_arrow_back),
+                    painterResource(R.drawable.fa_arrow_left_solid),
                     contentDescription = "Kembali",
                     tint = MaterialTheme.colorScheme.onSurface
                 )
@@ -355,7 +355,7 @@ internal fun ChatScreen(
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
-                        painterResource(R.drawable.ic_kadan_send),
+                        painterResource(R.drawable.fa_send_solid),
                         contentDescription = "Kirim",
                         modifier = Modifier.size(23.dp)
                     )
@@ -468,9 +468,9 @@ private fun DraftCardView(
                     Icon(
                         painterResource(
                             if (card.draft.reminderMode == Task.REMINDER_ALARM) {
-                                R.drawable.ic_kadan_alarm
+                                R.drawable.fa_bell_solid
                             } else {
-                                R.drawable.ic_kadan_notifications
+                                R.drawable.fa_bell_solid
                             }
                         ),
                         contentDescription = null,
@@ -513,7 +513,7 @@ private fun DraftCardView(
                             modifier = Modifier.heightIn(min = 44.dp)
                         ) {
                             Icon(
-                                painterResource(R.drawable.ic_dashboard_check),
+                                painterResource(R.drawable.fa_check_solid),
                                 contentDescription = null,
                                 modifier = Modifier.size(17.dp)
                             )
@@ -524,7 +524,7 @@ private fun DraftCardView(
                             modifier = Modifier.heightIn(min = 44.dp)
                         ) {
                             Icon(
-                                painterResource(R.drawable.ic_kadan_edit),
+                                painterResource(R.drawable.fa_edit_solid),
                                 contentDescription = null,
                                 modifier = Modifier.size(17.dp)
                             )

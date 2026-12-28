@@ -47,7 +47,7 @@ object NotificationHelper {
     const val EXTRA_OPEN_STREAKS = "kadan_open_streaks"
 
     // Royal blue v1.6.0 (sama dengan primary di ui/theme/Color.kt).
-    private const val EMBER = 0xFFF47732.toInt()
+    private const val EMBER = 0xFFFF7835.toInt()
 
     fun createChannel(context: Context) {
         val channel = NotificationChannel(

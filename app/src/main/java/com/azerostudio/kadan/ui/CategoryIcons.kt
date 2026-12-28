@@ -27,12 +27,12 @@ import com.azerostudio.kadan.ui.theme.CategoryAccentSekolah
 internal data class CategoryIconOption(val key: String, val label: String, @DrawableRes val res: Int)
 
 internal val CategoryIconOptions: List<CategoryIconOption> = listOf(
-    CategoryIconOption("checklist", "Checklist", R.drawable.ic_kadan_checklist),
-    CategoryIconOption("alarm", "Alarm", R.drawable.ic_kadan_alarm),
+    CategoryIconOption("checklist", "Checklist", R.drawable.fa_tasks_solid),
+    CategoryIconOption("alarm", "Alarm", R.drawable.fa_bell_solid),
     CategoryIconOption("kalender", "Kalender", R.drawable.ic_cat_plan),
-    CategoryIconOption("timer", "Timer", R.drawable.ic_dashboard_timer),
-    CategoryIconOption("fokus", "Fokus", R.drawable.ic_kadan_focus),
-    CategoryIconOption("note", "Note", R.drawable.ic_kadan_note),
+    CategoryIconOption("timer", "Timer", R.drawable.fa_timer_solid),
+    CategoryIconOption("fokus", "Fokus", R.drawable.fa_session_solid),
+    CategoryIconOption("note", "Note", R.drawable.fa_note_solid),
     CategoryIconOption("sekolah", "Sekolah", R.drawable.ic_cat_school),
     CategoryIconOption("bisnis", "Bisnis", R.drawable.ic_cat_briefcase),
     CategoryIconOption("client", "Client", R.drawable.ic_cat_people),
@@ -41,25 +41,25 @@ internal val CategoryIconOptions: List<CategoryIconOption> = listOf(
     CategoryIconOption("ibadah", "Ibadah", R.drawable.ic_cat_mosque),
     CategoryIconOption("belanja", "Belanja", R.drawable.ic_cat_bag),
     CategoryIconOption("ulangi", "Ulangi", R.drawable.ic_cat_repeat),
-    CategoryIconOption("bendera", "Bendera", R.drawable.ic_kadan_flag),
-    CategoryIconOption("stats", "Statistik", R.drawable.ic_kadan_stats),
-    CategoryIconOption("graph", "Grafik", R.drawable.ic_kadan_graph),
-    CategoryIconOption("pin", "Pin", R.drawable.ic_kadan_pin),
-    CategoryIconOption("malam", "Malam", R.drawable.ic_kadan_night),
-    CategoryIconOption("database", "Database", R.drawable.ic_kadan_database),
-    CategoryIconOption("layers", "Layers", R.drawable.ic_kadan_layers),
+    CategoryIconOption("bendera", "Bendera", R.drawable.fa_flag_solid),
+    CategoryIconOption("stats", "Statistik", R.drawable.fa_chart_solid),
+    CategoryIconOption("graph", "Grafik", R.drawable.fa_chart_solid),
+    CategoryIconOption("pin", "Pin", R.drawable.fa_pin_solid),
+    CategoryIconOption("malam", "Malam", R.drawable.fa_moon_solid),
+    CategoryIconOption("database", "Database", R.drawable.fa_database_solid),
+    CategoryIconOption("layers", "Layers", R.drawable.fa_layers_solid),
     CategoryIconOption("smartphone", "HP", R.drawable.ic_kadan_smartphone),
-    CategoryIconOption("notifikasi", "Notifikasi", R.drawable.ic_kadan_notifications)
+    CategoryIconOption("notifikasi", "Notifikasi", R.drawable.fa_bell_solid)
 )
 
 @DrawableRes
 internal fun categoryIconRes(key: String): Int =
-    CategoryIconOptions.firstOrNull { it.key == key }?.res ?: R.drawable.ic_kadan_checklist
+    CategoryIconOptions.firstOrNull { it.key == key }?.res ?: R.drawable.fa_tasks_solid
 
 /** Ikon vektor kategori bawaan (label persis seperti di Category). */
 @DrawableRes
 internal fun builtinCategoryIconRes(label: String): Int = when (label) {
-    Category.PR.label -> R.drawable.ic_kadan_checklist
+    Category.PR.label -> R.drawable.fa_tasks_solid
     Category.PEKERJAAN_SEKOLAH.label -> R.drawable.ic_cat_school
     Category.PEKERJAAN_BISNIS.label -> R.drawable.ic_cat_briefcase
     Category.PLAN.label -> R.drawable.ic_cat_plan

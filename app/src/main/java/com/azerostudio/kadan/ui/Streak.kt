@@ -361,7 +361,7 @@ internal fun StreakCard(tasks: List<Task>, reduceMotion: Boolean = false) {
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
-                            painterResource(R.drawable.ic_kadan_flame),
+                            painterResource(R.drawable.fa_flame_solid),
                             contentDescription = "Streak",
                             tint = MaterialTheme.colorScheme.onPrimary,
                             modifier = Modifier.size(24.dp).graphicsLayer {
@@ -397,7 +397,7 @@ internal fun StreakCard(tasks: List<Task>, reduceMotion: Boolean = false) {
                     Column(horizontalAlignment = Alignment.End) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(
-                                painterResource(R.drawable.ic_kadan_snowflake),
+                                painterResource(R.drawable.fa_snowflake_solid),
                                 contentDescription = "Freeze",
                                 tint = MaterialTheme.colorScheme.onPrimaryContainer,
                                 modifier = Modifier.size(17.dp)
@@ -442,13 +442,13 @@ internal fun StreakCard(tasks: List<Task>, reduceMotion: Boolean = false) {
                             ) {
                                 when (state) {
                                     StreakDayState.DONE -> Icon(
-                                        painterResource(R.drawable.ic_dashboard_check),
+                                        painterResource(R.drawable.fa_check_solid),
                                         contentDescription = "Selesai",
                                         tint = MaterialTheme.colorScheme.onPrimary,
                                         modifier = Modifier.size(16.dp)
                                     )
                                     StreakDayState.FROZEN -> Icon(
-                                        painterResource(R.drawable.ic_kadan_snowflake),
+                                        painterResource(R.drawable.fa_snowflake_solid),
                                         contentDescription = "Freeze",
                                         tint = MaterialTheme.colorScheme.onTertiaryContainer,
                                         modifier = Modifier.size(15.dp)
@@ -529,7 +529,7 @@ internal fun StreakCard(tasks: List<Task>, reduceMotion: Boolean = false) {
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
-                            painterResource(R.drawable.ic_kadan_trophy),
+                            painterResource(R.drawable.fa_trophy_solid),
                             contentDescription = "Milestone",
                             tint = MaterialTheme.colorScheme.onPrimary,
                             modifier = Modifier.size(23.dp).graphicsLayer {

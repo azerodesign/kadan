@@ -38,7 +38,7 @@ internal fun KadanUpdateCard(onDismiss: () -> Unit) {
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
-                    painter = painterResource(R.drawable.ic_kadan_notifications),
+                    painter = painterResource(R.drawable.fa_bell_solid),
                     contentDescription = null,
                     modifier = Modifier.size(26.dp),
                     tint = MaterialTheme.colorScheme.onPrimaryContainer
@@ -49,16 +49,16 @@ internal fun KadanUpdateCard(onDismiss: () -> Unit) {
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    "Navigasi swipe diperbaiki, Knote dirombak, dan ada halaman Streaks baru dengan heatmap aktivitasmu.",
+                    "Snapshot Ember Polish: fondasi desain baru — tipografi, ikon, warna charcoal-orange, dan splash. Fitur dan datamu tetap sama.",
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 UpdateRow(
-                    R.drawable.ic_kadan_flame,
-                    "Halaman Streaks + heatmap",
-                    "Ketuk indikator streak di Home: api animasi, heatmap kontribusi 12 minggu/setahun dari data aslimu, milestone 7-365 hari, dan Streak Freeze. Ada juga widget heatmap 4x2 baru."
+                    R.drawable.fa_text_solid,
+                    "Tipografi Ember",
+                    "Fredoka untuk judul dan angka besar, Manrope untuk UI, Sentient khusus editor Knote. Semua lokal offline."
                 )
-                UpdateRow(R.drawable.ic_kadan_note, "Knote baru", "Editor menulis natural tanpa kotak formulir, banyak gambar dalam satu knote (Photo Picker/kamera, tersimpan offline), preview fullscreen, dan backup/restore ZIP beserta lampiran.")
-                UpdateRow(R.drawable.ic_dashboard_check, "Swipe yang bener", "Geser Home-Tasks-Calendar-Knote-Session sekarang selalu membuka halaman yang benar, navbar sinkron, dan maskot Kadan berganti pose sesuai halaman.")
+                UpdateRow(R.drawable.fa_layers_solid, "Ikon + warna Ember", "Ikon utama Font Awesome (regular/solid), warna 90% charcoal + 10% orange, brown tint dibuang di semua halaman utama.")
+                UpdateRow(R.drawable.fa_flame_solid, "Splash baru", "Logo Ember di tengah splash Android resmi, latar charcoal, tanpa flash putih. Data, tugas, Knote, dan streak tetap utuh.")
             }
         },
         confirmButton = {

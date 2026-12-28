@@ -110,7 +110,7 @@ internal fun DataStructureScreen(onBack: () -> Unit) {
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                     IconButton(onClick = onBack, modifier = Modifier.size(48.dp)) {
-                        DataIconChip(R.drawable.ic_kadan_arrow_back, "Kembali")
+                        DataIconChip(R.drawable.fa_arrow_left_solid, "Kembali")
                     }
                     Column(Modifier.weight(1f).padding(start = 2.dp)) {
                         Text(
@@ -125,7 +125,7 @@ internal fun DataStructureScreen(onBack: () -> Unit) {
                         )
                     }
                     IconButton(onClick = { refreshTick++ }, modifier = Modifier.size(48.dp)) {
-                        DataIconChip(R.drawable.ic_kadan_database, "Perbarui")
+                        DataIconChip(R.drawable.fa_database_solid, "Perbarui")
                     }
                 }
 
@@ -310,7 +310,7 @@ private fun DataDiagramCard(snap: DatabaseSnapshot) {
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(
-                            painterResource(R.drawable.ic_kadan_database),
+                            painterResource(R.drawable.fa_database_solid),
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onPrimaryContainer,
                             modifier = Modifier.size(22.dp)
@@ -354,7 +354,7 @@ private fun DataDiagramCard(snap: DatabaseSnapshot) {
                     EntityBox(
                         table = tasks,
                         label = "Tugas / pengingat",
-                        icon = R.drawable.ic_kadan_checklist,
+                        icon = R.drawable.fa_tasks_solid,
                         modifier = Modifier.weight(1f)
                     )
                 }
@@ -362,7 +362,7 @@ private fun DataDiagramCard(snap: DatabaseSnapshot) {
                     EntityBox(
                         table = notesTable,
                         label = "Knote markdown",
-                        icon = R.drawable.ic_kadan_note,
+                        icon = R.drawable.fa_note_solid,
                         modifier = Modifier.weight(1f)
                     )
                 }
@@ -549,7 +549,7 @@ private fun DatabaseSummaryCard(snap: DatabaseSnapshot) {
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
-                        painterResource(R.drawable.ic_kadan_database),
+                        painterResource(R.drawable.fa_database_solid),
                         contentDescription = null,
                         modifier = Modifier.size(30.dp),
                         tint = MaterialTheme.colorScheme.onPrimaryContainer
@@ -644,7 +644,7 @@ private fun TableCard(table: TableInfo, expanded: Boolean, onToggle: () -> Unit)
                     .heightIn(min = 52.dp)
                     .padding(horizontal = 14.dp, vertical = 10.dp)
             ) {
-                DataIconChip(R.drawable.ic_kadan_layers, null)
+                DataIconChip(R.drawable.fa_layers_solid, null)
                 Column(Modifier.weight(1f).padding(start = 12.dp)) {
                     Text(
                         table.name,
@@ -670,7 +670,7 @@ private fun TableCard(table: TableInfo, expanded: Boolean, onToggle: () -> Unit)
                     )
                 }
                 Icon(
-                    painterResource(R.drawable.ic_dashboard_keyboard_arrow_down),
+                    painterResource(R.drawable.fa_chevron_down_solid),
                     contentDescription = if (expanded) "Tutup" else "Buka",
                     tint = MaterialTheme.colorScheme.onPrimaryContainer,
                     modifier = Modifier.size(24.dp).padding(start = 6.dp)
