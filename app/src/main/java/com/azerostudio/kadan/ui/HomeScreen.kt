@@ -64,6 +64,10 @@ import com.azerostudio.kadan.focus.FocusSessions
 import com.azerostudio.kadan.focus.durationLabel
 import com.azerostudio.kadan.notifications.ReminderScheduler
 import com.azerostudio.kadan.ui.notes.NotesScreen
+import com.azerostudio.kadan.ui.settings.AboutKadanPage
+import com.azerostudio.kadan.ui.settings.CommunityPage
+import com.azerostudio.kadan.ui.settings.FocusSettingsPage
+import com.azerostudio.kadan.ui.settings.LicensePage
 import com.azerostudio.kadan.ui.theme.ThemeMode
 import com.azerostudio.kadan.ui.theme.ThemePreferences
 import com.azerostudio.kadan.ui.theme.screenEnterTransition
@@ -182,6 +186,10 @@ fun HomeScreen(
     var notesStartNew by rememberSaveable { mutableStateOf(false) }
     var notesOpenTitle by rememberSaveable { mutableStateOf<String?>(null) }
     var showDataStructure by rememberSaveable { mutableStateOf(false) }
+    var showAbout by rememberSaveable { mutableStateOf(false) }
+    var showLicense by rememberSaveable { mutableStateOf(false) }
+    var showCommunity by rememberSaveable { mutableStateOf(false) }
+    var showFocusSettings by rememberSaveable { mutableStateOf(false) }
     var showFocus by rememberSaveable { mutableStateOf(session != null) }
     var chooseDuration by rememberSaveable { mutableStateOf(false) }
     // Konfirmasi sesudah simpan (form): tanggal, jam WIB, mode efektif.
@@ -519,9 +527,21 @@ fun HomeScreen(
             exactAlarmGranted = exactAlarmGranted,
             onOpenExactAlarmSettings = onOpenExactAlarmSettings,
             onOpenNotificationSettings = onOpenNotificationSettings,
-            onOpenEmber = {
+            onOpenFocusSettings = {
                 showSettings = false
-                openEmber()
+                showFocusSettings = true
+            },
+            onOpenAbout = {
+                showSettings = false
+                showAbout = true
+            },
+            onOpenLicense = {
+                showSettings = false
+                showLicense = true
+            },
+            onOpenCommunity = {
+                showSettings = false
+                showCommunity = true
             },
             onOpenDeviceInfo = {
                 showSettings = false
@@ -590,6 +610,44 @@ fun HomeScreen(
             tasks = tasks,
             reduceMotion = reduceMotion,
             onBack = { showStreaks = false }
+        )
+    }
+
+    AnimatedVisibility(
+        visible = showAbout,
+        enter = screenEnterTransition(reduceMotion),
+        exit = screenExitTransition(reduceMotion)
+    ) {
+        AboutKadanPage(onBack = { showAbout = false })
+    }
+
+    AnimatedVisibility(
+        visible = showLicense,
+        enter = screenEnterTransition(reduceMotion),
+        exit = screenExitTransition(reduceMotion)
+    ) {
+        LicensePage(onBack = { showLicense = false })
+    }
+
+    AnimatedVisibility(
+        visible = showCommunity,
+        enter = screenEnterTransition(reduceMotion),
+        exit = screenExitTransition(reduceMotion)
+    ) {
+        CommunityPage(onBack = { showCommunity = false })
+    }
+
+    AnimatedVisibility(
+        visible = showFocusSettings,
+        enter = screenEnterTransition(reduceMotion),
+        exit = screenExitTransition(reduceMotion)
+    ) {
+        FocusSettingsPage(
+            sessions = sessions,
+            exactAlarmGranted = exactAlarmGranted,
+            onOpenExactAlarmSettings = onOpenExactAlarmSettings,
+            onOpenNotificationSettings = onOpenNotificationSettings,
+            onBack = { showFocusSettings = false }
         )
     }
 

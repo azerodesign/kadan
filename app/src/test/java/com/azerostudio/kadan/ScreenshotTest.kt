@@ -26,6 +26,18 @@ import com.azerostudio.kadan.ui.savedReminderInfo
 import com.azerostudio.kadan.ui.KadanViewModel
 import com.azerostudio.kadan.ui.StreaksScreen
 import com.azerostudio.kadan.ui.notes.NotesScreen
+import com.azerostudio.kadan.BuildConfig
+import com.azerostudio.kadan.ui.settings.AboutKadanPage
+import com.azerostudio.kadan.ui.settings.CommunityPage
+import com.azerostudio.kadan.ui.settings.LicensePage
+import com.azerostudio.kadan.ui.settings.SettingsGroup
+import com.azerostudio.kadan.ui.settings.SettingsGroupLabel
+import com.azerostudio.kadan.ui.settings.SettingsInfoRow
+import com.azerostudio.kadan.ui.settings.SettingsNavRow
+import com.azerostudio.kadan.ui.settings.SettingsRowDivider
+import com.azerostudio.kadan.ui.settings.SettingsSubpage
+import com.azerostudio.kadan.ui.settings.SettingsToggleRow
+import com.azerostudio.kadan.ui.theme.KadanIcons
 import com.azerostudio.kadan.ui.theme.EmberTokens
 import com.azerostudio.kadan.ui.theme.KadanTheme
 import com.azerostudio.kadan.ui.theme.ThemeMode
@@ -340,5 +352,90 @@ class ScreenshotTest {
             }
         }
         captureLargestRoot("splash-dark.png")
+    }
+
+    @Test
+    fun aboutPage() {
+        // Subpage Tentang Kadan: kartu identitas, filosofi, sejarah,
+        // fitur, developer, changelog, versi build nyata dari BuildConfig.
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            KadanTheme(darkTheme = true) {
+                AboutKadanPage(onBack = {})
+            }
+        }
+        captureLargestRoot("about.png")
+    }
+
+    @Test
+    fun aboutPageLight() {
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            KadanTheme(darkTheme = false) {
+                AboutKadanPage(onBack = {})
+            }
+        }
+        captureLargestRoot("about-light.png")
+    }
+
+    @Test
+    fun licensePage() {
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            KadanTheme(darkTheme = true) {
+                LicensePage(onBack = {})
+            }
+        }
+        captureLargestRoot("license.png")
+    }
+
+    @Test
+    fun communityPage() {
+        // Tanpa jaringan di Robolectric: halaman harus tetap render
+        // (state Loading lalu Unavailable), bukan crash atau kosong.
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            KadanTheme(darkTheme = true) {
+                CommunityPage(onBack = {})
+            }
+        }
+        captureLargestRoot("community.png")
+    }
+
+    @Test
+    fun settingsGroupedComponents() {
+        // Komponen list bergaya iOS Settings di dalam tema Ember.
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            KadanTheme(darkTheme = true) {
+                SettingsSubpage(title = "Pengaturan", onBack = {}) {
+                    SettingsGroupLabel("Tampilan")
+                    SettingsGroup {
+                        SettingsNavRow(
+                            icon = KadanIcons.Moon.solid,
+                            title = "Tema",
+                            subtitle = "Ikut sistem, atau pilih sendiri",
+                            value = "Gelap",
+                            onClick = {}
+                        )
+                        SettingsRowDivider()
+                        SettingsToggleRow(
+                            icon = KadanIcons.Eye.solid,
+                            title = "Kurangi animasi",
+                            subtitle = "Transisi dan efek gerak dipersingkat",
+                            checked = true,
+                            onCheckedChange = {}
+                        )
+                    }
+                    SettingsGroupLabel("Tentang")
+                    SettingsGroup {
+                        SettingsInfoRow("Versi", BuildConfig.VERSION_NAME)
+                        SettingsRowDivider()
+                        SettingsInfoRow("Build", BuildConfig.VERSION_CODE.toString())
+                    }
+                }
+            }
+        }
+        captureLargestRoot("settings-components.png")
     }
 }
