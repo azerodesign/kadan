@@ -71,7 +71,7 @@
             android:ellipsize="end"
             android:maxLines="2"
             android:text="Belum ada pengingat"
-            android:textColor="#FFFFFF"
+            android:textColor="@color/kadan_royal_ice"
             android:textSize="16sp"
             android:textStyle="bold" />
         <TextView
@@ -277,7 +277,7 @@
             android:paddingTop="9dp"
             android:paddingBottom="9dp"
             android:text="+ Tugas"
-            android:textColor="#FFFFFF"
+            android:textColor="@color/kadan_royal_on_accent"
             android:textSize="14sp"
             android:textStyle="bold" />
         <TextView

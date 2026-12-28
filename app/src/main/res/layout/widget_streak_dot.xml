@@ -2,5 +2,5 @@
 <TextView xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/wdot" android:layout_width="15dp" android:layout_height="15dp"
     android:layout_marginStart="3dp" android:background="@drawable/widget_dot_missed"
-    android:gravity="center" android:text="" android:textColor="#321509"
+    android:gravity="center" android:text="" android:textColor="@color/kadan_royal_on_accent"
     android:textSize="8sp" android:textStyle="bold" />

@@ -22,6 +22,17 @@ Snapshot 1 Ember Polish (Design Foundation), pre-release:
   #101014, tanpa white flash/artificial delay.
 - Tanpa ubah schema DB/fitur/layout besar; signing produksi
   sama, upgrade in-place mempertahankan data.
+- Tahap 3 koreksi warna Ember: semua permukaan memakai token
+  terpusat. Teks/ikon di atas isian oranye kini memakai tinta
+  gelap OnAccent (#2A1508), bukan putih (kontras 2,4:1 -> 6,6:1).
+  Pill navigasi aktif, CTA dashboard, tombol sesi fokus, dan
+  badge memakai pasangan yang sama. Glow LuminousCard memakai
+  ember #C34B18, bukan cokelat #B34A1B. Heatmap streak memakai
+  ramp ember (level 0 netral) di layar dan widget, menggantikan
+  ramp cokelat #60351F/#A84D24. Widget dan drawable XML tidak lagi
+  memakai amber #FFB74D. Light mode primary #C2460F agar teks
+  putih di tombol lolos AA. Workflow release tidak lagi terpicu
+  push ke main (hanya dispatch manual).
 
 ## v3.2.2 (versionCode 71) — 2026-12-28
 

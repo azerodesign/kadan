@@ -12,7 +12,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.dp
-import com.azerostudio.kadan.ui.theme.RoyalBlueDeep
+import com.azerostudio.kadan.ui.theme.EmberTokens
 
 /** An opaque, clipped card with a contained corner light in the dark theme. */
 @Composable
@@ -26,8 +26,14 @@ internal fun LuminousCard(
     val accent = colors.primary
     Box(
         modifier.clip(RoundedCornerShape(24.dp)).drawWithCache {
+            // Glow memakai ember dalam dari palet resmi. Sebelumnya
+            // RoyalBlueDeep (#B34A1B) yang membuat sudut kartu kecokelatan.
             val glow = if (dark) Brush.radialGradient(
-                colors = listOf(accent.copy(alpha = 0.25f), RoyalBlueDeep.copy(alpha = 0.12f), base.copy(alpha = 0f)),
+                colors = listOf(
+                    accent.copy(alpha = 0.25f),
+                    EmberTokens.AccentDeep.copy(alpha = 0.12f),
+                    base.copy(alpha = 0f)
+                ),
                 center = Offset(size.width, size.height),
                 radius = size.width.coerceAtLeast(1f) * 0.72f
             ) else null

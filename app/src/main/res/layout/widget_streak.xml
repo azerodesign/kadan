@@ -20,11 +20,11 @@
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
         android:gravity="center_vertical" android:orientation="horizontal">
         <ImageView android:layout_width="30dp" android:layout_height="30dp"
-            android:src="@drawable/ic_kadan_flame" android:tint="#FFB74D"
+            android:src="@drawable/ic_kadan_flame" android:tint="@color/kadan_royal"
             android:contentDescription="Api streak" />
         <TextView android:id="@+id/wstreak_days" android:layout_width="wrap_content"
             android:layout_height="wrap_content" android:layout_marginStart="6dp"
-            android:text="0" android:textColor="#FFFFFF" android:textSize="32sp"
+            android:text="0" android:textColor="@color/kadan_royal_ice" android:textSize="32sp"
             android:textStyle="bold" />
         <TextView android:id="@+id/wstreak_label" android:layout_width="wrap_content"
             android:layout_height="wrap_content" android:layout_marginStart="6dp"
@@ -42,6 +42,6 @@
         android:layout_height="wrap_content" android:layout_marginTop="8dp"
         android:background="@drawable/widget_button_bg" android:gravity="center"
         android:paddingTop="9dp" android:paddingBottom="9dp"
-        android:text="✓ Centang hari ini" android:textColor="#FFFFFF"
+        android:text="✓ Centang hari ini" android:textColor="@color/kadan_royal_on_accent"
         android:textSize="13sp" android:textStyle="bold" />
 </LinearLayout>

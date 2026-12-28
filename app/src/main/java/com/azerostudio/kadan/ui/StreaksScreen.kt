@@ -54,13 +54,13 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlinx.coroutines.launch
+import com.azerostudio.kadan.ui.theme.EmberFrozen
+import com.azerostudio.kadan.ui.theme.EmberHeat
 import com.azerostudio.kadan.ui.theme.KadanIcons
 
-// Skala warna heatmap persis spec v3.2.2.
-private val HeatColors = listOf(
-    Color(0xFF25252D), Color(0xFF60351F), Color(0xFFA84D24),
-    Color(0xFFE2632C), Color(0xFFFF7835)
-)
+// Heatmap memakai ramp ember terpusat (ui/theme/Color.kt). Level 0
+// netral; tidak ada lagi cokelat #60351F/#A84D24 di skala ini.
+private val HeatColors = EmberHeat
 private val HeatDateFormat =
     DateTimeFormatter.ofPattern("EEEE, d MMMM yyyy", Locale.forLanguageTag("id-ID"))
 private val HeatMonthFormat =
@@ -367,7 +367,7 @@ internal fun StreaksScreen(
                                                         when {
                                                             future -> Color.Transparent
                                                             frozen && count == 0 ->
-                                                                Color(0xFF3E5A78)
+                                                                EmberFrozen
                                                             else -> HeatColors[heatLevel(count)]
                                                         }
                                                     )

@@ -46,7 +46,8 @@ object NotificationHelper {
     const val EXTRA_OPEN_NOTES = "kadan_open_notes"
     const val EXTRA_OPEN_STREAKS = "kadan_open_streaks"
 
-    // Royal blue v1.6.0 (sama dengan primary di ui/theme/Color.kt).
+    // Aksen Ember resmi (sama dengan EmberTokens.Accent di ui/theme/Color.kt).
+    // Konstanta non-Compose karena NotificationHelper dipakai dari receiver.
     private const val EMBER = 0xFFFF7835.toInt()
 
     fun createChannel(context: Context) {

@@ -1,14 +1,21 @@
 package com.azerostudio.kadan
 
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.toArgb
 import com.azerostudio.kadan.ui.theme.DarkColorScheme
+import com.azerostudio.kadan.ui.theme.EmberHeat
+import com.azerostudio.kadan.ui.theme.EmberHeatArgb
 import com.azerostudio.kadan.ui.theme.EmberTokens
 import com.azerostudio.kadan.ui.theme.KadanFonts
 import com.azerostudio.kadan.ui.theme.KadanIcons
 import com.azerostudio.kadan.ui.theme.KadanReadingType
 import com.azerostudio.kadan.ui.theme.KadanTypography
+import com.azerostudio.kadan.ui.theme.KnoteAccents
+import com.azerostudio.kadan.ui.theme.LightColorScheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** Snapshot 1 Ember Polish: token warna/tipografi/ikon terpusat. */
@@ -25,6 +32,41 @@ class EmberSnapshot1Test {
         assertEquals(EmberTokens.Accent, DarkColorScheme.primary)
         // Container tidak brown tint lagi.
         assertEquals(EmberTokens.Elevated, DarkColorScheme.primaryContainer)
+    }
+
+    @Test fun emberAccentRoles() {
+        // Tinta di atas oranye harus gelap: putih hanya 2,4:1 di #FF7835.
+        assertEquals(Color(0xFF2A1508), EmberTokens.OnAccent)
+        assertEquals(EmberTokens.OnAccent, DarkColorScheme.onPrimary)
+        assertEquals(Color(0xFFE85D1F), EmberTokens.AccentPressed)
+        assertEquals(Color(0xFFC34B18), EmberTokens.AccentDeep)
+        assertEquals(Color(0xFFFFA26B), EmberTokens.AccentSoft)
+        // Secondary/tertiary gelap netral, bukan oranye isi kartu.
+        assertEquals(EmberTokens.TextSecondary, DarkColorScheme.secondary)
+        assertEquals(EmberTokens.TextPrimary, DarkColorScheme.onSecondaryContainer)
+        assertEquals(EmberTokens.Elevated, DarkColorScheme.secondaryContainer)
+        assertEquals(EmberTokens.Elevated, DarkColorScheme.tertiaryContainer)
+        // Light mode dipertahankan apa adanya pada Tahap 3.
+        assertEquals(Color(0xFFE85D1F), LightColorScheme.primary)
+        assertEquals(Color(0xFFFFFFFF), LightColorScheme.onPrimary)
+    }
+
+    @Test fun emberRampsStayOnHue() {
+        // Level 0 heatmap netral, level teratas aksen resmi, tidak ada cokelat.
+        assertEquals(EmberTokens.Elevated, EmberHeat.first())
+        assertEquals(EmberTokens.Accent, EmberHeat.last())
+        assertEquals(EmberHeat.size, EmberHeatArgb.size)
+        for (index in EmberHeat.indices) {
+            assertEquals(EmberHeat[index].toArgb(), EmberHeatArgb[index])
+        }
+        // Pasangan dekoratif knote berakhir di ujung yang lolos AA.
+        assertEquals(EmberTokens.Accent to EmberTokens.AccentPressed, KnoteAccents.first())
+        for ((start, end) in KnoteAccents) {
+            // Teks/ikon di atas gradient memakai tinta gelap, jadi kedua
+            // ujung harus cukup terang (luminance >= 0,24 -> AA 4,5:1).
+            assertTrue("${start.value.toString(16)} terlalu gelap", start.luminance() >= 0.24f)
+            assertTrue("${end.value.toString(16)} terlalu gelap", end.luminance() >= 0.24f)
+        }
     }
     @Test fun typographyFamilies() {
         assertEquals(KadanFonts.Fredoka, KadanTypography.headlineLarge.fontFamily)

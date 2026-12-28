@@ -7,12 +7,17 @@
     <color name="ic_launcher_foreground">#FFFFFF</color>
     <color name="kadan_royal">#FF7835</color>
     <color name="kadan_royal_bright">#FFA26B</color>
-    <color name="kadan_royal_deep">#B34A1B</color>
+    <!-- Ujung gradient aksen; bukan lagi cokelat #B34A1B. -->
+    <color name="kadan_royal_deep">#E85D1F</color>
     <color name="kadan_royal_night">#101014</color>
     <color name="kadan_royal_card">#19191F</color>
     <color name="kadan_royal_stroke">#2E2E36</color>
-    <color name="kadan_royal_button">#E85D1F</color>
+    <!-- Tombol widget: aksen dengan tinta gelap on-accent, bukan putih. -->
+    <color name="kadan_royal_button">#FF7835</color>
+    <color name="kadan_royal_on_accent">#2A1508</color>
     <color name="kadan_royal_pale">#FFA26B</color>
     <color name="kadan_royal_ice">#F5F5F7</color>
     <color name="kadan_royal_muted">#A1A1AA</color>
+    <!-- Sel freeze: sejuk dan kalem, sepasang dengan EmberFrozen. -->
+    <color name="kadan_royal_frozen">#3B4553</color>
 </resources>

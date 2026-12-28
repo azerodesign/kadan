@@ -6,6 +6,7 @@ import android.content.Intent
 import android.net.Uri
 import android.view.View
 import android.widget.RemoteViews
+import androidx.compose.ui.graphics.toArgb
 import com.azerostudio.kadan.R
 import com.azerostudio.kadan.data.KadanDatabase
 import com.azerostudio.kadan.data.Task
@@ -15,6 +16,9 @@ import com.azerostudio.kadan.ui.KadanViewModel
 import com.azerostudio.kadan.ui.StreakInfo
 import com.azerostudio.kadan.ui.StreakPreferences
 import com.azerostudio.kadan.ui.computeStreak
+import com.azerostudio.kadan.ui.theme.EmberFrozen
+import com.azerostudio.kadan.ui.theme.EmberHeatArgb
+import com.azerostudio.kadan.ui.theme.EmberTokens
 import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
@@ -248,7 +252,8 @@ class StreakWeekWidgetProvider : KadanBaseWidget() {
                     )
                     row.setInt(
                         R.id.wsweek_check, "setColorFilter",
-                        if (dueToday) 0xFFFFB74D.toInt() else 0xFFFFA26B.toInt()
+                        if (dueToday) EmberTokens.Accent.toArgb()
+                        else EmberTokens.AccentSoft.toArgb()
                     )
                     // Lingkaran Sen-Min: penuh = rutinitas ini
                     // selesai hari itu, ring oranye = hari ini,
@@ -365,10 +370,10 @@ class StreakCalendarWidgetProvider : KadanBaseWidget() {
                             when {
                                 epoch in info.doneDays ||
                                     epoch in info.frozenDaySet ->
-                                    0xFF321509.toInt()
-                                date == today -> 0xFFFFB74D.toInt()
-                                date.isAfter(today) -> 0xFFFFA26B.toInt()
-                                else -> 0xFFF5F5F7.toInt()
+                                    EmberTokens.OnAccent.toArgb()
+                                date == today -> EmberTokens.Accent.toArgb()
+                                date.isAfter(today) -> EmberTokens.AccentSoft.toArgb()
+                                else -> EmberTokens.TextPrimary.toArgb()
                             }
                         )
                     }
@@ -443,10 +448,7 @@ class HeatmapWidgetProvider : KadanBaseWidget() {
         )
         val canvas = android.graphics.Canvas(bitmap)
         val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
-        val colors = intArrayOf(
-            0xFF25252D.toInt(), 0xFF60351F.toInt(), 0xFFA84D24.toInt(),
-            0xFFE2632C.toInt(), 0xFFFF7835.toInt()
-        )
+        val colors = EmberHeatArgb
         val rect = android.graphics.RectF()
         weeks.forEachIndexed { weekIndex, week ->
             week.forEachIndexed { dayIndex, date ->
@@ -455,7 +457,7 @@ class HeatmapWidgetProvider : KadanBaseWidget() {
                 paint.style = android.graphics.Paint.Style.FILL
                 paint.color = when {
                     date.isAfter(today) -> 0x00000000
-                    epoch in frozenDays && count == 0 -> 0xFF3E5A78.toInt()
+                    epoch in frozenDays && count == 0 -> EmberFrozen.toArgb()
                     else -> colors[com.azerostudio.kadan.ui.heatLevel(count)]
                 }
                 val left = weekIndex * (cell + gap).toFloat()
@@ -465,7 +467,7 @@ class HeatmapWidgetProvider : KadanBaseWidget() {
                 if (date == today) {
                     paint.style = android.graphics.Paint.Style.STROKE
                     paint.strokeWidth = 2.5f
-                    paint.color = 0xFFFF7835.toInt()
+                    paint.color = EmberTokens.Accent.toArgb()
                     canvas.drawRoundRect(rect, 5f, 5f, paint)
                 }
             }

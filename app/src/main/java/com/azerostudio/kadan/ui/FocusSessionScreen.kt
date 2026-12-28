@@ -83,7 +83,7 @@ import com.azerostudio.kadan.R
 import com.azerostudio.kadan.data.Task
 import com.azerostudio.kadan.focus.countdownLabel
 import com.azerostudio.kadan.ui.theme.DashboardDeepOcean
-import com.azerostudio.kadan.ui.theme.DashboardIce
+import com.azerostudio.kadan.ui.theme.DashboardNavInk
 import com.azerostudio.kadan.ui.theme.DashboardOcean
 import com.azerostudio.kadan.ui.theme.DashboardOceanButton
 import com.azerostudio.kadan.ui.theme.KadanTheme
@@ -327,7 +327,7 @@ fun FocusSessionScreen(
                                         if (tasksCount > 0) {
                                             Badge(
                                                 containerColor = DashboardDeepOcean,
-                                                contentColor = DashboardIce
+                                                contentColor = DashboardNavInk
                                             ) {
                                                 Text("$tasksCount", fontSize = 10.sp, fontWeight = FontWeight.Bold)
                                             }
@@ -706,15 +706,15 @@ fun FocusSessionScreen(
                                     when (state) {
                                         FocusUiState.Running -> PauseIcon(
                                             modifier = Modifier.size(20.dp),
-                                            tint = DashboardIce
+                                            tint = DashboardNavInk
                                         )
                                         FocusUiState.Finished -> CheckIcon(
                                             modifier = Modifier.size(20.dp),
-                                            tint = DashboardIce
+                                            tint = DashboardNavInk
                                         )
                                         else -> PlayIcon(
                                             modifier = Modifier.size(22.dp),
-                                            tint = DashboardIce
+                                            tint = DashboardNavInk
                                         )
                                     }
                                     Text(
@@ -722,7 +722,7 @@ fun FocusSessionScreen(
                                         style = MaterialTheme.typography.labelLarge.copy(fontFamily = focusFont),
                                         fontSize = 16.sp,
                                         fontWeight = FontWeight.Bold,
-                                        color = DashboardIce,
+                                        color = DashboardNavInk,
                                         maxLines = 1
                                     )
                                 }

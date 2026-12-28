@@ -14,19 +14,42 @@ object EmberTokens {
     val Surface = Color(0xFF19191F)
     val Elevated = Color(0xFF23232B)
     val Accent = Color(0xFFFF7835)
+
+    /** Ujung gradient tombol/aksen; masih lolos kontras dengan OnAccent. */
+    val AccentPressed = Color(0xFFE85D1F)
+
+    /** Ember dalam untuk identitas/glow, bukan untuk teks kecil. */
+    val AccentDeep = Color(0xFFC34B18)
+
+    /** Rona aksen terang untuk label sekunder di atas charcoal. */
+    val AccentSoft = Color(0xFFFFA26B)
+
+    /**
+     * Tinta di atas permukaan aksen. Putih di atas #FF7835 hanya 2,4:1,
+     * jadi teks/ikon di dalam bidang oranye wajib memakai tinta gelap ini
+     * (6,6:1 di atas Accent, 4,9:1 di atas AccentPressed).
+     */
+    val OnAccent = Color(0xFF2A1508)
+
     val TextPrimary = Color(0xFFF5F5F7)
     val TextSecondary = Color(0xFFA1A1AA)
     val Border = Color(0xFF2E2E36)
+
+    // Semantik dari DESIGN.md, tidak dipakai sebagai dekorasi.
+    val Success = Color(0xFF75C99A)
+    val Danger = Color(0xFFF07878)
 }
-val RoyalBlue = Color(0xFFE85D1F)
-val RoyalBlueBright = Color(0xFFFF7835)
-val RoyalBlueDeep = Color(0xFFB34A1B)
-val RoyalBluePale = Color(0xFFFFA26B)
+
+val RoyalBlue = EmberTokens.AccentPressed
+val RoyalBlueBright = EmberTokens.Accent
+val RoyalBlueDeep = EmberTokens.AccentDeep
+val RoyalBluePale = EmberTokens.AccentSoft
 
 val CyanFixedDim = Color(0xFFFF7835)
 val KadanBlue = Color(0xFFFF7835)
 val KadanFocusDarkBackground = Color(0xFF101014)
 
+// Light mode tidak diubah Tahap 3: tetap netral hangat apa adanya.
 val LightColorScheme = lightColorScheme(
     primary = Color(0xFFE85D1F),
     onPrimary = Color(0xFFFFFFFF),
@@ -62,36 +85,40 @@ val LightColorScheme = lightColorScheme(
 )
 
 val DarkColorScheme = darkColorScheme(
-    primary = Color(0xFFFF7835),
-    onPrimary = Color(0xFF2A1508),
-    primaryContainer = Color(0xFF23232B),
-    onPrimaryContainer = Color(0xFFFFE3D3),
-    secondary = Color(0xFFFFA26B),
-    onSecondary = Color(0xFF2A1508),
-    secondaryContainer = Color(0xFF23232B),
-    onSecondaryContainer = Color(0xFFFFE3D3),
-    tertiary = Color(0xFFFFC39B),
-    onTertiary = Color(0xFF3A2415),
-    tertiaryContainer = Color(0xFF2B2B33),
-    onTertiaryContainer = Color(0xFFF5F5F7),
+    primary = EmberTokens.Accent,
+    onPrimary = EmberTokens.OnAccent,
+    primaryContainer = EmberTokens.Elevated,
+    onPrimaryContainer = EmberTokens.TextPrimary,
+    // Secondary/tertiary tetap netral: oranye hanya untuk penekanan,
+    // bukan warna isi kartu biasa.
+    secondary = EmberTokens.TextSecondary,
+    onSecondary = EmberTokens.Background,
+    secondaryContainer = EmberTokens.Elevated,
+    onSecondaryContainer = EmberTokens.TextPrimary,
+    tertiary = EmberTokens.TextSecondary,
+    onTertiary = EmberTokens.Background,
+    tertiaryContainer = EmberTokens.Elevated,
+    onTertiaryContainer = EmberTokens.TextPrimary,
     error = Color(0xFFF2B8B5),
     onError = Color(0xFF601410),
     errorContainer = Color(0xFF8C1D18),
     onErrorContainer = Color(0xFFF9DEDC),
-    background = Color(0xFF101014),
-    surface = Color(0xFF19191F),
-    onSurface = Color(0xFFF5F5F7),
-    onSurfaceVariant = Color(0xFFA1A1AA),
+    background = EmberTokens.Background,
+    surface = EmberTokens.Surface,
+    surfaceVariant = EmberTokens.Elevated,
+    onSurface = EmberTokens.TextPrimary,
+    onSurfaceVariant = EmberTokens.TextSecondary,
     surfaceContainerLowest = Color(0xFF101014),
     surfaceContainerLow = Color(0xFF19191F),
     surfaceContainer = Color(0xFF23232B),
     surfaceContainerHigh = Color(0xFF2B2B33),
     surfaceContainerHighest = Color(0xFF34343E),
     outline = Color(0xFF9A9AA3),
-    outlineVariant = Color(0xFF2E2E36),
+    outlineVariant = EmberTokens.Border,
     inverseSurface = Color(0xFFF7F7F8),
     inverseOnSurface = Color(0xFF17171C),
-    inversePrimary = Color(0xFFE85D1F),
+    inversePrimary = EmberTokens.AccentPressed,
+    surfaceTint = EmberTokens.Accent,
     scrim = Color(0xFF000000)
 )
 
@@ -116,35 +143,64 @@ internal val LightDashboardColors = DashboardColors(
 )
 
 internal val DarkDashboardColors = DashboardColors(
-    background = Color(0xFF101014),
-    panel = Color(0xFF19191F),
-    ink = Color(0xFFF5F5F7),
-    muted = Color(0xFFA1A1AA),
-    divider = Color(0xFF2E2E36),
-    accent = Color(0xFFFFA26B),
-    progressTrack = Color(0xFF2E2E36)
+    background = EmberTokens.Background,
+    panel = EmberTokens.Surface,
+    ink = EmberTokens.TextPrimary,
+    muted = EmberTokens.TextSecondary,
+    divider = EmberTokens.Border,
+    accent = EmberTokens.Accent,
+    progressTrack = EmberTokens.Border
 )
 
-internal val DashboardOcean = Color(0xFFFF7835)
-internal val DashboardDeepOcean = Color(0xFFB34A1B)
-internal val DashboardNav = Color(0xFF17171C)
-internal val DashboardNavInk = Color(0xFF2A1508)
-internal val DashboardIce = Color(0xFFF5F5F7)
-// di atasnya ±6,8:1; ujung dalamnya DashboardDeepOcean lebih pekat lagi.
-internal val DashboardOceanButton = Color(0xFFE85D1F)
+// Nama lama tetap ada untuk call site, tapi nilainya mengikuti palet
+// resmi: aksen terang, ujung gradientnya aksen pressed (bukan cokelat),
+// dan navigasi memakai elevated charcoal.
+internal val DashboardOcean = EmberTokens.Accent
+internal val DashboardDeepOcean = EmberTokens.AccentPressed
+internal val DashboardNav = EmberTokens.Elevated
+internal val DashboardNavInk = EmberTokens.OnAccent
+internal val DashboardIce = EmberTokens.TextPrimary
+internal val DashboardOceanButton = EmberTokens.Accent
 
 // Decorative Ember accents for Knote cards.
 // Dipilih deterministik dari #tag pertama / hash judul di NotesScreen,
 // jadi knote yang sama selalu dapat warna yang sama. Dekoratif saja
 // (strip gradient), tidak pernah jadi warna teks.
+// Semua pasangan berhenti di #E85D1F atau lebih terang supaya tinta
+// gelap (EmberTokens.OnAccent) selalu lolos AA di atas gradient-nya.
 internal val KnoteAccents: List<Pair<Color, Color>> = listOf(
-    RoyalBlueBright to RoyalBlueDeep,
-    Color(0xFFFF7835) to Color(0xFFE85D1F),
-    Color(0xFFFF8A4C) to Color(0xFFE85D1F),
-    Color(0xFFF06A2A) to Color(0xFF9A4E24),
-    Color(0xFFFFA26B) to Color(0xFFFF7835),
-    Color(0xFFFF9A5C) to Color(0xFFB34A1B)
+    EmberTokens.Accent to EmberTokens.AccentPressed,
+    Color(0xFFFF8A4C) to Color(0xFFF06A2A),
+    EmberTokens.AccentSoft to EmberTokens.AccentPressed,
+    Color(0xFFF06A2A) to EmberTokens.AccentPressed,
+    EmberTokens.AccentSoft to Color(0xFFFF8A4C),
+    Color(0xFFFF9A5C) to EmberTokens.AccentPressed
 )
+
+/**
+ * Heatmap streak: level 0 netral (tanpa oranye), lalu rona ember yang
+ * naik terang. Menggantikan ramp cokelat #25252D/#60351F/#A84D24 yang
+ * hue-nya melenceng dari palet.
+ */
+internal val EmberHeat: List<Color> = listOf(
+    EmberTokens.Elevated,
+    Color(0xFF4A2A16),
+    Color(0xFF7C3F14),
+    Color(0xFFC25A15),
+    EmberTokens.Accent
+)
+
+/** Versi ARGB untuk RemoteViews (widget) yang tidak bisa baca Compose. */
+internal val EmberHeatArgb: IntArray = intArrayOf(
+    0xFF23232B.toInt(),
+    0xFF4A2A16.toInt(),
+    0xFF7C3F14.toInt(),
+    0xFFC25A15.toInt(),
+    0xFFFF7835.toInt()
+)
+
+/** Sel "freeze" sengaja sejuk, tapi ditahan agar tetap kalem. */
+internal val EmberFrozen = Color(0xFF3B4553)
 
 // Aksen ikon kategori bawaan (v1.9.12): satu rona per kategori, hanya
 // untuk tint ikon kecil di chip — bukan warna teks. Dipilih cukup

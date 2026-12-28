@@ -1,8 +1,13 @@
+# Kadan — signed release candidate build.
+#
+# Deliberately NOT triggered by push to main (Stage 3, v3.2.3-snapshot.1):
+# a normal push must never produce release-signed artifacts. This workflow
+# only runs on manual dispatch, so releasing stays an explicit decision.
+# It still does NOT publish a GitHub Release or upload a feed; it only
+# stages a signed candidate APK as a workflow artifact.
 name: Kadan signed release
 
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 
 permissions:

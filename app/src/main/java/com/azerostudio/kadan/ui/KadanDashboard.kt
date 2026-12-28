@@ -700,10 +700,10 @@ private fun EmptyTasksCard(firstTask: Boolean, shape: RoundedCornerShape, onAddT
                 contentAlignment = Alignment.Center
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                    DashboardIcon(KadanIcons.Plus.solid, DashboardIce, modifier = Modifier.size(19.dp))
+                    DashboardIcon(KadanIcons.Plus.solid, DashboardNavInk, modifier = Modifier.size(19.dp))
                     DashboardText(
                         if (firstTask) "Tambah pengingat pertama" else "Tambah pengingat",
-                        14, FontWeight.ExtraBold, DashboardIce
+                        14, FontWeight.ExtraBold, DashboardNavInk
                     )
                 }
             }
@@ -766,7 +766,7 @@ private fun TimelineSection(
                         ) {
                             if (task.isDone) {
                                 DashboardIcon(
-                                    KadanIcons.Check.solid, Color.White,
+                                    KadanIcons.Check.solid, DashboardNavInk,
                                     modifier = Modifier.size(14.dp)
                                 )
                             }
@@ -974,7 +974,7 @@ private fun DashboardTask(
                     .border(1.6.dp, if (task.isDone) colors.accent else colors.muted, CircleShape),
                 contentAlignment = Alignment.Center
             ) {
-                AnimatedCheckMark(task.isDone, DashboardIce)
+                AnimatedCheckMark(task.isDone, DashboardNavInk)
             }
         }
         Row(
@@ -1151,8 +1151,10 @@ private fun NavigationItem(
     onClick: () -> Unit
 ) {
     val interaction = remember { MutableInteractionSource() }
+    // Tahap 3: pill aktif memakai aksen, satu-satunya penekanan di
+    // navigasi bawah. Tinta gelap OnAccent menjaga ikon/label lolos AA.
     val pillColor by animateColorAsState(
-        targetValue = if (selected) DashboardIce else Color.Transparent,
+        targetValue = if (selected) DashboardOcean else Color.Transparent,
         animationSpec = if (reduceMotion) tween(0) else tween(150),
         label = "navPill"
     )
@@ -1220,7 +1222,7 @@ private fun AddTaskAction(onAddTask: () -> Unit, modifier: Modifier = Modifier, 
         ) {
             DashboardIcon(
                 KadanIcons.Plus.solid,
-                DashboardIce,
+                DashboardNavInk,
                 modifier = Modifier.size(28.dp)
             )
         }
@@ -1237,10 +1239,10 @@ private fun AddTaskAction(onAddTask: () -> Unit, modifier: Modifier = Modifier, 
         }
         Box(
             Modifier.align(Alignment.TopEnd).size(18.dp).shadow(2.dp, CircleShape)
-                .background(DashboardIce, CircleShape),
+                .background(DashboardNav, CircleShape),
             contentAlignment = Alignment.Center
         ) {
-            DashboardIcon(KadanIcons.Plus.solid, DashboardNavInk, modifier = Modifier.size(14.dp))
+            DashboardIcon(KadanIcons.Plus.solid, DashboardIce, modifier = Modifier.size(14.dp))
         }
     }
 }

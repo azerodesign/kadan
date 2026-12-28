@@ -12,24 +12,35 @@ Dark Luminous UI: warm, localized illumination inside dark surfaces, inspired by
 
 Do not imitate the reference literally. Translate its lighting principles into Kadan's own identity.
 
-## 3. Proposed design tokens
+## 3. Official dark tokens (v3.2.3-snapshot.1)
 
-These are starting values, not a replacement for verified brand assets. Confirm against the final Kadan logo before production.
+Dark mode is 90% neutral charcoal and 10% Ember orange. The palette below is the source of truth and is implemented as `EmberTokens` in `ui/theme/Color.kt`. Feature screens must reference these tokens, never local hex values.
 
 | Token | Value | Purpose |
 |---|---|---|
 | background | #101014 | Main dark canvas |
 | surface | #19191F | Standard card |
-| surface-raised | #23232B | Elevated surface |
-| primary | #FF7835 | Brand accent |
-| ember | #C34B18 | Deep illumination |
-| amber | #FFB46E | Highlight |
-| light-core | #FFE0B8 | Small luminous hotspot |
+| surface-raised | #23232B | Elevated surface, sheets, nav bar |
+| primary | #FF7835 | Brand accent, for emphasis only |
+| accent-pressed | #E85D1F | Gradient end for buttons and accents |
+| ember | #C34B18 | Deep illumination inside glows, never small text |
+| accent-soft | #FFA26B | Soft accent label/icon on charcoal |
+| on-accent | #2A1508 | Text and icons drawn on top of orange fills |
 | text-primary | #F5F5F7 | Main text |
 | text-secondary | #A1A1AA | Supporting text |
 | border | #2E2E36 | Subtle separation |
 | success | #75C99A | Completed state |
 | danger | #F07878 | Destructive state |
+
+Orange marks active state, primary CTA, progress and highlight only. Cards, sheets, navigation and list rows stay neutral charcoal. Do not paint a surface orange just to carry it; use it for one focal element per viewport.
+
+### Token rules
+
+- White on #FF7835 reaches only 2.4:1. Any text, icon or check inside an orange fill uses `on-accent` (6.6:1 on primary, 4.9:1 on accent-pressed).
+- Comparisons of secondary or decorative content on charcoal use `text-secondary`; never lower it below #A1A1AA.
+- Light mode keeps warm off-white surfaces and is not an inverted copy of dark. Stage 3 does not change it.
+- Semantic colors (success, danger) carry meaning only. They are not decoration.
+- Heatmap and progress ramps stay on the Ember hue: neutral raised step, then progressively brighter orange. Brown-shifted steps are not allowed.
 
 Use semantic tokens rather than hardcoded colors in feature screens. Provide light and dark theme tokens separately; light mode should use warm off-white surfaces and restrained orange accents, not inverted glow effects.
 
@@ -53,7 +64,7 @@ Build a reusable LuminousCard primitive with these layers, back to front:
 4. Subtle inner edge highlight and optional static fine grain.
 5. Foreground content, unaffected by blur.
 
-Example gradient stops (normalized): 0.00 light-core, 0.15 amber, 0.38 ember, 0.72 dark warm surface, 1.00 base. Reduce intensity or move the hotspot outside the bounds until text contrast passes. This is a starting recipe, not a mandatory gradient for every card.
+Example gradient stops (normalized): 0.00 accent-soft, 0.15 primary, 0.38 ember, 0.72 dark warm surface, 1.00 base. The glow uses ember (#C34B18) at low alpha, never a brown surface wash. Reduce intensity or move the hotspot outside the bounds until text contrast passes. This is a starting recipe, not a mandatory gradient for every card.
 
 Clip lighting to the card. Avoid large external shadows, white outlines, rainbow gradients, and uniform neon borders. Use one dominant light source per surface. Keep most of the card dark. Limit strong illumination to one or two focal elements per viewport.
 
@@ -68,8 +79,8 @@ Expose variants: `neutral`, `ember`, `active`, `completed`, with parameters for 
 | StreakCard | Warm highlight, compact chart | Accessible day labels and values |
 | KnoteCard | Quiet surface, optional small lit accent | Preview and quick capture |
 | TaskRow | Neutral surface, clear checkbox | Complete, edit, reorder where supported |
-| AmbientButton | Solid orange primary or neutral secondary | Press, focus, disabled, loading states |
-| Navigation | Compact, legible icons and labels | Clear active destination; preserve native back behavior |
+| AmbientButton | Solid orange primary with on-accent ink, or neutral secondary | Press, focus, disabled, loading states |
+| Navigation | Charcoal bar, orange pill only for the active destination | Clear active destination; preserve native back behavior |
 | Dialog / Sheet | Opaque elevated surface | Clear actions, accessible dismissal |
 
 Icons: Font Awesome Free regular (navigation/secondary) + solid (active/primary/status) via KadanIcons registry. Reserve custom 3D mascot artwork for onboarding, meaningful empty states, and celebrations. Avoid decorative oversized icons in everyday task lists.

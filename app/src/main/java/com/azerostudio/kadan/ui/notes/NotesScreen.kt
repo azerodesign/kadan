@@ -145,9 +145,6 @@ import com.azerostudio.kadan.data.parseAttachments
 import com.azerostudio.kadan.ui.KadanCat
 import com.azerostudio.kadan.ui.KadanCatVariant
 import com.azerostudio.kadan.ui.kadanCatForNow
-import com.azerostudio.kadan.ui.theme.DashboardDeepOcean
-import com.azerostudio.kadan.ui.theme.DashboardIce
-import com.azerostudio.kadan.ui.theme.DashboardOcean
 import com.azerostudio.kadan.ui.theme.HeroEnterTransition
 import com.azerostudio.kadan.ui.theme.KnoteAccents
 import com.azerostudio.kadan.ui.theme.statEnterTransition
@@ -1993,7 +1990,7 @@ private fun KnoteCard(
                                 Icon(
                                     painterResource(knoteIconRes(note.icon)),
                                     contentDescription = null,
-                                    tint = DashboardIce,
+                                    tint = MaterialTheme.colorScheme.onSurface,
                                     modifier = Modifier.size(13.dp)
                                 )
                                 if (note.label.isNotBlank()) {
@@ -2002,7 +1999,7 @@ private fun KnoteCard(
                                         note.label,
                                         style = MaterialTheme.typography.bodySmall,
                                         fontWeight = FontWeight.ExtraBold,
-                                        color = DashboardIce,
+                                        color = MaterialTheme.colorScheme.onSurface,
                                         maxLines = 1
                                     )
                                 }
@@ -3240,7 +3237,7 @@ private fun NoteEditor(
                         Icon(
                             painterResource(knoteIconRes(icon)),
                             contentDescription = null,
-                            tint = DashboardIce,
+                            tint = MaterialTheme.colorScheme.onPrimary,
                             modifier = Modifier.size(21.dp)
                         )
                     }
@@ -3315,7 +3312,7 @@ private fun NoteEditor(
                                 Icon(
                                     painterResource(KadanIcons.Check.solid),
                                     contentDescription = "Warna terpilih",
-                                    tint = DashboardIce,
+                                    tint = MaterialTheme.colorScheme.onPrimary,
                                     modifier = Modifier.size(18.dp)
                                 )
                             }
