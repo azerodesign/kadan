@@ -1,5 +1,64 @@
 # Changelog Kadan
 
+## v3.2.3-snapshot.3 (versionCode 75) — 2026-12-28
+
+Snapshot 3 Ember Polish (Knote ringkas + pembersihan legacy), pre-release:
+
+- Knote ringkas: kartu catatan di mode daftar memakai padding 9dp dan
+  jarak baris 4dp (dari 11dp/6dp), preview 1 baris, dan checklist
+  diringkas jadi satu baris (bar progres + angka selesai/total).
+  Hasilnya satu layar memuat lebih banyak catatan; informasi (label,
+  tag, jumlah kata, tautan, waktu relatif) tetap utuh. Tidak ada
+  perubahan skema DB, jadi semua catatan lama terbaca apa adanya.
+- Host React Native "Kadan Ember" dihapus total: ember/*.tsx,
+  ember/specs, index.js, metro/babel/react-native config, package.json,
+  package-lock.json, tsconfig.json, plugin com.facebook.react, blok
+  react {}, dependensi react-android/hermes-android, includeBuild RN di
+  settings.gradle.kts, EmberTasksActivity di manifest, emberLauncher di
+  HomeScreen, dan entry "Pratinjau Kadan Ember" di Pengaturan. Efeknya:
+  startup tidak lagi memuat Hermes/ReactHost, APK lebih kecil, dan CI
+  tidak perlu node/npm/NDK/CMake lagi.
+- Arsitektur didokumentasikan ulang: ARCHITECTURE.md dan
+  docs/EMBER-SPIKE.md sekarang menyatakan spike itu historis dan sudah
+  dihapus, supaya tidak ada klaim React Native yang menyesatkan.
+- Api streak berevolusi (StreakFlameTier): enam tingkatan Percikan,
+  Nyala, Membara, Membakar, Bara, Inferno pada ambang yang sama dengan
+  milestone (0/7/14/30/60/100 hari). Warna tetap hue-locked ember,
+  yang berubah skala (0,88x-1,20x) dan glow, jadi terasa memanas tanpa
+  lompatan hue. StreaksScreen menampilkan chip tingkatan dan sisa hari
+  ke tingkatan berikutnya. Reduce-motion mematikan animasi, tingkatan
+  tetap terbaca dari skala.
+
+## v3.2.3-snapshot.2 (versionCode 74) — 2026-12-28
+
+Snapshot 2 Ember Polish (Pengaturan), pre-release:
+
+- Sheet Pengaturan jadi grouped list ringkas bergaya Settings iOS:
+  header identitas (logo resmi Ember + versi + build), lalu grup
+  Tampilan (tema + kurangi animasi), Fokus, Data, dan Tentang.
+  Sebelumnya semua section ditumpuk di satu sheet panjang.
+- Komponen baru ui/settings/SettingsComponents.kt: SettingsGroup,
+  SettingsGroupLabel, SettingsRowDivider, SettingsNavRow,
+  SettingsToggleRow, SettingsInfoRow. Semua warna dari MaterialTheme,
+  tidak ada hex lokal, jadi light mode ikut otomatis.
+- ui/settings/SettingsSubpage.kt: kerangka subpage penuh dengan tombol
+  kembali bulat, judul besar, konten scroll, dan inset navigation bar.
+- Halaman baru: Tentang Kadan (filosofi, sejarah pengembangan, fitur,
+  developer, changelog, versi dari BuildConfig), Lisensi (MIT dari
+  LICENSE repo + daftar pustaka pihak ketiga yang benar-benar dibundel
+  di assets/licenses), dan Statistik Komunitas.
+- Statistik Komunitas hanya menampilkan angka yang benar-benar terukur:
+  total unduhan APK dari GitHub Releases, di-cache 6 jam di DataStore.
+  Pengguna aktif bulanan ditandai "belum tersedia" beserta alasannya
+  (butuh backend anonim opt-in). Jumlah unduhan tidak pernah disebut
+  sebagai MAU. Tidak ada analytics, device id, atau isi catatan yang
+  dikirim; hanya satu GET ke api.github.com dengan User-Agent
+  Kadan/<version>.
+- Halaman Sesi Fokus: FocusSettings dipindah utuh dari sheet ke subpage
+  penuh supaya pengaturan akses punya ruang baca layak.
+- Screenshot test baru: about, about-light, license, community,
+  settings-components.
+
 ## v3.2.3-snapshot.1 (versionCode 73) — 2026-12-28
 
 Snapshot 1 Ember Polish (Design Foundation), pre-release:
