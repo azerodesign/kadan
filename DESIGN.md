@@ -60,7 +60,7 @@ Build a reusable LuminousCard primitive with these layers, back to front:
 
 1. Opaque charcoal base.
 2. Broad warm radial falloff, anchored at one edge or corner.
-3. Smaller, brighter amber hotspot near that edge.
+3. Smaller, brighter accent-soft hotspot near that edge.
 4. Subtle inner edge highlight and optional static fine grain.
 5. Foreground content, unaffected by blur.
 

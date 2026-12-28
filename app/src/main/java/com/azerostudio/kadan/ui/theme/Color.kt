@@ -40,6 +40,8 @@ object EmberTokens {
     val Danger = Color(0xFFF07878)
 }
 
+// Alias lama (nama dipertahankan untuk call site + prefs) yang sekarang
+// menunjuk palet Ember resmi.
 val RoyalBlue = EmberTokens.AccentPressed
 val RoyalBlueBright = EmberTokens.Accent
 val RoyalBlueDeep = EmberTokens.AccentDeep
@@ -204,7 +206,7 @@ internal val EmberFrozen = Color(0xFF3B4553)
 
 // Aksen ikon kategori bawaan (v1.9.12): satu rona per kategori, hanya
 // untuk tint ikon kecil di chip — bukan warna teks. Dipilih cukup
-// pekat terbaca di permukaan terang maupun navy gelap.
+// pekat terbaca di permukaan terang maupun charcoal gelap.
 val CategoryAccentPR = Color(0xFFE05252)
 val CategoryAccentSekolah = Color(0xFFFF7835)
 val CategoryAccentBisnis = Color(0xFF6C4BD8)
