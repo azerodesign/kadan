@@ -1,0 +1,169 @@
+name: Publish verified Ember snapshots
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/publish-verified-snapshots.yml
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  publish:
+    name: Publish ${{ matrix.version_name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - version_name: 3.2.3-snapshot.1
+            version_code: 73
+            tag: v3.2.3-snapshot.1
+            run_id: 52325679337
+            commit: 54020b36b5631c509d2c3d5255325b6e0adc535f
+            sha256: c54bafbb3fed308f14ea487666a63c77671ca84ebe1d97c88d2ba30355b3b093
+            allow_create_tag: true
+          - version_name: 3.2.3-snapshot.2
+            version_code: 74
+            tag: v3.2.3-snapshot.2
+            run_id: 52326237321
+            commit: 4ed48f9cca29775a4773b561a2377375fe3e1963
+            sha256: 92be48ca9ebe35929d31d83ce8dfca322da898e19d6fc9e5065d6ce7fd35374f
+            allow_create_tag: false
+          - version_name: 3.2.3-snapshot.3
+            version_code: 75
+            tag: v3.2.3-snapshot.3
+            run_id: 52329102507
+            commit: d26b75fbc588af3adaeb602d6efb4952537e68af
+            sha256: 57f39fc31dadb53e899217e10c26f95f851146f923edeb6be2157c4bd0cbc24b
+            allow_create_tag: false
+
+    steps:
+      - name: Download the already signed CI artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: kadan-signed-apk
+          path: signed-candidate
+          repository: ${{ github.repository }}
+          run-id: ${{ matrix.run_id }}
+          github-token: ${{ github.token }}
+
+      - name: Verify source run and artifact metadata
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ matrix.run_id }}
+          EXPECTED_COMMIT: ${{ matrix.commit }}
+          VERSION_NAME: ${{ matrix.version_name }}
+          VERSION_CODE: ${{ matrix.version_code }}
+          EXPECTED_SHA256: ${{ matrix.sha256 }}
+        run: |
+          set -euo pipefail
+          source_sha="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID" --jq '.head_sha')"
+          test "$source_sha" = "$EXPECTED_COMMIT"
+
+          apk="signed-candidate/Kadan-v$VERSION_NAME.apk"
+          test -f "$apk"
+          grep -Fx "name=$VERSION_NAME" signed-candidate/build-meta.txt
+          grep -Fx "code=$VERSION_CODE" signed-candidate/build-meta.txt
+          grep -Fx "sha256=$EXPECTED_SHA256" signed-candidate/build-meta.txt
+          grep -Fx 'fingerprint=13c191350bfaa8f3dda238a327952a2552ceeca2c175374a323218bee6184c20' signed-candidate/build-meta.txt
+          actual_sha="$(sha256sum "$apk" | cut -d' ' -f1)"
+          test "$actual_sha" = "$EXPECTED_SHA256"
+          actual_size="$(stat -c%s "$apk")"
+          test "$actual_size" = "$(sed -n 's/^size=//p' signed-candidate/build-meta.txt)"
+          {
+            echo "Verified source commit: $source_sha"
+            echo "Verified version: $VERSION_NAME ($VERSION_CODE)"
+            echo "Verified APK SHA-256: $actual_sha"
+            echo "Verified APK size: $actual_size bytes"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Publish or verify the pre-release
+        env:
+          GH_TOKEN: ${{ secrets.KADAN_RELEASE_TOKEN }}
+          TAG: ${{ matrix.tag }}
+          VERSION_NAME: ${{ matrix.version_name }}
+          VERSION_CODE: ${{ matrix.version_code }}
+          EXPECTED_COMMIT: ${{ matrix.commit }}
+          EXPECTED_SHA256: ${{ matrix.sha256 }}
+          ALLOW_CREATE_TAG: ${{ matrix.allow_create_tag }}
+        run: |
+          set -euo pipefail
+          apk="signed-candidate/Kadan-v$VERSION_NAME.apk"
+          asset="Kadan-v$VERSION_NAME.apk"
+
+          resolve_tag_commit() {
+            local ref object_sha object_type
+            ref="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$TAG" 2>/dev/null)" || return 1
+            object_sha="$(jq -r '.object.sha' <<< "$ref")"
+            object_type="$(jq -r '.object.type' <<< "$ref")"
+            if [[ "$object_type" == tag ]]; then
+              gh api "repos/$GITHUB_REPOSITORY/git/tags/$object_sha" --jq '.object.sha'
+            elif [[ "$object_type" == commit ]]; then
+              printf '%s\n' "$object_sha"
+            else
+              echo "Unsupported tag object type: $object_type" >&2
+              return 1
+            fi
+          }
+
+          if tag_commit="$(resolve_tag_commit)"; then
+            test "$tag_commit" = "$EXPECTED_COMMIT"
+          elif [[ "$ALLOW_CREATE_TAG" != true ]]; then
+            echo "Expected existing tag $TAG was not found." >&2
+            exit 1
+          fi
+
+          release_json="$(gh release view "$TAG" --json isDraft,isPrerelease,assets,url 2>/dev/null || true)"
+          if [[ -z "$release_json" ]]; then
+            notes_file="$RUNNER_TEMP/$TAG-notes.md"
+            cat > "$notes_file" <<NOTES
+          Officially production-signed APK.
+
+          - Source commit: $EXPECTED_COMMIT
+          - versionCode: $VERSION_CODE
+          - SHA-256: $EXPECTED_SHA256
+          - Signing certificate SHA-256: 13c191350bfaa8f3dda238a327952a2552ceeca2c175374a323218bee6184c20
+          - Signed in-place upgrade matrix: all six baselines passed in CI run https://github.com/$GITHUB_REPOSITORY/actions/runs/${{ matrix.run_id }}
+          NOTES
+            gh release create "$TAG" "$apk" \
+              --title "Kadan v$VERSION_NAME — Ember Polish Snapshot" \
+              --notes-file "$notes_file" \
+              --prerelease \
+              --target "$EXPECTED_COMMIT"
+          else
+            jq -e '.isPrerelease == true' <<< "$release_json" >/dev/null
+            existing_asset="$(jq -r --arg asset "$asset" '[.assets[] | select(.name == $asset)] | length' <<< "$release_json")"
+            if [[ "$existing_asset" == 0 ]]; then
+              gh release upload "$TAG" "$apk"
+            else
+              existing_digest="$(jq -r --arg asset "$asset" '.assets[] | select(.name == $asset) | .digest // empty' <<< "$release_json")"
+              if [[ -n "$existing_digest" && "$existing_digest" != "sha256:$EXPECTED_SHA256" ]]; then
+                echo "Release already contains $asset with an unexpected or unverifiable digest; refusing to replace it." >&2
+                exit 1
+              fi
+              if [[ -z "$existing_digest" ]]; then
+                check_dir="$RUNNER_TEMP/existing-release-asset"
+                mkdir -p "$check_dir"
+                gh release download "$TAG" --pattern "$asset" --dir "$check_dir"
+                existing_sha="$(sha256sum "$check_dir/$asset" | cut -d' ' -f1)"
+                test "$existing_sha" = "$EXPECTED_SHA256"
+              fi
+            fi
+            if [[ "$(jq -r '.isDraft' <<< "$release_json")" == true ]]; then
+              gh release edit "$TAG" --draft=false --prerelease
+            fi
+          fi
+
+          tag_commit="$(resolve_tag_commit)"
+          test "$tag_commit" = "$EXPECTED_COMMIT"
+          release_json="$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG")"
+          jq -e '.draft == false and .prerelease == true' <<< "$release_json" >/dev/null
+          asset_digest="$(jq -r --arg asset "$asset" '.assets[] | select(.name == $asset) | .digest // empty' <<< "$release_json")"
+          test "$asset_digest" = "sha256:$EXPECTED_SHA256"
+          download_url="$(jq -r --arg asset "$asset" '.assets[] | select(.name == $asset) | .browser_download_url' <<< "$release_json")"
+          echo "Published and verified $download_url" >> "$GITHUB_STEP_SUMMARY"
