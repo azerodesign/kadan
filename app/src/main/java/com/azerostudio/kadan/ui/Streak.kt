@@ -94,7 +94,9 @@ import kotlinx.coroutines.launch
  * Tidak ada migrasi Room, tidak ada data yang dihapus.
  */
 internal val StreakZone: ZoneId = ZoneId.of("Asia/Jakarta")
-internal val StreakMilestones = listOf(3, 7, 14, 30)
+internal val StreakMilestones = listOf(3, 7, 14, 30, 60, 100, 365)
+/** Milestone yang ditampilkan di halaman Streaks (spec v3.2.2). */
+internal val StreakPageMilestones = listOf(7, 14, 30, 60, 100, 365)
 
 internal data class StreakPrefs(
     val ledgerDays: Set<Long> = emptySet(),
@@ -566,3 +568,56 @@ internal fun StreakCard(tasks: List<Task>, reduceMotion: Boolean = false) {
         }
     }
 }
+
+/**
+ * Jumlah tugas selesai per hari (epoch day) untuk heatmap v3.2.2.
+ * Data asli: hitungan completedAt tugas yang masih ada; hari di
+ * ledger yang tugasnya sudah dihapus dihitung minimal 1 (memang
+ * tercatat selesai hari itu), tidak pernah dikarang lebih.
+ */
+internal fun activityCounts(tasks: List<Task>, prefs: StreakPrefs): Map<Long, Int> {
+    val counts = mutableMapOf<Long, Int>()
+    for (task in tasks) {
+        if (task.completedAt > 0) {
+            val day = Instant.ofEpochMilli(task.completedAt)
+                .atZone(StreakZone).toLocalDate().toEpochDay()
+            counts[day] = (counts[day] ?: 0) + 1
+        }
+    }
+    for (day in prefs.ledgerDays) {
+        if ((counts[day] ?: 0) < 1) counts[day] = 1
+    }
+    return counts
+}
+
+/** Level warna heatmap 0..4 dari jumlah tugas selesai hari itu. */
+internal fun heatLevel(count: Int): Int = when {
+    count <= 0 -> 0
+    count == 1 -> 1
+    count == 2 -> 2
+    count <= 4 -> 3
+    else -> 4
+}
+
+/**
+ * Kolom-kolom minggu (Senin..Minggu) untuk heatmap: [weeks] kolom
+ * terakhir, kolom terakhir = minggu berjalan (hari mendatang tetap
+ * disertakan agar dibedakan tampilannya).
+ */
+internal fun heatmapWeeks(today: LocalDate, weeks: Int): List<List<LocalDate>> {
+    val mondayThisWeek = today.minusDays((today.dayOfWeek.value - 1).toLong())
+    val firstMonday = mondayThisWeek.minusWeeks((weeks - 1).toLong())
+    return (0 until weeks).map { week ->
+        (0 until 7).map { day -> firstMonday.plusDays(week * 7L + day) }
+    }
+}
+
+internal enum class MilestoneState { ACHIEVED, CURRENT, LOCKED }
+
+internal fun milestoneState(milestone: Int, current: Int, best: Int): MilestoneState =
+    when {
+        best >= milestone || current >= milestone -> MilestoneState.ACHIEVED
+        StreakPageMilestones.firstOrNull { it > current } == milestone ->
+            MilestoneState.CURRENT
+        else -> MilestoneState.LOCKED
+    }

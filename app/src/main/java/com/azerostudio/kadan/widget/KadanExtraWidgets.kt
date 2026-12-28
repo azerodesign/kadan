@@ -45,7 +45,8 @@ object KadanWidgets {
         TodayTasksWidgetProvider::class.java,
         QuickActionsWidgetProvider::class.java,
         KnoteWidgetProvider::class.java,
-        ProgressWidgetProvider::class.java
+        ProgressWidgetProvider::class.java,
+        HeatmapWidgetProvider::class.java
     )
 
     fun requestUpdateAll(context: Context) {

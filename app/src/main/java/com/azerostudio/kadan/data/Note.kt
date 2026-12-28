@@ -38,5 +38,34 @@ data class Note(
     // reminderAt 0 = tanpa pengingat; >0 = epoch notifikasi.
     val reminderAt: Long = 0,
     // imagePath = nama file gambar di filesDir/knote_images ("" = tidak ada).
-    val imagePath: String = ""
+    val imagePath: String = "",
+    // v3.2.2 (MIGRATION_7_8): lampiran gambar banyak, entri
+    // "namaFile" atau "namaFile:half" dipisah koma. imagePath
+    // dipertahankan = lampiran pertama (thumbnail lama/widget).
+    val attachments: String = ""
 )
+
+/** Satu lampiran gambar Knote (v3.2.2). half = tampil setengah lebar. */
+data class NoteAttachment(val fileName: String, val half: Boolean = false)
+
+fun encodeAttachments(list: List<NoteAttachment>): String =
+    list.joinToString(",") { if (it.half) "${it.fileName}:half" else it.fileName }
+
+fun parseAttachments(raw: String): List<NoteAttachment> =
+    raw.split(',').map { it.trim() }.filter { it.isNotEmpty() }.map { entry ->
+        if (entry.endsWith(":half")) {
+            NoteAttachment(entry.removeSuffix(":half"), half = true)
+        } else {
+            NoteAttachment(entry)
+        }
+    }.filter { it.fileName.isNotBlank() }
+
+/** Lampiran efektif: kolom baru menang; imagePath lama = lampiran pertama. */
+fun Note.attachmentList(): List<NoteAttachment> {
+    val parsed = parseAttachments(attachments)
+    return when {
+        parsed.isNotEmpty() -> parsed
+        imagePath.isNotBlank() -> listOf(NoteAttachment(imagePath))
+        else -> emptyList()
+    }
+}

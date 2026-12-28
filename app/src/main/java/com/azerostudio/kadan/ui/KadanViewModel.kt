@@ -93,6 +93,43 @@ class KadanViewModel(
         _notesRequested.value = false
     }
 
+    // v3.2.2: widget heatmap / indikator Home membuka halaman Streaks.
+    private val _streaksRequested = MutableStateFlow(false)
+    val streaksRequested = _streaksRequested.asStateFlow()
+
+    fun requestStreaks() {
+        _streaksRequested.value = true
+    }
+
+    fun consumeStreaksRequest() {
+        _streaksRequested.value = false
+    }
+
+    /**
+     * Restore backup Knote (v3.2.2): judul sama = perbarui knote itu
+     * (id dipertahankan), judul baru = knote baru. Tidak menghapus
+     * knote yang tidak ada di backup.
+     */
+    fun importNotes(imported: List<Note>, onDone: (Int) -> Unit = {}) {
+        viewModelScope.launch {
+            var count = 0
+            for (note in imported) {
+                val existing = noteRepository.findByTitle(note.title)
+                if (existing != null) {
+                    noteRepository.update(
+                        note.copy(id = existing.id, createdAt = existing.createdAt)
+                    )
+                    onNoteReminderChanged(note.copy(id = existing.id))
+                } else {
+                    val id = noteRepository.add(note.copy(id = 0))
+                    onNoteReminderChanged(note.copy(id = id))
+                }
+                count++
+            }
+            onDone(count)
+        }
+    }
+
     /** Creates a note, returns its id via [onCreated] (for wikilink-create). */
     fun createNote(title: String, body: String = "", onCreated: (Long) -> Unit = {}) {
         viewModelScope.launch {

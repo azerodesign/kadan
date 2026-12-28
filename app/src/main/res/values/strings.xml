@@ -11,5 +11,6 @@
     <string name="widget_desc_today">Daftar tugas hari ini dan yang telat, centang langsung dari widget</string>
     <string name="widget_desc_actions">Aksi cepat: tambah tugas, buka Knote, mulai Fokus</string>
     <string name="widget_desc_knote">Knote pinned atau terakhir diubah, tap buat membuka Knote</string>
+    <string name="widget_desc_heatmap">Heatmap kontribusi 4x2: streak aktif dan aktivitas 12 minggu, ketuk membuka Streaks</string>
     <string name="widget_desc_progress">Progress tugas hari ini: persen, bar, dan sisa tugas</string>
 </resources>

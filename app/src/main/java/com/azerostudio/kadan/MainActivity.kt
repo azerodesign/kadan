@@ -114,6 +114,7 @@ class MainActivity : ComponentActivity() {
                         // batal hanya karena activity sedang ditutup.
                         CoroutineScope(Dispatchers.IO).launch {
                             StreakPreferences.recordCompletion(applicationContext)
+                            KadanWidgetProvider.requestUpdate(applicationContext)
                         }
                     }
                 ) as T
@@ -131,7 +132,8 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState != null || intent?.action == ACTION_OPEN_SESSION ||
             intent?.getBooleanExtra(NotificationHelper.EXTRA_OPEN_NOTES, false) == true ||
             intent?.getBooleanExtra(NotificationHelper.EXTRA_OPEN_CAPTURE, false) == true ||
-            intent?.getBooleanExtra(NotificationHelper.EXTRA_OPEN_FOCUS, false) == true
+            intent?.getBooleanExtra(NotificationHelper.EXTRA_OPEN_FOCUS, false) == true ||
+            intent?.getBooleanExtra(NotificationHelper.EXTRA_OPEN_STREAKS, false) == true
         ) {
             showSplash = false
         }
@@ -243,6 +245,9 @@ class MainActivity : ComponentActivity() {
         if (intent.action == ACTION_OPEN_SESSION) viewModel.requestFocusScreen()
         if (intent.getBooleanExtra(NotificationHelper.EXTRA_OPEN_NOTES, false)) {
             viewModel.requestNotes()
+        }
+        if (intent.getBooleanExtra(NotificationHelper.EXTRA_OPEN_STREAKS, false)) {
+            viewModel.requestStreaks()
         }
         if (intent.getBooleanExtra(NotificationHelper.EXTRA_OPEN_CAPTURE, false)) {
             val category = intent.getStringExtra("kadan_capture_category") ?: "PR"

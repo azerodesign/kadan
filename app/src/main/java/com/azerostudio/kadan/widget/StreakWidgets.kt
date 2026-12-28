@@ -384,3 +384,92 @@ class StreakCalendarWidgetProvider : KadanBaseWidget() {
         return views
     }
 }
+
+/**
+ * Widget heatmap kontribusi 4x2 (v3.2.2, resize bebas): streak
+ * aktif + api statis + heatmap 12 minggu data asli (bitmap Canvas,
+ * skala warna Ember spec) + ringkasan hari ini. Ketuk membuka
+ * halaman Streaks. Refresh: updatePeriod 30 menit (ganti hari
+ * tertangkap) + requestUpdateAll tiap tugas selesai/berubah.
+ */
+class HeatmapWidgetProvider : KadanBaseWidget() {
+    override suspend fun buildViews(context: Context): RemoteViews {
+        val views = RemoteViews(context.packageName, R.layout.widget_heatmap)
+        views.setOnClickPendingIntent(
+            R.id.wheat_root,
+            KadanWidgets.activityIntent(
+                context, 741_101,
+                com.azerostudio.kadan.notifications.NotificationHelper.EXTRA_OPEN_STREAKS
+            )
+        )
+        try {
+            val tasks = KadanDatabase.get(context).taskDao().getAll()
+            val prefs = StreakPreferences.flow(context).first()
+            val info = computeStreak(tasks, prefs)
+            val counts = com.azerostudio.kadan.ui.activityCounts(tasks, prefs)
+            val today = LocalDate.now(KadanViewModel.ZONE)
+            views.setTextViewText(R.id.wheat_streak, "${info.current} hari streak")
+            views.setTextViewText(
+                R.id.wheat_today,
+                when {
+                    info.doneToday > 0 -> "Hari ini ${info.doneToday} tugas selesai"
+                    info.todayRecorded -> "Hari ini sudah tercatat"
+                    info.current > 0 -> "Selesaikan 1 tugas hari ini"
+                    else -> "Mulai streak hari ini"
+                }
+            )
+            views.setImageViewBitmap(
+                R.id.wheat_map,
+                drawHeatmapBitmap(today, counts, info.frozenDaySet)
+            )
+        } catch (_: Exception) {
+            views.setTextViewText(R.id.wheat_today, "Data belum bisa dibaca")
+        }
+        return views
+    }
+
+    private fun drawHeatmapBitmap(
+        today: LocalDate,
+        counts: Map<Long, Int>,
+        frozenDays: Set<Long>
+    ): android.graphics.Bitmap {
+        val weeks = com.azerostudio.kadan.ui.heatmapWeeks(today, 12)
+        val cell = 22
+        val gap = 5
+        val width = weeks.size * (cell + gap) - gap
+        val height = 7 * (cell + gap) - gap
+        val bitmap = android.graphics.Bitmap.createBitmap(
+            width, height, android.graphics.Bitmap.Config.ARGB_8888
+        )
+        val canvas = android.graphics.Canvas(bitmap)
+        val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+        val colors = intArrayOf(
+            0xFF25252D.toInt(), 0xFF60351F.toInt(), 0xFFA84D24.toInt(),
+            0xFFE2632C.toInt(), 0xFFFF7835.toInt()
+        )
+        val rect = android.graphics.RectF()
+        weeks.forEachIndexed { weekIndex, week ->
+            week.forEachIndexed { dayIndex, date ->
+                val epoch = date.toEpochDay()
+                val count = counts[epoch] ?: 0
+                paint.style = android.graphics.Paint.Style.FILL
+                paint.color = when {
+                    date.isAfter(today) -> 0x00000000
+                    epoch in frozenDays && count == 0 -> 0xFF3E5A78.toInt()
+                    else -> colors[com.azerostudio.kadan.ui.heatLevel(count)]
+                }
+                val left = weekIndex * (cell + gap).toFloat()
+                val top = dayIndex * (cell + gap).toFloat()
+                rect.set(left, top, left + cell, top + cell)
+                canvas.drawRoundRect(rect, 5f, 5f, paint)
+                if (date == today) {
+                    paint.style = android.graphics.Paint.Style.STROKE
+                    paint.strokeWidth = 2.5f
+                    paint.color = 0xFFFF7835.toInt()
+                    canvas.drawRoundRect(rect, 5f, 5f, paint)
+                }
+            }
+        }
+        return bitmap
+    }
+}

@@ -1,0 +1,5 @@
+Animasi Lottie di folder ini (lottie_flame, lottie_flame_inactive,
+lottie_celebration, lottie_freeze, lottie_task_complete) digambar
+khusus untuk Kadan v3.2.2 (bentuk vektor orisinal, bukan unduhan
+LottieFiles) dan bebas dipakai di aplikasi Kadan. Diputar lokal
+oleh lottie-compose (Apache-2.0), tanpa streaming/WebView.

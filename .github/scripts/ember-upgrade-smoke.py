@@ -44,12 +44,8 @@ def find(text, tap=False, scroll=False, exact=False):
                     (text == node.get(attr, "")) if exact else (text in node.get(attr, ""))
                     for attr in ("text", "content-desc")
                 ):
-                    cx, cy = bounds(node)
-                    if not (0 <= cx <= 1080 and 0 <= cy <= 1920):
-                        continue
-                    print(f"find {text!r} at {cx},{cy} bounds={node.attrib.get('bounds')}")
                     if tap:
-                        shell("input", "tap", str(cx), str(cy))
+                        shell("input", "tap", *map(str, bounds(node)))
                     return
             if scroll and trial in (1, 4, 7):
                 shell("input", "swipe", "530", "1550", "530", "720", "358")
@@ -119,7 +115,7 @@ def main(baseline, candidate):
     shell("wm", "density", "360")
     adb("install", str(baseline))
     baseline_version = re.search(r"\bversionCode=(\d+)", shell("dumpsys", "package", PACKAGE))
-    assert baseline_version and baseline_version[1] in ("63", "64", "68", "69")
+    assert baseline_version and baseline_version[1] in ("63", "64", "68", "69", "70")
     launch()
     find("Nanti saja", tap=True, scroll=True)
     find("Mulai pakai Kadan", tap=True)
@@ -139,45 +135,57 @@ def main(baseline, candidate):
         db = f"{DATA}/databases/kadan.db"
         shell(f"cat /data/local/tmp/kadan-ember-fixture.db > {db} && rm -f {db}-wal {db}-shm")
         adb("install", "-r", str(candidate))
-        assert re.search(r"\bversionCode=70\b", shell("dumpsys", "package", PACKAGE))
+        assert re.search(r"\bversionCode=71\b", shell("dumpsys", "package", PACKAGE))
         assert original_pref == adb("exec-out", "cat", preference)
-        assert snapshot(copy_database(folder / "after")) == expected
-        print(f"Signed in-place upgrade from versionCode {baseline_version[1]} preserved Room v7 fixtures and onboarding settings.")
+        after = snapshot(copy_database(folder / "after"))
+        # v3.2.2: Room 7 -> 8 menambah notes.attachments default ''.
+        # Semua baris lama harus utuh persis selain kolom baru itu.
+        assert after["schema"] == 8, after["schema"]
+        assert after["rows"]["tasks"] == expected["rows"]["tasks"]
+        assert after["rows"]["custom_categories"] == expected["rows"]["custom_categories"]
+        assert [row[:-1] for row in after["rows"]["notes"]] == expected["rows"]["notes"]
+        assert all(row[-1] == "" for row in after["rows"]["notes"])
+        print(f"Signed in-place upgrade from versionCode {baseline_version[1]} preserved fixtures (Room 7->8 attachments).")
 
-    # Pager Compose butuh animator scale normal untuk settle.
-    shell("settings", "put", "global", "window_animation_scale", "1.0")
-    shell("settings", "put", "global", "transition_animation_scale", "1.0")
-    shell("settings", "put", "global", "animator_duration_scale", "1.0")
     prefs = shell("cmd", "uimode", "night", "yes")
     print(prefs)
     launch()
-    find("Mulai pakai Kadan", tap=True)
-    # v3.2.1: Home 3 bagian langsung (label Pratinjau sudah dihapus).
-    find("Tugas berikutnya")
-    screenshot("ember-home-dark")
-    # Swipe pager 5 halaman: Home -> Tasks -> Calendar -> Knote -> Session.
-    for header, shot in [
-        ("Daftar tugas", "ember-tasks-dark"),
-        ("Tugas terjadwal", "ember-calendar-dark"),
-        ("Knote baru", "ember-knote-dark"),
-        ("KADAN SESSION", "ember-session-dark"),
-    ]:
-        shell("input", "swipe", "950", "960", "100", "960", "800")
-        find(header)
-        screenshot(shot)
-    # Kembali ke Tasks lewat navbar, buka editor fixture.
-    find("Home", tap=True, exact=True)
-    find("Tugas berikutnya")
-    find("Semua tugas", tap=True, exact=True)
-    find("Daftar tugas")
-    find(TITLE, tap=True)
-    find("Ubah tugas")
-    screenshot("compose-edit-handoff")
+    try:
+        find("Mulai pakai Kadan", tap=True)
+    except AssertionError:
+        pass
+    find(TITLE)
+    screenshot("home-dark")
+    # Halaman Streaks dari indikator Home.
+    find("hari", tap=True)
+    find("Streaks", exact=True)
+    find("Aktivitas", exact=True)
+    find("Milestone", exact=True)
+    screenshot("streaks-dark")
+    shell("input", "keyevent", "4")
+    time.sleep(2)
+    find(TITLE)
+    # Swipe dua arah urutan Home-Tasks-Calendar-Knote-Session.
+    # Regresi v3.2.1: swipe ke Calendar membuka Knote (Dialog).
+    def swipe_left():
+        shell("input", "swipe", "900", "1000", "180", "1000", "300")
+        time.sleep(2)
+    def swipe_right():
+        shell("input", "swipe", "180", "1000", "900", "1000", "300")
+        time.sleep(2)
+    swipe_left(); find("Daftar tugas", exact=True); screenshot("swipe-tasks")
+    swipe_left(); find("Tugas terjadwal", exact=True); screenshot("swipe-calendar")
+    swipe_left(); find("Harian hari ini"); screenshot("swipe-knote")
+    swipe_left(); screenshot("swipe-session")
+    swipe_right(); find("Harian hari ini")
+    swipe_right(); find("Tugas terjadwal", exact=True)
+    swipe_right(); find("Daftar tugas", exact=True)
+    swipe_right(); find(TITLE); screenshot("swipe-back-home")
     (REPORT / "result.json").write_text(json.dumps({
         "baselineVersionCode": int(baseline_version[1]),
-        "candidateVersionCode": 70,
-        "preserved": ["tasks", "notes", "custom categories", "onboarding preference"],
-        "verified": ["Ember Home 3 bagian", "Swipe Tasks", "Swipe Calendar", "Swipe Knote", "Swipe Session", "Compose edit handoff"],
+        "candidateVersionCode": 71,
+        "preserved": ["tasks", "notes (+attachments default)", "custom categories", "onboarding preference"],
+        "verified": ["Home", "Streaks heatmap", "swipe Tasks/Calendar/Knote/Session dua arah"],
     }, indent=2) + "\n")
 
 

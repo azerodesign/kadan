@@ -130,11 +130,18 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.ui.graphics.SolidColor
+import android.graphics.Bitmap
+import android.net.Uri
 import androidx.core.content.FileProvider
 import com.azerostudio.kadan.R
 import com.azerostudio.kadan.data.Note
+import com.azerostudio.kadan.data.NoteAttachment
+import com.azerostudio.kadan.data.attachmentList
+import com.azerostudio.kadan.data.encodeAttachments
+import com.azerostudio.kadan.data.parseAttachments
 import com.azerostudio.kadan.ui.KadanCat
 import com.azerostudio.kadan.ui.KadanCatVariant
 import com.azerostudio.kadan.ui.kadanCatForNow
@@ -346,6 +353,42 @@ private fun rememberNoteBitmap(imagePath: String, maxSide: Int): ImageBitmap? {
 
 private fun noteImageFile(context: Context, imagePath: String): File =
     File(File(context.filesDir, "knote_images"), imagePath)
+
+/**
+ * Salin gambar pilihan ke penyimpanan lokal Knote dengan kompresi
+ * wajar: sisi terpanjang maks 1600px, JPEG kualitas 82. File hasil
+ * persisten di filesDir/knote_images (selamat restart/update) dan
+ * ikut backup ZIP. Mengembalikan nama file, null kalau gagal.
+ */
+private fun importKnoteImage(context: Context, uri: Uri): String? = try {
+    val resolver = context.contentResolver
+    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    resolver.openInputStream(uri)?.use {
+        BitmapFactory.decodeStream(it, null, bounds)
+    }
+    var sample = 1
+    while (bounds.outWidth / sample > 1600 || bounds.outHeight / sample > 1600) {
+        sample *= 2
+    }
+    val bitmap = resolver.openInputStream(uri)?.use {
+        BitmapFactory.decodeStream(
+            it, null, BitmapFactory.Options().apply { inSampleSize = sample }
+        )
+    }
+    if (bitmap == null) {
+        null
+    } else {
+        val dir = File(context.filesDir, "knote_images").apply { mkdirs() }
+        val name = "knote_${System.currentTimeMillis()}_${(0..99999).random()}.jpg"
+        File(dir, name).outputStream().use { out ->
+            bitmap.compress(Bitmap.CompressFormat.JPEG, 82, out)
+        }
+        bitmap.recycle()
+        name
+    }
+} catch (_: Exception) {
+    null
+}
 
 /** Bagikan/ekspor knote sebagai file .md atau .txt lewat share sheet. */
 private fun shareNoteFile(context: Context, title: String, body: String, markdown: Boolean) {
@@ -615,7 +658,10 @@ internal fun NotesScreen(
     onDuplicateNote: (note: Note, newTitle: String, onCreated: (Long) -> Unit) -> Unit,
     onBack: () -> Unit,
     startWithNewNote: Boolean = false,
-    openNoteTitle: String? = null
+    openNoteTitle: String? = null,
+    isActivePage: Boolean = true,
+    onEditorOpenChange: (Boolean) -> Unit = {},
+    onImportNotes: (List<Note>, (Int) -> Unit) -> Unit = { _, done -> done(0) }
 ) {
     var destination by remember {
         val linked = openNoteTitle?.let { title ->
@@ -647,30 +693,25 @@ internal fun NotesScreen(
         }
     }
 
-    BackHandler {
+    // v3.2.2: Knote halaman pager asli, BUKAN Dialog fullscreen.
+    // Dialog lama ikut ter-compose dari halaman tetangga pager
+    // (beyondViewport) sehingga swipe ke Calendar membuka Knote,
+    // dan navbar/swipe tertutup dialog. BackHandler hanya aktif
+    // saat halaman Knote yang sedang terlihat.
+    LaunchedEffect(destination, isActivePage) {
+        onEditorOpenChange(isActivePage && destination != NotesDestination.List)
+    }
+    BackHandler(enabled = isActivePage) {
         when (destination) {
             NotesDestination.List -> onBack()
             else -> destination = NotesDestination.List
         }
     }
 
-    Dialog(
-        onDismissRequest = {
-            if (destination == NotesDestination.List) onBack()
-            else destination = NotesDestination.List
-        },
-        properties = DialogProperties(
-            usePlatformDefaultWidth = false,
-            decorFitsSystemWindows = false
-        )
+    Surface(
+        modifier = Modifier.fillMaxSize().imePadding(),
+        color = MaterialTheme.colorScheme.background
     ) {
-        Surface(
-            modifier = Modifier.fillMaxSize()
-                .statusBarsPadding()
-                .navigationBarsPadding()
-                .imePadding(),
-            color = MaterialTheme.colorScheme.background
-        ) {
             when (val dest = destination) {
                 NotesDestination.List -> NotesList(
                     notes = notes,
@@ -730,6 +771,7 @@ internal fun NotesScreen(
                     onUpdateNote = onUpdateNote,
                     onDuplicateNote = onDuplicateNote,
                     onOpenGraph = { destination = NotesDestination.Graph },
+                    onImportNotes = onImportNotes,
                     onBack = onBack
                 )
 
@@ -761,7 +803,6 @@ internal fun NotesScreen(
                     )
                 }
             }
-        }
     }
 }
 
@@ -823,9 +864,50 @@ private fun NotesList(
     onUpdateNote: (Note) -> Unit,
     onDuplicateNote: (note: Note, newTitle: String, onCreated: (Long) -> Unit) -> Unit,
     onOpenGraph: () -> Unit,
+    onImportNotes: (List<Note>, (Int) -> Unit) -> Unit = { _, done -> done(0) },
     onBack: () -> Unit
 ) {
     val context = LocalContext.current
+    val backupScope = rememberCoroutineScope()
+    var backupStatus by remember { mutableStateOf("") }
+    val backupExporter = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/zip")
+    ) { uri ->
+        if (uri != null) {
+            backupScope.launch {
+                backupStatus = try {
+                    withContext(Dispatchers.IO) {
+                        context.contentResolver.openOutputStream(uri)?.use { out ->
+                            KnoteBackup.write(context, notes, out)
+                        } ?: error("tidak bisa membuka file tujuan")
+                    }
+                    "Backup ${notes.size} knote + lampiran tersimpan."
+                } catch (e: Exception) {
+                    "Backup gagal: ${e.message}"
+                }
+            }
+        }
+    }
+    val backupImporter = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            backupScope.launch {
+                try {
+                    val imported = withContext(Dispatchers.IO) {
+                        context.contentResolver.openInputStream(uri)?.use { input ->
+                            KnoteBackup.read(context, input)
+                        } ?: error("tidak bisa membuka file backup")
+                    }
+                    onImportNotes(imported) { count ->
+                        backupStatus = "Restore selesai: $count knote dipulihkan."
+                    }
+                } catch (e: Exception) {
+                    backupStatus = "Restore gagal: ${e.message}"
+                }
+            }
+        }
+    }
     val prefs = remember {
         context.getSharedPreferences("kadan_knote_ui", Context.MODE_PRIVATE)
     }
@@ -972,14 +1054,31 @@ private fun NotesList(
         ) {
             item(span = StaggeredGridItemSpan.FullLine) {
                 AnimatedVisibility(visible = entered, enter = HeroEnterTransition) {
-                    KnoteHeroHeader(
-                        noteCount = active.size,
-                        pinnedCount = pinnedCount,
-                        linkCount = totalLinks,
-                        tagCount = allTags.size,
-                        onBack = onBack,
-                        onOpenGraph = onOpenGraph
-                    )
+                    Column {
+                        KnoteHeroHeader(
+                            noteCount = active.size,
+                            pinnedCount = pinnedCount,
+                            linkCount = totalLinks,
+                            tagCount = allTags.size,
+                            onBack = onBack,
+                            onOpenGraph = onOpenGraph,
+                            onBackup = { backupExporter.launch("kadan-knote-backup.zip") },
+                            onRestore = {
+                                backupImporter.launch(
+                                    arrayOf("application/zip", "application/octet-stream")
+                                )
+                            }
+                        )
+                        if (backupStatus.isNotBlank()) {
+                            Text(
+                                backupStatus,
+                                style = MaterialTheme.typography.bodySmall,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.padding(start = 4.dp, top = 2.dp)
+                            )
+                        }
+                    }
                 }
             }
 
@@ -1055,7 +1154,14 @@ private fun NotesList(
                                 KnoteFilterChip("Disematkan", filter == KnoteFilter.Pinned) {
                                     filter = KnoteFilter.Pinned
                                 }
-                                allLabels.forEach { label ->
+                                KnoteFilterChip(
+                                    "Pribadi",
+                                    filter == KnoteFilter.Label("Pribadi"),
+                                    icon = R.drawable.ic_cat_heart
+                                ) { filter = KnoteFilter.Label("Pribadi") }
+                                allLabels.filterNot {
+                                    it.equals("Pribadi", ignoreCase = true)
+                                }.forEach { label ->
                                     KnoteFilterChip(
                                         label = label,
                                         selected = filter == KnoteFilter.Label(label),
@@ -1573,18 +1679,18 @@ private fun DailyNoteCard(notes: List<Note>, onOpenDaily: () -> Unit) {
     val todayWritten = today in written
     Surface(
         onClick = onOpenDaily,
-        shape = RoundedCornerShape(20.dp),
-        color = MaterialTheme.colorScheme.primaryContainer,
+        shape = RoundedCornerShape(18.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
         modifier = Modifier.fillMaxWidth()
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
         ) {
             Icon(
                 painterResource(knoteIconRes("heart")),
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                tint = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.size(26.dp)
             )
             Column(
@@ -1595,7 +1701,7 @@ private fun DailyNoteCard(notes: List<Note>, onOpenDaily: () -> Unit) {
                     "Harian hari ini",
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.ExtraBold,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                    color = MaterialTheme.colorScheme.onSurface
                 )
                 Text(
                     when {
@@ -1608,7 +1714,7 @@ private fun DailyNoteCard(notes: List<Note>, onOpenDaily: () -> Unit) {
                         else -> "Satu note per hari, streak ngitung yang terisi"
                     },
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                    color = MaterialTheme.colorScheme.onSurface
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                     for (offset in 6 downTo 0) {
@@ -1618,7 +1724,7 @@ private fun DailyNoteCard(notes: List<Note>, onOpenDaily: () -> Unit) {
                                 if (day in written) {
                                     MaterialTheme.colorScheme.primary
                                 } else {
-                                    MaterialTheme.colorScheme.onPrimaryContainer
+                                    MaterialTheme.colorScheme.onSurface
                                         .copy(alpha = 0.25f)
                                 }
                             )
@@ -1663,7 +1769,9 @@ private fun KnoteHeroHeader(
     linkCount: Int,
     tagCount: Int,
     onBack: () -> Unit,
-    onOpenGraph: () -> Unit
+    onOpenGraph: () -> Unit,
+    onBackup: () -> Unit = {},
+    onRestore: () -> Unit = {}
 ) {
     // v3.2.1: header sederhana — judul + ringkasan satu baris.
     // Statistik pindah ke sini dari Home; tidak ada banner gradient
@@ -1693,6 +1801,28 @@ private fun KnoteHeroHeader(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1
+            )
+        }
+        Image(
+            painter = painterResource(R.drawable.kadan_pose_reading),
+            contentDescription = "Maskot Kadan membaca",
+            contentScale = ContentScale.Fit,
+            modifier = Modifier.size(52.dp)
+        )
+        IconButton(onClick = onBackup, modifier = Modifier.size(40.dp)) {
+            Icon(
+                painterResource(R.drawable.ic_kadan_database),
+                contentDescription = "Backup Knote (ZIP + lampiran)",
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(22.dp)
+            )
+        }
+        IconButton(onClick = onRestore, modifier = Modifier.size(40.dp)) {
+            Icon(
+                painterResource(R.drawable.ic_kadan_arrow_forward),
+                contentDescription = "Restore backup Knote",
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(22.dp)
             )
         }
         IconButton(onClick = onOpenGraph, modifier = Modifier.size(40.dp)) {
@@ -1798,7 +1928,7 @@ private fun KnoteCard(
     val preview = remember(note.body) { notePreview(note.body, maxChars = 320) }
     val words = remember(note.body) { wordCount(note.body) }
     val (doneChecks, totalChecks) = remember(note.body) { checkboxCounts(note.body) }
-    val bitmap = rememberNoteBitmap(note.imagePath, maxSide = 512)
+    val bitmap = rememberNoteBitmap(note.attachmentList().firstOrNull()?.fileName ?: "", maxSide = 512)
     val highlight = MaterialTheme.colorScheme.primaryContainer
 
     var shown by remember(note.id) { mutableStateOf(false) }
@@ -1856,11 +1986,7 @@ private fun KnoteCard(
                             Modifier.align(Alignment.BottomStart)
                                 .padding(8.dp)
                                 .clip(RoundedCornerShape(999.dp))
-                                .background(
-                                    Brush.horizontalGradient(
-                                        listOf(accent.first, accent.second)
-                                    )
-                                )
+                                .background(MaterialTheme.colorScheme.surfaceContainerLow)
                                 .padding(horizontal = 8.dp, vertical = 3.dp)
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1883,51 +2009,46 @@ private fun KnoteCard(
                             }
                         }
                     }
-                } else {
-                    Box(
-                        Modifier.fillMaxWidth().height(36.dp)
-                            .background(
-                                Brush.horizontalGradient(listOf(accent.first, accent.second))
-                            )
-                            .padding(horizontal = 12.dp),
-                        contentAlignment = Alignment.CenterStart
+                } else if (note.label.isNotBlank() || note.reminderAt > now || note.archived) {
+                    // v3.2.2: tanpa cover gradien dekoratif — baris
+                    // meta kecil saja kalau memang ada info.
+                    Row(
+                        Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(
-                                painterResource(knoteIconRes(note.icon)),
-                                contentDescription = null,
-                                tint = DashboardIce,
-                                modifier = Modifier.size(18.dp)
+                        Icon(
+                            painterResource(knoteIconRes(note.icon)),
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        if (note.label.isNotBlank()) {
+                            Text(
+                                note.label,
+                                style = MaterialTheme.typography.bodySmall,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                modifier = Modifier.weight(1f, fill = false)
                             )
-                            if (note.label.isNotBlank()) {
-                                Spacer(Modifier.width(6.dp))
-                                Text(
-                                    note.label,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    fontWeight = FontWeight.ExtraBold,
-                                    color = DashboardIce,
-                                    maxLines = 1,
-                                    modifier = Modifier.weight(1f, fill = false)
-                                )
-                            }
-                            Spacer(Modifier.weight(1f))
-                            if (note.reminderAt > now) {
-                                Icon(
-                                    painterResource(R.drawable.ic_kadan_notifications),
-                                    contentDescription = "Ada pengingat",
-                                    tint = DashboardIce,
-                                    modifier = Modifier.size(15.dp)
-                                )
-                            }
-                            if (note.archived) {
-                                Spacer(Modifier.width(4.dp))
-                                Icon(
-                                    painterResource(R.drawable.ic_kadan_layers),
-                                    contentDescription = "Diarsipkan",
-                                    tint = DashboardIce,
-                                    modifier = Modifier.size(15.dp)
-                                )
-                            }
+                        }
+                        Spacer(Modifier.weight(1f))
+                        if (note.reminderAt > now) {
+                            Icon(
+                                painterResource(R.drawable.ic_kadan_notifications),
+                                contentDescription = "Ada pengingat",
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(15.dp)
+                            )
+                        }
+                        if (note.archived) {
+                            Icon(
+                                painterResource(R.drawable.ic_kadan_layers),
+                                contentDescription = "Diarsipkan",
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(15.dp)
+                            )
                         }
                     }
                 }
@@ -2189,24 +2310,12 @@ private fun KnoteEmptyState(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(9.dp)
         ) {
-            Box(contentAlignment = Alignment.Center) {
-                Box(
-                    Modifier.size(132.dp)
-                        .clip(CircleShape)
-                        .background(
-                            Brush.linearGradient(
-                                listOf(
-                                    MaterialTheme.colorScheme.primaryContainer,
-                                    MaterialTheme.colorScheme.surfaceContainerHighest
-                                )
-                            )
-                        )
-                )
-                KadanCat(
-                    variant = KadanCatVariant.OPEN,
-                    modifier = Modifier.size(112.dp)
-                )
-            }
+            Image(
+                painter = painterResource(R.drawable.kadan_pose_writing),
+                contentDescription = "Maskot Kadan menulis",
+                contentScale = ContentScale.Fit,
+                modifier = Modifier.size(128.dp)
+            )
             Text(
                 "Belum ada knote",
                 style = MaterialTheme.typography.titleLarge,
@@ -2282,7 +2391,7 @@ private fun KnoteEmptyState(
 private data class KnoteSnapshot(
     val title: String, val body: String, val colorIndex: Int,
     val label: String, val icon: String, val reminderAt: Long,
-    val imagePath: String
+    val attachments: String
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -2328,16 +2437,18 @@ private fun NoteEditor(
     var label by remember { mutableStateOf(existing?.label ?: "") }
     var icon by remember { mutableStateOf(existing?.icon ?: "") }
     var reminderAt by remember { mutableLongStateOf(existing?.reminderAt ?: 0L) }
-    var imagePath by remember { mutableStateOf(existing?.imagePath ?: "") }
+    var attachments by remember { mutableStateOf(existing?.attachmentList() ?: emptyList()) }
+    var fullscreenAttachment by remember { mutableStateOf<NoteAttachment?>(null) }
 
     var lastSaved by remember { mutableStateOf<KnoteSnapshot?>(null) }
     val savedSnapshot = lastSaved ?: KnoteSnapshot(
         existing?.title ?: initialTitle, existing?.body ?: initialBody,
         existing?.colorIndex ?: -1, existing?.label ?: "", existing?.icon ?: "",
-        existing?.reminderAt ?: 0L, existing?.imagePath ?: ""
+        existing?.reminderAt ?: 0L, encodeAttachments(existing?.attachmentList() ?: emptyList())
     )
     val currentSnapshot = KnoteSnapshot(
-        title, bodyValue.text, colorIndex, label.trim(), icon, reminderAt, imagePath
+        title, bodyValue.text, colorIndex, label.trim(), icon, reminderAt,
+        encodeAttachments(attachments)
     )
     val dirty = currentSnapshot != savedSnapshot
     val duplicateTitle = notes.any {
@@ -2345,7 +2456,6 @@ private fun NoteEditor(
     }
     val titleValid = title.isNotBlank() && !duplicateTitle
     val accent = knoteAccent(colorIndex, title, bodyValue.text)
-    val bitmap = rememberNoteBitmap(imagePath, maxSide = 1024)
 
     fun save(onDone: () -> Unit = {}) {
         if (!titleValid) return
@@ -2357,7 +2467,9 @@ private fun NoteEditor(
                     title = snapshot.title.trim(), body = snapshot.body,
                     colorIndex = snapshot.colorIndex, label = snapshot.label,
                     icon = snapshot.icon, reminderAt = snapshot.reminderAt,
-                    imagePath = snapshot.imagePath,
+                    imagePath = parseAttachments(snapshot.attachments)
+                        .firstOrNull()?.fileName ?: "",
+                    attachments = snapshot.attachments,
                     updatedAt = System.currentTimeMillis()
                 )
             )
@@ -2372,7 +2484,9 @@ private fun NoteEditor(
                         id = id, title = snapshot.title.trim(), body = snapshot.body,
                         colorIndex = snapshot.colorIndex, label = snapshot.label,
                         icon = snapshot.icon, reminderAt = snapshot.reminderAt,
-                        imagePath = snapshot.imagePath
+                        imagePath = parseAttachments(snapshot.attachments)
+                            .firstOrNull()?.fileName ?: "",
+                        attachments = snapshot.attachments
                     )
                 )
                 lastSaved = snapshot
@@ -2391,7 +2505,7 @@ private fun NoteEditor(
         if (!dirty || !titleValid) return@LaunchedEffect
         if (editingId == null && bodyValue.text.isBlank() &&
             colorIndex == -1 && label.isBlank() && icon.isEmpty() &&
-            reminderAt == 0L && imagePath.isBlank()
+            reminderAt == 0L && attachments.isEmpty()
         ) return@LaunchedEffect
         delay(1_200)
         saving = true
@@ -2403,27 +2517,48 @@ private fun NoteEditor(
         checkboxCounts(bodyValue.text)
     }
 
-    val imagePicker = rememberLauncherForActivityResult(
-        ActivityResultContracts.GetContent()
-    ) { uri ->
-        if (uri != null) {
-            try {
-                val dir = File(context.filesDir, "knote_images").apply { mkdirs() }
-                val name = "knote_${System.currentTimeMillis()}.img"
-                val target = File(dir, name)
-                context.contentResolver.openInputStream(uri)?.use { input ->
-                    target.outputStream().use { output -> input.copyTo(output) }
-                }
-                if (target.exists() && target.length() > 0) {
-                    if (imagePath.isNotBlank() && imagePath != name) {
-                        noteImageFile(context, imagePath).delete()
-                    }
-                    imagePath = name
-                }
-            } catch (_: Exception) {
-                // Gagal menyalin gambar: knote tetap aman tanpa lampiran.
+    val editorScope = rememberCoroutineScope()
+    fun addAttachmentUris(uris: List<Uri>) {
+        if (uris.isEmpty()) return
+        editorScope.launch {
+            val names = withContext(Dispatchers.IO) {
+                uris.mapNotNull { importKnoteImage(context, it) }
+            }
+            if (names.isNotEmpty()) {
+                attachments = attachments + names.map { NoteAttachment(it) }
             }
         }
+    }
+    // Photo Picker sistem (tanpa izin galeri) + kamera.
+    val imagePicker = rememberLauncherForActivityResult(
+        ActivityResultContracts.PickMultipleVisualMedia(maxItems = 10)
+    ) { uris -> addAttachmentUris(uris) }
+    var cameraTarget by remember { mutableStateOf<File?>(null) }
+    val cameraLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.TakePicture()
+    ) { success ->
+        val file = cameraTarget
+        if (success && file != null && file.exists() && file.length() > 0) {
+            addAttachmentUris(listOf(Uri.fromFile(file)))
+        }
+    }
+    fun launchCamera() {
+        val dir = File(context.cacheDir, "knote_camera").apply { mkdirs() }
+        val file = File(dir, "capture_${System.currentTimeMillis()}.jpg")
+        cameraTarget = file
+        runCatching {
+            val uri = FileProvider.getUriForFile(
+                context, "${context.packageName}.fileprovider", file
+            )
+            cameraLauncher.launch(uri)
+        }
+    }
+    fun launchPicker() {
+        imagePicker.launch(
+            PickVisualMediaRequest(
+                ActivityResultContracts.PickVisualMedia.ImageOnly
+            )
+        )
     }
 
     fun pickReminder() {
@@ -2586,15 +2721,11 @@ private fun NoteEditor(
                     item("Salin isi", R.drawable.ic_dev_copy) {
                         clipboard.setText(AnnotatedString(bodyValue.text))
                     }
-                    item(
-                        if (imagePath.isBlank()) "Lampirkan gambar" else "Ganti gambar",
-                        R.drawable.ic_kadan_visibility
-                    ) { imagePicker.launch("image/*") }
-                    if (imagePath.isNotBlank()) {
-                        item("Hapus gambar", R.drawable.ic_kadan_delete, danger = true) {
-                            noteImageFile(context, imagePath).delete()
-                            imagePath = ""
-                        }
+                    item("Tambah gambar", R.drawable.ic_kadan_visibility) {
+                        launchPicker()
+                    }
+                    item("Foto dari kamera", R.drawable.ic_kadan_visibility) {
+                        launchCamera()
                     }
                     if (existing != null && existing.trashedAt != 0L) {
                         item("Pulihkan dari sampah", R.drawable.ic_kadan_arrow_forward) {
@@ -2619,138 +2750,80 @@ private fun NoteEditor(
             }
         }
 
-        // Banner judul (v2.0.6): wash gradasi aksen sangat tipis,
-        // lingkaran dekoratif samar, icon well gradien kecil, judul +
-        // meta rapih. Bukan blok warna polos besar; hemat tinggi.
-        Box(
-            Modifier.fillMaxWidth()
-                .clip(RoundedCornerShape(16.dp))
-                .background(
-                    Brush.horizontalGradient(
-                        listOf(
-                            accent.first.copy(alpha = 0.16f),
-                            accent.second.copy(alpha = 0.06f)
-                        )
-                    )
-                )
-                .border(
-                    1.dp,
-                    accent.first.copy(alpha = 0.22f),
-                    RoundedCornerShape(16.dp)
-                )
-        ) {
-            Box(
-                Modifier.align(Alignment.TopEnd)
-                    .offset(x = 26.dp, y = (-34).dp)
-                    .size(92.dp).clip(CircleShape)
-                    .background(accent.first.copy(alpha = 0.10f))
+        // v3.2.2 editor natural (Craft/Bear/Notion): judul besar
+        // tanpa outlined field / kartu duplikat, metadata satu baris
+        // kecil, status autosave unobtrusive di baris yang sama.
+        if (preview) {
+            Text(
+                title.ifBlank { "(tanpa judul)" },
+                style = MaterialTheme.typography.headlineMedium,
+                fontWeight = FontWeight.ExtraBold,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.padding(horizontal = 4.dp)
             )
-            Box(
-                Modifier.align(Alignment.TopEnd)
-                    .offset(x = (-40).dp, y = 24.dp)
-                    .size(44.dp).clip(CircleShape)
-                    .background(accent.second.copy(alpha = 0.08f))
-            )
-            Row(
-                Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Box(
-                    Modifier.size(38.dp).clip(RoundedCornerShape(12.dp))
-                        .background(
-                            Brush.linearGradient(listOf(accent.first, accent.second))
-                        ),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        painterResource(knoteIconRes(icon)),
-                        contentDescription = null,
-                        tint = DashboardIce,
-                        modifier = Modifier.size(21.dp)
-                    )
-                }
-                Spacer(Modifier.width(10.dp))
-                Column(
-                    Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(2.dp)
-                ) {
-                    Text(
-                        title.ifBlank { "(tanpa judul)" },
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        Icon(
-                            painterResource(
-                                if (label.isNotBlank()) R.drawable.ic_kadan_layers
-                                else R.drawable.ic_kadan_note
-                            ),
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(12.dp)
-                        )
-                        Text(
-                            buildString {
-                                if (label.isNotBlank()) append(label)
-                                if (label.isNotBlank() &&
-                                    reminderAt > System.currentTimeMillis()
-                                ) {
-                                    append(" · ")
-                                }
-                                if (reminderAt > System.currentTimeMillis()) {
-                                    append("Pengingat ${noteDateLabel(reminderAt)}")
-                                }
-                                if (isEmpty()) append("Knote")
-                            },
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
+        } else {
+            BasicTextField(
+                value = title,
+                onValueChange = { title = it.replace("\n", " ") },
+                singleLine = true,
+                textStyle = MaterialTheme.typography.headlineMedium.copy(
+                    fontWeight = FontWeight.ExtraBold,
+                    color = MaterialTheme.colorScheme.onSurface
+                ),
+                cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+                decorationBox = { inner ->
+                    Box {
+                        if (title.isBlank()) {
+                            Text(
+                                "Judul knote",
+                                style = MaterialTheme.typography.headlineMedium,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    .copy(alpha = 0.55f)
+                            )
+                        }
+                        inner()
                     }
                 }
-                if (existing?.pinned == true) {
-                    Spacer(Modifier.width(6.dp))
-                    Icon(
-                        painterResource(R.drawable.ic_kadan_pin),
-                        contentDescription = "Disematkan",
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(17.dp)
-                    )
-                }
+            )
+            if (duplicateTitle) {
+                Text(
+                    "Judul ini sudah dipakai — wikilink [[…]] butuh judul unik.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.padding(horizontal = 4.dp)
+                )
             }
         }
-        if (bitmap != null) {
-            Image(
-                bitmap = bitmap,
-                contentDescription = "Gambar lampiran knote",
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxWidth().height(150.dp)
-                    .clip(RoundedCornerShape(14.dp))
-            )
-        }
-
-        // Meta ringkas (v2.0.6): satu baris ikon+teks kecil, tanpa kotak.
         Row(
-            modifier = Modifier.fillMaxWidth()
-                .clip(RoundedCornerShape(999.dp))
-                .background(MaterialTheme.colorScheme.surfaceContainerLow)
-                .horizontalScroll(rememberScrollState())
-                .padding(horizontal = 12.dp, vertical = 7.dp),
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp)
+                .horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            EditorMetaItem(R.drawable.ic_kadan_text, "$liveWords kata")
             EditorMetaItem(
-                R.drawable.ic_dashboard_timer,
-                "~${readingMinutes(liveWords)} mnt baca"
+                iconRes = when {
+                    duplicateTitle -> R.drawable.ic_kadan_flag
+                    saving || dirty -> R.drawable.ic_dashboard_timer
+                    else -> R.drawable.ic_dashboard_check
+                },
+                label = when {
+                    duplicateTitle -> "Judul duplikat"
+                    saving || dirty -> "Menyimpan…"
+                    savedOnce || existing != null -> "Tersimpan"
+                    else -> "Knote baru"
+                },
+                tint = when {
+                    duplicateTitle -> MaterialTheme.colorScheme.error
+                    saving || dirty -> MaterialTheme.colorScheme.onSurfaceVariant
+                    else -> MaterialTheme.colorScheme.primary
+                }
             )
+            if (label.isNotBlank()) {
+                EditorMetaItem(R.drawable.ic_kadan_layers, label)
+            }
+            EditorMetaItem(R.drawable.ic_kadan_text, "$liveWords kata")
             if (totalChecks > 0) {
                 EditorMetaItem(
                     R.drawable.ic_kadan_checklist,
@@ -2760,31 +2833,103 @@ private fun NoteEditor(
             if (liveTags.isNotEmpty()) {
                 EditorMetaItem(R.drawable.ic_kadan_flag, "${liveTags.size} #tag")
             }
+            if (reminderAt > System.currentTimeMillis()) {
+                EditorMetaItem(
+                    R.drawable.ic_kadan_notifications,
+                    "Pengingat ${noteDateLabel(reminderAt)}"
+                )
+            }
             if (existing != null) {
                 EditorMetaItem(
                     R.drawable.ic_dashboard_calendar_today,
                     "Diubah ${relativeTimeLabel(existing.updatedAt, System.currentTimeMillis())}"
                 )
             }
-            EditorMetaItem(
-                iconRes = when {
-                    duplicateTitle -> R.drawable.ic_kadan_flag
-                    saving || dirty -> R.drawable.ic_dashboard_timer
-                    else -> R.drawable.ic_dashboard_check
-                },
-                label = when {
-                    duplicateTitle -> "Judul duplikat"
-                    saving -> "Menyimpan…"
-                    dirty -> "Menyimpan…"
-                    savedOnce || existing != null -> "Tersimpan otomatis"
-                    else -> "Knote baru"
-                },
-                tint = when {
-                    duplicateTitle -> MaterialTheme.colorScheme.error
-                    saving || dirty -> MaterialTheme.colorScheme.onSurfaceVariant
-                    else -> MaterialTheme.colorScheme.primary
+        }
+        // Lampiran gambar inline di isi catatan (v3.2.2): ketuk =
+        // fullscreen, tombol kecil = ubah ukuran tampilan / hapus.
+        if (attachments.isNotEmpty()) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                attachments.forEach { attachment ->
+                    val attachmentBitmap =
+                        rememberNoteBitmap(attachment.fileName, maxSide = 1024)
+                    if (attachmentBitmap != null) {
+                        Box(
+                            Modifier.then(
+                                if (attachment.half) {
+                                    Modifier.fillMaxWidth(0.55f)
+                                } else {
+                                    Modifier.fillMaxWidth()
+                                }
+                            )
+                        ) {
+                            Image(
+                                bitmap = attachmentBitmap,
+                                contentDescription = "Gambar lampiran knote",
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.fillMaxWidth()
+                                    .height(if (attachment.half) 150.dp else 210.dp)
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .clickable { fullscreenAttachment = attachment }
+                            )
+                            Row(
+                                Modifier.align(Alignment.TopEnd).padding(6.dp),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Surface(
+                                    onClick = {
+                                        attachments = attachments.map {
+                                            if (it == attachment) {
+                                                it.copy(half = !it.half)
+                                            } else {
+                                                it
+                                            }
+                                        }
+                                    },
+                                    shape = CircleShape,
+                                    color = MaterialTheme.colorScheme.surface
+                                        .copy(alpha = 0.92f)
+                                ) {
+                                    Text(
+                                        if (attachment.half) "Besar" else "Kecil",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        modifier = Modifier.padding(
+                                            horizontal = 8.dp, vertical = 4.dp
+                                        )
+                                    )
+                                }
+                                Surface(
+                                    onClick = {
+                                        attachments = attachments - attachment
+                                        val usedElsewhere = notes.any { note ->
+                                            note.id != editingId &&
+                                                note.attachmentList().any {
+                                                    it.fileName == attachment.fileName
+                                                }
+                                        }
+                                        if (!usedElsewhere) {
+                                            noteImageFile(
+                                                context, attachment.fileName
+                                            ).delete()
+                                        }
+                                    },
+                                    shape = CircleShape,
+                                    color = MaterialTheme.colorScheme.surface
+                                        .copy(alpha = 0.92f)
+                                ) {
+                                    Icon(
+                                        painterResource(R.drawable.ic_kadan_delete),
+                                        contentDescription = "Hapus gambar",
+                                        tint = MaterialTheme.colorScheme.error,
+                                        modifier = Modifier.padding(5.dp).size(16.dp)
+                                    )
+                                }
+                            }
+                        }
+                    }
                 }
-            )
+            }
         }
 
         if (preview) {
@@ -2948,60 +3093,47 @@ private fun NoteEditor(
                 Spacer(Modifier.height(12.dp))
             }
         } else {
-            OutlinedTextField(
-                value = title,
-                onValueChange = { title = it },
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true,
-                label = { Text("Judul") },
-                textStyle = MaterialTheme.typography.titleMedium.copy(
-                    fontWeight = FontWeight.ExtraBold
-                ),
-                isError = duplicateTitle,
-                supportingText = if (duplicateTitle) {
-                    { Text("Judul ini sudah dipakai — wikilink [[…]] butuh judul unik.") }
-                } else {
-                    null
-                },
-                shape = RoundedCornerShape(14.dp)
-            )
-
-            OutlinedTextField(
+            // Area menulis tanpa border besar; toolbar di bawahnya
+            // naik mengikuti keyboard lewat imePadding halaman.
+            BasicTextField(
                 value = bodyValue,
                 onValueChange = { bodyValue = it },
                 modifier = Modifier.fillMaxWidth().weight(1f)
+                    .padding(horizontal = 4.dp)
+                    .verticalScroll(rememberScrollState())
                     .focusRequester(bodyFocus),
-                placeholder = {
-                    Text(
-                        "Mulai menulis…\n\n# Judul bagian\n" +
-                            "- [ ] checklist\n[[Knote lain]] · #tag\n\n" +
-                            "Mode Baca menampilkan hasilnya rapi tanpa simbol."
-                    )
-                },
                 textStyle = MaterialTheme.typography.bodyLarge.copy(
-                    lineHeight = MaterialTheme.typography.bodyLarge.fontSize * 1.55f
+                    lineHeight = MaterialTheme.typography.bodyLarge.fontSize * 1.55f,
+                    color = MaterialTheme.colorScheme.onSurface
                 ),
-                shape = RoundedCornerShape(16.dp),
-                colors = OutlinedTextFieldDefaults.colors(
-                    unfocusedContainerColor =
-                        MaterialTheme.colorScheme.surfaceContainerLowest,
-                    focusedContainerColor =
-                        MaterialTheme.colorScheme.surfaceContainerLowest,
-                    unfocusedBorderColor =
-                        MaterialTheme.colorScheme.outlineVariant,
-                    focusedBorderColor = MaterialTheme.colorScheme.primary
-                )
+                cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                decorationBox = { inner ->
+                    Box {
+                        if (bodyValue.text.isEmpty()) {
+                            Text(
+                                "Mulai menulis…\n\n# Judul bagian\n" +
+                                    "- [ ] checklist\n[[Knote lain]] · #tag\n\n" +
+                                    "Mode Baca menampilkan hasilnya rapi tanpa simbol.",
+                                style = MaterialTheme.typography.bodyLarge.copy(
+                                    lineHeight = MaterialTheme.typography.bodyLarge
+                                        .fontSize * 1.55f
+                                ),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    .copy(alpha = 0.6f)
+                            )
+                        }
+                        inner()
+                    }
+                }
             )
 
-            // Toolbar format nempel bawah (v2.0.7) dan naik
-            // mengikuti keyboard (v2.0.13): Surface dialog memakai
-            // imePadding + decorFitsSystemWindows=false, jadi
-            // kolom editor menyusut setinggi keyboard dan toolbar
-            // selalu tepat di atasnya — jempol tidak perlu naik,
-            // toolbar tidak tertutup keyboard lagi.
-            MarkdownToolbar { action ->
-                bodyValue = applyToolbarAction(bodyValue, action)
-            }
+            MarkdownToolbar(
+                onAction = { action ->
+                    bodyValue = applyToolbarAction(bodyValue, action)
+                },
+                onAttachImage = { launchPicker() },
+                onCamera = { launchCamera() }
+            )
         }
 
         // v2.0.7: tidak ada tombol Simpan — autosave yang kerja.
@@ -3026,6 +3158,57 @@ private fun NoteEditor(
                     shape = RoundedCornerShape(16.dp)
                 ) {
                     Text("Hapus permanen", color = MaterialTheme.colorScheme.error)
+                }
+            }
+        }
+    }
+
+    // Preview fullscreen lampiran: cubit buat zoom, geser buat pan.
+    fullscreenAttachment?.let { attachment ->
+        val fullBitmap = rememberNoteBitmap(attachment.fileName, maxSide = 2048)
+        var zoom by remember(attachment.fileName) { mutableFloatStateOf(1f) }
+        var pan by remember(attachment.fileName) { mutableStateOf(Offset.Zero) }
+        androidx.compose.ui.window.Dialog(
+            onDismissRequest = { fullscreenAttachment = null },
+            properties = androidx.compose.ui.window.DialogProperties(
+                usePlatformDefaultWidth = false
+            )
+        ) {
+            Box(
+                Modifier.fillMaxSize().background(Color.Black)
+                    .clickable { fullscreenAttachment = null },
+                contentAlignment = Alignment.Center
+            ) {
+                if (fullBitmap != null) {
+                    Image(
+                        bitmap = fullBitmap,
+                        contentDescription = "Gambar lampiran fullscreen",
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier.fillMaxSize()
+                            .pointerInput(attachment.fileName) {
+                                detectTransformGestures { _, panChange, zoomChange, _ ->
+                                    zoom = (zoom * zoomChange).coerceIn(1f, 5f)
+                                    pan += panChange
+                                }
+                            }
+                            .graphicsLayer {
+                                scaleX = zoom
+                                scaleY = zoom
+                                translationX = pan.x
+                                translationY = pan.y
+                            }
+                    )
+                }
+                IconButton(
+                    onClick = { fullscreenAttachment = null },
+                    modifier = Modifier.align(Alignment.TopEnd).padding(12.dp)
+                ) {
+                    Icon(
+                        painterResource(R.drawable.ic_kadan_close),
+                        contentDescription = "Tutup preview",
+                        tint = Color.White,
+                        modifier = Modifier.size(26.dp)
+                    )
                 }
             }
         }
@@ -3238,10 +3421,10 @@ private fun NoteEditor(
                             .atTime(8, 0).atZone(NoteZone).toInstant().toEpochMilli()
                     }
                     KnoteFilterChip(
-                        label = if (imagePath.isBlank()) "Lampirkan gambar" else "Ganti gambar",
+                        label = "Tambah gambar (${attachments.size})",
                         selected = false,
                         icon = R.drawable.ic_kadan_visibility
-                    ) { imagePicker.launch("image/*") }
+                    ) { launchPicker() }
                 }
                 // Metadata rapi (v2.0.7): dibuat/diubah/kata/tautan.
                 HorizontalDivider(
@@ -3483,11 +3666,16 @@ private fun LinkRow(label: String, subtitle: String, exists: Boolean, onClick: (
 }
 
 private enum class ToolbarAction {
-    BOLD, ITALIC, STRIKETHROUGH, HEADING, BULLET, CHECKBOX, WIKILINK, TAG, CODE, QUOTE
+    BOLD, ITALIC, STRIKETHROUGH, HEADING, BULLET, NUMBERED, CHECKBOX,
+    WIKILINK, LINK, TAG, CODE, QUOTE
 }
 
 @Composable
-private fun MarkdownToolbar(onAction: (ToolbarAction) -> Unit) {
+private fun MarkdownToolbar(
+    onAction: (ToolbarAction) -> Unit,
+    onAttachImage: () -> Unit = {},
+    onCamera: () -> Unit = {}
+) {
     // Ikon hanya untuk aksi struktural; B/I/Coret tetap huruf
     // bergaya (lebih cepat dikenali daripada ikon generik).
     val items = listOf(
@@ -3496,8 +3684,10 @@ private fun MarkdownToolbar(onAction: (ToolbarAction) -> Unit) {
         Triple("Coret", ToolbarAction.STRIKETHROUGH, null),
         Triple("Judul", ToolbarAction.HEADING, R.drawable.ic_kadan_text),
         Triple("Daftar", ToolbarAction.BULLET, R.drawable.ic_kadan_layers),
+        Triple("Nomor", ToolbarAction.NUMBERED, R.drawable.ic_kadan_checklist),
         Triple("Checklist", ToolbarAction.CHECKBOX, R.drawable.ic_kadan_checklist),
         Triple("Tautan", ToolbarAction.WIKILINK, R.drawable.ic_kadan_graph),
+        Triple("Link", ToolbarAction.LINK, R.drawable.ic_kadan_arrow_forward),
         Triple("#Tag", ToolbarAction.TAG, R.drawable.ic_kadan_flag),
         Triple("Kode", ToolbarAction.CODE, null),
         Triple("Kutipan", ToolbarAction.QUOTE, R.drawable.ic_kadan_note)
@@ -3563,6 +3753,38 @@ private fun MarkdownToolbar(onAction: (ToolbarAction) -> Unit) {
                 }
             }
         }
+        listOf(
+            "Gambar" to onAttachImage,
+            "Kamera" to onCamera
+        ).forEach { (label, action) ->
+            Surface(
+                onClick = action,
+                shape = RoundedCornerShape(12.dp),
+                color = MaterialTheme.colorScheme.primaryContainer,
+                modifier = Modifier.heightIn(min = 42.dp)
+            ) {
+                Row(
+                    Modifier.padding(horizontal = 11.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                ) {
+                    Icon(
+                        painterResource(R.drawable.ic_kadan_visibility),
+                        contentDescription = label,
+                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Text(
+                        label,
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        maxLines = 1
+                    )
+                }
+            }
+        }
+
     }
 }
 
@@ -3615,6 +3837,8 @@ private fun applyToolbarAction(value: TextFieldValue, action: ToolbarAction): Te
         }
         ToolbarAction.HEADING -> linePrefix("## ", "Judul")
         ToolbarAction.BULLET -> linePrefix("- ", "poin")
+        ToolbarAction.NUMBERED -> linePrefix("1. ", "poin")
+        ToolbarAction.LINK -> wrapPair("[", "](https://)", "teks link")
         ToolbarAction.CHECKBOX -> linePrefix("- [ ] ", "tugas")
         ToolbarAction.QUOTE -> linePrefix("> ", "kutipan")
     }

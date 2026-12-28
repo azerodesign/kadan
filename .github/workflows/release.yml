@@ -71,16 +71,16 @@ jobs:
           fingerprint=$(sed -n 's/^.*certificate SHA-256 digest: //p' <<< "$certificates" | sort -u)
           test "$fingerprint" = 13c191350bfaa8f3dda238a327952a2552ceeca2c175374a323218bee6184c20
           metadata=$("$tools/aapt" dump badging "$apk")
-          grep -F "package: name='com.azerostudio.kadan' versionCode='70' versionName='3.2.1'" <<< "$metadata"
+          grep -F "package: name='com.azerostudio.kadan' versionCode='71' versionName='3.2.2'" <<< "$metadata"
       - name: Stage the verified universal APK
         run: |
           mkdir -p signed-candidate
-          cp app/build/outputs/apk/release/app-release.apk signed-candidate/Kadan-v3.2.1.apk
-          wc -c signed-candidate/Kadan-v3.2.1.apk
+          cp app/build/outputs/apk/release/app-release.apk signed-candidate/Kadan-v3.2.2.apk
+          wc -c signed-candidate/Kadan-v3.2.2.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: kadan-3.2.1-signed
-          path: signed-candidate/Kadan-v3.2.1.apk
+          name: kadan-3.2.2-signed
+          path: signed-candidate/Kadan-v3.2.2.apk
           if-no-files-found: error
 
 
@@ -100,11 +100,13 @@ jobs:
             asset: Kadan-v3.1.0.apk
           - baseline: v3.2.0
             asset: Kadan-v3.2.0.apk
+          - baseline: v3.2.1
+            asset: Kadan-v3.2.1.apk
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: kadan-3.2.1-signed
+          name: kadan-3.2.2-signed
           path: signed-candidate
       - name: Download official baseline
         env:
@@ -129,7 +131,7 @@ jobs:
           profile: Nexus 6
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           disable-animations: true
-          script: python3 .github/scripts/ember-upgrade-smoke.py baseline.apk signed-candidate/Kadan-v3.2.1.apk
+          script: python3 .github/scripts/ember-upgrade-smoke.py baseline.apk signed-candidate/Kadan-v3.2.2.apk
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -48,6 +48,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -102,6 +103,7 @@ internal fun KadanSettingsSheet(
     onOpenEmber: () -> Unit,
     onOpenNotes: () -> Unit,
     onOpenDataStructure: () -> Unit,
+    onOpenStreaks: () -> Unit = {},
     onDismiss: () -> Unit,
     tasks: List<com.azerostudio.kadan.data.Task> = emptyList(),
     reduceMotion: Boolean = false,
@@ -129,7 +131,25 @@ internal fun KadanSettingsSheet(
                 }
             }
 
-            SettingsEntrance(2, reduceMotion) { StreakCard(tasks, reduceMotion) }
+            // v3.2.2: statistik streak besar pindah ke halaman
+            // Streaks; di Settings cukup baris ringkas satu angka
+            // (sumber sama: computeStreak + ledger).
+            SettingsEntrance(2, reduceMotion) {
+                val context = androidx.compose.ui.platform.LocalContext.current
+                val prefs by androidx.compose.runtime.remember(context) {
+                    StreakPreferences.flow(context)
+                }.collectAsState(initial = StreakPrefs())
+                val info = androidx.compose.runtime.remember(tasks, prefs) {
+                    computeStreak(tasks, prefs)
+                }
+                SettingsNavRow(
+                    icon = R.drawable.ic_kadan_flame,
+                    title = "Streaks · ${info.current} hari",
+                    subtitle = "Heatmap aktivitas, milestone, dan freeze",
+                    reduceMotion = reduceMotion,
+                    onClick = onOpenStreaks
+                )
+            }
 
             // 2) TAMPILAN
             SettingsEntrance(3, reduceMotion) {
@@ -234,8 +254,8 @@ internal fun KadanSettingsSheet(
                                 color = MaterialTheme.colorScheme.outlineVariant
                             )
                             SettingsNavRow(
-                                R.drawable.ic_kadan_checklist, "Daftar tugas Ember",
-                                "Daftar tugas ringkas dengan tampilan Ember",
+                                R.drawable.ic_kadan_checklist, "Pratinjau Kadan Ember",
+                                "Lihat daftar tugas dalam tampilan baru",
                                 reduceMotion, onOpenEmber
                             )
                             SettingsNavRow(

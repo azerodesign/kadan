@@ -102,6 +102,7 @@ fun HomeScreen(
     val focusScreenRequested by viewModel.focusScreenRequested.collectAsState()
     val notes by viewModel.notes.collectAsState()
     val notesRequested by viewModel.notesRequested.collectAsState()
+    val streaksRequested by viewModel.streaksRequested.collectAsState()
     val customCategories by viewModel.customCategories.collectAsState()
     val noteTitleRequest by viewModel.noteTitleRequest.collectAsState()
     val context = LocalContext.current
@@ -154,13 +155,16 @@ fun HomeScreen(
                 (task.dueDate == todayEpoch && task.dueTimeMinutes?.let { it < nowMinutes } == true))
         }
     }
+    // v3.2.2 Next Task: tugas belum selesai paling relevan —
+    // yang jatuh tempo hari ini/telat paling awal dulu, kalau tidak
+    // ada baru yang akan datang paling dekat. Tidak pernah tugas
+    // yang sudah selesai / duplikat id.
     val nextTask = remember(tasks, todayEpoch, nowMinutes) {
-        tasks.asSequence()
-            .filterNot { it.isDone }
+        val unfinished = tasks.distinctBy { it.id }.filterNot { it.isDone }
             .map { it to ReminderScheduler.dueReminderTime(it) }
-            .filter { (_, reminderTime) -> !reminderTime.isBefore(now.withSecond(0).withNano(0)) }
-            .minByOrNull { (_, reminderTime) -> reminderTime }
-            ?.first
+            .sortedBy { (_, reminderTime) -> reminderTime }
+        (unfinished.firstOrNull { (task, _) -> task.dueDate <= todayEpoch }
+            ?: unfinished.firstOrNull())?.first
     }
 
     var page by rememberSaveable { mutableStateOf(DashboardPage.Home) }
@@ -171,6 +175,9 @@ fun HomeScreen(
     var showSettings by rememberSaveable { mutableStateOf(false) }
     var showDeviceInfo by rememberSaveable { mutableStateOf(false) }
     var showChat by rememberSaveable { mutableStateOf(false) }
+    var showStreaks by rememberSaveable { mutableStateOf(false) }
+    var knoteEditorOpen by remember { mutableStateOf(false) }
+    var celebrateTask by remember { mutableStateOf(false) }
     var notesStartNew by rememberSaveable { mutableStateOf(false) }
     var notesOpenTitle by rememberSaveable { mutableStateOf<String?>(null) }
     var showDataStructure by rememberSaveable { mutableStateOf(false) }
@@ -232,6 +239,13 @@ fun HomeScreen(
         }
     }
 
+    LaunchedEffect(streaksRequested) {
+        if (streaksRequested) {
+            showStreaks = true
+            viewModel.consumeStreaksRequest()
+        }
+    }
+
     // [[Judul]] di catatan tugas: buka Knote langsung ke knote itu.
     LaunchedEffect(noteTitleRequest) {
         val title = noteTitleRequest ?: return@LaunchedEffect
@@ -263,7 +277,7 @@ fun HomeScreen(
     }
     val visibleTasks = remember(tasks, page, todayEpoch, calendarDay, selectedCategory) {
         val dated = when (page) {
-            DashboardPage.Home -> tasks.filter { it.dueDate <= todayEpoch }
+            DashboardPage.Home -> tasks.filter { it.dueDate == todayEpoch }
             DashboardPage.Tasks -> tasks
             DashboardPage.Calendar -> tasks.filter { it.dueDate == calendarDay }
             DashboardPage.Knote, DashboardPage.Session -> emptyList()
@@ -367,7 +381,10 @@ fun HomeScreen(
                     totalTaskCount = tasks.size,
                     onOpenNoteLink = viewModel::requestNoteByTitle,
                     onOpenTask = viewModel::openEdit,
-                    onToggleTask = viewModel::toggleDone,
+                    onToggleTask = { task ->
+                        if (!task.isDone) celebrateTask = true
+                        viewModel.toggleDone(task)
+                    },
                     onFocusTask = { task ->
                         showFocus = true
                         if (session == null) {
@@ -379,6 +396,10 @@ fun HomeScreen(
                     onOpenEmber = openEmber,
                     allTasks = tasks,
                     reduceMotion = reduceMotion,
+                    onOpenStreaks = { showStreaks = true },
+                    // Editor Knote terbuka: swipe pager mati supaya
+                    // gesture tidak mengganggu menulis/seleksi teks.
+                    pagerScrollEnabled = !(page == DashboardPage.Knote && knoteEditorOpen),
                     knoteContent = {
                         NotesScreen(
                             notes = notes,
@@ -394,7 +415,10 @@ fun HomeScreen(
                                 notesOpenTitle = null
                             },
                             startWithNewNote = notesStartNew,
-                            openNoteTitle = notesOpenTitle
+                            openNoteTitle = notesOpenTitle,
+                            isActivePage = page == DashboardPage.Knote,
+                            onEditorOpenChange = { knoteEditorOpen = it },
+                            onImportNotes = viewModel::importNotes
                         )
                     },
                     sessionContent = {
@@ -447,6 +471,35 @@ fun HomeScreen(
         }
         }
 
+        if (celebrateTask) {
+            LaunchedEffect(Unit) {
+                delay(1_400)
+                celebrateTask = false
+            }
+            Box(
+                Modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center
+            ) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    KadanLottie(
+                        rawRes = com.azerostudio.kadan.R.raw.lottie_task_complete,
+                        fallbackIcon = com.azerostudio.kadan.R.drawable.ic_dashboard_check,
+                        contentDescription = "Tugas selesai",
+                        modifier = Modifier.height(120.dp).fillMaxWidth(0.4f),
+                        reduceMotion = reduceMotion,
+                        iterations = 1
+                    )
+                    androidx.compose.foundation.Image(
+                        painter = androidx.compose.ui.res.painterResource(
+                            com.azerostudio.kadan.R.drawable.kadan_pose_checklist
+                        ),
+                        contentDescription = null,
+                        modifier = Modifier.height(84.dp).fillMaxWidth(0.3f)
+                    )
+                }
+            }
+        }
+
         SnackbarHost(
             hostState = snackbar,
             modifier = Modifier
@@ -481,6 +534,10 @@ fun HomeScreen(
             onOpenDataStructure = {
                 showSettings = false
                 showDataStructure = true
+            },
+            onOpenStreaks = {
+                showSettings = false
+                showStreaks = true
             },
             onDismiss = { showSettings = false },
             reduceMotion = reduceMotion,
@@ -520,6 +577,18 @@ fun HomeScreen(
                 )
             },
             onBack = { showChat = false }
+        )
+    }
+
+    AnimatedVisibility(
+        visible = showStreaks,
+        enter = screenEnterTransition(reduceMotion),
+        exit = screenExitTransition(reduceMotion)
+    ) {
+        StreaksScreen(
+            tasks = tasks,
+            reduceMotion = reduceMotion,
+            onBack = { showStreaks = false }
         )
     }
 

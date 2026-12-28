@@ -25,8 +25,8 @@ android {
         applicationId = "com.azerostudio.kadan"
         minSdk = 26
         targetSdk = 34
-        versionCode = 70
-        versionName = "3.2.1"
+        versionCode = 71
+        versionName = "3.2.2"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -146,6 +146,8 @@ dependencies {
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.room.ktx)
     implementation(libs.androidx.datastore.preferences)
+    // v3.2.2: Lottie lokal (res/raw), tanpa streaming/WebView.
+    implementation("com.airbnb.android:lottie-compose:6.6.7")
     // No WorkManager in v1: reminders use AlarmManager (see ReminderScheduler.kt).
     ksp(libs.androidx.room.compiler)
 

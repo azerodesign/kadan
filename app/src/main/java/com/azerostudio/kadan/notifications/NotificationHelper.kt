@@ -44,6 +44,7 @@ object NotificationHelper {
     const val EXTRA_OPEN_FOCUS = "kadan_open_focus"
     const val EXTRA_TASK_ID = "kadan_task_id"
     const val EXTRA_OPEN_NOTES = "kadan_open_notes"
+    const val EXTRA_OPEN_STREAKS = "kadan_open_streaks"
 
     // Royal blue v1.6.0 (sama dengan primary di ui/theme/Color.kt).
     private const val EMBER = 0xFFF47732.toInt()

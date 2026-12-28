@@ -32,27 +32,33 @@ internal fun KadanUpdateCard(onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
         icon = {
-            DownsampledImage(
-                resId = R.drawable.kadan_brand_logo,
-                contentDescription = "Logo Kadan Ember",
-                modifier = Modifier.size(52.dp).clip(RoundedCornerShape(14.dp)),
-                targetPx = 192
-            )
+            Box(
+                Modifier.size(46.dp).clip(RoundedCornerShape(14.dp))
+                    .background(MaterialTheme.colorScheme.primaryContainer),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_kadan_notifications),
+                    contentDescription = null,
+                    modifier = Modifier.size(26.dp),
+                    tint = MaterialTheme.colorScheme.onPrimaryContainer
+                )
+            }
         },
         title = { Text("Kadan v${BuildConfig.VERSION_NAME}", fontWeight = FontWeight.ExtraBold) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    "Ember Refinement: Home lebih ringkas, swipe antarhalaman mengikuti jari, dan Mode Chat makin natural — tetap offline.",
+                    "Navigasi swipe diperbaiki, Knote dirombak, dan ada halaman Streaks baru dengan heatmap aktivitasmu.",
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 UpdateRow(
-                    R.drawable.ic_kadan_checklist,
-                    "Home 3 bagian",
-                    "Ringkasan hari ini, tugas berikutnya, dan timeline kronologis dengan checkbox. Tidak ada info berulang; statistik Knote pindah ke halaman Knote."
+                    R.drawable.ic_kadan_flame,
+                    "Halaman Streaks + heatmap",
+                    "Ketuk indikator streak di Home: api animasi, heatmap kontribusi 12 minggu/setahun dari data aslimu, milestone 7-365 hari, dan Streak Freeze. Ada juga widget heatmap 4x2 baru."
                 )
-                UpdateRow(R.drawable.ic_kadan_chat, "Swipe fluid + Mode Chat", "Geser Home, Semua tugas, Kalender, Knote, dan Sesi fokus mengikuti jari. Mode Chat offline rule-based: draft interaktif, klarifikasi jam ambigu (pagi/malam), riwayat lokal.")
-                UpdateRow(R.drawable.ic_kadan_flame, "Streak konsisten", "Indikator streak Home dan kartu streak memakai satu sumber kebenaran yang sama. Data lama tetap utuh, update tanpa uninstall.")
+                UpdateRow(R.drawable.ic_kadan_note, "Knote baru", "Editor menulis natural tanpa kotak formulir, banyak gambar dalam satu knote (Photo Picker/kamera, tersimpan offline), preview fullscreen, dan backup/restore ZIP beserta lampiran.")
+                UpdateRow(R.drawable.ic_dashboard_check, "Swipe yang bener", "Geser Home-Tasks-Calendar-Knote-Session sekarang selalu membuka halaman yang benar, navbar sinkron, dan maskot Kadan berganti pose sesuai halaman.")
             }
         },
         confirmButton = {

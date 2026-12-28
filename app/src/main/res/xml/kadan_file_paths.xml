@@ -3,5 +3,6 @@
     <cache-path name="updates" path="updates/" />
     <!-- v2.0.0: ekspor knote .md/.txt dibagikan lewat FileProvider. -->
     <cache-path name="knote_export" path="knote_export/" />
+    <cache-path name="knote_camera" path="knote_camera/" />
     <files-path name="knote_images" path="knote_images/" />
 </paths>

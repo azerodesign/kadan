@@ -259,6 +259,17 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/kadan_widget_progress_info" />
         </receiver>
+        <receiver
+            android:name=".widget.HeatmapWidgetProvider"
+            android:label="Kadan — Heatmap Streak"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/kadan_widget_heatmap_info" />
+        </receiver>
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"

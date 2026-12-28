@@ -45,37 +45,31 @@ PY
 
 echo "== lewati onboarding (best-effort) =="
 # Tombol Lanjut di bawah fold (onboarding bisa di-scroll): swipe dulu.
-for i in 1 2 3 4 5; do
-  if tap_text "Nanti saja" "Lanjut" "Mulai"; then sleep 3; break; fi
+for i in 1 2 3; do
+  if tap_text "Nanti saja" "Lanjut" "Mulai"; then break; fi
   adb shell input swipe 720 2000 720 700 300
-  sleep 2
+  sleep 1
 done
 sleep 4
 # Dialog catatan rilis ("Mulai pakai Kadan") muncul di atas Home.
 if tap_text "Mulai pakai Kadan"; then sleep 3; fi
 adb exec-out screencap -p > emulator-screenshots/02-home.png
 
-echo "== swipe pager 5 halaman (best-effort, bukti v3.2.1) =="
-# Pager Compose butuh animator scale normal untuk settle sesudah fling;
-# emulator-runner mematikannya (disable-animations) untuk stabilitas tap.
-adb shell settings put global window_animation_scale 1.0
-adb shell settings put global transition_animation_scale 1.0
-adb shell settings put global animator_duration_scale 1.0
-# Dari Home: geser kiri berurutan Tasks -> Calendar -> Knote -> Session.
-# Swipe horizontal di tengah layar; pager mengikuti jari + snap.
-for shot in 04-swipe-tasks 05-swipe-calendar 06-swipe-knote 07-swipe-session; do
-  adb shell input swipe 1250 1280 150 1280 800
+echo "== swipe Tasks -> Calendar -> Knote (best-effort) =="
+adb shell input swipe 900 1200 180 1200 300; sleep 3
+adb exec-out screencap -p > emulator-screenshots/04-swipe-tasks.png
+adb shell input swipe 900 1200 180 1200 300; sleep 3
+adb exec-out screencap -p > emulator-screenshots/05-swipe-calendar.png
+adb shell input swipe 900 1200 180 1200 300; sleep 3
+adb exec-out screencap -p > emulator-screenshots/06-swipe-knote.png
+adb shell input swipe 900 1200 180 1200 300; sleep 3
+adb exec-out screencap -p > emulator-screenshots/07-swipe-session.png
+# Balik ke Home lalu buka Streaks dari indikator streak.
+for i in 1 2 3 4; do adb shell input swipe 180 1200 900 1200 300; sleep 2; done
+if tap_text "🔥 0 hari ›" "0 hari"; then
   sleep 3
-  adb exec-out screencap -p > "emulator-screenshots/$shot.png"
-done
-# Kembali ke Home lewat navbar untuk screenshot Knote tap di bawah.
-tap_text "Home" || true
-sleep 2
-
-echo "== buka Knote (best-effort) =="
-if tap_text "Knote"; then
-  sleep 4
-  adb exec-out screencap -p > emulator-screenshots/03-knote.png
+  adb exec-out screencap -p > emulator-screenshots/08-streaks.png
+  adb shell input keyevent 4; sleep 2
 fi
 
 echo "== verifikasi foreground =="

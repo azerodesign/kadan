@@ -467,11 +467,26 @@ fun FocusSessionScreen(
                                         .fillMaxWidth()
                                         .padding(horizontal = 28.dp)
                                 ) {
-                                    KadanCat(
-                                        variant = KadanCatVariant.FOCUS,
+                                    // Maskot kontekstual v3.2.2: fokus =
+                                    // headphone, jeda = istirahat kopi,
+                                    // selesai = selebrasi, belum mulai = laptop.
+                                    Image(
+                                        painter = painterResource(
+                                            when (state) {
+                                                FocusUiState.Running ->
+                                                    R.drawable.kadan_pose_headphone
+                                                FocusUiState.Paused ->
+                                                    R.drawable.kadan_pose_coffee
+                                                FocusUiState.Finished ->
+                                                    R.drawable.kadan_pose_celebration
+                                                FocusUiState.NotStarted ->
+                                                    R.drawable.kadan_pose_laptop
+                                            }
+                                        ),
+                                        contentDescription = "Maskot Kadan sesi fokus",
                                         modifier = Modifier
                                             .padding(bottom = 4.dp)
-                                            .size(46.dp)
+                                            .size(54.dp)
                                     )
                                     Text(
                                         text = stateLabel,

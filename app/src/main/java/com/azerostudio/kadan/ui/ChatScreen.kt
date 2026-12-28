@@ -211,7 +211,7 @@ internal fun ChatScreen(
                     tint = MaterialTheme.colorScheme.onSurface
                 )
             }
-            KadanCat(variant = kadanCatForNow(), modifier = Modifier.size(42.dp))
+            androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(com.azerostudio.kadan.R.drawable.kadan_pose_thinking), contentDescription = "Maskot Kadan berpikir", modifier = Modifier.size(46.dp))
             Column(Modifier.padding(start = 11.dp)) {
                 Text(
                     "Mode chat",
@@ -233,7 +233,7 @@ internal fun ChatScreen(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center
             ) {
-                KadanCat(variant = kadanCatForNow(), modifier = Modifier.size(84.dp))
+                androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(com.azerostudio.kadan.R.drawable.kadan_pose_thinking), contentDescription = null, modifier = Modifier.size(92.dp))
                 Spacer(Modifier.height(14.dp))
                 Text(
                     "Ngobrol aja, aku yang catat.",

@@ -4,9 +4,6 @@ import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.test.SemanticsMatcher
 import com.github.takahirom.roborazzi.captureRoboImage
 import androidx.compose.ui.test.isRoot
-import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.junit4.createComposeRule
 import com.azerostudio.kadan.data.CustomCategory
 import com.azerostudio.kadan.data.CustomCategoryDao
@@ -17,16 +14,12 @@ import com.azerostudio.kadan.data.NoteRepository
 import com.azerostudio.kadan.data.Task
 import com.azerostudio.kadan.data.TaskDao
 import com.azerostudio.kadan.data.TaskRepository
-import com.azerostudio.kadan.focus.FocusSessions
 import com.azerostudio.kadan.ui.AccessOnboarding
-import com.azerostudio.kadan.ui.CaptureSheet
-import com.azerostudio.kadan.ui.ChatScreen
-import com.azerostudio.kadan.ui.FocusSessionScreen
-import com.azerostudio.kadan.ui.KadanSettingsSheet
 import com.azerostudio.kadan.ui.HomeScreen
 import com.azerostudio.kadan.ui.SavedReminderDialog
 import com.azerostudio.kadan.ui.savedReminderInfo
 import com.azerostudio.kadan.ui.KadanViewModel
+import com.azerostudio.kadan.ui.StreaksScreen
 import com.azerostudio.kadan.ui.notes.NotesScreen
 import com.azerostudio.kadan.ui.theme.KadanTheme
 import com.azerostudio.kadan.ui.theme.ThemeMode
@@ -281,109 +274,45 @@ class ScreenshotTest {
         captureLargestRoot("knote-list.png")
     }
 
-    /** v3.2.1: Mode Chat kosong (maskot Ember + chip contoh). */
     @Test
-    fun modeChat() {
+    fun knoteEditor() {
         compose.mainClock.autoAdvance = false
         compose.setContent {
             KadanTheme(darkTheme = true) {
-                ChatScreen(
-                    tasks = sampleTasks,
-                    customCategoryLabels = emptyList(),
-                    onSaveDraft = { _, _ -> },
-                    onBack = {}
+                NotesScreen(
+                    notes = sampleNotes,
+                    onCreateNote = { _, _, onCreated -> onCreated(99) },
+                    onSaveNote = { _, _, _ -> },
+                    onTogglePinned = {},
+                    onDeleteNote = {},
+                    onUpdateNote = {},
+                    onDuplicateNote = { _, _, onCreated -> onCreated(100) },
+                    onBack = {},
+                    openNoteTitle = "Ide proyek"
                 )
             }
         }
-        captureLargestRoot("mode-chat.png")
+        captureLargestRoot("knote-editor.png")
     }
 
-    /** v3.2.1: sheet Tambah Tugas minimal editor. */
     @Test
-    fun tambahTugas() {
+    fun streaksPage() {
         compose.mainClock.autoAdvance = false
+        val doneTasks = (0..9).map { offset ->
+            val at = LocalDate.now().minusDays(offset.toLong())
+                .atTime(10, 0).atZone(java.time.ZoneId.of("Asia/Jakarta"))
+                .toInstant().toEpochMilli()
+            Task(
+                id = 100L + offset, title = "Selesai $offset", category = "PR",
+                dueDate = today - offset, isDone = true, completedAt = at,
+                createdAt = offset.toLong()
+            )
+        }
         compose.setContent {
             KadanTheme(darkTheme = true) {
-                CaptureSheet(
-                    initialCategoryLabel = "PR",
-                    editingTask = null,
-                    onDismiss = {},
-                    onSave = { _, _, _, _, _, _, _, _, _ -> },
-                    onDelete = {}
-                )
+                StreaksScreen(tasks = doneTasks, onBack = {})
             }
         }
-        captureLargestRoot("tambah-tugas.png")
-    }
-
-    /** v3.2.1: Kadan Session / Fokus. */
-    @Test
-    fun kadanSession() {
-        compose.mainClock.autoAdvance = false
-        compose.setContent {
-            KadanTheme(darkTheme = true) {
-                FocusSessionScreen(
-                    task = sampleTasks.first(),
-                    tasksCount = sampleTasks.size
-                )
-            }
-        }
-        captureLargestRoot("kadan-session.png")
-    }
-
-    /** v3.2.1: Pengaturan (logo Ember di kartu Tentang). */
-    @Test
-    fun pengaturan() {
-        compose.mainClock.autoAdvance = false
-        val context = androidx.test.core.app.ApplicationProvider
-            .getApplicationContext<android.content.Context>()
-        compose.setContent {
-            KadanTheme(darkTheme = true) {
-                KadanSettingsSheet(
-                    themeMode = ThemeMode.DARK,
-                    onThemeModeChange = {},
-                    sessions = FocusSessions.get(context),
-                    exactAlarmGranted = true,
-                    onOpenExactAlarmSettings = {},
-                    onOpenNotificationSettings = {},
-                    onOpenDeviceInfo = {},
-                    onOpenEmber = {},
-                    onOpenNotes = {},
-                    onOpenDataStructure = {},
-                    onDismiss = {},
-                    tasks = sampleTasks
-                )
-            }
-        }
-        captureLargestRoot("pengaturan.png")
-    }
-
-    /** v3.2.1: swipe kiri Home -> Semua tugas (pager mengikuti jari). */
-    @Test
-    fun homeSwipeKeTasks() {
-        compose.mainClock.autoAdvance = false
-        compose.setContent {
-            KadanTheme(darkTheme = true) {
-                HomeScreen(
-                    viewModel = fakeViewModel(),
-                    onOpenExactAlarmSettings = {},
-                    onOpenNotificationSettings = {},
-                    exactAlarmGranted = true,
-                    themeMode = ThemeMode.DARK,
-                    darkTheme = true,
-                    showReleaseNotes = false,
-                    onThemeModeChange = {},
-                    onDismissReleaseNotes = {}
-                )
-            }
-        }
-        compose.mainClock.advanceTimeBy(1_000)
-        compose.onAllNodes(isRoot(), useUnmergedTree = true)[0]
-            .performTouchInput { swipeLeft() }
-        compose.mainClock.advanceTimeBy(2_000)
-        val nodes = compose.onAllNodesWithText("Daftar tugas")
-            .fetchSemanticsNodes()
-        assertTrue("swipe tidak sampai halaman Semua tugas", nodes.isNotEmpty())
-        captureLargestRoot("swipe-tasks.png")
+        captureLargestRoot("streaks.png")
     }
 }

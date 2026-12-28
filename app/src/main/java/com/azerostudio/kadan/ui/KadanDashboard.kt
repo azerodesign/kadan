@@ -64,6 +64,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -110,6 +111,7 @@ import com.azerostudio.kadan.ui.theme.LightDashboardColors
 import com.azerostudio.kadan.ui.theme.pageEnterTransition
 import com.azerostudio.kadan.ui.theme.pageExitTransition
 import com.azerostudio.kadan.ui.theme.pressScale
+import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
@@ -163,31 +165,29 @@ internal fun KadanDashboard(
     allTasks: List<Task> = todayTasks,
     reduceMotion: Boolean = false,
     knoteContent: @Composable () -> Unit = {},
-    sessionContent: @Composable () -> Unit = {}
+    sessionContent: @Composable () -> Unit = {},
+    onOpenStreaks: () -> Unit = {},
+    pagerScrollEnabled: Boolean = true
 ) {
     val colors = if (darkTheme) DarkDashboardColors else LightDashboardColors
     var showCompleted by rememberSaveable { mutableStateOf(false) }
-    var showStreakDetail by rememberSaveable { mutableStateOf(false) }
 
-    // v3.2.1 fluid swipe: HorizontalPager native 5 halaman
-    // (Home/Tasks/Calendar/Knote/Session) — halaman mengikuti jari
-    // real-time, velocity snapping + cancellation dari pager,
-    // state/scroll tiap halaman dipertahankan pager.
+    // v3.2.2 SATU sumber state navigasi: pagerState. Navbar membaca
+    // pagerState.currentPage (sinkron real-time saat swipe), klik
+    // navbar menganimasikan pager, dan `page` dari parent hanya
+    // permintaan eksternal (deep link/back/widget). lastNotified
+    // membedakan permintaan eksternal dari notifikasi pager sendiri
+    // supaya tidak ada perpindahan ganda / route mismatch.
+    // Urutan tetap: Home-Tasks-Calendar-Knote-Session (enum).
     val pagerState = rememberPagerState(initialPage = page.ordinal) {
         DashboardPage.entries.size
     }
-    val dashboardContext = LocalContext.current
+    val pagerScope = rememberCoroutineScope()
+    var lastNotified by remember { mutableStateOf(page) }
     LaunchedEffect(page) {
-        if (pagerState.currentPage != page.ordinal && !pagerState.isScrollInProgress) {
-            // Animasi sistem mati (skala 0) bisa bikin animateScrollToPage
-            // tidak pernah settle; lompat langsung supaya navbar tetap jalan.
-            val animatorScale = android.provider.Settings.Global.getFloat(
-                dashboardContext.contentResolver,
-                android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f
-            )
-            if (reduceMotion || animatorScale == 0f) {
-                pagerState.scrollToPage(page.ordinal)
-            } else {
+        if (page != lastNotified) {
+            lastNotified = page
+            if (pagerState.settledPage != page.ordinal) {
                 pagerState.animateScrollToPage(page.ordinal)
             }
         }
@@ -195,7 +195,10 @@ internal fun KadanDashboard(
     LaunchedEffect(pagerState) {
         snapshotFlow { pagerState.settledPage }.collect { settled ->
             val destination = DashboardPage.entries[settled]
-            if (destination != page) onChangePage(destination)
+            if (destination != lastNotified) {
+                lastNotified = destination
+                onChangePage(destination)
+            }
         }
     }
 
@@ -210,7 +213,11 @@ internal fun KadanDashboard(
                 HorizontalPager(
                     state = pagerState,
                     modifier = Modifier.weight(1f),
-                    beyondViewportPageCount = 2,
+                    // 1 saja: halaman tetangga siap digeser tanpa
+                    // meng-compose halaman jauh (dulu 2 membuat
+                    // Knote ikut hidup saat masih di Calendar).
+                    beyondViewportPageCount = 1,
+                    userScrollEnabled = pagerScrollEnabled,
                     key = { it }
                 ) { pageIndex ->
                     val currentPage = DashboardPage.entries[pageIndex]
@@ -219,14 +226,19 @@ internal fun KadanDashboard(
                         DashboardPage.Session -> sessionContent()
                         else -> {
                             val pageTasks = remember(allTasks, currentPage, today, calendarDate, selectedCategory) {
+                                // v3.2.2 Home timeline: hanya tanggal
+                                // hari ini, tanpa duplikat id; progres
+                                // DailyOverview memakai himpunan yang sama.
                                 val dated = when (currentPage) {
                                     DashboardPage.Home ->
-                                        allTasks.filter { it.dueDate <= today.toEpochDay() }
+                                        allTasks.filter {
+                                            it.dueDate == today.toEpochDay()
+                                        }
                                     DashboardPage.Tasks -> allTasks
                                     DashboardPage.Calendar ->
                                         allTasks.filter { it.dueDate == calendarDate.toEpochDay() }
                                     else -> emptyList()
-                                }
+                                }.distinctBy { it.id }
                                 dated.filter {
                                     selectedCategory == null || it.category == selectedCategory
                                 }
@@ -256,19 +268,9 @@ internal fun KadanDashboard(
                                                 completed = todayTasks.count { it.isDone },
                                                 total = todayTasks.size,
                                                 allTasks = allTasks,
-                                                streakExpanded = showStreakDetail,
-                                                onToggleStreak = {
-                                                    showStreakDetail = !showStreakDetail
-                                                },
+                                                onOpenStreaks = onOpenStreaks,
                                                 reduceMotion = reduceMotion
                                             )
-                                        }
-                                        if (showStreakDetail && totalTaskCount > 0) {
-                                            item {
-                                                Box(Modifier.padding(bottom = 8.dp)) {
-                                                    StreakCard(allTasks, reduceMotion)
-                                                }
-                                            }
                                         }
                                         item {
                                             ReminderCard(
@@ -277,19 +279,13 @@ internal fun KadanDashboard(
                                                 showAddAction = totalTaskCount > 0
                                             )
                                         }
-                                        // Tugas berikutnya sudah tampil di
-                                        // kartu Next Task — timeline tidak
-                                        // mengulang tugas yang sama.
-                                        val timelineTasks = pageTasks.filterNot {
-                                            it.id == nextTask?.id
-                                        }
-                                        if (timelineTasks.isNotEmpty()) {
+                                        if (pageTasks.isNotEmpty()) {
                                             item {
                                                 TimelineSection(
-                                                    timelineTasks, onOpenTask, onToggleTask
+                                                    pageTasks, onOpenTask, onToggleTask
                                                 )
                                             }
-                                        } else if (pageTasks.isEmpty()) {
+                                        } else {
                                             item {
                                                 EmptyTasksCard(
                                                     firstTask = totalTaskCount == 0,
@@ -421,9 +417,24 @@ internal fun KadanDashboard(
                 }
 
                 DashboardNavigation(
-                    page, onChangePage, onAddTask, onOpenFocus, onOpenNotes, reduceMotion,
-                    pagerPosition = pagerState.currentPage +
-                        pagerState.currentPageOffsetFraction
+                    page = DashboardPage.entries[pagerState.currentPage],
+                    onChangePage = { destination ->
+                        pagerScope.launch {
+                            pagerState.animateScrollToPage(destination.ordinal)
+                        }
+                    },
+                    onAddTask = onAddTask,
+                    onOpenFocus = {
+                        pagerScope.launch {
+                            pagerState.animateScrollToPage(DashboardPage.Session.ordinal)
+                        }
+                    },
+                    onOpenNotes = {
+                        pagerScope.launch {
+                            pagerState.animateScrollToPage(DashboardPage.Knote.ordinal)
+                        }
+                    },
+                    reduceMotion = reduceMotion
                 )
             }
         }
@@ -443,8 +454,7 @@ private fun DailyOverview(
     completed: Int,
     total: Int,
     allTasks: List<Task>,
-    streakExpanded: Boolean,
-    onToggleStreak: () -> Unit,
+    onOpenStreaks: () -> Unit,
     reduceMotion: Boolean = false
 ) {
     val colors = DashboardPalette.current
@@ -470,10 +480,10 @@ private fun DailyOverview(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Image(
-            painter = painterResource(R.drawable.kadan_mascot_primary),
-            contentDescription = "Maskot Ember Kadan",
-            contentScale = ContentScale.Crop,
-            modifier = Modifier.size(56.dp).clip(CircleShape)
+            painter = painterResource(R.drawable.kadan_pose_waving),
+            contentDescription = "Maskot Kadan melambai",
+            contentScale = ContentScale.Fit,
+            modifier = Modifier.size(62.dp)
         )
         Column(Modifier.weight(1f)) {
             DashboardText(greeting, 24, FontWeight.ExtraBold)
@@ -489,13 +499,13 @@ private fun DailyOverview(
                     13, FontWeight.Bold
                 )
                 Surface(
-                    onClick = onToggleStreak,
+                    onClick = onOpenStreaks,
                     shape = CircleShape,
                     color = colors.panel,
                     modifier = Modifier.heightIn(min = 28.dp)
                 ) {
                     DashboardText(
-                        "🔥 $streak hari" + if (streakExpanded) " ▴" else " ▾",
+                        "🔥 $streak hari ›",
                         12, FontWeight.ExtraBold, colors.accent,
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
                     )
@@ -534,10 +544,10 @@ private fun DashboardHeader(onOpenSettings: () -> Unit, onOpenNotes: () -> Unit,
             // latar gelap bawaannya dipotong lingkaran agar menyatu
             // dengan header terang maupun gelap.
             Image(
-                painter = painterResource(R.drawable.kadan_mascot_primary),
+                painter = painterResource(R.drawable.kadan_pose_waving),
                 contentDescription = "Maskot Kadan",
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.size(40.dp).clip(CircleShape)
+                contentScale = ContentScale.Fit,
+                modifier = Modifier.size(42.dp)
             )
         }
         DashboardText("Kadan", 21, FontWeight.ExtraBold, modifier = Modifier.weight(1f))
@@ -665,13 +675,12 @@ private fun EmptyTasksCard(firstTask: Boolean, shape: RoundedCornerShape, onAddT
         ) {
             Image(
                 painter = painterResource(
-                    if (firstTask) R.drawable.kadan_mascot_empty_state
-                    else R.drawable.kadan_mascot_success
+                    if (firstTask) R.drawable.kadan_pose_waving
+                    else R.drawable.kadan_pose_celebration
                 ),
                 contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.size(if (firstTask) 96.dp else 64.dp)
-                    .clip(RoundedCornerShape(20.dp))
+                contentScale = ContentScale.Fit,
+                modifier = Modifier.size(if (firstTask) 96.dp else 72.dp)
             )
             DashboardText(
                 if (firstTask) "Belum ada tugas" else "Tidak ada tugas aktif.",
@@ -817,6 +826,14 @@ private fun TaskSectionHeader(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
+        if (page == DashboardPage.Tasks) {
+            Image(
+                painter = painterResource(R.drawable.kadan_pose_checklist),
+                contentDescription = "Maskot Kadan dengan checklist",
+                contentScale = ContentScale.Fit,
+                modifier = Modifier.size(44.dp)
+            )
+        }
         DashboardText(
             text = if (page == DashboardPage.Calendar) "Tugas terjadwal" else "Daftar tugas",
             size = 19,
@@ -1081,13 +1098,8 @@ private fun DashboardNavigation(
     onAddTask: () -> Unit,
     onOpenFocus: () -> Unit,
     onOpenNotes: () -> Unit,
-    reduceMotion: Boolean = false,
-    // Posisi pager real-time (halaman + fraksi geser): navbar
-    // mengikuti jari, bukan cuma berubah sesudah halaman settle.
-    pagerPosition: Float = page.ordinal.toFloat()
+    reduceMotion: Boolean = false
 ) {
-    fun selectionOf(destination: DashboardPage): Float =
-        (1f - kotlin.math.abs(pagerPosition - destination.ordinal)).coerceIn(0f, 1f)
     Box(Modifier.fillMaxWidth().padding(bottom = 6.dp)) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 14.dp, bottom = 14.dp)
@@ -1103,31 +1115,26 @@ private fun DashboardNavigation(
             // lebih lebar (dulu label kepotong "Ho..."), dan spacer tengah
             // dilebarkan supaya FAB + tidak nabrak ikon kalender.
             NavigationItem(
-                kadanCatForNow().resId, "Home", page == DashboardPage.Home,
-                Modifier.weight(1.9f), showLabel = true, isMascot = true, reduceMotion = reduceMotion,
-                selection = selectionOf(DashboardPage.Home)
+                R.drawable.kadan_pose_waving, "Home", page == DashboardPage.Home,
+                Modifier.weight(1.9f), showLabel = true, isMascot = true, reduceMotion = reduceMotion
             ) { onChangePage(DashboardPage.Home) }
             NavigationItem(
-                R.drawable.ic_kadan_checklist, "Semua tugas", page == DashboardPage.Tasks, Modifier.weight(0.75f), reduceMotion = reduceMotion,
-                selection = selectionOf(DashboardPage.Tasks)
+                R.drawable.ic_kadan_checklist, "Semua tugas", page == DashboardPage.Tasks, Modifier.weight(0.75f), reduceMotion = reduceMotion
             ) { onChangePage(DashboardPage.Tasks) }
 
             Box(Modifier.weight(1.3f))
 
             NavigationItem(
-                R.drawable.ic_dashboard_calendar_today, "Kalender", page == DashboardPage.Calendar, Modifier.weight(0.85f), reduceMotion = reduceMotion,
-                selection = selectionOf(DashboardPage.Calendar)
+                R.drawable.ic_dashboard_calendar_today, "Kalender", page == DashboardPage.Calendar, Modifier.weight(0.85f), reduceMotion = reduceMotion
             ) { onChangePage(DashboardPage.Calendar) }
             NavigationItem(
                 R.drawable.ic_kadan_note, "Knote", page == DashboardPage.Knote,
-                Modifier.weight(0.85f), showLabel = true, reduceMotion = reduceMotion,
-                selection = selectionOf(DashboardPage.Knote)
+                Modifier.weight(0.85f), showLabel = true, reduceMotion = reduceMotion
             ) { onChangePage(DashboardPage.Knote) }
             NavigationItem(
                 R.drawable.ic_dashboard_timer, "Sesi fokus",
                 page == DashboardPage.Session, Modifier.weight(0.85f),
-                reduceMotion = reduceMotion,
-                selection = selectionOf(DashboardPage.Session)
+                reduceMotion = reduceMotion
             ) { onChangePage(DashboardPage.Session) }
         }
         AddTaskAction(onAddTask, Modifier.align(Alignment.TopCenter), reduceMotion)
@@ -1143,12 +1150,14 @@ private fun NavigationItem(
     showLabel: Boolean = false,
     isMascot: Boolean = false,
     reduceMotion: Boolean = false,
-    // 0..1 kedekatan halaman pager: pill + tint mengikuti jari.
-    selection: Float = if (selected) 1f else 0f,
     onClick: () -> Unit
 ) {
     val interaction = remember { MutableInteractionSource() }
-    val pillColor = DashboardIce.copy(alpha = selection)
+    val pillColor by animateColorAsState(
+        targetValue = if (selected) DashboardIce else Color.Transparent,
+        animationSpec = if (reduceMotion) tween(0) else tween(150),
+        label = "navPill"
+    )
     Box(modifier, contentAlignment = Alignment.Center) {
         Row(
             Modifier
@@ -1178,15 +1187,13 @@ private fun NavigationItem(
             } else {
                 DashboardIcon(
                     icon,
-                    androidx.compose.ui.graphics.lerp(
-                        DashboardIce, DashboardNavInk, selection
-                    ),
+                    if (selected) DashboardNavInk else DashboardIce,
                     if (!showLabel || !selected) label else null,
                     Modifier.size(22.dp)
                 )
             }
             AnimatedVisibility(
-                visible = showLabel && selection > 0.5f,
+                visible = showLabel && selected,
                 enter = if (reduceMotion) fadeIn(tween(0))
                 else fadeIn(tween(140)) + expandHorizontally(spring(dampingRatio = 0.9f, stiffness = 800f)),
                 exit = fadeOut(tween(100)) + shrinkHorizontally(tween(130))
