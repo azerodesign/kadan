@@ -25,6 +25,7 @@ jobs:
             tag: v3.2.3-snapshot.1
             run_id: 52325679337
             commit: 54020b36b5631c509d2c3d5255325b6e0adc535f
+            target_commitish: 54020b36b5631c509d2c3d5255325b6e0adc535f
             sha256: c54bafbb3fed308f14ea487666a63c77671ca84ebe1d97c88d2ba30355b3b093
             allow_create_tag: true
           - version_name: 3.2.3-snapshot.2
@@ -32,6 +33,7 @@ jobs:
             tag: v3.2.3-snapshot.2
             run_id: 52326237321
             commit: 4ed48f9cca29775a4773b561a2377375fe3e1963
+            target_commitish: ''
             sha256: 92be48ca9ebe35929d31d83ce8dfca322da898e19d6fc9e5065d6ce7fd35374f
             allow_create_tag: false
           - version_name: 3.2.3-snapshot.3
@@ -39,6 +41,7 @@ jobs:
             tag: v3.2.3-snapshot.3
             run_id: 52329102507
             commit: d26b75fbc588af3adaeb602d6efb4952537e68af
+            target_commitish: ''
             sha256: 57f39fc31dadb53e899217e10c26f95f851146f923edeb6be2157c4bd0cbc24b
             allow_create_tag: false
 
@@ -95,6 +98,7 @@ jobs:
           VERSION_NAME: ${{ matrix.version_name }}
           VERSION_CODE: ${{ matrix.version_code }}
           EXPECTED_COMMIT: ${{ matrix.commit }}
+          TARGET_COMMITISH: ${{ matrix.target_commitish }}
           EXPECTED_SHA256: ${{ matrix.sha256 }}
           ALLOW_CREATE_TAG: ${{ matrix.allow_create_tag }}
         run: |
@@ -142,12 +146,20 @@ jobs:
           - Signing certificate SHA-256: 13c191350bfaa8f3dda238a327952a2552ceeca2c175374a323218bee6184c20
           - Signed in-place upgrade matrix: all six baselines passed in CI run https://github.com/$GITHUB_REPOSITORY/actions/runs/${{ matrix.run_id }}
           NOTES
-            request_body="$(jq -n \
-              --arg tag "$TAG" \
-              --arg title "Kadan v$VERSION_NAME — Ember Polish Snapshot" \
-              --rawfile body "$notes_file" \
-              --arg target "$EXPECTED_COMMIT" \
-              '{tag_name:$tag,name:$title,body:$body,draft:true,prerelease:true,target_commitish:$target}')"
+            if [[ -n "$TARGET_COMMITISH" ]]; then
+              request_body="$(jq -n \
+                --arg tag "$TAG" \
+                --arg title "Kadan v$VERSION_NAME — Ember Polish Snapshot" \
+                --rawfile body "$notes_file" \
+                --arg target "$TARGET_COMMITISH" \
+                '{tag_name:$tag,name:$title,body:$body,draft:true,prerelease:true,target_commitish:$target}')"
+            else
+              request_body="$(jq -n \
+                --arg tag "$TAG" \
+                --arg title "Kadan v$VERSION_NAME — Ember Polish Snapshot" \
+                --rawfile body "$notes_file" \
+                '{tag_name:$tag,name:$title,body:$body,draft:true,prerelease:true}')"
+            fi
             http_status="$(curl --silent --show-error --request POST \
               --header "Accept: application/vnd.github+json" \
               --header "Authorization: Bearer $GH_TOKEN" \
