@@ -158,7 +158,8 @@ internal fun FeatureDemoPage(onBack: () -> Unit, reduceMotion: Boolean) {
         ) {
             OutlinedButton(onClick = onBack) { Text("Kembali") }
             Column(Modifier.padding(start = 12.dp)) {
-                Text("Pusat uji fitur", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                Text("Pusat uji fitur", style = MaterialTheme.typography.titleLarge,
+                    color = MaterialTheme.colorScheme.onBackground, fontWeight = FontWeight.Bold)
                 Text("Demo lokal · tidak menyimpan task", style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
