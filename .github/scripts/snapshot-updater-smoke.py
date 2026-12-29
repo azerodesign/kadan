@@ -63,6 +63,8 @@ def screenshot(name):
 def main(baseline):
     adb("root")
     adb("wait-for-device")
+    shell("wm", "size", "1080x1920")
+    shell("wm", "density", "360")
     adb("install", str(baseline))
     package = shell("dumpsys", "package", PACKAGE)
     assert re.search(r"\bversionCode=81\b", package), "Expected Snapshot 7"
