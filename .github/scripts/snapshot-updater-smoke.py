@@ -1,4 +1,4 @@
-"""Verify the published Snapshot channel from the signed Snapshot 7 app."""
+"""Verify the published Snapshot channel from the signed Snapshot 8 app."""
 
 import json
 import re
@@ -67,7 +67,7 @@ def main(baseline):
     shell("wm", "density", "360")
     adb("install", str(baseline))
     package = shell("dumpsys", "package", PACKAGE)
-    assert re.search(r"\bversionCode=81\b", package), "Expected Snapshot 7"
+    assert re.search(r"\bversionCode=82\b", package), "Expected Snapshot 8"
     # CI emulator only: allow the production app to hand its verified APK to
     # Android's normal Package Installer confirmation screen.
     shell("appops", "set", PACKAGE, "REQUEST_INSTALL_PACKAGES", "allow")
@@ -79,9 +79,9 @@ def main(baseline):
     find("Pembaruan Kadan", scroll=True)
     find("Snapshot", tap=True, scroll=True)
     time.sleep(4)
-    find("Ada v3.2.3-snapshot.8", timeout=60, scroll=True)
-    screenshot("snapshot-7-detected-8")
-    find("Update ke v3.2.3-snapshot.8", tap=True, timeout=55, scroll=True)
+    find("Ada v3.2.3-snapshot.9", timeout=60, scroll=True)
+    screenshot("snapshot-8-detected-9")
+    find("Update ke v3.2.3-snapshot.9", tap=True, timeout=55, scroll=True)
     # The app's updater downloads and verifies the official release APK, then
     # opens Android's installer. Confirm the regular update prompt on emulator.
     deadline = time.monotonic() + 100
@@ -104,12 +104,12 @@ def main(baseline):
     deadline = time.monotonic() + 90
     while time.monotonic() < deadline:
         package = shell("dumpsys", "package", PACKAGE)
-        if re.search(r"\bversionCode=82\b", package):
-            screenshot("snapshot-7-installed-8")
-            print("Snapshot 7 detected, downloaded, verified, and installed Snapshot 8 through Kadan updater.")
+        if re.search(r"\bversionCode=83\b", package):
+            screenshot("snapshot-8-installed-9")
+            print("Snapshot 8 detected, downloaded, verified, and installed Snapshot 9 through Kadan updater.")
             return
         time.sleep(2)
-    raise AssertionError("Kadan updater did not install Snapshot versionCode 82")
+    raise AssertionError("Kadan updater did not install Snapshot versionCode 83")
 
 
 if __name__ == "__main__":

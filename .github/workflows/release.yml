@@ -12,7 +12,7 @@ name: Kadan signed release
 
 on:
   push:
-    tags: ['v*', '!v3.2.3-snapshot.8']
+    tags: ['v*', '!v3.2.3-snapshot.8', '!v3.2.3-snapshot.9']
   workflow_dispatch:
     inputs:
       version_name:
@@ -91,7 +91,9 @@ jobs:
             # re-published snapshot.1 (73) still exceeds the old 72.
             base=73
             snap=$(sed -n 's/.*snapshot\.\([0-9]\+\).*/\1/p' <<< "$name")
-            if [[ "$name" == "3.2.3-snapshot.8" ]]; then
+            if [[ "$name" == "3.2.3-snapshot.9" ]]; then
+              code=83
+            elif [[ "$name" == "3.2.3-snapshot.8" ]]; then
               code=82
             elif [[ "$name" == "3.2.3-snapshot.7" ]]; then
               code=81
@@ -280,6 +282,8 @@ jobs:
             asset: Kadan-v3.2.1.apk
           - baseline: v3.2.2
             asset: Kadan-v3.2.2.apk
+          - baseline: v3.2.3-snapshot.8
+            asset: Kadan-v3.2.3-snapshot.8.apk
           - baseline: v3.2.3-snapshot.7
             asset: Kadan-v3.2.3-snapshot.7.apk
           - baseline: v3.2.3
@@ -324,9 +328,47 @@ jobs:
           if-no-files-found: warn
 
 
+  welcome:
+    needs: candidate
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [complete, skip]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: kadan-signed-apk
+          path: signed-candidate
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' |
+            sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Verify welcome flow and persisted completion
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: Nexus 6
+          emulator-options: -no-window -gpu lavapipe -noaudio -no-boot-anim -camera-back none
+          disable-animations: true
+          script: python3 .github/scripts/welcome-smoke.py signed-candidate/Kadan-v*.apk ${{ matrix.mode }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: welcome-evidence-${{ matrix.mode }}
+          path: welcome-evidence
+          if-no-files-found: warn
+
+
   publish:
     # Publish only after the signed candidate and every upgrade baseline pass.
-    needs: [candidate, upgrade]
+    needs: [candidate, upgrade, welcome]
     if: ${{ github.event_name == 'push' || inputs.publish }}
     runs-on: ubuntu-latest
     timeout-minutes: 15

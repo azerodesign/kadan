@@ -379,6 +379,43 @@ class ScreenshotTest {
     }
 
     @Test
+    fun welcomePages() {
+        val prefs = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
+            .getSharedPreferences("test_welcome_only", android.content.Context.MODE_PRIVATE)
+        prefs.edit().clear().commit()
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            KadanTheme(darkTheme = true) {
+                com.azerostudio.kadan.ui.EmberWelcome(prefs, ThemeMode.DARK, false, {}, {}, {})
+            }
+        }
+        for (page in 1..6) {
+            captureLargestRoot("welcome-$page.png")
+            if (page < 6) compose.onNodeWithText("Lanjut").performClick()
+        }
+        compose.onNodeWithText("Mulai pakai Kadan").assertExists()
+        compose.onNodeWithText("Lewati").assertExists()
+    }
+
+    @Test
+    @Config(qualifiers = "w320dp-h640dp")
+    fun compactWelcomeReducedMotion() {
+        val prefs = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
+            .getSharedPreferences("test_compact_welcome_only", android.content.Context.MODE_PRIVATE)
+        prefs.edit().putInt("welcome_step", 4).commit()
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            KadanTheme(darkTheme = false) {
+                com.azerostudio.kadan.ui.EmberWelcome(prefs, ThemeMode.LIGHT, true, {}, {}, {})
+            }
+        }
+        captureLargestRoot("welcome-small-light.png")
+        compose.onNodeWithText("Lanjut").performClick()
+        compose.mainClock.advanceTimeBy(200)
+        compose.onNodeWithText("Mulai pakai Kadan").assertExists()
+    }
+
+    @Test
     fun knoteList() {
         compose.mainClock.autoAdvance = false
         compose.setContent {

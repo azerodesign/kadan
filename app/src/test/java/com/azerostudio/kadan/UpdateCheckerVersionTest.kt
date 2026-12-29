@@ -12,6 +12,19 @@ import org.robolectric.RobolectricTestRunner
 
 @RunWith(RobolectricTestRunner::class)
 class UpdateCheckerVersionTest {
+    @Test fun snapshotNineEligibilityAndCodePrecedence() {
+        val tag = "3.2.3-snapshot.9"
+        val prior = "3.2.3-snapshot.8"
+        val notes = "Ember Refinement III\n- code=83\n"
+        assertTrue(UpdateChecker.eligible(tag, true, ReleaseChannel.SNAPSHOT))
+        assertFalse(UpdateChecker.eligible(tag, true, ReleaseChannel.RC))
+        assertFalse(UpdateChecker.eligible(tag, true, ReleaseChannel.STABLE))
+        assertTrue(UpdateChecker.advances(tag, notes, ReleaseChannel.SNAPSHOT, prior, 82))
+        assertFalse(UpdateChecker.advances("3.2.3", "- code=80", ReleaseChannel.SNAPSHOT, tag, 83))
+        assertFalse(UpdateChecker.advances("4.0.0", "- code=83", ReleaseChannel.STABLE, tag, 83))
+        assertFalse(UpdateChecker.advances("4.0.0", "", ReleaseChannel.STABLE, tag, 83))
+    }
+
     @Test fun snapshotEightEligibilityAndCodePrecedence() {
         val tag = "3.2.3-snapshot.8"
         val prior = "3.2.3-snapshot.7"

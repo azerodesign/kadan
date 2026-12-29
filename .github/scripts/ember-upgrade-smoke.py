@@ -163,7 +163,7 @@ def main(baseline, candidate):
     shell("wm", "density", "360")
     adb("install", str(baseline))
     baseline_version = re.search(r"\bversionCode=(\d+)", shell("dumpsys", "package", PACKAGE))
-    assert baseline_version and baseline_version[1] in ("63", "64", "68", "69", "70", "71", "72", "79", "80", "81")
+    assert baseline_version and baseline_version[1] in ("63", "64", "68", "69", "70", "71", "72", "79", "80", "81", "82")
     launch()
     maybe_find("Nanti saja", tap=True, timeout=24)
     # Historical installs vary: some show a second access-setup page after
@@ -247,7 +247,7 @@ def main(baseline, candidate):
     swipe_left(); find("Daftar tugas", exact=True); screenshot("swipe-tasks")
     swipe_left(); find("Tugas terjadwal", exact=True); screenshot("swipe-calendar")
     swipe_left(); find("Harian hari ini"); screenshot("swipe-knote")
-    if baseline_version[1] == "81":
+    if baseline_version[1] in ("81", "82"):
         shell("settings", "put", "secure", "show_ime_with_hard_keyboard", "1")
         find("Ember fixture note", tap=True, scroll=True)
         find("Mode Tulis", tap=True)
