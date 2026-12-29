@@ -442,10 +442,7 @@ jobs:
           feed_draft="$(jq -r 'if has("draft") then (.draft | tostring) else "missing" end' <<< "$latest")"
           feed_prerelease="$(jq -r 'if has("prerelease") then (.prerelease | tostring) else "missing" end' <<< "$latest")"
           echo "Feed latest tag=$feed_tag expected=$tag draft=$feed_draft prerelease=$feed_prerelease"
-          if [[ "$feed_tag" != "$tag" || "$feed_draft" != false || "$feed_prerelease" != false ]]; then
-            echo 'Latest release is not the expected full stable release.' >&2
-            exit 1
-          fi
+          python3 -c 'import json,sys; r=json.load(sys.stdin); assert r.get("tag_name")==sys.argv[1] and r.get("draft") is False and r.get("prerelease") is False, "latest release is not the expected full stable release"' "$tag" <<< "$latest"
           asset="$(jq -c --arg name "Kadan-${tag#v}.apk" '.assets[] | select(.name == $name)' <<< "$latest")"
           test -n "$asset"
           asset_size="$(jq -r .size <<< "$asset")"
