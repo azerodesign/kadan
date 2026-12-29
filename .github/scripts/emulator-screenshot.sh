@@ -15,6 +15,8 @@ adb install -r "$APK" || exit 1
 
 echo "== launch =="
 adb shell am start -n "$PKG/.MainActivity" || exit 1
+APP_PID="$(adb shell pidof "$PKG" | tr -d '\r')"
+echo "launch PID: ${APP_PID:-none}"
 sleep 8
 adb exec-out screencap -p > emulator-screenshots/01-launch.png
 
@@ -81,6 +83,8 @@ else
   echo "GAGAL: $PKG tidak ditemukan di dumpsys window"
   adb logcat -d -t 200 > emulator-screenshots/logcat.txt || true
   echo "== Android runtime errors =="
+  if [ -n "$APP_PID" ]; then adb logcat -d -b all --pid="$APP_PID" || true; fi
+  adb logcat -d -b all -t 2000 | grep -Ei 'com\.azerostudio\.kadan|MainActivity|FATAL EXCEPTION|am_crash|fatal signal|AndroidRuntime' | tail -n 150 || true
   adb logcat -d -t 500 | tail -n 160 || true
   echo "== activity state =="
   adb shell dumpsys activity activities | tail -n 100 || true
