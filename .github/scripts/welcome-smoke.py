@@ -63,10 +63,11 @@ def check(apk, mode):
             ci.find("Mulai pakai Kadan", tap=True)
         else:
             ci.find("Lanjut", tap=True)
-    ci.find("Belum ada tugas", exact=True)
+    ci.find("1 / 2", exact=True)
     ci.find("Lewati", exact=True)
     ci.screenshot("tour-home")
     ci.find("Lewati", tap=True, exact=True)
+    ci.find("Belum ada tugas", exact=True)
     ci.find("Langkah awal", tap=True, scroll=True)
     ci.find("Buat tugas pertama", scroll=True)
     ci.screenshot("checklist")

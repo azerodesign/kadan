@@ -279,6 +279,14 @@ def main(baseline, candidate):
         find("Tebal", exact=True)
         time.sleep(2)
         guide("editor")
+        if baseline_version[1] == "83":
+            # The attachment step scrolls the horizontal toolbar to the image action.
+            find("Gambar", exact=True)
+            tree = ET.fromstring(adb("exec-out", "cat", "/sdcard/kadan-ci.xml"))
+            y = str(bounds(next(n for n in tree.iter("node") if n.get("content-desc") == "Gambar"))[1])
+            for _ in range(2):
+                shell("input", "swipe", "120", y, "960", y, "350")
+                time.sleep(1)
         def check_editor(stage):
             find("Tebal", exact=True)
             tree = ET.fromstring(adb("exec-out", "cat", "/sdcard/kadan-ci.xml"))
