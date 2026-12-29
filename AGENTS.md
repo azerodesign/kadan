@@ -2,6 +2,10 @@
 
 Panduan ini berlaku untuk seluruh repo. Baca [README](README.md) dan implementasi saat ini sebelum mengubah perilaku aplikasi. Ikuti instruksi pemilik repo untuk pekerjaan yang sedang dikerjakan.
 
+## Feature freeze v3.2.3
+
+[Snapshot 10](docs/SNAPSHOT-10.md) adalah Snapshot terakhir. Batasi perubahan lanjutan pada perbaikan bug, stabilitas, keamanan, dan performa. Jangan buat Snapshot 11. Tunggu persetujuan eksplisit pemilik sebelum memulai RC atau mempromosikan Stable.
+
 ## Sistem desain Kadan Ember
 
 - [DESIGN.md](DESIGN.md) adalah sumber acuan utama untuk semua keputusan UI/UX. Gunakan Kadan Ember sebagai satu bahasa desain untuk Android, iOS, dan desktop, dengan pola interaksi yang sesuai tiap platform.
