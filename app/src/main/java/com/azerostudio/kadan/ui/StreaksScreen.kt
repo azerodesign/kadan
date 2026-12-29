@@ -105,18 +105,6 @@ internal fun StreaksScreen(
         info.best > 0 -> R.drawable.kadan_pose_thinking
         else -> R.drawable.kadan_pose_resting
     }
-    val message = when {
-        info.frozeYesterday && !info.todayRecorded ->
-            "Kemarin diselamatkan Streak Freeze. Selesaikan 1 tugas hari ini biar apinya lanjut."
-        info.todayRecorded ->
-            "Hari ini sudah tercatat — ${info.doneToday.coerceAtLeast(1)} tugas selesai. Api aman."
-        info.current > 0 ->
-            "Streak ${info.current} hari lagi jalan. Selesaikan 1 tugas hari ini biar nggak putus."
-        info.best > 0 ->
-            "Streak lagi istirahat. Rekormu ${info.best} hari — mulai lagi hari ini."
-        else -> "Selesaikan 1 tugas pertamamu buat menyalakan streak."
-    }
-
     Surface(
         modifier = Modifier.fillMaxSize(),
         color = MaterialTheme.colorScheme.background

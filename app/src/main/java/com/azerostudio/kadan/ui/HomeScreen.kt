@@ -260,18 +260,6 @@ fun HomeScreen(
         }
     }
 
-    // Daftar terfilter di-remember (v2.0.4): filter inline di
-    // cabang dashboard membuat List baru tiap recompose, yang
-    // membatalkan remember(visibleTasks) + skip di LazyColumn.
-    val visibleTasks = remember(tasks, page, todayEpoch, calendarDay, selectedCategory) {
-        val dated = when (page) {
-            DashboardPage.Home -> tasks.filter { it.dueDate == todayEpoch || overdue(it) }
-            DashboardPage.Tasks -> tasks
-            DashboardPage.Calendar -> tasks.filter { it.dueDate == calendarDay }
-            DashboardPage.Knote, DashboardPage.Session -> emptyList()
-        }
-        dated.filter { selectedCategory == null || it.category == selectedCategory }
-    }
     val showDurationDialog by remember(chooseDuration, persistedSession) {
         derivedStateOf {
             chooseDuration &&
@@ -336,7 +324,6 @@ fun HomeScreen(
                     today = today,
                     calendarDate = LocalDate.ofEpochDay(calendarDay),
                     agenda = agenda,
-                    visibleTasks = visibleTasks,
                     isOverdue = overdue,
                     selectedCategory = selectedCategory,
                     exactAlarmGranted = exactAlarmGranted,

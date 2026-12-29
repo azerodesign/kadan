@@ -247,6 +247,26 @@ def main(baseline, candidate):
     swipe_left(); find("Daftar tugas", exact=True); screenshot("swipe-tasks")
     swipe_left(); find("Tugas terjadwal", exact=True); screenshot("swipe-calendar")
     swipe_left(); find("Harian hari ini"); screenshot("swipe-knote")
+    if baseline_version[1] == "81":
+        shell("settings", "put", "secure", "show_ime_with_hard_keyboard", "1")
+        find("Ember fixture note", tap=True, scroll=True)
+        find("Mode Tulis", tap=True)
+        find("Tebal", exact=True)
+        time.sleep(2)
+        def check_editor(stage):
+            find("Tebal", exact=True)
+            tree = ET.fromstring(adb("exec-out", "cat", "/sdcard/kadan-ci.xml"))
+            labels = {node.get("content-desc") for node in tree.iter("node")}
+            assert "Semua tugas" not in labels and "Home" not in labels, labels
+            screenshot(stage)
+        check_editor("knote-editor-ime")
+        assert "mInputShown=true" in shell("dumpsys", "input_method")
+        shell("input", "keyevent", "4")
+        time.sleep(2)
+        check_editor("knote-editor-no-ime")
+        assert "mInputShown=true" not in shell("dumpsys", "input_method")
+        find("Kembali", tap=True, exact=True)
+        find("Harian hari ini")
     swipe_left(); screenshot("swipe-session")
     swipe_right(); find("Harian hari ini")
     swipe_right(); find("Tugas terjadwal", exact=True)
@@ -261,7 +281,7 @@ def main(baseline, candidate):
     for demo in (
         "Alarm", "Notification", "Dynamic Island", "Fullscreen Reminder",
         "Focus Session", "App Blocking", "Sound", "Vibration",
-        "Streak animation", "Widget preview"
+        "Streak animation", "Splash Screen", "Widget preview"
     ):
         find(demo, exact=True, scroll=True)
     shell("input", "keyevent", "4")
@@ -279,7 +299,7 @@ def main(baseline, candidate):
         "baselineVersionCode": int(baseline_version[1]),
         "candidateVersionCode": expected_code,
         "preserved": ["tasks", "notes (+attachments default)", "custom categories", "onboarding preference"],
-        "verified": ["Home", "Streaks heatmap", "swipe Tasks/Calendar/Knote/Session dua arah", "Settings Feature Demo 10 sections", "update page, three channel choices, and background-check setting"],
+        "verified": ["Home", "Streaks heatmap", "swipe Tasks/Calendar/Knote/Session dua arah", "Settings Feature Demo 11 sections", "update page, three channel choices, and background-check setting"],
     }, indent=2) + "\n")
 
 

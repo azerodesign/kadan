@@ -368,7 +368,7 @@ internal fun FeatureDemoPage(onBack: () -> Unit, reduceMotion: Boolean) {
             )
             DemoCard(
                 title = "Streak animation",
-                description = "Lihat perayaan dan perubahan api sesuai jumlah hari aktif.",
+                description = "Pilih tingkatan untuk mencoba perubahan api tanpa menambah streak.",
                 permission = "Asset animasi lokal",
                 result = streakResult,
                 troubleshooting = "Jika animasi tidak bergerak, cek Kurangi animasi. Fallback ikon tetap tampil.",
@@ -449,7 +449,7 @@ internal fun FeatureDemoPage(onBack: () -> Unit, reduceMotion: Boolean) {
                             }
                         )
                     } else {
-                        Text("Data preview belum dapat dibaca dari Room.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("Pratinjau belum siap.", color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     OutlinedButton(onClick = { KadanWidgetProvider.requestUpdate(context) }) {
                         Text("Refresh widget launcher")

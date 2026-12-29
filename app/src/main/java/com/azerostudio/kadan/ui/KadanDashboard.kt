@@ -137,7 +137,6 @@ internal fun KadanDashboard(
     today: LocalDate,
     calendarDate: LocalDate,
     agenda: TaskAgenda,
-    visibleTasks: List<Task>,
     isOverdue: (Task) -> Boolean,
     selectedCategory: String?,
     exactAlarmGranted: Boolean,
@@ -155,7 +154,7 @@ internal fun KadanDashboard(
     onCreateNote: () -> Unit,
     onAddTask: () -> Unit,
     customCategories: List<CustomCategory> = emptyList(),
-    totalTaskCount: Int = visibleTasks.size,
+    totalTaskCount: Int,
     onOpenNoteLink: (String) -> Unit = {},
     onOpenTask: (Task) -> Unit,
     onToggleTask: (Task) -> Unit,
@@ -264,9 +263,7 @@ internal fun KadanDashboard(
                                         }
                                         if (nextTask != null) item {
                                             ReminderCard(
-                                                nextTask, today, onFocusTask, onAddTask,
-                                                reduceMotion,
-                                                showAddAction = false
+                                                nextTask, today, onFocusTask, onOpenTask, onToggleTask, reduceMotion
                                             )
                                         }
                                         if (agenda.today.none { !it.isDone }) {
@@ -286,7 +283,7 @@ internal fun KadanDashboard(
                                             "Mendatang" to agenda.remainingUpcoming
                                         ).forEach { (label, rows) ->
                                             if (rows.isNotEmpty()) item {
-                                                TimelineSection(rows, onOpenTask, onToggleTask, isOverdue, label)
+                                                TimelineSection(rows, onOpenTask, onToggleTask, label)
                                             }
                                         }
                                     }
@@ -584,9 +581,10 @@ private fun DashboardHeader(onOpenSettings: () -> Unit, onOpenNotes: () -> Unit,
 
 
 @Composable
-private fun ReminderCard(task: Task?, today: LocalDate, onFocusTask: (Task) -> Unit, onAddTask: () -> Unit, reduceMotion: Boolean = false, showAddAction: Boolean = true) {
-    // Compact v1.9.5: min 118dp -> 84dp (dari 146dp sebelum v1.9.4).
-    // Tombol pindah ke kanan sejajar teks, bukan baris sendiri di bawah.
+private fun ReminderCard(
+    task: Task, today: LocalDate, onFocusTask: (Task) -> Unit,
+    onOpenTask: (Task) -> Unit, onToggleTask: (Task) -> Unit, reduceMotion: Boolean
+) {
     val ctaInteraction = remember { MutableInteractionSource() }
     val colors = MaterialTheme.colorScheme
     LuminousCard(Modifier.fillMaxWidth().heightIn(min = 84.dp)) {
@@ -600,29 +598,22 @@ private fun ReminderCard(task: Task?, today: LocalDate, onFocusTask: (Task) -> U
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                DashboardText("Tugas berikutnya", 12, FontWeight.ExtraBold, colors.onSurface)
-                DashboardText(
-                    task?.title ?: "Belum ada pengingat",
-                    19,
-                    FontWeight.ExtraBold,
-                    colors.onSurface,
-                    maxLines = 1
-                )
-                if (task != null) {
-                    val reminderTime = ReminderScheduler.dueReminderTime(task)
-                    val reminderDetails = listOfNotNull(
-                        reminderTime.toLocalDate().takeUnless { it == today }?.format(DashboardDate),
-                        reminderTime.format(DashboardTime) + " WIB",
-                        task.category
-                    ).joinToString(" · ")
-                    DashboardText(reminderDetails, 13, color = colors.onSurface, maxLines = 1)
-                } else {
-                    DashboardText("Tambah tugas, Kadan yang ingatkan", 13, color = colors.onSurface, maxLines = 1)
-                }
+            IconButton(onClick = { onToggleTask(task) }) {
+                DashboardIcon(KadanIcons.CircleCheck.forState(false), colors.onSurfaceVariant,
+                    "Selesaikan: " + task.title, Modifier.size(22.dp))
             }
-            if (task != null || showAddAction) Surface(
-                onClick = { if (task != null) onFocusTask(task) else onAddTask() },
+            Column(Modifier.weight(1f).clickable { onOpenTask(task) }) {
+                DashboardText("Tugas berikutnya", 12, FontWeight.Bold, colors.onSurfaceVariant)
+                DashboardText(task.title, 18, FontWeight.ExtraBold, colors.onSurface, maxLines = 2)
+                val details = listOfNotNull(
+                    if (task.dueDate == today.toEpochDay()) "Hari ini"
+                    else LocalDate.ofEpochDay(task.dueDate).format(DashboardDate),
+                    task.dueTimeMinutes?.let { LocalTime.of(it / 60, it % 60).format(DashboardTime) + " WIB" }
+                )
+                DashboardText(details.joinToString(" · "), 13, color = colors.onSurfaceVariant, maxLines = 2)
+            }
+            Surface(
+                onClick = { onFocusTask(task) },
                 interactionSource = ctaInteraction,
                 modifier = Modifier.heightIn(min = 40.dp).pressScale(ctaInteraction, reduceMotion, 0.95f),
                 color = colors.primaryContainer,
@@ -635,12 +626,12 @@ private fun ReminderCard(task: Task?, today: LocalDate, onFocusTask: (Task) -> U
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     DashboardIcon(
-                        if (task != null) KadanIcons.Play.solid else KadanIcons.Plus.solid,
+                        KadanIcons.Play.solid,
                         colors.onPrimaryContainer,
                         modifier = Modifier.size(18.dp)
                     )
                     DashboardText(
-                        if (task != null) "Fokus" else "Tambah",
+                        "Fokus",
                         13, FontWeight.ExtraBold, colors.onPrimaryContainer, maxLines = 1
                     )
                 }
@@ -664,11 +655,11 @@ private fun EmptyTasksCard(firstTask: Boolean, shape: RoundedCornerShape, onAddT
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            if (firstTask) Image(
-                painter = painterResource(R.drawable.kadan_pose_laptop),
+            if (firstTask || todayOnly) Image(
+                painter = painterResource(if (firstTask) R.drawable.kadan_pose_laptop else R.drawable.kadan_pose_coffee),
                 contentDescription = null,
                 contentScale = ContentScale.Fit,
-                modifier = Modifier.size(80.dp)
+                modifier = Modifier.size(if (firstTask) 80.dp else 52.dp)
             )
             DashboardText(
                 if (firstTask) "Belum ada tugas" else if (todayOnly) "Tidak ada tugas aktif hari ini" else "Tidak ada tugas aktif di daftar ini",
@@ -710,7 +701,6 @@ private fun TimelineSection(
     todayTasks: List<Task>,
     onOpenTask: (Task) -> Unit,
     onToggleTask: (Task) -> Unit,
-    isOverdue: (Task) -> Boolean,
     label: String
 ) {
     val colors = DashboardPalette.current

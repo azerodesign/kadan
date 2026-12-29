@@ -167,6 +167,31 @@ class ScreenshotTest {
     }
 
     @Test
+    fun offlineFlameTiers() {
+        val context = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
+        val composition = com.airbnb.lottie.LottieCompositionFactory.fromRawResSync(context, R.raw.lottie_flame)
+        assertTrue("Local flame composition failed", composition.value != null && composition.value!!.duration > 0)
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            KadanTheme(darkTheme = true) {
+                androidx.compose.foundation.layout.Column(Modifier.fillMaxSize().background(EmberTokens.Background)) {
+                    com.azerostudio.kadan.ui.theme.StreakFlameTier.entries.chunked(2).forEach { tiers ->
+                        androidx.compose.foundation.layout.Row {
+                            tiers.forEach { tier ->
+                                com.azerostudio.kadan.ui.EmberFlame(tier, inactive = false, reduceMotion = true)
+                            }
+                        }
+                    }
+                    com.azerostudio.kadan.ui.EmberFlame(
+                        com.azerostudio.kadan.ui.theme.StreakFlameTier.SPARK, inactive = true, reduceMotion = true
+                    )
+                }
+            }
+        }
+        captureLargestRoot("flame-tiers.png")
+    }
+
+    @Test
     fun homeLight() {
         // Animasi tak-berujung (kucing, countdown) bikin waitForIdle
         // tidak pernah idle — bekukan jam, majukan manual secukupnya.

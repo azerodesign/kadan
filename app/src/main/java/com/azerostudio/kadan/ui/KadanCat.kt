@@ -79,6 +79,6 @@ fun KadanCat(
         painter = painterResource(variant.resId),
         contentDescription = contentDescription,
         contentScale = ContentScale.Fit,
-        modifier = modifier.clip(RoundedCornerShape(percent = 28))
+        modifier = modifier
     )
 }
