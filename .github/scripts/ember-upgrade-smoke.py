@@ -273,12 +273,13 @@ def main(baseline, candidate):
     find("Stable", exact=True, scroll=True)
     find("Release Candidate", exact=True, scroll=True)
     find("Snapshot", exact=True, scroll=True)
+    find("Periksa update di latar belakang", exact=True, scroll=True)
     screenshot("updates-dark")
     (REPORT / "result.json").write_text(json.dumps({
         "baselineVersionCode": int(baseline_version[1]),
         "candidateVersionCode": expected_code,
         "preserved": ["tasks", "notes (+attachments default)", "custom categories", "onboarding preference"],
-        "verified": ["Home", "Streaks heatmap", "swipe Tasks/Calendar/Knote/Session dua arah", "Settings Feature Demo 10 sections", "update page and three channel choices"],
+        "verified": ["Home", "Streaks heatmap", "swipe Tasks/Calendar/Knote/Session dua arah", "Settings Feature Demo 10 sections", "update page, three channel choices, and background-check setting"],
     }, indent=2) + "\n")
 
 

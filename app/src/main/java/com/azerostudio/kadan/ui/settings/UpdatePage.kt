@@ -20,12 +20,14 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.azerostudio.kadan.BuildConfig
 import com.azerostudio.kadan.ui.UpdateSection
+import com.azerostudio.kadan.ui.theme.KadanIcons
 import com.azerostudio.kadan.update.ReleaseChannel
 
 @Composable
 internal fun UpdatePage(onBack: () -> Unit) {
     val context = LocalContext.current
     var channel by remember { mutableStateOf(ReleaseChannel.read(context)) }
+    var automaticChecks by remember { mutableStateOf(ReleaseChannel.automaticChecksEnabled(context)) }
     SettingsSubpage(
         title = "Pembaruan Kadan",
         subtitle = "Versi terpasang ${BuildConfig.VERSION_NAME} · build ${BuildConfig.VERSION_CODE}",
@@ -60,6 +62,19 @@ internal fun UpdatePage(onBack: () -> Unit) {
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+            SettingsGroupLabel("Pemeriksaan otomatis")
+            SettingsGroup {
+                SettingsToggleRow(
+                    icon = KadanIcons.Info.solid,
+                    title = "Periksa update di latar belakang",
+                    subtitle = "Cek berkala sekitar setiap 6 jam pada channel yang dipilih.",
+                    checked = automaticChecks,
+                    onCheckedChange = { enabled ->
+                        automaticChecks = enabled
+                        ReleaseChannel.saveAutomaticChecks(context, enabled)
+                    }
+                )
+            }
             SettingsGroupLabel("Pemeriksaan dan instalasi")
             UpdateSection(channel)
             Text(

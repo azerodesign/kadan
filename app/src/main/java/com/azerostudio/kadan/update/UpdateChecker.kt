@@ -51,6 +51,16 @@ enum class ReleaseChannel(val label: String) {
             context.getSharedPreferences("kadan_updates", Context.MODE_PRIVATE).edit()
                 .putString("channel", channel.name).apply()
         }
+
+        /** Background checks are enabled by default; manual checks remain available when disabled. */
+        fun automaticChecksEnabled(context: Context): Boolean = context
+            .getSharedPreferences("kadan_updates", Context.MODE_PRIVATE)
+            .getBoolean("automatic_checks", true)
+
+        fun saveAutomaticChecks(context: Context, enabled: Boolean) {
+            context.getSharedPreferences("kadan_updates", Context.MODE_PRIVATE).edit()
+                .putBoolean("automatic_checks", enabled).apply()
+        }
     }
 }
 

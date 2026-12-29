@@ -31,6 +31,10 @@ class UpdateCheckJobService : JobService() {
     private var scope: CoroutineScope? = null
 
     override fun onStartJob(params: JobParameters): Boolean {
+        if (!ReleaseChannel.automaticChecksEnabled(applicationContext)) {
+            jobFinished(params, false)
+            return false
+        }
         val jobScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
         scope = jobScope
         jobScope.launch {

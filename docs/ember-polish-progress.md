@@ -39,4 +39,6 @@ This file records durable phase checkpoints on `main`. A phase is complete only 
 
 ## Release Candidate 1
 
-- Not started. Target identity: `3.2.3-rc.1` / versionCode `79`.
+- Stabilization in progress on `main`. Target identity: `3.2.3-rc.1` / versionCode `79`.
+- Added a user-controlled background update check (enabled by default); opting out prevents scheduled network checks. Manual update checks remain available.
+- RC validation covers the existing Ember app and prior Snapshot data-preservation baselines. Physical-device/HyperOS validation is still outstanding.

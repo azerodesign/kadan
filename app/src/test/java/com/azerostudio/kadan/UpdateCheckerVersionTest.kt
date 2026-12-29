@@ -2,10 +2,15 @@ package com.azerostudio.kadan
 
 import com.azerostudio.kadan.update.ReleaseChannel
 import com.azerostudio.kadan.update.UpdateChecker
+import android.content.Context
+import androidx.test.core.app.ApplicationProvider
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 
+@RunWith(RobolectricTestRunner::class)
 class UpdateCheckerVersionTest {
     @Test
     fun comparesNumericPatchAndStageOrder() {
@@ -26,5 +31,17 @@ class UpdateCheckerVersionTest {
         assertFalse(UpdateChecker.eligible("3.3.0-snapshot.4", true, ReleaseChannel.RC))
         assertTrue(UpdateChecker.eligible("3.3.0-snapshot.4", true, ReleaseChannel.SNAPSHOT))
         assertFalse(UpdateChecker.eligible("not-a-release", true, ReleaseChannel.SNAPSHOT))
+    }
+
+    @Test
+    fun automaticBackgroundChecksDefaultOnAndPersistUserChoice() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        context.getSharedPreferences("kadan_updates", Context.MODE_PRIVATE).edit().clear().commit()
+
+        assertTrue(ReleaseChannel.automaticChecksEnabled(context))
+        ReleaseChannel.saveAutomaticChecks(context, false)
+        assertFalse(ReleaseChannel.automaticChecksEnabled(context))
+        ReleaseChannel.saveAutomaticChecks(context, true)
+        assertTrue(ReleaseChannel.automaticChecksEnabled(context))
     }
 }
