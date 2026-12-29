@@ -477,7 +477,7 @@ private fun DailyOverview(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Image(
+        if (total > 0) Image(
             painter = painterResource(R.drawable.kadan_pose_waving),
             contentDescription = "Maskot Kadan melambai",
             contentScale = ContentScale.Fit,
@@ -537,25 +537,21 @@ private fun DashboardHeader(onOpenSettings: () -> Unit, onOpenNotes: () -> Unit,
         modifier = Modifier.fillMaxWidth().padding(start = 3.dp, end = 1.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) {
-            Image(
-                painter = painterResource(R.drawable.kadan_logo_mark),
-                contentDescription = null,
-                contentScale = ContentScale.Fit,
-                modifier = Modifier.size(42.dp)
-            )
-        }
+        DashboardIcon(
+            R.drawable.kadan_logo_mark, DashboardPalette.current.ink,
+            modifier = Modifier.size(42.dp)
+        )
         DashboardText("Kadan", 21, FontWeight.ExtraBold, modifier = Modifier.weight(1f))
         // Mode chat (v2.2.0): bikin pengingat pakai bahasa santai.
         IconButton(onClick = onOpenChat) {
             Box(
                 Modifier.size(38.dp).clip(RoundedCornerShape(12.dp))
-                    .background(MaterialTheme.colorScheme.primaryContainer),
+                    .background(DashboardPalette.current.panel),
                 contentAlignment = Alignment.Center
             ) {
                 DashboardIcon(
                     KadanIcons.Chat.solid,
-                    MaterialTheme.colorScheme.onPrimaryContainer,
+                    DashboardPalette.current.ink,
                     "Mode chat",
                     Modifier.size(21.dp)
                 )
@@ -564,12 +560,12 @@ private fun DashboardHeader(onOpenSettings: () -> Unit, onOpenNotes: () -> Unit,
         IconButton(onClick = onOpenNotes) {
             Box(
                 Modifier.size(38.dp).clip(RoundedCornerShape(12.dp))
-                    .background(MaterialTheme.colorScheme.primaryContainer),
+                    .background(DashboardPalette.current.panel),
                 contentAlignment = Alignment.Center
             ) {
                 DashboardIcon(
                     KadanIcons.Note.solid,
-                    MaterialTheme.colorScheme.onPrimaryContainer,
+                    DashboardPalette.current.ink,
                     "Knote",
                     Modifier.size(21.dp)
                 )
@@ -672,7 +668,7 @@ private fun EmptyTasksCard(firstTask: Boolean, shape: RoundedCornerShape, onAddT
                 painter = painterResource(R.drawable.kadan_pose_laptop),
                 contentDescription = null,
                 contentScale = ContentScale.Fit,
-                modifier = Modifier.size(if (firstTask) 96.dp else 72.dp)
+                modifier = Modifier.size(80.dp)
             )
             DashboardText(
                 if (firstTask) "Belum ada tugas" else "Tidak ada tugas di daftar ini.",
@@ -694,7 +690,6 @@ private fun EmptyTasksCard(firstTask: Boolean, shape: RoundedCornerShape, onAddT
                 contentAlignment = Alignment.Center
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                    DashboardIcon(KadanIcons.Plus.solid, DashboardNavInk, modifier = Modifier.size(19.dp))
                     DashboardText(
                         if (firstTask) "Tambah pengingat pertama" else "Tambah pengingat",
                         14, FontWeight.ExtraBold, DashboardNavInk

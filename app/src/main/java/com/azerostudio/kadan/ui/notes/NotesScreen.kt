@@ -1754,7 +1754,7 @@ private fun KnoteHeroHeader(
         Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 2.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        IconButton(onClick = onBack, modifier = Modifier.size(40.dp)) {
+        IconButton(onClick = onBack, modifier = Modifier.size(48.dp)) {
             Icon(
                 painterResource(KadanIcons.ArrowLeft.solid),
                 contentDescription = "Kembali",
@@ -1770,7 +1770,7 @@ private fun KnoteHeroHeader(
                 color = MaterialTheme.colorScheme.onSurface
             )
         }
-        IconButton(onClick = onBackup, modifier = Modifier.size(40.dp)) {
+        IconButton(onClick = onBackup, modifier = Modifier.size(48.dp)) {
             Icon(
                 painterResource(KadanIcons.Database.solid),
                 contentDescription = "Backup Knote (ZIP + lampiran)",
@@ -1778,7 +1778,7 @@ private fun KnoteHeroHeader(
                 modifier = Modifier.size(22.dp)
             )
         }
-        IconButton(onClick = onRestore, modifier = Modifier.size(40.dp)) {
+        IconButton(onClick = onRestore, modifier = Modifier.size(48.dp)) {
             Icon(
                 painterResource(KadanIcons.ArrowRight.solid),
                 contentDescription = "Restore backup Knote",
@@ -1786,7 +1786,7 @@ private fun KnoteHeroHeader(
                 modifier = Modifier.size(22.dp)
             )
         }
-        IconButton(onClick = onOpenGraph, modifier = Modifier.size(40.dp)) {
+        IconButton(onClick = onOpenGraph, modifier = Modifier.size(48.dp)) {
             Icon(
                 painterResource(KadanIcons.Chart.solid),
                 contentDescription = "Graph Knote",

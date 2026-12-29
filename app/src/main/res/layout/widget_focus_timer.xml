@@ -3,15 +3,21 @@
     android:id="@+id/wfocus_root"
     android:layout_width="match_parent" android:layout_height="match_parent"
     android:orientation="vertical" android:gravity="center_vertical"
-    android:background="@drawable/widget_bg" android:padding="14dp">
-    <TextView android:id="@+id/wfocus_label"
+    android:background="@drawable/widget_bg" android:padding="10dp">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="horizontal" android:gravity="center_vertical">
+        <ImageView android:id="@+id/wfocus_pixel" android:layout_width="18dp" android:layout_height="20dp"
+            android:layout_marginEnd="6dp" android:src="@drawable/widget_pixel_hourglass"
+            android:visibility="gone" android:contentDescription="@null" />
+        <TextView android:id="@+id/wfocus_label"
         android:layout_width="match_parent" android:layout_height="wrap_content"
         android:text="SESI FOKUS" android:textColor="@color/kadan_royal_pale"
-        android:textSize="10sp" android:textStyle="bold" android:letterSpacing="0.08" />
+        android:fontFamily="@font/manrope_bold" android:textSize="11sp" android:textStyle="bold" android:letterSpacing="0.08" />
+    </LinearLayout>
     <Chronometer android:id="@+id/wfocus_timer"
         android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:fontFamily="@font/fredoka_bold" android:text="⌛ 00:00"
-        android:textColor="@color/kadan_royal_ice" android:textSize="30sp"
+        android:fontFamily="@font/fredoka_bold" android:text="00:00"
+        android:textColor="@color/kadan_royal_ice" android:textSize="27sp"
         android:textStyle="bold" android:gravity="center" />
     <TextView android:id="@+id/wfocus_status"
         android:layout_width="match_parent" android:layout_height="wrap_content"

@@ -27,30 +27,26 @@ class FocusTimerWidgetProvider : KadanBaseWidget() {
         val session = FocusSessions.get(context).session.value
         val remaining = session?.secondsRemaining() ?: 0
         if (session == null || remaining <= 0) {
-            views.setTextViewText(R.id.wfocus_label, "⌛ FOKUS SIAP")
-            views.setTextViewText(R.id.wfocus_timer, "⌛ 00:00")
-            views.setTextViewText(R.id.wfocus_status, "Buka Fokus untuk memilih durasi")
+            views.setTextViewText(R.id.wfocus_label, "FOKUS SIAP")
+            views.setTextViewText(R.id.wfocus_timer, "00:00")
+            views.setTextViewText(R.id.wfocus_status, "Ketuk untuk mulai")
         } else {
-            val icon = if (KadanWidgets.pixelStyle(context)) "⌛ " else ""
-            views.setTextViewText(R.id.wfocus_label, "SESI FOKUS BERJALAN")
+            views.setTextViewText(R.id.wfocus_label, "SESI FOKUS")
             views.setChronometer(
                 R.id.wfocus_timer,
                 SystemClock.elapsedRealtime() + remaining * 1_000L,
-                if (KadanWidgets.pixelStyle(context)) "⌛ %s" else "%s",
+                "%s",
                 !session.isPaused
             )
             views.setChronometerCountDown(R.id.wfocus_timer, true)
             if (session.isPaused) {
-                views.setTextViewText(R.id.wfocus_timer, "$icon${countdownLabel(remaining)}")
+                views.setTextViewText(R.id.wfocus_timer, countdownLabel(remaining))
             }
             views.setTextViewText(
                 R.id.wfocus_status,
-                if (session.isPaused) "Dijeda · ketuk untuk kembali ke Fokus"
-                else "Berjalan · data sesi tersimpan di perangkat"
+                if (session.isPaused) "Dijeda"
+                else "Sedang fokus"
             )
-        }
-        if (KadanWidgets.pixelStyle(context)) {
-            views.setTextViewText(R.id.wfocus_label, "PIXEL // FOCUS")
         }
         return views
     }

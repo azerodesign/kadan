@@ -46,15 +46,6 @@ import java.util.Date
 import java.util.Locale
 import kotlinx.coroutines.launch
 
-/*
- * Halaman Statistik Komunitas (v3.2.3-snapshot.2).
- *
- * Yang ditampilkan hanya angka yang benar-benar bisa diukur dari
- * sumber publik: jumlah unduhan APK di GitHub Releases. Active
- * users (MAU) TIDAK ditampilkan sebagai angka karena belum ada
- * backend analytics opt-in; statusnya "belum tersedia" beserta
- * catatan kebutuhan backend. Tidak ada angka palsu.
- */
 @Composable
 internal fun CommunityPage(onBack: () -> Unit) {
     val context = LocalContext.current

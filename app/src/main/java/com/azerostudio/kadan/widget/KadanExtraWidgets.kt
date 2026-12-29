@@ -77,14 +77,19 @@ object KadanWidgets {
             R.drawable.widget_bg_pixel
         } else R.drawable.widget_bg)
         if (pixel) {
+            when (rootId) {
+                R.id.wfocus_root -> views.setViewVisibility(R.id.wfocus_pixel, View.VISIBLE)
+                R.id.wstreak_root -> views.setImageViewResource(R.id.wstreak_cat, R.drawable.widget_pixel_flame)
+                R.id.wtoday_root -> views.setImageViewResource(R.id.wtoday_cat, R.drawable.widget_pixel_tasks)
+            }
             val (labelId, label) = when (rootId) {
-                R.id.widget_root -> R.id.widget_title to "▦ KADAN / TODAY"
-                R.id.wtoday_root -> R.id.wtoday_title to "▦ TASKS / TODAY"
-                R.id.wstreak_root -> R.id.wstreak_head to "▲ STREAK / PIXEL"
-                R.id.wsweek_root -> R.id.wsweek_title to "▦ WEEK / ROUTINES"
-                R.id.wprog_root -> R.id.wprog_label to "▦ PRODUCTIVITY / TODAY"
-                R.id.wact_root -> R.id.wact_head to "▦ QUICK / ACTIONS"
-                R.id.wfocus_root -> R.id.wfocus_label to "⌛ PIXEL / FOCUS"
+                R.id.widget_root -> R.id.widget_title to "KADAN"
+                R.id.wtoday_root -> R.id.wtoday_title to "HARI INI"
+                R.id.wstreak_root -> R.id.wstreak_head to "STREAK"
+                R.id.wsweek_root -> R.id.wsweek_title to "RUTINITAS"
+                R.id.wprog_root -> R.id.wprog_label to "PROGRES"
+                R.id.wact_root -> R.id.wact_head to "AKSI CEPAT"
+                R.id.wfocus_root -> R.id.wfocus_label to "FOKUS"
                 else -> 0 to ""
             }
             if (labelId != 0) views.setTextViewText(labelId, label)

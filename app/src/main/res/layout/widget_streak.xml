@@ -5,26 +5,26 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent" android:layout_height="match_parent"
     android:background="@drawable/widget_bg" android:orientation="vertical"
-    android:padding="14dp" android:id="@+id/wstreak_root">
+    android:padding="10dp" android:id="@+id/wstreak_root">
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
         android:gravity="center_vertical" android:orientation="horizontal">
         <TextView android:id="@+id/wstreak_head" android:layout_width="0dp"
             android:layout_height="wrap_content" android:layout_weight="1"
             android:letterSpacing="0.08"
-            android:text="STREAK KADAN" android:textColor="@color/kadan_royal_pale"
-            android:textSize="10sp" android:textStyle="bold" />
-        <ImageView android:id="@+id/wstreak_cat" android:layout_width="36dp"
-            android:layout_height="36dp" android:src="@drawable/ic_kadan_cat_happy"
+            android:text="STREAK" android:textColor="@color/kadan_royal_pale"
+            android:fontFamily="@font/manrope_bold" android:textSize="11sp" android:textStyle="bold" />
+        <ImageView android:id="@+id/wstreak_cat" android:layout_width="26dp"
+            android:layout_height="26dp" android:src="@drawable/ic_kadan_cat_happy"
             android:contentDescription="Kucing Kadan" />
     </LinearLayout>
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
         android:gravity="center_vertical" android:orientation="horizontal">
-        <ImageView android:layout_width="30dp" android:layout_height="30dp"
+        <ImageView android:layout_width="24dp" android:layout_height="24dp"
             android:src="@drawable/ic_kadan_flame" android:tint="@color/kadan_royal"
             android:contentDescription="Api streak" />
         <TextView android:id="@+id/wstreak_days" android:layout_width="wrap_content"
             android:layout_height="wrap_content" android:layout_marginStart="6dp"
-            android:text="0" android:textColor="@color/kadan_royal_ice" android:fontFamily="@font/fredoka_bold" android:textSize="32sp"
+            android:text="0" android:textColor="@color/kadan_royal_ice" android:fontFamily="@font/fredoka_bold" android:textSize="28sp"
             android:textStyle="bold" />
         <TextView android:id="@+id/wstreak_label" android:layout_width="wrap_content"
             android:layout_height="wrap_content" android:layout_marginStart="6dp"
@@ -32,14 +32,14 @@
             android:textSize="13sp" android:textStyle="bold" />
     </LinearLayout>
     <LinearLayout android:id="@+id/wstreak_grid" android:layout_width="match_parent"
-        android:layout_height="wrap_content" android:layout_marginTop="8dp"
+        android:layout_height="wrap_content" android:layout_marginTop="4dp"
         android:orientation="vertical" />
     <TextView android:id="@+id/wstreak_detail" android:layout_width="match_parent"
         android:layout_height="wrap_content" android:layout_marginTop="7dp"
         android:textColor="@color/kadan_royal_muted" android:textSize="11sp"
         android:maxLines="1" android:ellipsize="end" />
     <TextView android:id="@+id/wstreak_check" android:layout_width="match_parent"
-        android:layout_height="wrap_content" android:layout_marginTop="8dp"
+        android:layout_height="wrap_content" android:layout_marginTop="4dp"
         android:background="@drawable/widget_button_bg" android:gravity="center"
         android:paddingTop="9dp" android:paddingBottom="9dp"
         android:text="✓ Centang hari ini" android:textColor="@color/kadan_royal_on_accent"
