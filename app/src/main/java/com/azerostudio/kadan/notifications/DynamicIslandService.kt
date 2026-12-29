@@ -58,6 +58,7 @@ class DynamicIslandService : Service() {
         val title = intent?.getStringExtra(EXTRA_TITLE).orEmpty()
         val detail = intent?.getStringExtra(EXTRA_DETAIL).orEmpty()
         val demo = intent?.getBooleanExtra(EXTRA_DEMO, false) == true
+        val openUpdate = intent?.getBooleanExtra(EXTRA_OPEN_UPDATE, false) == true
         if (activeOverlay) {
             stopSelf(startId)
             return START_NOT_STICKY
@@ -82,7 +83,7 @@ class DynamicIslandService : Service() {
             stopSelf(startId)
             return START_NOT_STICKY
         }
-        if (!showPill(taskId, title, detail, demo)) {
+        if (!showPill(taskId, title, detail, demo, openUpdate)) {
             stopSelf(startId)
             return START_NOT_STICKY
         }
@@ -97,7 +98,8 @@ class DynamicIslandService : Service() {
         (value * resources.displayMetrics.density).toInt()
 
     private fun showPill(
-        taskId: Long, title: String, detail: String, demo: Boolean = false
+        taskId: Long, title: String, detail: String, demo: Boolean = false,
+        openUpdate: Boolean = false
     ): Boolean {
         hidePill()
         val wm = getSystemService(WindowManager::class.java) ?: return false
@@ -119,6 +121,7 @@ class DynamicIslandService : Service() {
             setOnClickListener {
                 startActivity(
                     Intent(this@DynamicIslandService, MainActivity::class.java)
+                        .putExtra(MainActivity.EXTRA_OPEN_UPDATES, openUpdate)
                         .addFlags(
                             Intent.FLAG_ACTIVITY_NEW_TASK or
                                 Intent.FLAG_ACTIVITY_CLEAR_TOP
@@ -267,6 +270,7 @@ class DynamicIslandService : Service() {
 
     companion object {
         private const val EXTRA_DEMO = "kadan_dynamic_island_demo"
+        private const val EXTRA_OPEN_UPDATE = "kadan_dynamic_island_open_update"
         private const val ACTION_STOP_DEMO = "com.azerostudio.kadan.STOP_DYNAMIC_ISLAND_DEMO"
         private const val CHANNEL = "kadan_dynamic_island"
         private const val FOREGROUND_ID = 921_106
@@ -302,6 +306,26 @@ class DynamicIslandService : Service() {
                     Intent(context, DynamicIslandService::class.java).setAction(ACTION_STOP_DEMO)
                 )
             }
+        }
+
+        fun showUpdate(context: Context, version: String): Boolean {
+            if (!Settings.canDrawOverlays(context) || activeOverlay) return false
+            val intent = Intent(context, DynamicIslandService::class.java).apply {
+                putExtra(EXTRA_TASK_ID, -1L)
+                putExtra(EXTRA_TITLE, "Kadan v$version")
+                putExtra(EXTRA_DETAIL, "Pembaruan tersedia · ketuk untuk detail")
+                putExtra(EXTRA_DEMO, true)
+                putExtra(EXTRA_OPEN_UPDATE, true)
+            }
+            try {
+                ContextCompat.startForegroundService(context, intent)
+                return true
+            } catch (_: IllegalStateException) {
+                // Android dapat membatasi foreground service saat background.
+            } catch (_: SecurityException) {
+                // Notifikasi update tetap menjadi jalur utama.
+            }
+            return false
         }
 
         /** Tampilkan pill kalau izin overlay aktif; diam kalau tidak. */

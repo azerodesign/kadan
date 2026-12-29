@@ -66,6 +66,7 @@ import com.azerostudio.kadan.ui.settings.CommunityPage
 import com.azerostudio.kadan.ui.settings.FocusSettingsPage
 import com.azerostudio.kadan.ui.settings.LicensePage
 import com.azerostudio.kadan.ui.settings.FeatureDemoPage
+import com.azerostudio.kadan.ui.settings.UpdatePage
 import com.azerostudio.kadan.ui.theme.ThemeMode
 import com.azerostudio.kadan.ui.theme.ThemePreferences
 import com.azerostudio.kadan.ui.theme.screenEnterTransition
@@ -93,6 +94,7 @@ fun HomeScreen(
     themeMode: ThemeMode,
     darkTheme: Boolean,
     showReleaseNotes: Boolean,
+    updatePageRequest: Int = 0,
     onThemeModeChange: (ThemeMode) -> Unit,
     onDismissReleaseNotes: () -> Unit
 ) {
@@ -186,6 +188,7 @@ fun HomeScreen(
     var notesOpenTitle by rememberSaveable { mutableStateOf<String?>(null) }
     var showDataStructure by rememberSaveable { mutableStateOf(false) }
     var showAbout by rememberSaveable { mutableStateOf(false) }
+    var showUpdatePage by rememberSaveable { mutableStateOf(false) }
     var showLicense by rememberSaveable { mutableStateOf(false) }
     var showCommunity by rememberSaveable { mutableStateOf(false) }
     var showFocusSettings by rememberSaveable { mutableStateOf(false) }
@@ -215,8 +218,12 @@ fun HomeScreen(
             controller.isAppearanceLightNavigationBars = !darkTheme
         }
     }
-    BackHandler(enabled = showFeatureDemo || focusVisible || page != DashboardPage.Home) {
-        if (showFeatureDemo) showFeatureDemo = false
+    LaunchedEffect(updatePageRequest) {
+        if (updatePageRequest > 0) showUpdatePage = true
+    }
+    BackHandler(enabled = showUpdatePage || showFeatureDemo || focusVisible || page != DashboardPage.Home) {
+        if (showUpdatePage) showUpdatePage = false
+        else if (showFeatureDemo) showFeatureDemo = false
         else if (focusVisible) closeFocus() else page = DashboardPage.Home
     }
 
@@ -520,6 +527,10 @@ fun HomeScreen(
                 showSettings = false
                 showFeatureDemo = true
             },
+            onOpenUpdates = {
+                showSettings = false
+                showUpdatePage = true
+            },
             onOpenLicense = {
                 showSettings = false
                 showLicense = true
@@ -559,6 +570,14 @@ fun HomeScreen(
         exit = screenExitTransition(reduceMotion)
     ) {
         DeviceInfoScreen(onBack = { showDeviceInfo = false })
+    }
+
+    AnimatedVisibility(
+        visible = showUpdatePage,
+        enter = screenEnterTransition(reduceMotion),
+        exit = screenExitTransition(reduceMotion)
+    ) {
+        UpdatePage(onBack = { showUpdatePage = false })
     }
 
     AnimatedVisibility(

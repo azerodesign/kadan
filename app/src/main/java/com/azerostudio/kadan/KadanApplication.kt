@@ -3,6 +3,7 @@ package com.azerostudio.kadan
 import android.app.Application
 import com.azerostudio.kadan.notifications.NotificationHelper
 import com.azerostudio.kadan.notifications.ReminderScheduler
+import com.azerostudio.kadan.update.UpdateCheckJobService
 
 /*
  * Application entry point.
@@ -21,5 +22,6 @@ class KadanApplication : Application() {
         super.onCreate()
         NotificationHelper.createChannel(this)
         ReminderScheduler.schedulePrNudge(this)
+        UpdateCheckJobService.schedule(this)
     }
 }

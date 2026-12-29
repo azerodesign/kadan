@@ -77,6 +77,7 @@ class MainActivity : ComponentActivity() {
     private var permissionRefresh by mutableIntStateOf(0)
     private var accessSetupComplete by mutableStateOf(false)
     private var showReleaseNotes by mutableStateOf(false)
+    private var updatePageRequest by mutableIntStateOf(0)
     // Splash v2.1.1: hanya cold start biasa. Dibuka dari notifikasi
     // (capture/knote/fokus/sesi) = langsung ke tujuan, tanpa splash.
     private var showSplash by mutableStateOf(true)
@@ -136,7 +137,8 @@ class MainActivity : ComponentActivity() {
             intent?.getBooleanExtra(NotificationHelper.EXTRA_OPEN_NOTES, false) == true ||
             intent?.getBooleanExtra(NotificationHelper.EXTRA_OPEN_CAPTURE, false) == true ||
             intent?.getBooleanExtra(NotificationHelper.EXTRA_OPEN_FOCUS, false) == true ||
-            intent?.getBooleanExtra(NotificationHelper.EXTRA_OPEN_STREAKS, false) == true
+            intent?.getBooleanExtra(NotificationHelper.EXTRA_OPEN_STREAKS, false) == true ||
+            intent?.getBooleanExtra(EXTRA_OPEN_UPDATES, false) == true
         ) {
             showSplash = false
         }
@@ -208,6 +210,7 @@ class MainActivity : ComponentActivity() {
                         themeMode = themeMode,
                         darkTheme = darkTheme,
                         showReleaseNotes = showReleaseNotes,
+                        updatePageRequest = updatePageRequest,
                         onThemeModeChange = { mode ->
                             lifecycleScope.launch {
                                 ThemePreferences.setThemeMode(applicationContext, mode)
@@ -245,6 +248,10 @@ class MainActivity : ComponentActivity() {
 
     private fun handleIncomingIntent(intent: Intent?) {
         if (intent == null) return
+        if (intent.getBooleanExtra(EXTRA_OPEN_UPDATES, false)) {
+            updatePageRequest++
+            intent.removeExtra(EXTRA_OPEN_UPDATES)
+        }
         if (intent.action == ACTION_OPEN_SESSION) viewModel.requestFocusScreen()
         if (intent.getBooleanExtra(NotificationHelper.EXTRA_OPEN_NOTES, false)) {
             viewModel.requestNotes()
@@ -262,5 +269,9 @@ class MainActivity : ComponentActivity() {
                 viewModel.openFocusSession(taskId)
             }
         }
+    }
+
+    companion object {
+        const val EXTRA_OPEN_UPDATES = "com.azerostudio.kadan.OPEN_UPDATES"
     }
 }

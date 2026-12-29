@@ -2,6 +2,8 @@ package com.azerostudio.kadan.update
 
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageInfo
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
@@ -10,6 +12,7 @@ import com.azerostudio.kadan.BuildConfig
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
+import java.security.MessageDigest
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
@@ -30,8 +33,26 @@ data class AvailableUpdate(
     val apkUrl: String,
     val notes: String,
     /** Ukuran APK dari metadata release GitHub; 0 kalau tidak diketahui. */
-    val sizeBytes: Long = 0L
+    val sizeBytes: Long = 0L,
+    val channel: ReleaseChannel = ReleaseChannel.STABLE,
+    val sha256: String? = null
 )
+
+enum class ReleaseChannel(val label: String) {
+    STABLE("Stable"), RC("Release Candidate"), SNAPSHOT("Snapshot");
+
+    companion object {
+        fun read(context: Context): ReleaseChannel = runCatching {
+            valueOf(context.getSharedPreferences("kadan_updates", Context.MODE_PRIVATE)
+                .getString("channel", STABLE.name) ?: STABLE.name)
+        }.getOrDefault(STABLE)
+
+        fun save(context: Context, channel: ReleaseChannel) {
+            context.getSharedPreferences("kadan_updates", Context.MODE_PRIVATE).edit()
+                .putString("channel", channel.name).apply()
+        }
+    }
+}
 
 sealed interface UpdateResult {
     data class Available(val info: AvailableUpdate) : UpdateResult
@@ -67,12 +88,15 @@ sealed interface DownloadOutcome {
 }
 
 object UpdateChecker {
-    private const val LATEST_RELEASE =
-        "https://api.github.com/repos/azerodesign/kadan/releases/latest"
+    private const val RELEASES =
+        "https://api.github.com/repos/azerodesign/kadan/releases?per_page=100"
 
-    suspend fun check(): UpdateResult = withContext(Dispatchers.IO) {
+    suspend fun check(
+        context: Context,
+        channel: ReleaseChannel = ReleaseChannel.read(context)
+    ): UpdateResult = withContext(Dispatchers.IO) {
         try {
-            val conn = (URL(LATEST_RELEASE).openConnection() as HttpURLConnection).apply {
+            val conn = (URL(RELEASES).openConnection() as HttpURLConnection).apply {
                 connectTimeout = 10_000
                 readTimeout = 10_000
                 setRequestProperty("Accept", "application/vnd.github+json")
@@ -81,30 +105,32 @@ object UpdateChecker {
             if (conn.responseCode != 200) {
                 return@withContext UpdateResult.Failed("GitHub balas ${conn.responseCode}")
             }
-            val json = JSONObject(conn.inputStream.bufferedReader().readText())
-            val tag = json.optString("tag_name").removePrefix("v").trim()
-            val assets = json.optJSONArray("assets")
-            var apkUrl = ""
-            var apkSize = 0L
-            if (assets != null) {
-                for (i in 0 until assets.length()) {
-                    val a = assets.getJSONObject(i)
-                    if (a.optString("name").endsWith(".apk", ignoreCase = true)) {
-                        apkUrl = a.optString("browser_download_url")
-                        apkSize = a.optLong("size", 0L)
-                        break
-                    }
-                }
-            }
-            when {
-                tag.isBlank() || apkUrl.isBlank() ->
-                    UpdateResult.Failed("Release terbaru belum ada APK-nya")
-                isNewer(tag, BuildConfig.VERSION_NAME) ->
-                    UpdateResult.Available(
-                        AvailableUpdate(tag, apkUrl, json.optString("body"), apkSize)
-                    )
-                else -> UpdateResult.UpToDate
-            }
+            val releases = org.json.JSONArray(conn.inputStream.bufferedReader().readText())
+            val candidate = (0 until releases.length()).mapNotNull { index ->
+                val release = releases.optJSONObject(index) ?: return@mapNotNull null
+                if (release.optBoolean("draft", true)) return@mapNotNull null
+                val tag = release.optString("tag_name").removePrefix("v").trim()
+                if (!eligible(tag, release.optBoolean("prerelease", true), channel) ||
+                    compareVersions(tag, BuildConfig.VERSION_NAME) <= 0) return@mapNotNull null
+                val assets = release.optJSONArray("assets") ?: return@mapNotNull null
+                val apk = (0 until assets.length()).mapNotNull { assets.optJSONObject(it) }
+                    .firstOrNull { it.optString("name").endsWith(".apk", ignoreCase = true) }
+                    ?: return@mapNotNull null
+                val digest = apk.optString("digest").removePrefix("sha256:")
+                    .takeIf { it.matches(Regex("(?i)[a-f0-9]{64}")) }
+                    ?: Regex("(?i)sha-?256[^a-f0-9]*([a-f0-9]{64})")
+                        .find(release.optString("body"))?.groupValues?.getOrNull(1)?.lowercase()
+                AvailableUpdate(
+                    version = tag,
+                    apkUrl = apk.optString("browser_download_url"),
+                    notes = release.optString("body"),
+                    sizeBytes = apk.optLong("size", 0L),
+                    channel = channel,
+                    sha256 = digest
+                )
+            }.filter { it.apkUrl.isNotBlank() }
+                .maxWithOrNull { left, right -> compareVersions(left.version, right.version) }
+            if (candidate == null) UpdateResult.UpToDate else UpdateResult.Available(candidate)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -112,17 +138,39 @@ object UpdateChecker {
         }
     }
 
-    /** Numeric dotted compare: "1.5.10" > "1.5.9". */
-    internal fun isNewer(remote: String, local: String): Boolean {
-        val r = remote.split(".").map { it.filter(Char::isDigit).toIntOrNull() ?: 0 }
-        val l = local.split(".").map { it.filter(Char::isDigit).toIntOrNull() ?: 0 }
-        for (i in 0 until maxOf(r.size, l.size)) {
-            val a = r.getOrElse(i) { 0 }
-            val b = l.getOrElse(i) { 0 }
-            if (a != b) return a > b
-        }
-        return false
+    private data class ParsedVersion(val numbers: List<Int>, val stage: Int, val stageNumber: Int)
+
+    private fun parseVersion(value: String): ParsedVersion? {
+        val match = Regex("^v?(\\d+(?:\\.\\d+)*)(?:-(snapshot|rc)\\.(\\d+))?$", RegexOption.IGNORE_CASE)
+            .matchEntire(value.trim()) ?: return null
+        val numbers = match.groupValues[1].split('.').map { it.toIntOrNull() ?: return null }
+        val stage = when (match.groupValues[2].lowercase()) { "snapshot" -> 0; "rc" -> 1; else -> 2 }
+        return ParsedVersion(numbers, stage, match.groupValues[3].toIntOrNull() ?: 0)
     }
+
+    internal fun eligible(version: String, prerelease: Boolean, channel: ReleaseChannel): Boolean {
+        val parsed = parseVersion(version) ?: return false
+        return when (channel) {
+            ReleaseChannel.STABLE -> !prerelease && parsed.stage == 2
+            ReleaseChannel.RC -> parsed.stage >= 1
+            ReleaseChannel.SNAPSHOT -> true
+        }
+    }
+
+    /** Numeric SemVer ordering with Snapshot < RC < Stable. */
+    internal fun compareVersions(left: String, right: String): Int {
+        val a = parseVersion(left) ?: return -1
+        val b = parseVersion(right) ?: return 1
+        for (i in 0 until maxOf(a.numbers.size, b.numbers.size)) {
+            val av = a.numbers.getOrElse(i) { 0 }
+            val bv = b.numbers.getOrElse(i) { 0 }
+            if (av != bv) return av.compareTo(bv)
+        }
+        if (a.stage != b.stage) return a.stage.compareTo(b.stage)
+        return a.stageNumber.compareTo(b.stageNumber)
+    }
+
+    internal fun isNewer(remote: String, local: String): Boolean = compareVersions(remote, local) > 0
 
     /**
      * Download + verifikasi + buka installer, sambil melaporkan progress
@@ -247,9 +295,16 @@ object UpdateChecker {
                         "Download tidak lengkap ($downloaded dari $total byte), coba lagi"
                     )
                 }
+                if (info.sha256 != null && sha256(partial) != info.sha256.lowercase()) {
+                    partial.delete()
+                    return@withContext DownloadOutcome.Failed("Checksum SHA-256 APK tidak cocok")
+                }
                 @Suppress("DEPRECATION")
                 val archive = context.packageManager
-                    .getPackageArchiveInfo(partial.absolutePath, 0)
+                    .getPackageArchiveInfo(
+                        partial.absolutePath,
+                        PackageManager.GET_SIGNING_CERTIFICATES or PackageManager.GET_SIGNATURES
+                    )
                 if (archive == null) {
                     partial.delete()
                     return@withContext DownloadOutcome.Failed(
@@ -261,6 +316,24 @@ object UpdateChecker {
                     return@withContext DownloadOutcome.Failed(
                         "File update bukan Kadan, download dibatalkan"
                     )
+                }
+                val archiveCode = if (Build.VERSION.SDK_INT >= 28) archive.longVersionCode else archive.versionCode.toLong()
+                if (archiveCode <= BuildConfig.VERSION_CODE.toLong()) {
+                    partial.delete()
+                    return@withContext DownloadOutcome.Failed("versionCode APK bukan versi lebih baru")
+                }
+                if (archive.versionName?.removePrefix("v") != info.version.removePrefix("v")) {
+                    partial.delete()
+                    return@withContext DownloadOutcome.Failed("Versi APK tidak cocok dengan metadata release")
+                }
+                @Suppress("DEPRECATION")
+                val installed = context.packageManager.getPackageInfo(
+                    context.packageName,
+                    PackageManager.GET_SIGNING_CERTIFICATES or PackageManager.GET_SIGNATURES
+                )
+                if (signerDigests(installed).isEmpty() || signerDigests(installed) != signerDigests(archive)) {
+                    partial.delete()
+                    return@withContext DownloadOutcome.Failed("Sertifikat penanda APK tidak cocok dengan instalasi Kadan")
                 }
 
                 apk.delete()
@@ -299,4 +372,24 @@ object UpdateChecker {
         }
         context.startActivity(install)
     }
+
+    private fun signerDigests(info: PackageInfo): Set<String> {
+        @Suppress("DEPRECATION")
+        val signatures = if (Build.VERSION.SDK_INT >= 28) info.signingInfo?.apkContentsSigners else info.signatures
+        return signatures.orEmpty().map { sha256(it.toByteArray()) }.toSet()
+    }
+
+    private fun sha256(file: File): String = file.inputStream().use { input ->
+        val digest = MessageDigest.getInstance("SHA-256")
+        val buffer = ByteArray(64 * 1024)
+        while (true) {
+            val count = input.read(buffer)
+            if (count < 0) break
+            digest.update(buffer, 0, count)
+        }
+        digest.digest().joinToString("") { "%02x".format(it) }
+    }
+
+    private fun sha256(bytes: ByteArray): String = MessageDigest.getInstance("SHA-256")
+        .digest(bytes).joinToString("") { "%02x".format(it) }
 }

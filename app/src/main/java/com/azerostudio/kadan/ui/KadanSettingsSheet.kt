@@ -74,6 +74,7 @@ import com.azerostudio.kadan.update.DownloadPhase
 import com.azerostudio.kadan.update.DownloadProgress
 import com.azerostudio.kadan.update.UpdateChecker
 import com.azerostudio.kadan.update.UpdateResult
+import com.azerostudio.kadan.update.ReleaseChannel
 import java.io.File
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -111,6 +112,7 @@ internal fun KadanSettingsSheet(
     onOpenLicense: () -> Unit = {},
     onOpenCommunity: () -> Unit = {},
     onOpenFeatureDemo: () -> Unit = {},
+    onOpenUpdates: () -> Unit = {},
     onDismiss: () -> Unit,
     tasks: List<com.azerostudio.kadan.data.Task> = emptyList(),
     reduceMotion: Boolean = false,
@@ -289,6 +291,13 @@ internal fun KadanSettingsSheet(
                     )
                     SettingsRowDivider()
                     SettingsNavRow(
+                        icon = KadanIcons.Download.solid,
+                        title = "Pembaruan aplikasi",
+                        subtitle = "Channel, changelog, dan instalasi APK",
+                        onClick = onOpenUpdates
+                    )
+                    SettingsRowDivider()
+                    SettingsNavRow(
                         icon = KadanIcons.Chart.solid,
                         title = "Statistik komunitas",
                         subtitle = "Unduhan APK, tanpa data pribadi",
@@ -387,7 +396,7 @@ private enum class UpdateUiPhase { IDLE, CHECKING, DOWNLOADING, VERIFYING, READY
  * abu-abu diam tanpa penjelasan; saat download tombolnya jadi Batalkan.
  */
 @Composable
-internal fun UpdateSection() {
+internal fun UpdateSection(channel: ReleaseChannel = ReleaseChannel.STABLE) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var available by remember { mutableStateOf<AvailableUpdate?>(null) }
@@ -402,7 +411,7 @@ internal fun UpdateSection() {
         status = null
         job = scope.launch {
             try {
-                when (val r = UpdateChecker.check()) {
+                when (val r = UpdateChecker.check(context, channel)) {
                     is UpdateResult.Available -> {
                         available = r.info
                         phase = UpdateUiPhase.IDLE
@@ -464,6 +473,8 @@ internal fun UpdateSection() {
         }
     }
 
+    LaunchedEffect(channel) { startCheck() }
+
     val headline: String? = when (phase) {
         UpdateUiPhase.CHECKING -> "Memeriksa update…"
         UpdateUiPhase.DOWNLOADING -> {
@@ -494,6 +505,14 @@ internal fun UpdateSection() {
                 MaterialTheme.colorScheme.onPrimaryContainer
             },
             modifier = Modifier.padding(top = 6.dp)
+        )
+    }
+    available?.notes?.takeIf { it.isNotBlank() }?.let { notes ->
+        Text(
+            notes.take(8_000),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(top = 8.dp)
         )
     }
 

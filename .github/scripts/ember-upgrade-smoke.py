@@ -264,11 +264,21 @@ def main(baseline, candidate):
         "Streak animation", "Widget preview"
     ):
         find(demo, exact=True, scroll=True)
+    shell("input", "keyevent", "4")
+    time.sleep(2)
+    find("Pengaturan", tap=True)
+    find("Pembaruan aplikasi", tap=True, scroll=True)
+    find("Pembaruan Kadan", exact=True)
+    find("Release channel", exact=True)
+    find("Stable", exact=True)
+    find("Release Candidate", exact=True)
+    find("Snapshot", exact=True)
+    screenshot("updates-dark")
     (REPORT / "result.json").write_text(json.dumps({
         "baselineVersionCode": int(baseline_version[1]),
         "candidateVersionCode": expected_code,
         "preserved": ["tasks", "notes (+attachments default)", "custom categories", "onboarding preference"],
-        "verified": ["Home", "Streaks heatmap", "swipe Tasks/Calendar/Knote/Session dua arah", "Settings Feature Demo 10 sections"],
+        "verified": ["Home", "Streaks heatmap", "swipe Tasks/Calendar/Knote/Session dua arah", "Settings Feature Demo 10 sections", "update page and three channel choices"],
     }, indent=2) + "\n")
 
 

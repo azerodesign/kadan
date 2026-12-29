@@ -15,8 +15,8 @@ android {
         applicationId = "com.azerostudio.kadan"
         minSdk = 26
         targetSdk = 34
-        versionCode = 77
-        versionName = "3.2.3-snapshot.5"
+        versionCode = 78
+        versionName = "3.2.3-snapshot.6"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
