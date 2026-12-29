@@ -1,5 +1,9 @@
 package com.azerostudio.kadan.ui.settings
 
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.safeDrawingPadding
+import com.azerostudio.kadan.ui.theme.StreakFlameTier
 import android.app.AlarmManager
 import android.app.PendingIntent
 import android.content.Context
@@ -137,7 +141,9 @@ internal fun FeatureDemoPage(onBack: () -> Unit, reduceMotion: Boolean) {
         }.getOrNull()
     }
 
-    Column(Modifier.fillMaxSize()) {
+    BackHandler(onBack = onBack)
+    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)
+        .safeDrawingPadding().verticalScroll(rememberScrollState())) {
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically
@@ -150,13 +156,13 @@ internal fun FeatureDemoPage(onBack: () -> Unit, reduceMotion: Boolean) {
             }
         }
         Column(
-            Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+            Modifier.fillMaxWidth()
                 .padding(horizontal = 16.dp).padding(bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             DemoCard(
                 title = "Alarm",
-                description = "Jadwalkan alarm demo lima detik ke AlarmActivity produksi. ID demo tidak menunjuk ke task.",
+                description = "Alarm berbunyi dalam lima detik.",
                 permission = if (exactAlarmAllowed) "Alarm tepat: diizinkan" else "Alarm tepat: belum diizinkan · fallback inexact",
                 result = alarmResult,
                 troubleshooting = if (exactAlarmAllowed) "Jika tidak muncul, cek pembatasan aktivitas latar belakang HyperOS." else "Aktifkan Alarm & pengingat di Pengaturan Android untuk waktu yang tepat.",
@@ -173,7 +179,7 @@ internal fun FeatureDemoPage(onBack: () -> Unit, reduceMotion: Boolean) {
             )
             DemoCard(
                 title = "Notification",
-                description = "Kirim pengingat sementara melalui NotificationHelper yang dipakai reminder biasa.",
+                description = "Kirim satu pengingat sementara.",
                 permission = if (notificationAllowed) "Notifikasi: diizinkan" else "Notifikasi: diblokir",
                 result = notificationResult,
                 troubleshooting = "Aktifkan notifikasi Kadan dan kanal Pengingat Kadan. Demo memakai ID -1 dan tidak membuka record task.",
@@ -196,7 +202,7 @@ internal fun FeatureDemoPage(onBack: () -> Unit, reduceMotion: Boolean) {
             )
             DemoCard(
                 title = "Dynamic Island",
-                description = "Tampilkan pill overlay produksi dengan tombol data-task dinonaktifkan untuk demo.",
+                description = "Lihat pengingat mengambang di atas aplikasi.",
                 permission = if (overlayAllowed) "Tampil di atas aplikasi lain: diizinkan" else "Tampil di atas aplikasi lain: belum diizinkan",
                 result = islandResult,
                 troubleshooting = "Jika overlay tidak terlihat, izinkan tampil di atas aplikasi lain dan cek pembatasan background HyperOS.",
@@ -214,7 +220,7 @@ internal fun FeatureDemoPage(onBack: () -> Unit, reduceMotion: Boolean) {
             )
             DemoCard(
                 title = "Fullscreen Reminder",
-                description = "Kirim alarm reminder produksi dengan layar penuh dan fallback notifikasi. Tidak ada task nyata yang dipakai.",
+                description = "Coba pengingat layar penuh atau notifikasi jika layar penuh dibatasi.",
                 permission = "Notifikasi ${if (notificationAllowed) "aktif" else "mati"} · layar penuh ${if (fullscreenAllowed) "diizinkan" else "diblokir"}",
                 result = fullscreenResult,
                 troubleshooting = if (fullscreenAllowed) "Jika hanya notifikasi yang muncul, cek izin notifikasi dan kebijakan layar penuh perangkat." else "Aktifkan notifikasi. Android dapat membatasi layar penuh; tap notifikasi untuk membuka alarm.",
@@ -237,7 +243,7 @@ internal fun FeatureDemoPage(onBack: () -> Unit, reduceMotion: Boolean) {
             )
             DemoCard(
                 title = "Focus Session",
-                description = "Mulai sesi 10 menit melalui FocusSessions produksi. Sesi tidak membuat atau menyelesaikan task.",
+                description = "Coba fokus selama sepuluh menit tanpa tugas.",
                 permission = activeSession?.let { "Sesi aktif/dijeda: ${it.totalSeconds / 60} menit" }
                     ?: "Sesi fokus: siap",
                 result = focusResult,
@@ -261,7 +267,7 @@ internal fun FeatureDemoPage(onBack: () -> Unit, reduceMotion: Boolean) {
             )
             DemoCard(
                 title = "App Blocking",
-                description = "Uji service blocking dengan daftar aplikasi Fokus yang sudah dipilih pengguna; setting daftar tidak diubah.",
+                description = "Uji pemblokiran aplikasi pilihanmu selama fokus.",
                 permission = if (accessibilityAllowed) "Aksesibilitas Fokus aktif · ${blockedPackages.size} aplikasi dipilih" else "Aksesibilitas Fokus belum aktif",
                 result = blockerResult,
                 troubleshooting = "Perangkat harus mengizinkan Accessibility Kadan. Pada HyperOS, aktifkan juga izin aksesibilitas di pengaturan keamanan.",
@@ -290,7 +296,7 @@ internal fun FeatureDemoPage(onBack: () -> Unit, reduceMotion: Boolean) {
             )
             DemoCard(
                 title = "Sound",
-                description = "Mainkan ringtone notifikasi sistem sebentar tanpa membuat task atau notifikasi.",
+                description = "Dengarkan nada notifikasi perangkat.",
                 permission = "Audio perangkat · tidak perlu izin aplikasi",
                 result = soundResult,
                 troubleshooting = "Cek volume notifikasi, mode senyap, dan Do Not Disturb.",
@@ -314,7 +320,7 @@ internal fun FeatureDemoPage(onBack: () -> Unit, reduceMotion: Boolean) {
             )
             DemoCard(
                 title = "Vibration",
-                description = "Uji pola getar pendek pada perangkat ini dan batalkan lewat tombol stop.",
+                description = "Rasakan getaran singkat.",
                 permission = "Vibrator perangkat · tidak perlu izin aplikasi",
                 result = vibrationResult,
                 troubleshooting = "Periksa setelan getar perangkat dan mode senyap. Emulator bisa tidak memiliki vibrator.",
@@ -344,7 +350,7 @@ internal fun FeatureDemoPage(onBack: () -> Unit, reduceMotion: Boolean) {
             )
             DemoCard(
                 title = "Streak animation",
-                description = "Putar animasi celebration Kadan lokal; hanya visual, tanpa menambah streak atau statistik.",
+                description = "Lihat perayaan dan perubahan api sesuai jumlah hari aktif.",
                 permission = "Asset animasi lokal",
                 result = streakResult,
                 troubleshooting = "Jika animasi tidak bergerak, cek Kurangi animasi. Fallback ikon tetap tampil.",
@@ -366,11 +372,23 @@ internal fun FeatureDemoPage(onBack: () -> Unit, reduceMotion: Boolean) {
                             iterations = 1
                         )
                     }
+                    StreakFlameTier.entries.forEach { tier ->
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            KadanLottie(
+                                rawRes = R.raw.lottie_flame,
+                                fallbackIcon = KadanIcons.Flame.solid,
+                                contentDescription = tier.label,
+                                modifier = Modifier.size((48 * tier.scale).dp),
+                                playing = playStreak, reduceMotion = reduceMotion, iterations = 1
+                            )
+                            Text(tier.label + " · " + tier.minDays + "+ hari")
+                        }
+                    }
                 }
             )
             DemoCard(
                 title = "Widget preview",
-                description = "Render RemoteViews Productivity Overview yang sama dengan widget launcher, memakai database dan streak aktual.",
+                description = "Lihat tampilan widget dengan progresmu saat ini.",
                 permission = "Preview lokal · data perangkat ini",
                 result = if (previewViews == null) "Preview belum siap" else "Preview menggunakan data lokal saat ini",
                 troubleshooting = "Jika kosong/gagal, buka Kadan sekali, cek database, lalu segarkan preview. Untuk menaruhnya, tambahkan widget Kadan dari launcher.",

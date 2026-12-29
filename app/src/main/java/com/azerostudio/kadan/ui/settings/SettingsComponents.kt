@@ -110,7 +110,7 @@ internal fun SettingsNavRow(
         verticalAlignment = Alignment.CenterVertically
     ) {
         SettingsGlyph(icon, tint)
-        Column(Modifier.weight(1f).padding(start = 12.dp)) {
+        Column(Modifier.weight(1f).padding(start = 8.dp)) {
             Text(
                 title,
                 style = MaterialTheme.typography.bodyLarge,
@@ -161,7 +161,7 @@ internal fun SettingsToggleRow(
         verticalAlignment = Alignment.CenterVertically
     ) {
         SettingsGlyph(icon, tint)
-        Column(Modifier.weight(1f).padding(start = 12.dp)) {
+        Column(Modifier.weight(1f).padding(start = 8.dp)) {
             Text(
                 title,
                 style = MaterialTheme.typography.bodyLarge,

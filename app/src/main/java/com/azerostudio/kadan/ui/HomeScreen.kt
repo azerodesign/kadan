@@ -160,16 +160,10 @@ fun HomeScreen(
                 (task.dueDate == todayEpoch && task.dueTimeMinutes?.let { it < nowMinutes } == true))
         }
     }
-    // v3.2.2 Next Task: tugas belum selesai paling relevan —
-    // yang jatuh tempo hari ini/telat paling awal dulu, kalau tidak
-    // ada baru yang akan datang paling dekat. Tidak pernah tugas
-    // yang sudah selesai / duplikat id.
-    val nextTask = remember(tasks, todayEpoch, nowMinutes) {
-        val unfinished = tasks.distinctBy { it.id }.filterNot { it.isDone }
-            .map { it to ReminderScheduler.dueReminderTime(it) }
-            .sortedBy { (_, reminderTime) -> reminderTime }
-        (unfinished.firstOrNull { (task, _) -> task.dueDate <= todayEpoch }
-            ?: unfinished.firstOrNull())?.first
+    val nextTask = remember(tasks, todayEpoch, nowMinutes, selectedCategory) {
+        tasks.asSequence().filter {
+            !it.isDone && !overdue(it) && (selectedCategory == null || it.category == selectedCategory)
+        }.distinctBy { it.id }.minByOrNull { ReminderScheduler.dueReminderTime(it) }
     }
 
     var page by rememberSaveable { mutableStateOf(DashboardPage.Home) }
@@ -271,11 +265,11 @@ fun HomeScreen(
     // cabang dashboard membuat List baru tiap recompose, yang
     // membatalkan remember(visibleTasks) + skip di LazyColumn.
     val todayTasks = remember(tasks, todayEpoch) {
-        tasks.filter { it.dueDate == todayEpoch }
+        tasks.filter { it.dueDate == todayEpoch || overdue(it) }
     }
     val visibleTasks = remember(tasks, page, todayEpoch, calendarDay, selectedCategory) {
         val dated = when (page) {
-            DashboardPage.Home -> tasks.filter { it.dueDate == todayEpoch }
+            DashboardPage.Home -> tasks.filter { it.dueDate == todayEpoch || overdue(it) }
             DashboardPage.Tasks -> tasks
             DashboardPage.Calendar -> tasks.filter { it.dueDate == calendarDay }
             DashboardPage.Knote, DashboardPage.Session -> emptyList()

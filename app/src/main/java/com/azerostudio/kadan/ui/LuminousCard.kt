@@ -22,7 +22,7 @@ internal fun LuminousCard(
 ) {
     val colors = MaterialTheme.colorScheme
     val base = colors.surface
-    val dark = base.luminance() < 0.25f
+    val dark = base.luminance() < 0.12f
     val accent = colors.primary
     Box(
         modifier.clip(RoundedCornerShape(24.dp)).drawWithCache {
@@ -30,8 +30,8 @@ internal fun LuminousCard(
             // RoyalBlueDeep (#B34A1B) yang membuat sudut kartu kecokelatan.
             val glow = if (dark) Brush.radialGradient(
                 colors = listOf(
-                    accent.copy(alpha = 0.25f),
-                    EmberTokens.AccentDeep.copy(alpha = 0.12f),
+                    accent.copy(alpha = 0.12f),
+                    EmberTokens.AccentDeep.copy(alpha = 0.045f),
                     base.copy(alpha = 0f)
                 ),
                 center = Offset(size.width, size.height),

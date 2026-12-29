@@ -143,30 +143,30 @@ object KadanWidgets {
      */
     internal fun catResForNow(): Int {
         val now = LocalDateTime.now(KadanViewModel.ZONE)
-        if (now.hour >= 22 || now.hour < 5) return R.drawable.kadan_mascot_sleepy
+        if (now.hour >= 22 || now.hour < 5) return R.drawable.kadan_pose_sleeping
         val rotation = listOf(
-            R.drawable.kadan_mascot_expression_happy,
-            R.drawable.kadan_mascot_primary,
-            R.drawable.kadan_mascot_empty_state,
-            R.drawable.kadan_mascot_relax,
-            R.drawable.kadan_mascot_excited,
-            R.drawable.kadan_mascot_reading,
-            R.drawable.kadan_mascot_success
+            R.drawable.kadan_pose_waving,
+            R.drawable.kadan_pose_laptop,
+            R.drawable.kadan_pose_thinking,
+            R.drawable.kadan_pose_resting,
+            R.drawable.kadan_pose_celebration,
+            R.drawable.kadan_pose_reading,
+            R.drawable.kadan_pose_celebration
         )
         return rotation[(now.toLocalDate().toEpochDay() % rotation.size).toInt()]
     }
 
     internal fun catResForSeed(seed: Long): Int {
         val all = listOf(
-            R.drawable.kadan_mascot_expression_happy,
-            R.drawable.kadan_mascot_primary,
-            R.drawable.kadan_mascot_sleepy,
-            R.drawable.kadan_mascot_expression_focus,
-            R.drawable.kadan_mascot_success,
-            R.drawable.kadan_mascot_empty_state,
-            R.drawable.kadan_mascot_excited,
-            R.drawable.kadan_mascot_relax,
-            R.drawable.kadan_mascot_reading
+            R.drawable.kadan_pose_waving,
+            R.drawable.kadan_pose_laptop,
+            R.drawable.kadan_pose_sleeping,
+            R.drawable.kadan_pose_focus,
+            R.drawable.kadan_pose_celebration,
+            R.drawable.kadan_pose_thinking,
+            R.drawable.kadan_pose_celebration,
+            R.drawable.kadan_pose_resting,
+            R.drawable.kadan_pose_reading
         )
         return all[(((seed % all.size) + all.size) % all.size).toInt()]
     }
@@ -231,10 +231,10 @@ class NextReminderWidgetProvider : KadanBaseWidget() {
             views.setImageViewResource(
                 R.id.wnext_cat,
                 when {
-                    next == null -> R.drawable.kadan_mascot_success
+                    next == null -> R.drawable.kadan_pose_celebration
                     next.second.isBefore(
                         LocalDateTime.now(KadanViewModel.ZONE)
-                    ) -> R.drawable.kadan_mascot_expression_focus
+                    ) -> R.drawable.kadan_pose_focus
                     else -> KadanWidgets.catResForNow()
                 }
             )
@@ -310,8 +310,8 @@ class TodayTasksWidgetProvider : KadanBaseWidget() {
                 R.id.wtoday_cat,
                 when {
                     due.any { it.dueDate < today.toEpochDay() } ->
-                        R.drawable.kadan_mascot_expression_focus
-                    due.isEmpty() -> R.drawable.kadan_mascot_success
+                        R.drawable.kadan_pose_focus
+                    due.isEmpty() -> R.drawable.kadan_pose_celebration
                     else -> KadanWidgets.catResForNow()
                 }
             )
@@ -410,7 +410,7 @@ class KnoteWidgetProvider : KadanBaseWidget() {
             views.setImageViewResource(
                 R.id.wknote_cat,
                 if (note == null) {
-                    R.drawable.kadan_mascot_empty_state
+                    R.drawable.kadan_pose_thinking
                 } else {
                     KadanWidgets.catResForSeed(note.id)
                 }
@@ -464,8 +464,8 @@ class ProgressWidgetProvider : KadanBaseWidget() {
                 R.id.wprog_cat,
                 when {
                     total > 0 && done == total ->
-                        R.drawable.kadan_mascot_success
-                    total > 0 && done == 0 -> R.drawable.kadan_mascot_expression_focus
+                        R.drawable.kadan_pose_celebration
+                    total > 0 && done == 0 -> R.drawable.kadan_pose_focus
                     else -> KadanWidgets.catResForNow()
                 }
             )

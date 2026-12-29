@@ -206,7 +206,7 @@ internal fun StreaksScreen(
                             },
                             fallbackIcon = KadanIcons.Flame.solid,
                             contentDescription = "Api streak, tingkatan ${tier.label}",
-                            modifier = Modifier.size(62.dp).graphicsLayer {
+                            modifier = Modifier.size(54.dp).graphicsLayer {
                                 scaleX = tierScale
                                 scaleY = tierScale
                             },
@@ -214,16 +214,16 @@ internal fun StreaksScreen(
                         )
                     }
                     Column(Modifier.weight(1f).padding(horizontal = 8.dp)) {
-                        Row(verticalAlignment = Alignment.Bottom) {
+                        Column {
                             Text(
                                 "${info.current}",
                                 fontSize = 52.sp,
-                                lineHeight = 52.sp,
+                                lineHeight = 60.sp,
                                 fontWeight = FontWeight.ExtraBold,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                             Text(
-                                " hari streak",
+                                "Hari streak",
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -232,10 +232,7 @@ internal fun StreaksScreen(
                         }
                         val tierNow = StreakFlameTier.forDays(info.current)
                         val tierNext = StreakFlameTier.next(info.current)
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Surface(
                                 shape = RoundedCornerShape(999.dp),
                                 color = tierNow.color.copy(alpha = 0.16f)

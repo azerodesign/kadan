@@ -56,8 +56,8 @@ internal suspend fun loadStreak(context: Context): Pair<List<Task>, StreakInfo> 
 }
 
 internal fun streakCatRes(info: StreakInfo): Int = when {
-    info.current >= 7 -> R.drawable.kadan_mascot_success
-    info.current >= 1 -> R.drawable.kadan_mascot_expression_happy
+    info.current >= 7 -> R.drawable.kadan_pose_celebration
+    info.current >= 1 -> R.drawable.kadan_pose_waving
     else -> KadanWidgets.catResForNow()
 }
 
@@ -395,7 +395,7 @@ class StreakCalendarWidgetProvider : KadanBaseWidget() {
 
 /**
  * Widget heatmap kontribusi 4x2 (v3.2.2, resize bebas): streak
- * aktif + api statis + heatmap 12 minggu data asli (bitmap Canvas,
+ * aktif + api statis + heatmap 22 minggu data asli (bitmap Canvas,
  * skala warna Ember spec) + ringkasan hari ini. Ketuk membuka
  * halaman Streaks. Refresh: updatePeriod 30 menit (ganti hari
  * tertangkap) + requestUpdateAll tiap tugas selesai/berubah.
@@ -442,7 +442,7 @@ class HeatmapWidgetProvider : KadanBaseWidget() {
         counts: Map<Long, Int>,
         frozenDays: Set<Long>
     ): android.graphics.Bitmap {
-        val weeks = com.azerostudio.kadan.ui.heatmapWeeks(today, 12)
+        val weeks = com.azerostudio.kadan.ui.heatmapWeeks(today, 22)
         val cell = 22
         val gap = 5
         val width = weeks.size * (cell + gap) - gap

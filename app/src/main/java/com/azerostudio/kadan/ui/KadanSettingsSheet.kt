@@ -224,7 +224,7 @@ internal fun KadanSettingsSheet(
             }
 
             SettingsEntrance(2, reduceMotion) {
-                SettingsGroupLabel("Fokus")
+                SettingsGroupLabel("Preferensi")
                 SettingsGroup {
                     SettingsNavRow(
                         icon = KadanIcons.Session.solid,
@@ -236,7 +236,6 @@ internal fun KadanSettingsSheet(
             }
 
             SettingsEntrance(3, reduceMotion) {
-                SettingsGroupLabel("Uji fitur")
                 SettingsGroup {
                     SettingsNavRow(
                         icon = KadanIcons.Bell.solid,
@@ -248,7 +247,7 @@ internal fun KadanSettingsSheet(
             }
 
             SettingsEntrance(4, reduceMotion) {
-                SettingsGroupLabel("Data")
+                SettingsGroupLabel("Sistem")
                 SettingsGroup {
                     SettingsNavRow(
                         icon = KadanIcons.Note.solid,
@@ -281,7 +280,6 @@ internal fun KadanSettingsSheet(
             }
 
             SettingsEntrance(5, reduceMotion) {
-                SettingsGroupLabel("Tentang")
                 SettingsGroup {
                     SettingsNavRow(
                         icon = KadanIcons.Info.solid,
@@ -384,7 +382,7 @@ private fun SettingsEntrance(index: Int, reduceMotion: Boolean, content: @Compos
                     animationSpec = spring(dampingRatio = 0.9f, stiffness = 400f),
                     initialOffsetY = { it / 8 }
                 )
-    ) { content() }
+    ) { Column(Modifier.fillMaxWidth()) { content() } }
 }
 
 private enum class UpdateUiPhase { IDLE, CHECKING, DOWNLOADING, VERIFYING, READY, FAILED }

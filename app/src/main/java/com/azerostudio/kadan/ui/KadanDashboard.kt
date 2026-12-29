@@ -229,7 +229,7 @@ internal fun KadanDashboard(
                                 val dated = when (currentPage) {
                                     DashboardPage.Home ->
                                         allTasks.filter {
-                                            it.dueDate == today.toEpochDay()
+                                            it.dueDate == today.toEpochDay() || (!it.isDone && it.dueDate < today.toEpochDay())
                                         }
                                     DashboardPage.Tasks -> allTasks
                                     DashboardPage.Calendar ->
@@ -269,11 +269,11 @@ internal fun KadanDashboard(
                                                 reduceMotion = reduceMotion
                                             )
                                         }
-                                        item {
+                                        if (nextTask != null) item {
                                             ReminderCard(
                                                 nextTask, today, onFocusTask, onAddTask,
                                                 reduceMotion,
-                                                showAddAction = totalTaskCount > 0
+                                                showAddAction = false
                                             )
                                         }
                                         if (pageTasks.isNotEmpty()) {
@@ -284,6 +284,7 @@ internal fun KadanDashboard(
                                             }
                                         } else {
                                             item {
+                                                if (nextTask != null) Box(Modifier.height(14.dp))
                                                 EmptyTasksCard(
                                                     firstTask = totalTaskCount == 0,
                                                     shape = PanelShape,
@@ -537,12 +538,9 @@ private fun DashboardHeader(onOpenSettings: () -> Unit, onOpenNotes: () -> Unit,
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) {
-            // v3.2.0: maskot resmi hasil import aset (imp_f699629f),
-            // latar gelap bawaannya dipotong lingkaran agar menyatu
-            // dengan header terang maupun gelap.
             Image(
-                painter = painterResource(R.drawable.kadan_pose_laptop),
-                contentDescription = "Maskot Kadan",
+                painter = painterResource(R.drawable.kadan_logo_mark),
+                contentDescription = null,
                 contentScale = ContentScale.Fit,
                 modifier = Modifier.size(42.dp)
             )
@@ -670,17 +668,14 @@ private fun EmptyTasksCard(firstTask: Boolean, shape: RoundedCornerShape, onAddT
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Image(
-                painter = painterResource(
-                    if (firstTask) R.drawable.kadan_pose_laptop
-                    else R.drawable.kadan_pose_celebration
-                ),
+            if (firstTask) Image(
+                painter = painterResource(R.drawable.kadan_pose_laptop),
                 contentDescription = null,
                 contentScale = ContentScale.Fit,
                 modifier = Modifier.size(if (firstTask) 96.dp else 72.dp)
             )
             DashboardText(
-                if (firstTask) "Belum ada tugas" else "Tidak ada tugas aktif.",
+                if (firstTask) "Belum ada tugas" else "Tidak ada tugas di daftar ini.",
                 if (firstTask) 17 else 15,
                 FontWeight.ExtraBold
             )
@@ -1108,33 +1103,29 @@ private fun DashboardNavigation(
                 .padding(horizontal = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // Bobot diatur ulang (v1.7.0): pill aktif "Home" dapat ruang
-            // lebih lebar (dulu label kepotong "Ho..."), dan spacer tengah
-            // dilebarkan supaya FAB + tidak nabrak ikon kalender.
             NavigationItem(
-                R.drawable.kadan_pose_waving, "Home", page == DashboardPage.Home,
-                Modifier.weight(1.9f), showLabel = true, isMascot = true, reduceMotion = reduceMotion
+                KadanIcons.Home.forState(page == DashboardPage.Home), "Home", page == DashboardPage.Home,
+                Modifier.weight(1f), reduceMotion = reduceMotion
             ) { onChangePage(DashboardPage.Home) }
             NavigationItem(
-                com.azerostudio.kadan.ui.theme.KadanIcons.Tasks.forState(page == DashboardPage.Tasks), "Semua tugas", page == DashboardPage.Tasks, Modifier.weight(0.75f), reduceMotion = reduceMotion
+                com.azerostudio.kadan.ui.theme.KadanIcons.Tasks.forState(page == DashboardPage.Tasks), "Semua tugas", page == DashboardPage.Tasks, Modifier.weight(1f), reduceMotion = reduceMotion
             ) { onChangePage(DashboardPage.Tasks) }
 
-            Box(Modifier.weight(1.3f))
+            AddTaskAction(onAddTask, Modifier.weight(1f), reduceMotion)
 
             NavigationItem(
-                com.azerostudio.kadan.ui.theme.KadanIcons.Calendar.forState(page == DashboardPage.Calendar), "Kalender", page == DashboardPage.Calendar, Modifier.weight(0.85f), reduceMotion = reduceMotion
+                com.azerostudio.kadan.ui.theme.KadanIcons.Calendar.forState(page == DashboardPage.Calendar), "Kalender", page == DashboardPage.Calendar, Modifier.weight(1f), reduceMotion = reduceMotion
             ) { onChangePage(DashboardPage.Calendar) }
             NavigationItem(
                 com.azerostudio.kadan.ui.theme.KadanIcons.Note.forState(page == DashboardPage.Knote), "Knote", page == DashboardPage.Knote,
-                Modifier.weight(0.85f), showLabel = true, reduceMotion = reduceMotion
+                Modifier.weight(1f), reduceMotion = reduceMotion
             ) { onChangePage(DashboardPage.Knote) }
             NavigationItem(
                 com.azerostudio.kadan.ui.theme.KadanIcons.Session.forState(page == DashboardPage.Session), "Sesi fokus",
-                page == DashboardPage.Session, Modifier.weight(0.85f),
+                page == DashboardPage.Session, Modifier.weight(1f),
                 reduceMotion = reduceMotion
             ) { onChangePage(DashboardPage.Session) }
         }
-        AddTaskAction(onAddTask, Modifier.align(Alignment.TopCenter), reduceMotion)
     }
 }
 
@@ -1207,7 +1198,7 @@ private fun NavigationItem(
 private fun AddTaskAction(onAddTask: () -> Unit, modifier: Modifier = Modifier, reduceMotion: Boolean = false) {
     val interaction = remember { MutableInteractionSource() }
     Box(
-        modifier.height(84.dp).widthIn(min = 64.dp)
+        modifier.height(52.dp)
             .pressScale(interaction, reduceMotion, pressedScale = 0.92f)
             .clip(RoundedCornerShape(8.dp))
             .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onAddTask)
@@ -1224,24 +1215,6 @@ private fun AddTaskAction(onAddTask: () -> Unit, modifier: Modifier = Modifier, 
                 DashboardNavInk,
                 modifier = Modifier.size(28.dp)
             )
-        }
-        // Label di dalam chip sewarna pill navigasi, sepenuhnya di
-        // dalam batas kontainer nav (dulu teksnya menyeberang keluar
-        // tepi bawah pill).
-        Box(
-            Modifier.align(Alignment.BottomCenter)
-                .clip(RoundedCornerShape(999.dp))
-                .background(DashboardNav)
-                .padding(horizontal = 8.dp, vertical = 2.dp)
-        ) {
-            DashboardText("Tambah", 11, FontWeight.ExtraBold, DashboardIce)
-        }
-        Box(
-            Modifier.align(Alignment.TopEnd).size(18.dp).shadow(2.dp, CircleShape)
-                .background(DashboardNav, CircleShape),
-            contentAlignment = Alignment.Center
-        ) {
-            DashboardIcon(KadanIcons.Plus.solid, DashboardIce, modifier = Modifier.size(14.dp))
         }
     }
 }

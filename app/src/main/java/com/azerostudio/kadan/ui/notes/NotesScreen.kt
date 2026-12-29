@@ -1043,9 +1043,9 @@ private fun NotesList(
         LazyVerticalStaggeredGrid(
             columns = StaggeredGridCells.Fixed(if (viewMode == KnoteViewMode.GRID) 2 else 1),
             state = gridState,
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize().padding(bottom = 82.dp),
             contentPadding = PaddingValues(
-                start = 14.dp, end = 14.dp, top = 10.dp, bottom = 96.dp
+                start = 14.dp, end = 14.dp, top = 10.dp, bottom = 12.dp
             ),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalItemSpacing = 10.dp
@@ -1093,7 +1093,7 @@ private fun NotesList(
                         onValueChange = { query = it },
                         modifier = Modifier.fillMaxWidth(),
                         singleLine = true,
-                        placeholder = { Text("Cari knote, isi, label, atau #tag…") },
+                        placeholder = { Text("Cari Knote…") },
                         leadingIcon = {
                             Icon(
                                 painterResource(KadanIcons.Search.solid),
@@ -1256,41 +1256,6 @@ private fun NotesList(
                                 )
                             }
                         }
-                        Box(Modifier.fillMaxWidth()) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth()
-                                .horizontalScroll(rememberScrollState())
-                                .padding(end = 28.dp),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                "Template",
-                                style = MaterialTheme.typography.bodySmall,
-                                fontWeight = FontWeight.ExtraBold,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            knoteTemplates(todayLabel).forEach { template ->
-                                KnoteFilterChip(
-                                    label = template.label,
-                                    selected = false,
-                                    icon = knoteIconRes(template.icon)
-                                ) { onNewFromTemplate(template) }
-                            }
-                        }
-                        Box(
-                            Modifier.align(Alignment.CenterEnd)
-                                .width(28.dp).height(38.dp)
-                                .background(
-                                    Brush.horizontalGradient(
-                                        listOf(
-                                            Color.Transparent,
-                                            MaterialTheme.colorScheme.background
-                                        )
-                                    )
-                                )
-                        )
-                        }
                         if (query.isNotBlank()) {
                             Text(
                                 "$visibleCount hasil buat \"${query.trim()}\"",
@@ -1447,19 +1412,30 @@ private fun NotesList(
             }
         }
 
-        ExtendedFloatingActionButton(
-            onClick = onNewNote,
-            expanded = fabExpanded,
-            icon = {
-                Icon(painterResource(KadanIcons.Plus.solid), null, Modifier.size(20.dp))
-            },
-            text = { Text("Knote baru", fontWeight = FontWeight.ExtraBold) },
-            containerColor = MaterialTheme.colorScheme.primary,
-            contentColor = MaterialTheme.colorScheme.onPrimary,
-            shape = RoundedCornerShape(16.dp),
-            modifier = Modifier.align(Alignment.BottomEnd)
-                .padding(end = 16.dp, bottom = 18.dp)
-        )
+        var newMenu by remember { mutableStateOf(false) }
+        Box(Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 16.dp)) {
+            ExtendedFloatingActionButton(
+                onClick = { newMenu = true },
+                expanded = fabExpanded,
+                icon = { Icon(painterResource(KadanIcons.Plus.solid), "Knote baru", Modifier.size(20.dp)) },
+                text = { Text("Knote baru", fontWeight = FontWeight.ExtraBold) },
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary,
+                shape = RoundedCornerShape(16.dp)
+            )
+            DropdownMenu(expanded = newMenu, onDismissRequest = { newMenu = false }) {
+                DropdownMenuItem(text = { Text("Catatan kosong") }, onClick = {
+                    newMenu = false
+                    onNewNote()
+                })
+                knoteTemplates(todayLabel).forEach { template ->
+                    DropdownMenuItem(text = { Text(template.label) }, onClick = {
+                        newMenu = false
+                        onNewFromTemplate(template)
+                    })
+                }
+            }
+        }
     }
 
     permanentDeleteCandidate?.let { note ->
@@ -1793,19 +1769,7 @@ private fun KnoteHeroHeader(
                 fontWeight = FontWeight.ExtraBold,
                 color = MaterialTheme.colorScheme.onSurface
             )
-            Text(
-                "$noteCount knote · $pinnedCount disematkan · $tagCount #tag",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1
-            )
         }
-        Image(
-            painter = painterResource(R.drawable.kadan_pose_reading),
-            contentDescription = "Maskot Kadan membaca",
-            contentScale = ContentScale.Fit,
-            modifier = Modifier.size(52.dp)
-        )
         IconButton(onClick = onBackup, modifier = Modifier.size(40.dp)) {
             Icon(
                 painterResource(KadanIcons.Database.solid),
@@ -2083,12 +2047,7 @@ private fun KnoteCard(
                             highlightedText(preview, query, highlight),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = when {
-                                listMode -> 1
-                                preview.length < 70 -> 3
-                                preview.length < 170 -> 5
-                                else -> 7
-                            },
+                            maxLines = if (listMode) 1 else 2,
                             overflow = TextOverflow.Ellipsis
                         )
                     }
@@ -2159,53 +2118,6 @@ private fun KnoteCard(
                                         modifier = Modifier.padding(
                                             horizontal = 9.dp, vertical = 4.dp
                                         )
-                                    )
-                                }
-                            }
-                        }
-                    }
-                    HorizontalDivider(
-                        color = MaterialTheme.colorScheme.outlineVariant
-                            .copy(alpha = 0.55f)
-                    )
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            painterResource(KadanIcons.Session.solid),
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(13.dp)
-                        )
-                        Spacer(Modifier.width(4.dp))
-                        Text(
-                            "${relativeTimeLabel(note.updatedAt, now)} · $words kata" +
-                                if (words > 0) " · ~${readingMinutes(words)} mnt baca" else "",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f)
-                        )
-                        if (linkCount > 0) {
-                            Surface(
-                                shape = RoundedCornerShape(999.dp),
-                                color = MaterialTheme.colorScheme.surfaceContainerHighest
-                            ) {
-                                Row(
-                                    Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Icon(
-                                        painterResource(KadanIcons.Chart.solid),
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.size(13.dp)
-                                    )
-                                    Spacer(Modifier.width(3.dp))
-                                    Text(
-                                        "$linkCount tautan",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        fontWeight = FontWeight.ExtraBold,
-                                        color = MaterialTheme.colorScheme.primary
                                     )
                                 }
                             }
@@ -2372,24 +2284,6 @@ private fun KnoteEmptyState(
                 Icon(painterResource(KadanIcons.Plus.solid), null, Modifier.size(20.dp))
                 Spacer(Modifier.width(8.dp))
                 Text("Buat knote pertama", fontWeight = FontWeight.Bold)
-            }
-            Text(
-                "atau mulai dari template:",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = 6.dp)
-            )
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.horizontalScroll(rememberScrollState())
-            ) {
-                knoteTemplates(todayLabel).forEach { template ->
-                    KnoteFilterChip(
-                        label = template.label,
-                        selected = false,
-                        icon = knoteIconRes(template.icon)
-                    ) { onTemplate(template) }
-                }
             }
         }
     }
