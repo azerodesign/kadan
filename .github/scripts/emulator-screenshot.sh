@@ -81,7 +81,11 @@ else
   echo "GAGAL: $PKG tidak ditemukan di dumpsys window"
   adb logcat -d -t 200 > emulator-screenshots/logcat.txt || true
   echo "== Android runtime errors =="
-  adb logcat -d -t 500 -s AndroidRuntime:E System.err:E || true
+  adb logcat -d -t 500 | tail -n 160 || true
+  echo "== activity state =="
+  adb shell dumpsys activity activities | tail -n 100 || true
+  echo "== package process =="
+  adb shell pidof "$PKG" || true
   exit 1
 fi
 ls -lh emulator-screenshots/
