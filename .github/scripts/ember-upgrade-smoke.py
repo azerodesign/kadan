@@ -56,6 +56,27 @@ def find(text, tap=False, scroll=False, exact=False):
     raise AssertionError(f"Missing screen element: {text}")
 
 
+def maybe_find(text, tap=False, exact=False, timeout=8):
+    """Find an optional, version-dependent onboarding control."""
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        try:
+            shell("uiautomator", "dump", "/sdcard/kadan-ci.xml")
+            tree = ET.fromstring(adb("exec-out", "cat", "/sdcard/kadan-ci.xml"))
+            for node in tree.iter("node"):
+                if any(
+                    (text == node.get(attr, "")) if exact else (text in node.get(attr, ""))
+                    for attr in ("text", "content-desc")
+                ):
+                    if tap:
+                        shell("input", "tap", *map(str, bounds(node)))
+                    return True
+        except (subprocess.SubprocessError, ET.ParseError):
+            pass
+        time.sleep(1)
+    return False
+
+
 def launch():
     shell("am", "start", "-W", "-n", ACTIVITY)
 
@@ -144,16 +165,20 @@ def main(baseline, candidate):
     baseline_version = re.search(r"\bversionCode=(\d+)", shell("dumpsys", "package", PACKAGE))
     assert baseline_version and baseline_version[1] in ("63", "64", "68", "69", "70", "71", "72")
     launch()
-    find("Nanti saja", tap=True, scroll=True)
-    find("Mulai pakai Kadan", tap=True)
+    maybe_find("Nanti saja", tap=True, timeout=24)
+    # Historical installs vary: some show a second access-setup page after
+    # the welcome prompt, while others go straight to Home. Handle both.
+    maybe_find("Mulai pakai Kadan", tap=True, timeout=8)
     # Home semua baseline menampilkan brand "Kadan" di header
     # ("Daftar tugas" hanya ada di halaman Tasks v3.2.x).
     find("Kadan", scroll=True)
     shell("am", "force-stop", PACKAGE)
 
     preference = f"{DATA}/shared_prefs/kadan_access_setup.xml"
-    original_pref = adb("exec-out", "cat", preference)
-    assert b'name="complete" value="true"' in original_pref
+    had_preference = shell(f"if test -f {preference}; then echo yes; fi") == "yes"
+    original_pref = adb("exec-out", "cat", preference) if had_preference else None
+    if had_preference:
+        assert b'name="complete" value="true"' in original_pref
     with tempfile.TemporaryDirectory() as directory:
         folder = Path(directory)
         fixture = copy_database(folder / "before")
@@ -176,7 +201,10 @@ def main(baseline, candidate):
         launch()
         time.sleep(8)
         shell("am", "force-stop", PACKAGE)
-        assert original_pref == adb("exec-out", "cat", preference)
+        if had_preference:
+            assert original_pref == adb("exec-out", "cat", preference)
+        else:
+            assert shell(f"if test -f {preference}; then echo yes; fi") != "yes"
         after = snapshot(copy_database(folder / "after"))
         # v3.2.2: Room 7 -> 8 menambah notes.attachments default ''.
         # Semua baris lama harus utuh persis selain kolom baru itu.
