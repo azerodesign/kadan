@@ -238,7 +238,8 @@ internal fun FeatureDemoPage(onBack: () -> Unit, reduceMotion: Boolean) {
             DemoCard(
                 title = "Focus Session",
                 description = "Mulai sesi 10 menit melalui FocusSessions produksi. Sesi tidak membuat atau menyelesaikan task.",
-                permission = if (activeSession == null) "Sesi fokus: siap" else "Sesi aktif/dijeda: ${activeSession.totalSeconds / 60} menit",
+                permission = activeSession?.let { "Sesi aktif/dijeda: ${it.totalSeconds / 60} menit" }
+                    ?: "Sesi fokus: siap",
                 result = focusResult,
                 troubleshooting = "Jangan mulai saat sesi pribadi sedang berjalan. Hentikan sesi demo untuk memulihkan mode senyap dan service Fokus.",
                 action = if (demoFocusEndAt == null) "Mulai sesi demo" else "Sesi demo aktif",
