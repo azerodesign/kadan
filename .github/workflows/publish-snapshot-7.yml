@@ -1,0 +1,67 @@
+name: Publish verified Snapshot 7
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency: publish-kadan-snapshot-7
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_REPO: azerodesign/kadan
+      SOURCE: df4dc87506d09f3733a1352b179b678d13293485
+      TAG: v3.2.3-snapshot.7
+      APK: Kadan-v3.2.3-snapshot.7.apk
+      SHA: 51e2eb704369344220e3279d6d7b6e7d854a6ccd0e5497358dec4c6ed0255433
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: kadan-signed-apk
+          run-id: 52531390830
+          github-token: ${{ github.token }}
+      - name: Verify original production candidate and upgrade gates
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$GH_REPO/actions/runs/52531390830" | jq -e --arg source "$SOURCE" '.head_sha==$source and .conclusion=="success"'
+          gh api "repos/$GH_REPO/actions/runs/52531390830/jobs" | jq -e '[.jobs[] | select((.name|startswith("upgrade (")) and .conclusion=="success")] | length==8'
+          echo "$SHA  $APK" | sha256sum -c -
+          tools=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
+          "$tools" verify --print-certs "$APK" | grep -F 'certificate SHA-256 digest: 13c191350bfaa8f3dda238a327952a2552ceeca2c175374a323218bee6184c20'
+          metadata="$("$(dirname "$tools")/aapt" dump badging "$APK")"
+          grep -F "package: name='com.azerostudio.kadan' versionCode='81' versionName='3.2.3-snapshot.7'" <<< "$metadata"
+      - name: Publish only the pinned APK as a prerelease
+        env:
+          GH_TOKEN: ${{ secrets.KADAN_RELEASE_TOKEN }}
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GH_REPO/releases/latest" --jq .tag_name)" = v3.2.3
+          cat > notes.md <<'NOTES'
+          **Pre-release untuk pengujian. Pengujian perangkat fisik (termasuk Redmi/HyperOS) masih pending.**
+
+          Instal APK secara manual di atas Kadan yang sudah terpasang tanpa menghapus aplikasi atau datanya. Updater v3.2.3 mengurutkan Snapshot di bawah Stable untuk patch yang sama. Stable v3.2.3 tetap menjadi Latest.
+
+          Snapshot ini memperbarui Home, Knote, Pengaturan, Pusat Uji Fitur, animasi api streak, widget Ember, dan Statistik Komunitas. Berbagi aktivitas bersifat opsional dan nonaktif secara default.
+
+          [Build produksi dan delapan uji upgrade emulator](https://github.com/azerodesign/kadan/actions/runs/52531390830) lulus.
+
+          - code=81
+          - versionName=3.2.3-snapshot.7
+          - size=4830088
+          - sha256=51e2eb704369344220e3279d6d7b6e7d854a6ccd0e5497358dec4c6ed0255433
+          NOTES
+          refs=$(gh api "repos/$GH_REPO/git/matching-refs/tags/$TAG")
+          jq -e --arg ref "refs/tags/$TAG" --arg sha "$SOURCE" 'all(.[]; .ref != $ref or .object.sha==$sha)' <<< "$refs"
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" "$APK" --target "$SOURCE" --prerelease --latest=false               --title 'Kadan v3.2.3 Snapshot 7 — Ember Refinement' --notes-file notes.md
+          fi
+          gh api "repos/$GH_REPO/releases/tags/$TAG" | jq -e --arg name "$APK" --arg hash "sha256:$SHA" '.prerelease and (.draft|not) and any(.assets[]; .name==$name and .digest==$hash)'
+          test "$(gh api "repos/$GH_REPO/git/ref/tags/$TAG" --jq .object.sha)" = "$SOURCE"
+          test "$(gh api "repos/$GH_REPO/releases/latest" --jq .tag_name)" = v3.2.3
