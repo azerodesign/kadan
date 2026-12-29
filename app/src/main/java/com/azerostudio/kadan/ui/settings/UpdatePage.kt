@@ -76,7 +76,7 @@ internal fun UpdatePage(onBack: () -> Unit) {
                 )
             }
             SettingsGroupLabel("Pemeriksaan dan instalasi")
-            UpdateSection(channel)
+            androidx.compose.runtime.key(channel) { UpdateSection(channel) }
             Text(
                 "APK diperiksa package ID, versi, versionCode, dan sertifikat sebelum installer Android dibuka. Android meminta konfirmasi instalasi.",
                 style = MaterialTheme.typography.bodySmall,

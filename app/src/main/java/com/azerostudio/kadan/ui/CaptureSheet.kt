@@ -255,7 +255,7 @@ fun CaptureSheet(
                     painter = painterResource(R.drawable.kadan_pose_writing),
                     contentDescription = null,
                     contentScale = ContentScale.Fit,
-                    modifier = Modifier.size(46.dp).clip(CircleShape)
+                    modifier = Modifier.size(46.dp)
                 )
                 Column(Modifier.padding(start = 12.dp)) {
                     Text(if (editingTask != null) "Ubah tugas" else "Tambah tugas", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold)

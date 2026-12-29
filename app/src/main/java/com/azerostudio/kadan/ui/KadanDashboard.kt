@@ -266,13 +266,13 @@ internal fun KadanDashboard(
                                                 nextTask, today, onFocusTask, onOpenTask, onToggleTask, reduceMotion
                                             )
                                         }
-                                        if (agenda.today.none { !it.isDone }) {
+                                        if (agenda.scheduledToday.isEmpty()) {
                                             item {
                                                 Column {
                                                     Box(Modifier.height(14.dp))
                                                     EmptyTasksCard(
                                                         firstTask = totalTaskCount == 0, shape = PanelShape,
-                                                        onAddTask = onAddTask, todayOnly = true
+                                                        todayOnly = true
                                                     )
                                                 }
                                             }
@@ -317,7 +317,7 @@ internal fun KadanDashboard(
                                             DashboardText(if (priorityFirst) "Urutan • Prioritas" else "Urutan • Tanggal dan waktu", 13, FontWeight.Bold)
                                         }
                                     }
-                                    if (active.isEmpty()) {
+                                    if (pageTasks.isEmpty()) {
                                         item {
                                             EmptyTasksCard(
                                                 firstTask = false,
@@ -325,8 +325,7 @@ internal fun KadanDashboard(
                                                     PanelShape
                                                 } else {
                                                     PanelTop
-                                                },
-                                                onAddTask = onAddTask
+                                                }
                                             )
                                         }
                                     }
@@ -615,7 +614,7 @@ private fun ReminderCard(
             Surface(
                 onClick = { onFocusTask(task) },
                 interactionSource = ctaInteraction,
-                modifier = Modifier.heightIn(min = 40.dp).pressScale(ctaInteraction, reduceMotion, 0.95f),
+                modifier = Modifier.heightIn(min = 48.dp).pressScale(ctaInteraction, reduceMotion, 0.95f),
                 color = colors.primaryContainer,
                 contentColor = colors.onPrimaryContainer,
                 shape = RoundedCornerShape(10.dp)
@@ -647,7 +646,7 @@ private fun ReminderCard(
  * + tombol tambah kecil.
  */
 @Composable
-private fun EmptyTasksCard(firstTask: Boolean, shape: RoundedCornerShape, onAddTask: () -> Unit, todayOnly: Boolean = false) {
+private fun EmptyTasksCard(firstTask: Boolean, shape: RoundedCornerShape, todayOnly: Boolean = false) {
     val colors = DashboardPalette.current
     Surface(shape = shape, color = colors.panel, modifier = Modifier.fillMaxWidth()) {
         Column(
@@ -662,7 +661,7 @@ private fun EmptyTasksCard(firstTask: Boolean, shape: RoundedCornerShape, onAddT
                 modifier = Modifier.size(if (firstTask) 80.dp else 52.dp)
             )
             DashboardText(
-                if (firstTask) "Belum ada tugas" else if (todayOnly) "Tidak ada tugas aktif hari ini" else "Tidak ada tugas aktif di daftar ini",
+                if (firstTask) "Belum ada tugas" else if (todayOnly) "Tidak ada tugas terjadwal hari ini" else "Tidak ada tugas aktif di daftar ini",
                 if (firstTask) 17 else 15,
                 FontWeight.ExtraBold
             )
@@ -672,21 +671,7 @@ private fun EmptyTasksCard(firstTask: Boolean, shape: RoundedCornerShape, onAddT
                     14, color = colors.muted
                 )
             }
-            Box(
-                Modifier.padding(top = 4.dp).heightIn(min = 48.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(Brush.verticalGradient(listOf(DashboardOcean, DashboardDeepOcean)))
-                    .clickable(role = Role.Button, onClick = onAddTask)
-                    .padding(horizontal = 14.dp, vertical = 9.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                    DashboardText(
-                        if (firstTask) "Tambah pengingat pertama" else "Tambah pengingat",
-                        14, FontWeight.ExtraBold, DashboardNavInk
-                    )
-                }
-            }
+
         }
     }
 }

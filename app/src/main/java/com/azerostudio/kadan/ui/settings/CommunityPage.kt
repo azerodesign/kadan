@@ -85,7 +85,7 @@ internal fun CommunityPage(onBack: () -> Unit) {
     suspend fun load(force: Boolean) {
         refreshing = true
         runCatching { Telemetry.consent(context) }.onSuccess { consent = it }
-        scope.launch { report = Telemetry.report(context, force) }
+        report = Telemetry.report(context, force)
         state = CommunityStatsRepository.load(context, forceRefresh = force)
         refreshing = false
     }

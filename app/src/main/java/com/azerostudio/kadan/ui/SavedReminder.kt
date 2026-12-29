@@ -141,7 +141,7 @@ internal fun SavedReminderDialog(
                     ),
                     contentDescription = null,
                     contentScale = ContentScale.Fit,
-                    modifier = Modifier.size(72.dp).clip(RoundedCornerShape(percent = 28))
+                    modifier = Modifier.size(72.dp)
                 )
                 Text(info.summaryText(today), style = MaterialTheme.typography.bodyLarge)
                 info.warningText()?.let { warning ->

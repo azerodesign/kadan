@@ -141,7 +141,7 @@ internal fun DataStructureScreen(onBack: () -> Unit) {
                                 contentDescription = null,
                                 contentScale = ContentScale.Fit,
                                 modifier = Modifier.size(52.dp)
-                                    .clip(RoundedCornerShape(percent = 28))
+
                             )
                             Spacer(Modifier.width(14.dp))
                             CircularProgressIndicator(Modifier.size(22.dp))
