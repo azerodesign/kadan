@@ -116,12 +116,20 @@ internal fun FeatureDemoPage(onBack: () -> Unit, reduceMotion: Boolean) {
     fun stopDemoFocus() {
         val expectedEnd = demoFocusEndAt ?: return
         val current = sessions.session.value
-        if (current != null && current.taskId == null && current.totalSeconds == DEMO_FOCUS_SECONDS &&
+        if (current != null && current.isDemo && current.taskId == null && current.totalSeconds == DEMO_FOCUS_SECONDS &&
             (current.endsAtMillis == expectedEnd || current.isPaused)
         ) {
             sessions.clear(current)
         }
         demoFocusEndAt = null
+    }
+
+    LaunchedEffect(demoFocusEndAt) {
+        val end = demoFocusEndAt ?: return@LaunchedEffect
+        delay((end - System.currentTimeMillis()).coerceAtLeast(0L))
+        stopDemoFocus()
+        focusResult = "Sesi demo selesai."
+        blockerResult = "Sesi demo selesai."
     }
 
     DisposableEffect(context) {
@@ -163,7 +171,7 @@ internal fun FeatureDemoPage(onBack: () -> Unit, reduceMotion: Boolean) {
             DemoCard(
                 title = "Alarm",
                 description = "Alarm berbunyi dalam lima detik.",
-                permission = if (exactAlarmAllowed) "Alarm tepat: diizinkan" else "Alarm tepat: belum diizinkan · fallback inexact",
+                permission = if (exactAlarmAllowed) "Alarm tepat: diizinkan" else "Alarm tepat: belum diizinkan · waktu bisa bergeser",
                 result = alarmResult,
                 troubleshooting = if (exactAlarmAllowed) "Jika tidak muncul, cek pembatasan aktivitas latar belakang HyperOS." else "Aktifkan Alarm & pengingat di Pengaturan Android untuk waktu yang tepat.",
                 action = "Uji alarm",
@@ -182,17 +190,17 @@ internal fun FeatureDemoPage(onBack: () -> Unit, reduceMotion: Boolean) {
                 description = "Kirim satu pengingat sementara.",
                 permission = if (notificationAllowed) "Notifikasi: diizinkan" else "Notifikasi: diblokir",
                 result = notificationResult,
-                troubleshooting = "Aktifkan notifikasi Kadan dan kanal Pengingat Kadan. Demo memakai ID -1 dan tidak membuka record task.",
+                troubleshooting = "Aktifkan notifikasi Kadan dan kanal Pengingat Kadan. Demo tidak membuka tugas.",
                 action = "Kirim notifikasi",
                 onAction = {
                     if (!notificationAccess(context)) {
                         notificationResult = "Gagal: izin notifikasi tidak aktif. Buka pengaturan notifikasi Kadan."
                     } else {
                         NotificationHelper.showDueReminder(context, DEMO_NOTIFICATION_ID.toLong(), "Demo pengingat Kadan", "Pusat uji")
-                        notificationResult = "Permintaan terkirim; periksa shade dan kanal notifikasi Kadan."
+                        notificationResult = "Permintaan terkirim; periksa panel notifikasi."
                     }
                 },
-                stopAction = "Hapus notifikasi demo",
+                stopAction = "Hapus pengingat sementara",
                 onStop = {
                     NotificationManagerCompat.from(context).cancel(DEMO_NOTIFICATION_ID)
                     notificationResult = "Notifikasi demo dihapus."
@@ -247,16 +255,15 @@ internal fun FeatureDemoPage(onBack: () -> Unit, reduceMotion: Boolean) {
                 permission = activeSession?.let { "Sesi aktif/dijeda: ${it.totalSeconds / 60} menit" }
                     ?: "Sesi fokus: siap",
                 result = focusResult,
-                troubleshooting = "Jangan mulai saat sesi pribadi sedang berjalan. Hentikan sesi demo untuk memulihkan mode senyap dan service Fokus.",
+                troubleshooting = "Selesaikan sesi pribadi terlebih dahulu. Demo tidak mengubah mode senyap.",
                 action = if (demoFocusEndAt == null) "Mulai sesi demo" else "Sesi demo aktif",
                 actionEnabled = demoFocusEndAt == null,
                 onAction = {
                     if (activeSession != null) {
                         focusResult = "Tidak dijalankan: sesi fokus lain sedang aktif."
                     } else {
-                        sessions.start(null, DEMO_FOCUS_SECONDS)
-                        demoFocusEndAt = sessions.session.value?.endsAtMillis
-                        focusResult = if (demoFocusEndAt != null) "Sesi produksi berjalan tanpa task; belum ada statistik task yang diubah." else "Gagal memulai sesi."
+                        demoFocusEndAt = sessions.startDemo(DEMO_FOCUS_SECONDS)?.endsAtMillis
+                        focusResult = if (demoFocusEndAt != null) "Sesi demo berjalan tanpa mengubah statistik." else "Gagal memulai sesi."
                     }
                 },
                 stopAction = if (demoFocusEndAt == null) null else "Hentikan sesi demo",
@@ -281,8 +288,7 @@ internal fun FeatureDemoPage(onBack: () -> Unit, reduceMotion: Boolean) {
                     } else if (activeSession != null) {
                         blockerResult = "Tidak dijalankan: sesi fokus lain sedang aktif."
                     } else {
-                        sessions.start(null, DEMO_FOCUS_SECONDS)
-                        demoFocusEndAt = sessions.session.value?.endsAtMillis
+                        demoFocusEndAt = sessions.startDemo(DEMO_FOCUS_SECONDS)?.endsAtMillis
                         blockerResult = if (demoFocusEndAt != null) "Service Fokus aktif dan memakai daftar blokir yang sudah ada. Hentikan demo untuk memulihkan akses." else "Service Fokus gagal dimulai."
                     }
                 },
@@ -391,7 +397,7 @@ internal fun FeatureDemoPage(onBack: () -> Unit, reduceMotion: Boolean) {
                 description = "Lihat tampilan widget dengan progresmu saat ini.",
                 permission = "Preview lokal · data perangkat ini",
                 result = if (previewViews == null) "Preview belum siap" else "Preview menggunakan data lokal saat ini",
-                troubleshooting = "Jika kosong/gagal, buka Kadan sekali, cek database, lalu segarkan preview. Untuk menaruhnya, tambahkan widget Kadan dari launcher.",
+                troubleshooting = "Jika kosong/gagal, buka Kadan sekali, lalu segarkan pratinjau. Untuk menaruhnya, tambahkan widget Kadan dari launcher.",
                 action = "Segarkan preview",
                 onAction = { previewVersion++ },
                 extra = {

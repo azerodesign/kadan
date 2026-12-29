@@ -22,7 +22,8 @@ internal data class FocusSession(
     val totalSeconds: Int = 0,
     // Non-null while paused: the frozen remainder. endsAtMillis is stale
     // then and must not be read until resume() recomputes it.
-    val pausedRemainingSeconds: Int? = null
+    val pausedRemainingSeconds: Int? = null,
+    val isDemo: Boolean = false
 ) {
     val isPaused: Boolean get() = pausedRemainingSeconds != null
 
@@ -97,6 +98,21 @@ internal class FocusSessions private constructor(private val context: Context) {
         _quietMode.value = enabled
     }
 
+    // Demo uses the real guard and countdown without touching persistent
+    // sessions, quiet mode, end alarms or the user's block counters.
+    fun startDemo(seconds: Int): FocusSession? {
+        if (_session.value != null || seconds !in FocusDurations) return null
+        val demo = FocusSession(null, System.currentTimeMillis() + seconds * 1000L, seconds, isDemo = true)
+        _session.value = demo
+        return try {
+            FocusGuardService.start(context)
+            demo
+        } catch (_: Exception) {
+            _session.value = null
+            null
+        }
+    }
+
     fun start(taskId: Long?, seconds: Int) {
         if (seconds !in FocusDurations && !(isDebuggable && seconds == 10)) return
         if (_session.value?.secondsRemaining()?.let { it > 0 } == true) return
@@ -123,6 +139,11 @@ internal class FocusSessions private constructor(private val context: Context) {
 
     fun clear(expected: FocusSession) {
         if (_session.value != expected) return
+        if (expected.isDemo) {
+            _session.value = null
+            FocusGuardService.stop(context)
+            return
+        }
         alarms.cancel(endIntent(expected))
         completeQuietMode(expected)
         prefs.edit()
@@ -144,7 +165,7 @@ internal class FocusSessions private constructor(private val context: Context) {
      */
     fun pause() {
         val current = _session.value ?: return
-        if (current.isPaused) return
+        if (current.isPaused || current.isDemo) return
         val remaining = current.secondsRemaining()
         if (remaining == 0) return
         alarms.cancel(endIntent(current))
@@ -175,6 +196,7 @@ internal class FocusSessions private constructor(private val context: Context) {
 
     /** Catat percobaan membuka app terkunci; kembalikan nomor percobaan sesi ini. */
     fun recordBlockedAttempt(): Int {
+        if (_session.value?.isDemo == true) return 0
         val next = prefs.getInt("blocked_attempts", 0) + 1
         prefs.edit().putInt("blocked_attempts", next).apply()
         return next
@@ -197,7 +219,7 @@ internal class FocusSessions private constructor(private val context: Context) {
         return true
     }
 
-    val blockedAttempts: Int get() = prefs.getInt("blocked_attempts", 0)
+    val blockedAttempts: Int get() = if (_session.value?.isDemo == true) 0 else prefs.getInt("blocked_attempts", 0)
     val tamperCount: Int get() = prefs.getInt("tamper_count", 0)
 
     /**
@@ -210,7 +232,7 @@ internal class FocusSessions private constructor(private val context: Context) {
      */
     fun markAccessibilityTampered() {
         val current = _session.value ?: return
-        if (current.isPaused || current.secondsRemaining() == 0) return
+        if (current.isDemo || current.isPaused || current.secondsRemaining() == 0) return
         val count = prefs.getInt("tamper_count", 0) + 1
         prefs.edit()
             .putInt("tamper_count", count)
@@ -221,12 +243,12 @@ internal class FocusSessions private constructor(private val context: Context) {
     }
 
     fun completeQuietMode(expected: FocusSession) {
-        if (_session.value == expected) restoreQuietMode()
+        if (!expected.isDemo && _session.value == expected) restoreQuietMode()
     }
 
     fun restoreEndAlarm() {
         val current = _session.value ?: return
-        if (current.isPaused) return
+        if (current.isPaused || current.isDemo) return
         if (current.secondsRemaining() == 0) {
             onEndAlarm(current.endsAtMillis)
         } else {
@@ -237,7 +259,7 @@ internal class FocusSessions private constructor(private val context: Context) {
 
     fun onEndAlarm(endsAtMillis: Long) {
         val current = _session.value?.takeIf { it.endsAtMillis == endsAtMillis } ?: return
-        if (current.isPaused) return
+        if (current.isPaused || current.isDemo) return
         if (current.secondsRemaining() > 0) {
             setEndAlarm(current)
             return

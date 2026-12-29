@@ -48,12 +48,13 @@ class MainActivityLaunchTest {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             assertTrue(scenario.state.isAtLeast(Lifecycle.State.RESUMED))
 
-            // Dashboard Home tampil (kartu "Tugas berikutnya" v3.2.1).
+            // Fresh install shows one empty state and no phantom reminder.
             composeRule.waitUntil(timeoutMillis = 10_000) {
-                composeRule.onAllNodesWithText("Tugas berikutnya")
+                composeRule.onAllNodesWithText("Belum ada tugas")
                     .fetchSemanticsNodes().isNotEmpty()
             }
             composeRule.onRoot().assertIsDisplayed()
+            assertTrue(composeRule.onAllNodesWithText("Tugas berikutnya").fetchSemanticsNodes().isEmpty())
 
             // Animasi infinite (pulse api streak) bikin waitForIdle
             // tidak pernah idle; bekukan clock lalu majukan manual.
