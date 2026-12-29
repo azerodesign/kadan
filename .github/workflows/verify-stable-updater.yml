@@ -13,16 +13,19 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Verify stable release metadata and APK bytes
+        env:
+          KADAN_RELEASE_TOKEN: ${{ secrets.KADAN_RELEASE_TOKEN }}
         run: |
           python3 - <<'PY'
-          import hashlib, json, urllib.request
+          import hashlib, json, os, urllib.request
 
           api = "https://api.github.com/repos/azerodesign/kadan"
-          req = urllib.request.Request(api + "/releases/latest", headers={"Accept": "application/vnd.github+json"})
+          headers = {"Accept": "application/vnd.github+json", "Authorization": "Bearer " + os.environ["KADAN_RELEASE_TOKEN"]}
+          req = urllib.request.Request(api + "/releases/latest", headers=headers)
           latest = json.load(urllib.request.urlopen(req))
           assert latest["tag_name"] == "v3.2.3", latest["tag_name"]
           assert latest["draft"] is False and latest["prerelease"] is False
-          release_req = urllib.request.Request(api + "/releases/tags/v3.2.3", headers={"Accept": "application/vnd.github+json"})
+          release_req = urllib.request.Request(api + "/releases/tags/v3.2.3", headers=headers)
           release = json.load(urllib.request.urlopen(release_req))
           apk = next(a for a in release["assets"] if a["name"] == "Kadan-v3.2.3.apk")
           assert apk["size"] == 4767530, apk["size"]
