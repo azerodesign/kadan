@@ -45,8 +45,8 @@ def check(apk, mode):
             ci.find("Sematkan", tap=True, exact=True, scroll=True)
             ci.find("Disematkan")
         if index == 4:
-            ci.find("Percikan", tap=True, scroll=True)
-            ci.find("Nyala")
+            ci.find("Percikan · 1 hari →", tap=True, exact=True, scroll=True)
+            ci.find("Nyala · 7 hari →", exact=True)
         if index == 5:
             ci.find("Terang", tap=True, scroll=True)
             ci.find("Kurangi animasi", exact=True, scroll=True)
