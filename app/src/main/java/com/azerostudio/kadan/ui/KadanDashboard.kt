@@ -28,6 +28,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -163,7 +166,7 @@ internal fun KadanDashboard(
     knoteContent: @Composable () -> Unit = {},
     sessionContent: @Composable () -> Unit = {},
     onOpenStreaks: () -> Unit = {},
-    pagerScrollEnabled: Boolean = true
+    knoteEditorOpen: Boolean = false
 ) {
     val colors = if (darkTheme) DarkDashboardColors else LightDashboardColors
     val todayTasks = agenda.scheduledToday
@@ -202,7 +205,7 @@ internal fun KadanDashboard(
     }
 
     CompositionLocalProvider(DashboardPalette provides colors) {
-        Box(Modifier.fillMaxSize().background(colors.background).windowInsetsPadding(WindowInsets.safeDrawing)) {
+        Box(Modifier.fillMaxSize().background(colors.background).windowInsetsPadding(WindowInsets.systemBars.union(WindowInsets.displayCutout))) {
             Column(
                 modifier = Modifier
                     .align(Alignment.TopCenter)
@@ -216,7 +219,7 @@ internal fun KadanDashboard(
                     // meng-compose halaman jauh (dulu 2 membuat
                     // Knote ikut hidup saat masih di Calendar).
                     beyondViewportPageCount = 1,
-                    userScrollEnabled = pagerScrollEnabled,
+                    userScrollEnabled = !knoteEditorOpen,
                     key = { it }
                 ) { pageIndex ->
                     val currentPage = DashboardPage.entries[pageIndex]
@@ -413,7 +416,7 @@ internal fun KadanDashboard(
                     }
                 }
 
-                DashboardNavigation(
+                if (!knoteEditorOpen) DashboardNavigation(
                     page = DashboardPage.entries[pagerState.currentPage],
                     onChangePage = { destination ->
                         pagerScope.launch {
@@ -423,7 +426,7 @@ internal fun KadanDashboard(
                     reduceMotion = reduceMotion
                 )
             }
-            if (pagerState.currentPage <= DashboardPage.Calendar.ordinal) {
+            if (!knoteEditorOpen && pagerState.currentPage <= DashboardPage.Calendar.ordinal) {
                 androidx.compose.material3.FloatingActionButton(
                     onClick = onAddTask,
                     modifier = Modifier.align(Alignment.BottomEnd).padding(end = 20.dp, bottom = 86.dp),

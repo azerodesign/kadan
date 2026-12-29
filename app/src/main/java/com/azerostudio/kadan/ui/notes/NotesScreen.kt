@@ -45,6 +45,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.ime
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.offset
@@ -824,7 +827,7 @@ private fun NotesHeader(
             )
         }
         Column(Modifier.weight(1f).padding(start = 2.dp)) {
-            Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold)
+            Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(
                 subtitle,
                 style = MaterialTheme.typography.bodySmall,
@@ -2499,9 +2502,10 @@ private fun NoteEditor(
         }
     }
 
+    val typing = !preview && WindowInsets.ime.getBottom(LocalDensity.current) > 0
     Column(
-        modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+        modifier = Modifier.fillMaxSize().padding(horizontal = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(if (typing) 2.dp else 6.dp)
     ) {
         NotesHeader(
             title = if (preview) "Knote" else "Edit knote",
@@ -2694,7 +2698,7 @@ private fun NoteEditor(
                 )
             }
         }
-        Row(
+        if (!typing) Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp)
                 .horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -2746,8 +2750,8 @@ private fun NoteEditor(
         }
         // Lampiran gambar inline di isi catatan (v3.2.2): ketuk =
         // fullscreen, tombol kecil = ubah ukuran tampilan / hapus.
-        if (attachments.isNotEmpty()) {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (!typing && attachments.isNotEmpty()) {
+            Column(Modifier.heightIn(max = 172.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 attachments.forEach { attachment ->
                     val attachmentBitmap =
                         rememberNoteBitmap(attachment.fileName, maxSide = 1024)
@@ -2998,7 +3002,6 @@ private fun NoteEditor(
                 onValueChange = { bodyValue = it },
                 modifier = Modifier.fillMaxWidth().weight(1f)
                     .padding(horizontal = 4.dp)
-                    .verticalScroll(rememberScrollState())
                     .focusRequester(bodyFocus),
                 textStyle = com.azerostudio.kadan.ui.theme.KadanReadingType.body.copy(
                     color = MaterialTheme.colorScheme.onSurface
@@ -3008,9 +3011,7 @@ private fun NoteEditor(
                     Box {
                         if (bodyValue.text.isEmpty()) {
                             Text(
-                                "Mulai menulis…\n\n# Judul bagian\n" +
-                                    "- [ ] checklist\n[[Knote lain]] · #tag\n\n" +
-                                    "Mode Baca menampilkan hasilnya rapi tanpa simbol.",
+                                "Mulai menulis…",
                                 style = com.azerostudio.kadan.ui.theme.KadanReadingType.body,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                                     .copy(alpha = 0.6f)
@@ -3024,6 +3025,7 @@ private fun NoteEditor(
             MarkdownToolbar(
                 onAction = { action ->
                     bodyValue = applyToolbarAction(bodyValue, action)
+                    bodyFocus.requestFocus()
                 },
                 onAttachImage = { launchPicker() },
                 onCamera = { launchCamera() }
@@ -3570,115 +3572,45 @@ private fun MarkdownToolbar(
     onAttachImage: () -> Unit = {},
     onCamera: () -> Unit = {}
 ) {
-    // Ikon hanya untuk aksi struktural; B/I/Coret tetap huruf
-    // bergaya (lebih cepat dikenali daripada ikon generik).
-    val items = listOf(
-        Triple("B", ToolbarAction.BOLD, null),
-        Triple("I", ToolbarAction.ITALIC, null),
-        Triple("Coret", ToolbarAction.STRIKETHROUGH, null),
-        Triple("Judul", ToolbarAction.HEADING, KadanIcons.Text.solid),
-        Triple("Daftar", ToolbarAction.BULLET, KadanIcons.Layers.solid),
-        Triple("Nomor", ToolbarAction.NUMBERED, KadanIcons.Tasks.solid),
+    val tools = listOf(
+        Triple("Tebal", ToolbarAction.BOLD, KadanIcons.Bold.solid),
+        Triple("Miring", ToolbarAction.ITALIC, KadanIcons.Italic.solid),
+        Triple("Coret", ToolbarAction.STRIKETHROUGH, KadanIcons.Strikethrough.solid),
+        Triple("Judul", ToolbarAction.HEADING, KadanIcons.Heading.solid),
+        Triple("Daftar", ToolbarAction.BULLET, KadanIcons.ListUl.solid),
+        Triple("Nomor", ToolbarAction.NUMBERED, KadanIcons.ListOl.solid),
         Triple("Checklist", ToolbarAction.CHECKBOX, KadanIcons.Tasks.solid),
-        Triple("Tautan", ToolbarAction.WIKILINK, KadanIcons.Chart.solid),
-        Triple("Link", ToolbarAction.LINK, KadanIcons.ArrowRight.solid),
-        Triple("#Tag", ToolbarAction.TAG, KadanIcons.Flag.solid),
+        Triple("Tautan Knote", ToolbarAction.WIKILINK, KadanIcons.Note.solid),
+        Triple("Link", ToolbarAction.LINK, KadanIcons.Link.solid),
+        Triple("Tag", ToolbarAction.TAG, null),
         Triple("Kode", ToolbarAction.CODE, null),
-        Triple("Kutipan", ToolbarAction.QUOTE, KadanIcons.Note.solid)
+        Triple("Kutipan", ToolbarAction.QUOTE, null)
     )
-    // Bar nempel bawah: tanpa animasi spring per chip (HP kentang
-    // tidak perlu kerja ekstra buat toolbar).
     Row(
-        modifier = Modifier.fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
-            .background(MaterialTheme.colorScheme.surfaceContainerLow)
-            .border(
-                1.dp,
-                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f),
-                RoundedCornerShape(16.dp)
-            )
-            .horizontalScroll(rememberScrollState())
-            .padding(horizontal = 6.dp, vertical = 6.dp),
-        horizontalArrangement = Arrangement.spacedBy(5.dp),
+        Modifier.fillMaxWidth().height(48.dp)
+            .background(MaterialTheme.colorScheme.surfaceContainerLow, RoundedCornerShape(12.dp))
+            .horizontalScroll(rememberScrollState()),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        items.forEach { (label, action, iconRes) ->
-            key(action) {
-                Surface(
-                    onClick = { onAction(action) },
-                    shape = RoundedCornerShape(12.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainer,
-                    modifier = Modifier.heightIn(min = 42.dp)
-                ) {
-                    Row(
-                        Modifier.padding(horizontal = 11.dp, vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(5.dp)
-                    ) {
-                        if (iconRes != null) {
-                            Icon(
-                                painterResource(iconRes),
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(16.dp)
-                            )
-                        }
-                        Text(
-                            label,
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = when (action) {
-                                ToolbarAction.BOLD -> FontWeight.ExtraBold
-                                else -> FontWeight.Bold
-                            },
-                            fontStyle = if (action == ToolbarAction.ITALIC) {
-                                FontStyle.Italic
-                            } else {
-                                null
-                            },
-                            textDecoration = if (action == ToolbarAction.STRIKETHROUGH) {
-                                TextDecoration.LineThrough
-                            } else {
-                                null
-                            },
-                            color = MaterialTheme.colorScheme.primary,
-                            maxLines = 1
-                        )
-                    }
-                }
+        tools.forEach { (label, action, icon) ->
+            IconButton(onClick = { onAction(action) }, modifier = Modifier.size(48.dp).semantics {
+                contentDescription = label
+            }) {
+                if (icon != null) {
+                    Icon(painterResource(icon), null, Modifier.size(19.dp))
+                } else Text(when (action) {
+                    ToolbarAction.TAG -> "#"
+                    ToolbarAction.CODE -> "<>"
+                    else -> "❞"
+                }, fontWeight = FontWeight.Bold, maxLines = 1)
             }
         }
-        listOf(
-            "Gambar" to onAttachImage,
-            "Kamera" to onCamera
-        ).forEach { (label, action) ->
-            Surface(
-                onClick = action,
-                shape = RoundedCornerShape(12.dp),
-                color = MaterialTheme.colorScheme.primaryContainer,
-                modifier = Modifier.heightIn(min = 42.dp)
-            ) {
-                Row(
-                    Modifier.padding(horizontal = 11.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(5.dp)
-                ) {
-                    Icon(
-                        painterResource(KadanIcons.Eye.solid),
-                        contentDescription = label,
-                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Text(
-                        label,
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer,
-                        maxLines = 1
-                    )
-                }
-            }
+        IconButton(onClick = onAttachImage) {
+            Icon(painterResource(KadanIcons.Image.solid), "Gambar", Modifier.size(19.dp))
         }
-
+        IconButton(onClick = onCamera) {
+            Icon(painterResource(KadanIcons.Camera.solid), "Kamera", Modifier.size(19.dp))
+        }
     }
 }
 

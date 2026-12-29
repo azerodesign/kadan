@@ -1,6 +1,11 @@
 package com.azerostudio.kadan.ui.settings
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.material3.FilterChip
+import com.azerostudio.kadan.ui.EmberFlame
+import com.azerostudio.kadan.ui.KadanSplash
+import com.azerostudio.kadan.ui.KadanSplashVisual
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.safeDrawingPadding
 import com.azerostudio.kadan.ui.theme.StreakFlameTier
@@ -106,6 +111,12 @@ internal fun FeatureDemoPage(onBack: () -> Unit, reduceMotion: Boolean) {
     var vibrationResult by remember { mutableStateOf("Belum diuji") }
     var streakResult by remember { mutableStateOf("Belum diuji") }
     var playStreak by remember { mutableStateOf(false) }
+    var selectedTier by remember { mutableStateOf(StreakFlameTier.SPARK) }
+    var inactive by remember { mutableStateOf(false) }
+    var loop by remember { mutableStateOf(true) }
+    var replay by remember { mutableIntStateOf(0) }
+    var previewSplash by remember { mutableStateOf(false) }
+    var splashResult by remember { mutableStateOf("Belum diuji") }
     var sound by remember { mutableStateOf<Ringtone?>(null) }
     var vibration by remember { mutableStateOf<Vibrator?>(null) }
     var demoFocusEndAt by remember { mutableStateOf<Long?>(null) }
@@ -363,33 +374,52 @@ internal fun FeatureDemoPage(onBack: () -> Unit, reduceMotion: Boolean) {
                 troubleshooting = "Jika animasi tidak bergerak, cek Kurangi animasi. Fallback ikon tetap tampil.",
                 action = "Putar animasi streak",
                 onAction = {
+                    replay++
                     playStreak = true
-                    streakResult = if (reduceMotion) "Kurangi animasi aktif; fallback statis ditampilkan." else "Animasi lokal diputar satu kali."
-                    scope.launch { delay(2_100); playStreak = false }
+                    streakResult = when {
+                        inactive -> "Api tidak aktif."
+                        reduceMotion -> "Pratinjau diam karena Kurangi Animasi aktif."
+                        loop -> "Putar berulang dipilih."
+                        else -> "Putar satu kali dipilih."
+                    }
+                },
+                stopAction = "Hentikan animasi",
+                onStop = { playStreak = false; streakResult = "Pratinjau diam." },
+                extra = {
+                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                        EmberFlame(selectedTier, inactive, reduceMotion, playStreak, loop, replay)
+                    }
+                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        FilterChip(inactive, { inactive = true }, { Text("Tidak aktif") })
+                        StreakFlameTier.entries.forEach { tier ->
+                            FilterChip(!inactive && tier == selectedTier, {
+                                inactive = false
+                                selectedTier = tier
+                                playStreak = true
+                                replay++
+                            }, { Text(tier.label + " · " + tier.minDays + "+") })
+                        }
+                    }
+                    FilterChip(loop, { loop = !loop }, { Text("Ulangi otomatis") })
+                }
+            )
+            DemoCard(
+                title = "Splash Screen",
+                description = "Simulasi menggunakan transisi asli. Untuk uji awal dari proses baru, tutup Kadan dari info aplikasi lalu buka dari ikon.",
+                permission = "Tanpa izin tambahan",
+                result = splashResult,
+                troubleshooting = "Simpan pekerjaan dan akhiri sesi fokus dahulu. Setelah paksa berhenti, segera buka kembali agar pengingat aktif.",
+                action = "Pratinjau transisi",
+                onAction = { previewSplash = true },
+                settingsAction = "Uji mulai ulang lewat info aplikasi",
+                onSettings = {
+                    splashResult = "Mulai ulang harus dilakukan dari Android."
+                    context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                        Uri.parse("package:" + context.packageName)))
                 },
                 extra = {
-                    Box(Modifier.fillMaxWidth().padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
-                        KadanLottie(
-                            rawRes = R.raw.lottie_celebration,
-                            fallbackIcon = KadanIcons.Flame.solid,
-                            contentDescription = "Animasi perayaan streak demo",
-                            modifier = Modifier.size(120.dp),
-                            playing = playStreak,
-                            reduceMotion = reduceMotion,
-                            iterations = 1
-                        )
-                    }
-                    StreakFlameTier.entries.forEach { tier ->
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            KadanLottie(
-                                rawRes = R.raw.lottie_flame,
-                                fallbackIcon = KadanIcons.Flame.solid,
-                                contentDescription = tier.label,
-                                modifier = Modifier.size((48 * tier.scale).dp),
-                                playing = playStreak, reduceMotion = reduceMotion, iterations = 1
-                            )
-                            Text(tier.label + " · " + tier.minDays + "+ hari")
-                        }
+                    Box(Modifier.fillMaxWidth().height(190.dp).background(com.azerostudio.kadan.ui.theme.EmberTokens.Background)) {
+                        KadanSplashVisual(enter = 1f, showBottomBrand = false, modifier = Modifier.fillMaxSize())
                     }
                 }
             )
@@ -428,6 +458,18 @@ internal fun FeatureDemoPage(onBack: () -> Unit, reduceMotion: Boolean) {
             )
         }
     }
+    if (previewSplash) {
+        androidx.compose.ui.window.Dialog(
+            onDismissRequest = { previewSplash = false },
+            properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)
+        ) {
+            KadanSplash(reduceMotion) {
+                previewSplash = false
+                splashResult = if (reduceMotion) "Transisi dilewati sesuai pengaturan." else "Simulasi selesai."
+            }
+        }
+    }
+
 }
 
 @Composable

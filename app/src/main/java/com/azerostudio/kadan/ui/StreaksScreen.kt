@@ -175,49 +175,13 @@ internal fun StreaksScreen(
                     // tetap hue-locked ember. Reduce-motion mematikan
                     // animasi tapi tingkatan tetap terlihat dari skala.
                     val tier = StreakFlameTier.forDays(info.current)
-                    val tierScale by animateFloatAsState(
-                        targetValue = tier.scale,
-                        animationSpec = tween(
-                            durationMillis = if (reduceMotion) 0 else 420
-                        ),
-                        label = "flameTierScale"
-                    )
-                    Box(
-                        contentAlignment = Alignment.Center,
-                        modifier = Modifier.size(70.dp)
-                    ) {
-                        if (tier.glowAlpha > 0f) {
-                            Box(
-                                Modifier.size(64.dp).clip(CircleShape).background(
-                                    Brush.radialGradient(
-                                        listOf(
-                                            tier.color.copy(alpha = tier.glowAlpha),
-                                            Color.Transparent
-                                        )
-                                    )
-                                )
-                            )
-                        }
-                        KadanLottie(
-                            rawRes = if (info.current > 0 || info.todayRecorded) {
-                                R.raw.lottie_flame
-                            } else {
-                                R.raw.lottie_flame_inactive
-                            },
-                            fallbackIcon = KadanIcons.Flame.solid,
-                            contentDescription = "Api streak, tingkatan ${tier.label}",
-                            modifier = Modifier.size(54.dp).graphicsLayer {
-                                scaleX = tierScale
-                                scaleY = tierScale
-                            },
-                            reduceMotion = reduceMotion
-                        )
-                    }
+                    EmberFlame(tier, info.current == 0 && !info.todayRecorded, reduceMotion)
                     Column(Modifier.weight(1f).padding(horizontal = 8.dp)) {
                         Column {
                             Text(
                                 "${info.current}",
-                                fontSize = 52.sp,
+                                fontFamily = com.azerostudio.kadan.ui.theme.KadanFonts.Fredoka,
+                                fontSize = 46.sp,
                                 lineHeight = 60.sp,
                                 fontWeight = FontWeight.ExtraBold,
                                 color = MaterialTheme.colorScheme.onSurface
@@ -250,16 +214,11 @@ internal fun StreaksScreen(
                                     "${tierNext.minDays - info.current} hari lagi ke ${tierNext.label}",
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    maxLines = 1,
+                                    maxLines = 2,
                                     overflow = TextOverflow.Ellipsis
                                 )
                             }
                         }
-                        Text(
-                            message,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
                         Spacer(Modifier.height(6.dp))
                         Text(
                             "Rekor ${info.best} hari · ${info.doneDays.size} hari produktif",
@@ -272,7 +231,7 @@ internal fun StreaksScreen(
                         painter = painterResource(mascot),
                         contentDescription = "Maskot Kadan",
                         contentScale = ContentScale.Fit,
-                        modifier = Modifier.size(72.dp)
+                        modifier = Modifier.size(40.dp)
                     )
                 }
             }

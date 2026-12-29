@@ -385,7 +385,7 @@ fun HomeScreen(
                     onOpenStreaks = { showStreaks = true },
                     // Editor Knote terbuka: swipe pager mati supaya
                     // gesture tidak mengganggu menulis/seleksi teks.
-                    pagerScrollEnabled = !(page == DashboardPage.Knote && knoteEditorOpen),
+                    knoteEditorOpen = page == DashboardPage.Knote && knoteEditorOpen,
                     knoteContent = {
                         NotesScreen(
                             notes = notes,
@@ -737,6 +737,7 @@ fun HomeScreen(
     captureRequest?.let { category ->
         CaptureSheet(
             initialCategoryLabel = category,
+            initialDay = calendarDay.takeIf { page == DashboardPage.Calendar },
             editingTask = editingTask,
             customCategories = customCategories,
             onAddCategory = viewModel::addCustomCategory,

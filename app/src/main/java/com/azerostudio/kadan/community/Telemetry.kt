@@ -132,18 +132,18 @@ internal object Telemetry {
     }
 
     suspend fun report(context: Context, force: Boolean) = withContext(Dispatchers.IO) {
-        if (!configured) return@withContext CommunityReport("Supabase belum dikonfigurasi")
+        if (!configured) return@withContext CommunityReport("Aktivitas komunitas belum tersedia")
         val cache = File(context.cacheDir, "community-stats.json")
         val previous = runCatching { JSONObject(cache.readText()) }.getOrNull()
         if (!force && previous != null && System.currentTimeMillis() - cache.lastModified() in 0L..900_000L)
-            return@withContext CommunityReport("Cache · belum dicek ulang", previous)
+            return@withContext CommunityReport("Data tersimpan · belum diperbarui", previous)
         try {
             val fresh = api.stats()
             check(fresh.getJSONArray("days").length() == 30)
             runCatching { cache.writeText(fresh.toString()) }
-            CommunityReport("Supabase terhubung", fresh)
+            CommunityReport("Terhubung", fresh)
         } catch (_: Exception) {
-            CommunityReport(if (previous == null) "Supabase tidak tersedia" else "Offline · cache terakhir", previous)
+            CommunityReport(if (previous == null) "Layanan belum dapat dijangkau" else "Offline · data terakhir", previous)
         }
     }
 }

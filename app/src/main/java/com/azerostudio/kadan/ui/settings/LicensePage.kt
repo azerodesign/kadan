@@ -53,6 +53,10 @@ internal fun LicensePage(onBack: () -> Unit) {
         SettingsGroup {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 LicenseEntry(
+                    "Flame animation · Vladimir Gashenko",
+                    "Lottie Simple License (FL 9.13.21) · LottieFiles. Animasi dan adaptasi warna menggunakan lisensi yang sama. Teks lengkap tersedia di assets/licenses/Flame-Lottie.txt."
+                )
+                LicenseEntry(
                     "Font Awesome Free 6.7.2",
                     "Ikon solid dan regular. Lisensi CC BY 4.0 (ikon), SIL OFL 1.1 (font), MIT (kode)."
                 )

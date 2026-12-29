@@ -134,6 +134,7 @@ import com.azerostudio.kadan.ui.theme.KadanIcons
 @Composable
 fun CaptureSheet(
     initialCategoryLabel: String,
+    initialDay: Long? = null,
     editingTask: Task?,
     customCategories: List<CustomCategory> = emptyList(),
     onAddCategory: (label: String, icon: String) -> Unit = { _, _ -> },
@@ -156,7 +157,7 @@ fun CaptureSheet(
     var notes by remember { mutableStateOf(editingTask?.notes ?: "") }
     var categoryLabel by remember { mutableStateOf(initialCategoryLabel) }
     var dueDateEpochDay by remember {
-        mutableStateOf(editingTask?.dueDate ?: LocalDate.now(zone).toEpochDay())
+        mutableStateOf(editingTask?.dueDate ?: initialDay ?: LocalDate.now(zone).toEpochDay())
     }
     var dueTimeMinutes by remember { mutableIntStateOf(editingTask?.dueTimeMinutes ?: -1) }
     var priority by remember { mutableIntStateOf(editingTask?.priority ?: Task.PRIORITY_SEDANG) }

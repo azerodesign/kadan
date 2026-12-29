@@ -1,6 +1,15 @@
 package com.azerostudio.kadan.ui.settings
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Slider
+import java.time.OffsetDateTime
+import java.time.ZoneOffset
+import java.time.format.DateTimeFormatter
+import kotlin.math.roundToInt
+import org.json.JSONObject
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.Switch
@@ -53,7 +62,7 @@ internal fun CommunityPage(onBack: () -> Unit) {
     var state by remember { mutableStateOf<CommunityStats?>(null) }
     var refreshing by remember { mutableStateOf(false) }
 
-    var report by remember { mutableStateOf(CommunityReport("Memeriksa Supabase…")) }
+    var report by remember { mutableStateOf(CommunityReport("Memuat aktivitas…")) }
     var consent by remember { mutableStateOf(Consent()) }
     var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf("") }
@@ -128,40 +137,7 @@ internal fun CommunityPage(onBack: () -> Unit) {
                 Text(report.status, fontWeight = FontWeight.Bold)
                 Text("Unduhan berbeda dari pengguna aktif. Aktivitas hanya menghitung instalasi yang ikut serta, berdasarkan hari UTC.",
                     style = MaterialTheme.typography.bodySmall)
-                report.data?.let { data ->
-                    listOf("dau" to "Hari ini · DAU", "wau" to "7 hari · WAU",
-                        "mau" to "30 hari · MAU", "unique90" to "Instalasi unik · 90 hari"
-                    ).forEach { (key, label) ->
-                        Row(Modifier.fillMaxWidth()) {
-                            Text(label, Modifier.weight(1f))
-                            Text(data.optString(key, "—"), fontWeight = FontWeight.Bold)
-                        }
-                    }
-                    val days = data.optJSONArray("days")
-                    if (days != null && days.length() == 30) {
-                        val values = List(30) { days.optInt(it) }
-                        val peak = values.maxOrNull() ?: 0
-                        val accent = MaterialTheme.colorScheme.primary
-                        Text("30 hari terakhir · puncak $peak")
-                        Canvas(Modifier.fillMaxWidth().height(92.dp).semantics {
-                            contentDescription = "Instalasi aktif per hari, terlama ke terbaru: " + values.joinToString()
-                        }) {
-                            val step = size.width / values.size
-                            values.forEachIndexed { i, v ->
-                                val h = size.height * v / peak.coerceAtLeast(1)
-                                drawRect(accent, Offset(i * step, size.height - h), Size(step * .74f, h))
-                            }
-                        }
-                    }
-                    data.optJSONArray("distribution")?.let { rows ->
-                        for (i in 0 until minOf(rows.length(), 20)) {
-                            val row = rows.optJSONObject(i) ?: continue
-                            Text(row.optString("version") + " · " + row.optString("channel") +
-                                " · " + row.optString("total") + " instalasi", style = MaterialTheme.typography.bodySmall)
-                        }
-                    }
-                    Text("Pembaruan " + data.optString("as_of"), style = MaterialTheme.typography.labelSmall)
-                }
+                report.data?.let { CommunityActivity(it) }
             }
         }
         SettingsGroupLabel("Privasi")
@@ -173,7 +149,7 @@ internal fun CommunityPage(onBack: () -> Unit) {
                         modifier = Modifier.semantics { contentDescription = "Bagikan aktivitas" },
                         onCheckedChange = { change(it) })
                 }
-                Text("Saat dipakai, Kadan mengirim ID acak, bukti instalasi, versi dan kanal aplikasi maksimal sekali per hari ke Supabase. Isi tugas dan Knote tetap lokal. Riwayat harian disimpan 30 hari, instalasi hingga 90 hari tanpa aktivitas.",
+                Text("Saat dipakai, Kadan mengirim ID acak, bukti instalasi, versi dan kanal aplikasi maksimal sekali per hari ke layanan statistik. Isi tugas dan Knote tetap lokal. Riwayat harian disimpan 30 hari, instalasi hingga 90 hari tanpa aktivitas.",
                     style = MaterialTheme.typography.bodySmall)
                 if (consent.canErase) {
                     TextButton(enabled = !busy, onClick = { change(null) }) {
@@ -188,7 +164,7 @@ internal fun CommunityPage(onBack: () -> Unit) {
         SettingsGroup {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
-                    "Angka unduhan dibaca dari endpoint publik GitHub, di-cache 6 jam " +
+                    "Angka unduhan dibaca dari GitHub dan disimpan selama 6 jam " +
                         "supaya halaman ini tidak memanggil API setiap kali dibuka.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -218,4 +194,92 @@ private fun formatTimestamp(millis: Long): String {
     if (millis <= 0L) return "belum pernah"
     val fmt = SimpleDateFormat("d MMM yyyy HH:mm", Locale("id", "ID"))
     return fmt.format(Date(millis))
+}
+
+@Composable
+private fun CommunityActivity(data: JSONObject) {
+    val stamp = runCatching { OffsetDateTime.parse(data.getString("as_of")).toInstant() }.getOrNull()
+    val numbers = NumberFormat.getIntegerInstance(Locale("id", "ID"))
+    val metrics = listOf(
+        "dau" to "Hari ini · DAU", "wau" to "7 hari · WAU",
+        "mau" to "30 hari · MAU", "unique90" to "Instalasi unik · 90 hari"
+    )
+    metrics.chunked(2).forEach { pair ->
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            pair.forEach { (key, title) ->
+                Surface(Modifier.weight(1f), shape = RoundedCornerShape(18.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+                    Column(Modifier.padding(12.dp)) {
+                        Text(title, style = MaterialTheme.typography.labelMedium)
+                        Text(if (data.isNull(key)) "—" else numbers.format(data.optLong(key)),
+                            style = MaterialTheme.typography.displaySmall)
+                    }
+                }
+            }
+        }
+    }
+    val days = data.optJSONArray("days")
+    if (days != null && days.length() == 30 && stamp != null) {
+        var window by remember { mutableStateOf(7) }
+        var selected by remember(window, stamp) { mutableStateOf(window - 1) }
+        val values = List(window) { days.getInt(30 - window + it) }
+        val peak = (values.maxOrNull() ?: 0).coerceAtLeast(1)
+        val accent = MaterialTheme.colorScheme.primary
+        val muted = MaterialTheme.colorScheme.onSurfaceVariant
+        val end = stamp.atOffset(ZoneOffset.UTC).toLocalDate()
+        val formatter = DateTimeFormatter.ofPattern("d MMM", Locale("id", "ID"))
+        fun date(i: Int) = end.minusDays((window - 1 - i).toLong()).format(formatter)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf(7, 30).forEach { n ->
+                FilterChip(window == n, { window = n }, { Text("$n hari") })
+            }
+        }
+        val reading = date(selected) + " UTC · " + numbers.format(values[selected]) + " aktif"
+        Text(reading, fontWeight = FontWeight.Bold)
+        Text(numbers.format(peak), style = MaterialTheme.typography.labelSmall)
+        Canvas(Modifier.fillMaxWidth().height(96.dp).semantics { contentDescription = reading }
+            .pointerInput(window) {
+                detectTapGestures { point ->
+                    selected = (point.x / size.width * window).toInt().coerceIn(0, window - 1)
+                }
+            }) {
+            val step = size.width / window
+            for (i in 0..2) {
+                val y = size.height * i / 2
+                drawLine(muted.copy(alpha = .24f), Offset(0f, y), Offset(size.width, y))
+            }
+            values.forEachIndexed { i, count ->
+                val h = size.height * count / peak
+                drawRect(if (i == selected) accent else muted,
+                    Offset((i + .16f) * step, size.height - h), Size(step * .68f, h))
+            }
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text("0 · " + date(0), style = MaterialTheme.typography.labelSmall)
+            Text(date(window - 1), style = MaterialTheme.typography.labelSmall)
+        }
+        Slider(selected.toFloat(), { selected = it.roundToInt() },
+            modifier = Modifier.semantics { contentDescription = reading },
+            valueRange = 0f..(window - 1).toFloat(), steps = window - 2)
+    }
+    data.optJSONArray("distribution")?.let { rows ->
+        Text("Versi & kanal · 90 hari", fontWeight = FontWeight.Bold)
+        if (rows.length() == 0) Text("Belum ada instalasi yang berpartisipasi.")
+        var expanded by remember { mutableStateOf(false) }
+        for (index in 0 until if (expanded) rows.length() else minOf(4, rows.length())) {
+            val item = rows.optJSONObject(index) ?: continue
+            Row(Modifier.fillMaxWidth()) {
+                Column(Modifier.weight(1f)) {
+                    Text(item.optString("version"))
+                    Text(item.optString("channel").uppercase(), style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Text(numbers.format(item.optLong("total")), style = MaterialTheme.typography.titleMedium)
+            }
+        }
+        if (rows.length() > 4) TextButton(onClick = { expanded = !expanded }) {
+            Text(if (expanded) "Ringkas" else "Semua versi")
+        }
+    }
+    stamp?.let { Text("Diperbarui " + formatTimestamp(it.toEpochMilli()), style = MaterialTheme.typography.labelSmall) }
 }
