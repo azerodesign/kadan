@@ -189,6 +189,35 @@ class ScreenshotTest {
             }
         }
         captureLargestRoot("flame-tiers.png")
+        val dir = File(System.getProperty("kadan.screenshots.dir") ?: "build/screenshots")
+        val image = android.graphics.BitmapFactory.decodeFile(File(dir, "flame-tiers.png").path)
+        // At mdpi, compare rendered artwork only. Glow stays below this threshold.
+        val colors = mutableListOf<Pair<Int, Int>>()
+        listOf(96, 100, 104, 109, 114, 120, 72).forEachIndexed { index, target ->
+            val box = android.graphics.Rect()
+            var green = 0
+            var blue = 0
+            var count = 0
+            for (y in 0 until 136) for (x in 0 until 136) {
+                val pixel = image.getPixel(index % 2 * 136 + x, index / 2 * 136 + y)
+                if (android.graphics.Color.red(pixel) < if (index == 6) 85 else 145) continue
+                box.union(x, y, x + 1, y + 1)
+                green += android.graphics.Color.green(pixel)
+                blue += android.graphics.Color.blue(pixel)
+                count++
+            }
+            assertTrue("Tier $index visible pixels $box, expected $target", box.height() in target-2..target+2)
+            assertTrue("Tier $index clipped: $box", box.left >= 4 && box.top >= 4 &&
+                box.right <= 132 && box.bottom <= 132)
+            assertTrue("Tier $index distorted: $box", box.width().toFloat() / box.height() in .69f.. .80f)
+            if (index < 6) {
+                val mean = green / count to blue / count
+                assertTrue("Tier $index colors too close: $colors vs $mean", colors.all {
+                    kotlin.math.abs(it.first - mean.first) + kotlin.math.abs(it.second - mean.second) >= 12
+                })
+                colors.add(mean)
+            }
+        }
     }
 
     @Test

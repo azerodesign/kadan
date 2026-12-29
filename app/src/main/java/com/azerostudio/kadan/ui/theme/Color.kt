@@ -207,18 +207,8 @@ internal val EmberHeatArgb: IntArray = intArrayOf(
 /**
  * Tingkatan api streak (v3.2.3-snapshot.3).
  *
- * Api streak tumbuh seiring panjang streak: bukan angka karangan, tapi
- * ambang yang sama dengan milestone yang sudah ada di StreaksScreen
- * (7/14/30/60/100/365). Warna tetap hue-locked ember supaya tidak ada
- * lompatan hue (dulu heatmap sempat cokelat); yang berubah hanya
- * intensitas + skala, jadi terasa "memanas" bukan berubah tema.
- *
- * - Sparka   0-6    : satu percikan, netral
- * - Nyala    7-13   : ember muda, aksen standar
- * - Membara  14-29  : ember lebih pekat
- * - Membakar 30-59  : ember terang + cincin tipis
- * - Bara     60-99  : ember dalam + glow
- * - Inferno  100+   : aksen penuh + glow terkuat
+ * Scale multiplies the 100 dp visible reference flame, excluding transparent
+ * composition margins. Milestones are independent of animation playback.
  */
 internal enum class StreakFlameTier(
     val label: String,
@@ -227,10 +217,10 @@ internal enum class StreakFlameTier(
     val scale: Float,
     val glowAlpha: Float
 ) {
-    SPARK("Percikan", 0, EmberTokens.TextSecondary, 0.88f, 0f),
-    LIT("Nyala", 7, EmberTokens.AccentSoft, 0.96f, 0.10f),
-    EMBER("Membara", 14, EmberTokens.Accent, 1.02f, 0.18f),
-    BURNING("Membakar", 30, EmberTokens.AccentPressed, 1.08f, 0.26f),
+    SPARK("Percikan", 0, EmberTokens.TextSecondary, 0.96f, 0f),
+    LIT("Nyala", 7, EmberTokens.AccentSoft, 1.00f, 0.10f),
+    EMBER("Membara", 14, EmberTokens.Accent, 1.04f, 0.18f),
+    BURNING("Membakar", 30, EmberTokens.AccentPressed, 1.09f, 0.26f),
     BLAZE("Bara", 60, EmberTokens.AccentDeep, 1.14f, 0.34f),
     INFERNO("Inferno", 100, EmberTokens.Accent, 1.20f, 0.44f);
 

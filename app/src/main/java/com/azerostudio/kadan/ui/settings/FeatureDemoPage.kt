@@ -386,15 +386,16 @@ internal fun FeatureDemoPage(onBack: () -> Unit, reduceMotion: Boolean) {
                 stopAction = "Hentikan animasi",
                 onStop = { playStreak = false; streakResult = "Pratinjau diam." },
                 extra = {
-                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    Box(Modifier.fillMaxWidth().height(152.dp), contentAlignment = Alignment.Center) {
                         EmberFlame(selectedTier, inactive, reduceMotion, playStreak, loop, replay)
                     }
                     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        FilterChip(inactive, { inactive = true }, { Text("Tidak aktif") })
+                        FilterChip(inactive, { inactive = true; playStreak = false; streakResult = "Api tidak aktif." }, { Text("Tidak aktif") })
                         StreakFlameTier.entries.forEach { tier ->
                             FilterChip(!inactive && tier == selectedTier, {
                                 inactive = false
                                 selectedTier = tier
+                                streakResult = if (reduceMotion) "Pratinjau diam · ${tier.label}" else "Pratinjau · ${tier.label}"
                                 playStreak = true
                                 replay++
                             }, { Text(tier.label + " · " + tier.minDays + "+") })

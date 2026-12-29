@@ -8,6 +8,8 @@ import androidx.test.core.app.ApplicationProvider
 import com.airbnb.lottie.LottieCompositionFactory
 import com.airbnb.lottie.LottieDrawable
 import org.junit.Assert.assertTrue
+import com.azerostudio.kadan.ui.activeFlameBounds
+import com.azerostudio.kadan.ui.inactiveFlameBounds
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -55,9 +57,15 @@ class FlameBoundsTest {
                 assertTrue("Empty frame $step", !bounds.isEmpty)
                 envelope.union(bounds)
                 heights.add(bounds.height())
-                if (step > frames * 2) println("Pose $bounds")
+
             }
-            println("Flame $side envelope $envelope heights $heights")
+            val active = id == R.raw.lottie_flame
+            val crop = if (active) activeFlameBounds else inactiveFlameBounds
+            val expected = Rect(crop.left.toInt(), crop.top.toInt(), crop.right.toInt(), crop.bottom.toInt())
+            assertTrue("Recalibrate $id crop: $envelope", envelope == expected)
+            assertTrue("Unexpected frame height: $heights", heights.all { it >= crop.height * .86f })
+            assertTrue("Motion lost or inactive flame moving", (heights.distinct().size > 1) == active)
+            assertTrue("Reduced motion pose must fill crop", heights.last() >= crop.height - 1)
             bitmap.recycle()
         }
     }

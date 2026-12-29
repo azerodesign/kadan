@@ -50,7 +50,8 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.azerostudio.kadan.R
@@ -148,79 +149,65 @@ internal fun StreaksScreen(
                 }
             }
 
-            // Hero
+            val tier = StreakFlameTier.forDays(info.current)
+            val inactive = info.current == 0 && !info.todayRecorded
             Surface(
-                shape = RoundedCornerShape(22.dp),
+                shape = RoundedCornerShape(24.dp),
                 color = MaterialTheme.colorScheme.surfaceContainerLow,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Row(
-                    Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    // Api streak tumbuh per tingkatan (snapshot.3):
-                    // skala + glow naik di ambang 7/14/30/60/100, warna
-                    // tetap hue-locked ember. Reduce-motion mematikan
-                    // animasi tapi tingkatan tetap terlihat dari skala.
-                    val tier = StreakFlameTier.forDays(info.current)
-                    EmberFlame(tier, info.current == 0 && !info.todayRecorded, reduceMotion)
-                    Column(Modifier.weight(1f).padding(horizontal = 8.dp)) {
-                        Column {
-                            Text(
-                                "${info.current}",
-                                fontFamily = com.azerostudio.kadan.ui.theme.KadanFonts.Fredoka,
-                                fontSize = 46.sp,
-                                lineHeight = 60.sp,
-                                fontWeight = FontWeight.ExtraBold,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                            Text(
-                                "Hari streak",
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(bottom = 7.dp)
-                            )
-                        }
-                        val tierNow = StreakFlameTier.forDays(info.current)
-                        val tierNext = StreakFlameTier.next(info.current)
-                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Surface(
-                                shape = RoundedCornerShape(999.dp),
-                                color = tierNow.color.copy(alpha = 0.16f)
-                            ) {
+                BoxWithConstraints(Modifier.fillMaxWidth().padding(16.dp)) {
+                    val stacked = maxWidth < 148.dp + 156.dp * LocalDensity.current.fontScale
+                    val summary: @Composable () -> Unit = {
+                        Column(
+                            horizontalAlignment = if (stacked) Alignment.CenterHorizontally else Alignment.Start,
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text(
-                                    tierNow.label,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    fontWeight = FontWeight.Bold,
-                                    color = tierNow.color,
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                                    info.current.toString(),
+                                    fontFamily = com.azerostudio.kadan.ui.theme.KadanFonts.Fredoka,
+                                    fontSize = 48.sp, lineHeight = 54.sp,
+                                    fontWeight = FontWeight.ExtraBold
+                                )
+                                Spacer(Modifier.width(12.dp))
+                                Image(
+                                    painterResource(mascot), contentDescription = null,
+                                    contentScale = ContentScale.Fit, modifier = Modifier.size(32.dp)
                                 )
                             }
-                            if (tierNext != null) {
+                            Text(
+                                if (inactive) "Hari streak · Tidak aktif" else "Hari streak · ${tier.label}",
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold
+                            )
+                            StreakFlameTier.next(info.current)?.let { next ->
                                 Text(
-                                    "${tierNext.minDays - info.current} hari lagi ke ${tierNext.label}",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    maxLines = 2,
-                                    overflow = TextOverflow.Ellipsis
+                                    "${next.minDays - info.current} hari lagi ke ${next.label}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
                         }
-                        Spacer(Modifier.height(6.dp))
+                    }
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        if (stacked) {
+                            EmberFlame(tier, inactive, reduceMotion)
+                            summary()
+                        } else {
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                EmberFlame(tier, inactive, reduceMotion)
+                                Spacer(Modifier.width(12.dp))
+                                Box(Modifier.weight(1f)) { summary() }
+                            }
+                        }
+                        Spacer(Modifier.height(8.dp))
                         Text(
                             "Rekor ${info.best} hari · ${info.doneDays.size} hari produktif",
                             style = MaterialTheme.typography.bodySmall,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
-                    Image(
-                        painter = painterResource(mascot),
-                        contentDescription = "Maskot Kadan",
-                        contentScale = ContentScale.Fit,
-                        modifier = Modifier.size(40.dp)
-                    )
                 }
             }
 
