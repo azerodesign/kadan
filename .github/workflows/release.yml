@@ -195,7 +195,7 @@ jobs:
             drawable/kadan_pose_headphone drawable/kadan_pose_waving drawable/kadan_pose_laptop
             drawable/kadan_pose_thinking drawable/kadan_pose_resting drawable/kadan_pose_coffee
             drawable/kadan_pose_celebration
-            drawable/fa_home_solid drawable/fa_tasks_solid drawable/fa_calendar_solid drawable/fa_note_solid
+            drawable/fa_tasks_solid drawable/fa_calendar_solid drawable/fa_note_solid
             drawable/fa_bell_solid drawable/fa_flame_solid drawable/fa_timer_solid drawable/fa_chart_solid
             raw/lottie_celebration raw/lottie_flame raw/lottie_flame_inactive raw/lottie_freeze raw/lottie_task_complete
             drawable/widget_pixel_dots layout/widget_focus_timer layout/widget_heatmap layout/widget_progress
