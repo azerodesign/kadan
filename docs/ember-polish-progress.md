@@ -15,7 +15,9 @@ This file records durable phase checkpoints on `main`. A phase is complete only 
 
 ## Snapshot 5 — Feature Demo & Testing Center
 
-- Not started. Target identity: `3.2.3-snapshot.5` / versionCode `77`.
+- Target identity: `3.2.3-snapshot.5` / versionCode `77`.
+- Implementation in progress: read-only demo IDs for notifications/alarm; production AlarmActivity, NotificationHelper, DynamicIslandService, FocusSessions, Kadan Lottie, and real RemoteViews widget preview. All temporary state has stop/cleanup handling.
+- CI/build/runtime verification and signed publication are pending.
 
 ## Snapshot 6 — Release & Update System
 

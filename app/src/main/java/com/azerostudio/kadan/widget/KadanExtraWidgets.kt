@@ -187,6 +187,10 @@ abstract class KadanBaseWidget : AppWidgetProvider() {
 
     protected open val styleRootId: Int = View.NO_ID
 
+    internal suspend fun previewViews(context: Context): RemoteViews = buildViews(context).also {
+        if (styleRootId != View.NO_ID) KadanWidgets.applyWidgetStyle(context, it, styleRootId)
+    }
+
     override fun onUpdate(
         context: Context, manager: AppWidgetManager, ids: IntArray
     ) {

@@ -50,9 +50,18 @@ class DynamicIslandService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (intent?.action == ACTION_STOP_DEMO) {
+            if (activeDemo) stopSelf(startId)
+            return START_NOT_STICKY
+        }
         val taskId = intent?.getLongExtra(EXTRA_TASK_ID, -1L) ?: -1L
         val title = intent?.getStringExtra(EXTRA_TITLE).orEmpty()
         val detail = intent?.getStringExtra(EXTRA_DETAIL).orEmpty()
+        val demo = intent?.getBooleanExtra(EXTRA_DEMO, false) == true
+        if (activeOverlay) {
+            stopSelf(startId)
+            return START_NOT_STICKY
+        }
 
         val manager = getSystemService(NotificationManager::class.java)
         manager.createNotificationChannel(
@@ -67,16 +76,18 @@ class DynamicIslandService : Service() {
             .setContentText(title)
             .setOngoing(true)
             .build()
-        startForeground(FOREGROUND_ID, notice)
+        startForeground(if (demo) DEMO_FOREGROUND_ID else FOREGROUND_ID, notice)
 
-        if (taskId < 1L || title.isBlank() || !Settings.canDrawOverlays(this)) {
+        if ((!demo && taskId < 1L) || title.isBlank() || !Settings.canDrawOverlays(this)) {
             stopSelf(startId)
             return START_NOT_STICKY
         }
-        if (!showPill(taskId, title, detail)) {
+        if (!showPill(taskId, title, detail, demo)) {
             stopSelf(startId)
             return START_NOT_STICKY
         }
+        activeOverlay = true
+        activeDemo = demo
         handler.removeCallbacks(dismiss)
         handler.postDelayed(dismiss, AUTO_DISMISS_MS)
         return START_NOT_STICKY
@@ -85,7 +96,9 @@ class DynamicIslandService : Service() {
     private fun dp(value: Int): Int =
         (value * resources.displayMetrics.density).toInt()
 
-    private fun showPill(taskId: Long, title: String, detail: String): Boolean {
+    private fun showPill(
+        taskId: Long, title: String, detail: String, demo: Boolean = false
+    ): Boolean {
         hidePill()
         val wm = getSystemService(WindowManager::class.java) ?: return false
         windowManager = wm
@@ -146,14 +159,16 @@ class DynamicIslandService : Service() {
         }
         pill.addView(texts)
 
-        pill.addView(actionButton("Selesai", filled = true) {
-            sendAction(taskId, ReminderActionReceiver.ACTION_COMPLETE)
-            stopSelf()
-        })
-        pill.addView(actionButton("Tunda", filled = false) {
-            sendAction(taskId, ReminderActionReceiver.ACTION_SNOOZE_10)
-            stopSelf()
-        })
+        if (!demo) {
+            pill.addView(actionButton("Selesai", filled = true) {
+                sendAction(taskId, ReminderActionReceiver.ACTION_COMPLETE)
+                stopSelf()
+            })
+            pill.addView(actionButton("Tunda", filled = false) {
+                sendAction(taskId, ReminderActionReceiver.ACTION_SNOOZE_10)
+                stopSelf()
+            })
+        }
         pill.addView(TextView(this).apply {
             text = "×"
             setTextColor(Color.rgb(201, 215, 255))
@@ -245,16 +260,49 @@ class DynamicIslandService : Service() {
     override fun onDestroy() {
         handler.removeCallbacks(dismiss)
         hidePill()
+        activeOverlay = false
+        activeDemo = false
         super.onDestroy()
     }
 
     companion object {
+        private const val EXTRA_DEMO = "kadan_dynamic_island_demo"
+        private const val ACTION_STOP_DEMO = "com.azerostudio.kadan.STOP_DYNAMIC_ISLAND_DEMO"
         private const val CHANNEL = "kadan_dynamic_island"
         private const val FOREGROUND_ID = 921_106
+        private const val DEMO_FOREGROUND_ID = 921_107
         private const val AUTO_DISMISS_MS = 45_000L
         private const val EXTRA_TASK_ID = "task_id"
         private const val EXTRA_TITLE = "task_title"
         private const val EXTRA_DETAIL = "task_detail"
+        @Volatile private var activeOverlay = false
+        @Volatile private var activeDemo = false
+
+        fun showDemo(context: Context): Boolean {
+            if (!Settings.canDrawOverlays(context) || activeOverlay) return false
+            val intent = Intent(context, DynamicIslandService::class.java).apply {
+                putExtra(EXTRA_TASK_ID, -1L)
+                putExtra(EXTRA_TITLE, "Preview pengingat Kadan")
+                putExtra(EXTRA_DETAIL, "Demo sementara · tidak terkait task")
+                putExtra(EXTRA_DEMO, true)
+            }
+            return try {
+                ContextCompat.startForegroundService(context, intent)
+                true
+            } catch (_: IllegalStateException) {
+                false
+            } catch (_: SecurityException) {
+                false
+            }
+        }
+
+        fun stopDemo(context: Context) {
+            if (activeDemo) {
+                context.startService(
+                    Intent(context, DynamicIslandService::class.java).setAction(ACTION_STOP_DEMO)
+                )
+            }
+        }
 
         /** Tampilkan pill kalau izin overlay aktif; diam kalau tidak. */
         fun show(context: Context, task: Task) {

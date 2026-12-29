@@ -65,6 +65,7 @@ import com.azerostudio.kadan.ui.settings.AboutKadanPage
 import com.azerostudio.kadan.ui.settings.CommunityPage
 import com.azerostudio.kadan.ui.settings.FocusSettingsPage
 import com.azerostudio.kadan.ui.settings.LicensePage
+import com.azerostudio.kadan.ui.settings.FeatureDemoPage
 import com.azerostudio.kadan.ui.theme.ThemeMode
 import com.azerostudio.kadan.ui.theme.ThemePreferences
 import com.azerostudio.kadan.ui.theme.screenEnterTransition
@@ -175,6 +176,7 @@ fun HomeScreen(
     // sendiri sesudah rotasi/rekreasi activity.
     var showCalendar by remember { mutableStateOf(false) }
     var showSettings by rememberSaveable { mutableStateOf(false) }
+    var showFeatureDemo by rememberSaveable { mutableStateOf(false) }
     var showDeviceInfo by rememberSaveable { mutableStateOf(false) }
     var showChat by rememberSaveable { mutableStateOf(false) }
     var showStreaks by rememberSaveable { mutableStateOf(false) }
@@ -213,8 +215,9 @@ fun HomeScreen(
             controller.isAppearanceLightNavigationBars = !darkTheme
         }
     }
-    BackHandler(enabled = focusVisible || page != DashboardPage.Home) {
-        if (focusVisible) closeFocus() else page = DashboardPage.Home
+    BackHandler(enabled = showFeatureDemo || focusVisible || page != DashboardPage.Home) {
+        if (showFeatureDemo) showFeatureDemo = false
+        else if (focusVisible) closeFocus() else page = DashboardPage.Home
     }
 
     // Widget "Knote" button / deep link: open knote once, then consume.
@@ -513,6 +516,10 @@ fun HomeScreen(
                 showSettings = false
                 showAbout = true
             },
+            onOpenFeatureDemo = {
+                showSettings = false
+                showFeatureDemo = true
+            },
             onOpenLicense = {
                 showSettings = false
                 showLicense = true
@@ -552,6 +559,17 @@ fun HomeScreen(
         exit = screenExitTransition(reduceMotion)
     ) {
         DeviceInfoScreen(onBack = { showDeviceInfo = false })
+    }
+
+    AnimatedVisibility(
+        visible = showFeatureDemo,
+        enter = screenEnterTransition(reduceMotion),
+        exit = screenExitTransition(reduceMotion)
+    ) {
+        FeatureDemoPage(
+            reduceMotion = reduceMotion,
+            onBack = { showFeatureDemo = false }
+        )
     }
 
     AnimatedVisibility(

@@ -110,6 +110,7 @@ internal fun KadanSettingsSheet(
     onOpenAbout: () -> Unit = {},
     onOpenLicense: () -> Unit = {},
     onOpenCommunity: () -> Unit = {},
+    onOpenFeatureDemo: () -> Unit = {},
     onDismiss: () -> Unit,
     tasks: List<com.azerostudio.kadan.data.Task> = emptyList(),
     reduceMotion: Boolean = false,
@@ -233,6 +234,18 @@ internal fun KadanSettingsSheet(
             }
 
             SettingsEntrance(3, reduceMotion) {
+                SettingsGroupLabel("Uji fitur")
+                SettingsGroup {
+                    SettingsNavRow(
+                        icon = KadanIcons.Bell.solid,
+                        title = "Pusat uji fitur",
+                        subtitle = "Tes alarm, notifikasi, fokus, suara, dan widget",
+                        onClick = onOpenFeatureDemo
+                    )
+                }
+            }
+
+            SettingsEntrance(4, reduceMotion) {
                 SettingsGroupLabel("Data")
                 SettingsGroup {
                     SettingsNavRow(
@@ -265,7 +278,7 @@ internal fun KadanSettingsSheet(
                 }
             }
 
-            SettingsEntrance(4, reduceMotion) {
+            SettingsEntrance(5, reduceMotion) {
                 SettingsGroupLabel("Tentang")
                 SettingsGroup {
                     SettingsNavRow(
