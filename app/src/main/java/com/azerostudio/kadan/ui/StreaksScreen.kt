@@ -190,7 +190,7 @@ internal fun StreaksScreen(
                             }
                         }
                     }
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                         if (stacked) {
                             EmberFlame(tier, inactive, reduceMotion)
                             summary()

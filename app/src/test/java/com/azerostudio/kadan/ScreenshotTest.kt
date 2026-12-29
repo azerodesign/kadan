@@ -261,6 +261,15 @@ class ScreenshotTest {
             }
         }
         captureLargestRoot("streaks-compact-light.png")
+        val dir = File(System.getProperty("kadan.screenshots.dir") ?: "build/screenshots")
+        val image = android.graphics.BitmapFactory.decodeFile(File(dir, "streaks-compact-light.png").path)
+        // The compact, stacked layout should center the inactive artwork within the card.
+        val flame = android.graphics.Rect()
+        for (y in 90 until 210) for (x in 32 until image.width - 32) {
+            if (android.graphics.Color.red(image.getPixel(x, y)) < 200) flame.union(x, y, x + 1, y + 1)
+        }
+        assertTrue("Off-center inactive flame: $flame", kotlin.math.abs(flame.centerX() - image.width / 2) <= 2)
+        assertTrue("Inactive height: $flame", flame.height() in 70..74)
     }
 
     @Test

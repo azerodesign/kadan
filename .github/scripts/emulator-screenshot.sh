@@ -30,6 +30,9 @@ tap_text() {
   python3 - "$@" <<'PY'
 import re, subprocess, sys
 xml = open("/tmp/ui.xml", encoding="utf-8", errors="replace").read()
+# Android may serialize the flame as a numeric character reference.
+import html
+xml = re.sub(r"&#(?:x[0-9a-fA-F]+|[0-9]+);", lambda m: html.unescape(m.group()), xml)
 for needle in sys.argv[1:]:
     # Exact text saja: substring pernah kena kata "lanjut" di paragraf
     # onboarding (tap no-op, screenshot home = onboarding lagi).
@@ -59,6 +62,17 @@ sleep 4
 if tap_text "Mulai pakai Kadan"; then sleep 3; fi
 adb exec-out screencap -p > emulator-screenshots/02-home.png
 
+# Open before the pager tour while Home is still the active page.
+if tap_text "🔥 0 hari ›" "0 hari"; then
+  sleep 3
+  adb shell uiautomator dump /sdcard/streak.xml >/dev/null
+  if adb exec-out cat /sdcard/streak.xml | grep -q 'text="Streaks"'; then
+    adb exec-out screencap -p > emulator-screenshots/08-streaks.png
+    adb shell input keyevent 4
+    sleep 2
+  fi
+fi
+
 echo "== swipe Tasks -> Calendar -> Knote (best-effort) =="
 adb shell input swipe 1250 1200 200 1200 500; sleep 3
 adb exec-out screencap -p > emulator-screenshots/04-swipe-tasks.png
@@ -68,14 +82,8 @@ adb shell input swipe 1250 1200 200 1200 500; sleep 3
 adb exec-out screencap -p > emulator-screenshots/06-swipe-knote.png
 adb shell input swipe 1250 1200 200 1200 500; sleep 3
 adb exec-out screencap -p > emulator-screenshots/07-swipe-session.png
-# Balik ke Home lalu buka Streaks dari indikator streak.
+# Balik ke Home.
 for i in 1 2 3 4; do adb shell input swipe 200 1200 1250 1200 500; sleep 2; done
-if tap_text "🔥 0 hari ›" "0 hari"; then
-  sleep 3
-  adb exec-out screencap -p > emulator-screenshots/08-streaks.png
-  adb shell input keyevent 4; sleep 2
-fi
-
 echo "== verifikasi foreground =="
 adb shell dumpsys window windows > /tmp/windows.txt 2>&1 || true
 grep -m1 -i "mCurrentFocus\|mFocusedApp" /tmp/windows.txt || true
