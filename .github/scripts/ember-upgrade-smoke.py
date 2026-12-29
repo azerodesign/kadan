@@ -299,7 +299,12 @@ def main(baseline, candidate):
         missing.difference_update(visible)
         if not missing:
             break
-        shell("input", "swipe", "530", "1610", "530", "870", "880")
+        print("Demo scan", step, sorted(missing), flush=True)
+        try:
+            shell("input", "swipe", "220", "1540", "220", "920", "530")
+        except subprocess.CalledProcessError as exc:
+            print("Gesture rejected:", exc.output[:600], flush=True)
+            time.sleep(2)
         time.sleep(0.65)
     if missing:
         screenshot("missing-demo")
@@ -324,4 +329,10 @@ def main(baseline, candidate):
 
 
 if __name__ == "__main__":
-    main(*map(Path, sys.argv[1:]))
+    try:
+        main(*map(Path, sys.argv[1:]))
+    except Exception:
+        print(shell("logcat", "-b", "crash", "-d", "-t", "50")[-4000:])
+        print(shell("pidof", PACKAGE))
+        screenshot("failure")
+        raise
