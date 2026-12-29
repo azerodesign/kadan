@@ -224,11 +224,23 @@ def main(baseline, candidate):
     swipe_right(); find("Tugas terjadwal", exact=True)
     swipe_right(); find("Daftar tugas", exact=True)
     swipe_right(); find(TITLE); screenshot("swipe-back-home")
+    # Snapshot 5 dedicated Feature Demo page: assert the live, opt-in
+    # test center is reachable and every requested entry is rendered.
+    find("Pengaturan", tap=True)
+    find("Pusat uji fitur", tap=True, scroll=True)
+    find("Pusat uji fitur", exact=True)
+    screenshot("feature-demo-dark")
+    for demo in (
+        "Alarm", "Notification", "Dynamic Island", "Fullscreen Reminder",
+        "Focus Session", "App Blocking", "Sound", "Vibration",
+        "Streak animation", "Widget preview"
+    ):
+        find(demo, exact=True, scroll=True)
     (REPORT / "result.json").write_text(json.dumps({
         "baselineVersionCode": int(baseline_version[1]),
         "candidateVersionCode": expected_code,
         "preserved": ["tasks", "notes (+attachments default)", "custom categories", "onboarding preference"],
-        "verified": ["Home", "Streaks heatmap", "swipe Tasks/Calendar/Knote/Session dua arah"],
+        "verified": ["Home", "Streaks heatmap", "swipe Tasks/Calendar/Knote/Session dua arah", "Settings Feature Demo 10 sections"],
     }, indent=2) + "\n")
 
 
