@@ -313,7 +313,7 @@ jobs:
           target: google_apis
           arch: x86_64
           profile: Nexus 6
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          emulator-options: -no-window -gpu lavapipe -noaudio -no-boot-anim -camera-back none
           disable-animations: true
           script: python3 .github/scripts/ember-upgrade-smoke.py baseline.apk signed-candidate/Kadan-v*.apk
       - uses: actions/upload-artifact@v4
