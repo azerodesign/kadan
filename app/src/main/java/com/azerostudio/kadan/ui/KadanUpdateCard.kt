@@ -49,17 +49,13 @@ internal fun KadanUpdateCard(onDismiss: () -> Unit) {
         title = { Text("Kadan v${BuildConfig.VERSION_NAME}", fontWeight = FontWeight.ExtraBold) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    "Snapshot Ember Polish: fondasi desain baru — tipografi, ikon, warna charcoal-orange, dan splash. Fitur dan datamu tetap sama.",
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                UpdateRow(
-                    KadanIcons.Text.solid,
-                    "Tipografi Ember",
-                    "Fredoka untuk judul dan angka besar, Manrope untuk UI, Sentient khusus editor Knote. Semua lokal offline."
-                )
-                UpdateRow(KadanIcons.Layers.solid, "Ikon + warna Ember", "Ikon utama Font Awesome (regular/solid), warna 90% charcoal + 10% orange, brown tint dibuang di semua halaman utama.")
-                UpdateRow(KadanIcons.Flame.solid, "Splash baru", "Logo Ember di tengah splash Android resmi, latar charcoal, tanpa flash putih. Data, tugas, Knote, dan streak tetap utuh.")
+                Text("Ember Refinement III", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                UpdateRow(KadanIcons.Note.solid, "Knote lebih lapang",
+                    "Cari dari header. Filter, urutan, dan tampilan kini ada di satu menu.")
+                UpdateRow(KadanIcons.Flame.solid, "Api streak lebih besar",
+                    "Lihat tiap tingkatan di Pusat Uji Fitur tanpa mengubah streak.")
+                UpdateRow(KadanIcons.Home.solid, "Navigasi lebih jelas",
+                    "Lingkaran menandai tab aktif. Geser layar untuk berpindah halaman.")
             }
         },
         confirmButton = {

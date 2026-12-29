@@ -1052,7 +1052,7 @@ private fun NotesList(
                 AnimatedVisibility(visible = entered, enter = HeroEnterTransition) {
                     Column {
                         KnoteHeroHeader(
-                            noteCount = active.size,
+                            noteCount = if (filter == KnoteFilter.All && query.isBlank()) active.size else visibleCount,
                             searching = searching,
                             onSearch = { searching = !searching; query = "" },
                             onBack = onBack,
@@ -1085,10 +1085,12 @@ private fun NotesList(
 
             if (searching) item(span = StaggeredGridItemSpan.FullLine) {
                 AnimatedVisibility(visible = entered, enter = statEnterTransition(80)) {
+                    val searchFocus = remember { FocusRequester() }
+                    LaunchedEffect(Unit) { searchFocus.requestFocus() }
                     OutlinedTextField(
                         value = query,
                         onValueChange = { query = it },
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth().focusRequester(searchFocus),
                         singleLine = true,
                         placeholder = { Text("Cari Knote…") },
                         leadingIcon = {
@@ -1296,13 +1298,15 @@ private fun NotesList(
                         }
                     }
                 }
-                itemsIndexed(sectionNotes, key = { _, note -> note.id }) { index, note ->
+                itemsIndexed(sectionNotes, key = { _, note -> note.id },
+                    span = { _, _ -> if (sectionNotes.size == 1) StaggeredGridItemSpan.FullLine else StaggeredGridItemSpan.SingleLane }
+                ) { index, note ->
                     KnoteCard(
                         note = note,
                         entranceIndex = index,
                         now = now,
                         query = query,
-                        listMode = viewMode == KnoteViewMode.LIST,
+                        listMode = viewMode == KnoteViewMode.LIST || sectionNotes.size == 1,
                         linkCount = linkCounts[note.id] ?: 0,
                         onOpen = { onOpenNote(note) },
                         onTagTap = { tag -> filter = KnoteFilter.Tag(tag) },

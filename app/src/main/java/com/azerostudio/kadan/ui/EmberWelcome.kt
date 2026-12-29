@@ -48,6 +48,7 @@ internal fun EmberWelcome(
         setup.edit().putInt("welcome_step", step).apply()
     }
     BackHandler(step > 0) { move(step - 1) }
+    val compact = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp < 700
     val colors = MaterialTheme.colorScheme
     val dark = colors.background.luminance() < .5f
     val accent = if (dark) EmberTokens.Accent else EmberTokens.AccentPressed
@@ -83,10 +84,10 @@ internal fun EmberWelcome(
                         (fadeOut(tween(140)) + slideOutHorizontally(tween(160)) { -sign * it / 8 })
                 }
             }, label = "Welcome") { page ->
-            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(vertical = 22.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically)) {
+            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(vertical = if (compact) 8.dp else 22.dp),
+                verticalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 16.dp, Alignment.CenterVertically)) {
                 Text(welcomePages[page].first, fontFamily = KadanFonts.Fredoka,
-                    fontWeight = FontWeight.SemiBold, fontSize = 36.sp, lineHeight = 39.sp,
+                    fontWeight = FontWeight.SemiBold, fontSize = if (compact) 30.sp else 36.sp, lineHeight = if (compact) 33.sp else 39.sp,
                     color = colors.onBackground, modifier = Modifier.semantics { heading() })
                 Text(welcomePages[page].second, style = MaterialTheme.typography.bodyLarge,
                     color = colors.onSurfaceVariant)
@@ -174,19 +175,28 @@ private fun WelcomeScene(page: Int, reduce: Boolean) {
                                     Text(time, style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
                                     Spacer(Modifier.width(12.dp))
                                     Text(task, Modifier.weight(1f), fontWeight = FontWeight.Bold)
-                                    Icon(painterResource(if (checked) KadanIcons.CircleCheck.solid else KadanIcons.CircleCheck.regular),
-                                        if (checked) "Selesai" else "Belum selesai", Modifier.size(22.dp),
-                                        tint = if (checked) tint else colors.outline)
+                                    if (checked) Icon(painterResource(KadanIcons.CircleCheck.solid),
+                                        "Selesai", Modifier.size(22.dp), tint = tint)
+                                    else Box(Modifier.size(22.dp).border(2.dp, colors.outline, CircleShape)
+                                        .semantics { contentDescription = "Belum selesai" })
                                 }
                             }
                         2 -> {
+                            var seconds by remember { mutableIntStateOf(25 * 60) }
+                            LaunchedEffect(state, reduce) {
+                                if (state == 0) seconds = 25 * 60
+                                else while (!reduce && seconds > 0) {
+                                    kotlinx.coroutines.delay(1000)
+                                    seconds--
+                                }
+                            }
                             Box(Modifier.align(Alignment.CenterHorizontally).size(146.dp), contentAlignment = Alignment.Center) {
                                 Canvas(Modifier.fillMaxSize()) {
                                     drawCircle(colors.outlineVariant, style = androidx.compose.ui.graphics.drawscope.Stroke(4.dp.toPx()))
-                                    drawArc(EmberTokens.Accent, -90f, rise.value * (if (state == 0) 270f else 315f), false,
+                                    drawArc(EmberTokens.Accent, -90f, rise.value * 360f * seconds / 1500f, false,
                                         style = androidx.compose.ui.graphics.drawscope.Stroke(5.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round))
                                 }
-                                Text(if (state == 0) "25:00" else "18:45", fontFamily = KadanFonts.Fredoka, fontSize = 32.sp)
+                                Text("%02d:%02d".format(seconds / 60, seconds % 60), fontFamily = KadanFonts.Fredoka, fontSize = 32.sp)
                             }
                             TextButton(onClick = { state = 1 - state }) {
                                 Text(if (state == 0) "Coba blokir media sosial" else "Media sosial diblokir · Buka", color = tint)
