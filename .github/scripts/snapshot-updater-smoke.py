@@ -82,10 +82,23 @@ def main(baseline):
     find("Update ke v3.2.3-snapshot.8", tap=True, timeout=55, scroll=True)
     # The app's updater downloads and verifies the official release APK, then
     # opens Android's installer. Confirm the regular update prompt on emulator.
-    try:
-        find("Install", tap=True, timeout=90)
-    except AssertionError:
-        find("Update", tap=True, timeout=15)
+    deadline = time.monotonic() + 100
+    while time.monotonic() < deadline:
+        try:
+            button = next((n for n in ui_nodes().iter("node")
+                           if n.get("package", "").endswith(".packageinstaller")
+                           and n.get("text", "").strip().lower() in ("install", "update")
+                           and n.get("enabled") == "true"), None)
+            if button is not None:
+                screenshot("android-confirmation")
+                x1, y1, x2, y2 = map(int, re.findall(r"\d+", button.attrib["bounds"]))
+                shell("input", "tap", str((x1+x2)//2), str((y1+y2)//2))
+                break
+        except (subprocess.SubprocessError, ET.ParseError):
+            pass
+        time.sleep(1)
+    else:
+        raise AssertionError("Android did not offer the installation prompt")
     deadline = time.monotonic() + 90
     while time.monotonic() < deadline:
         package = shell("dumpsys", "package", PACKAGE)
@@ -93,10 +106,13 @@ def main(baseline):
             screenshot("snapshot-7-installed-8")
             print("Snapshot 7 detected, downloaded, verified, and installed Snapshot 8 through Kadan updater.")
             return
-        maybe_find("Install", tap=True, timeout=2)
         time.sleep(2)
     raise AssertionError("Kadan updater did not install Snapshot versionCode 82")
 
 
 if __name__ == "__main__":
-    main(Path(sys.argv[1]))
+    try:
+        main(Path(sys.argv[1]))
+    except Exception:
+        screenshot("failure")
+        raise

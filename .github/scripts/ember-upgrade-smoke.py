@@ -278,12 +278,32 @@ def main(baseline, candidate):
     find("Pusat uji fitur", tap=True, scroll=True)
     find("Pusat uji fitur", exact=True)
     screenshot("feature-demo-dark")
-    for demo in (
+    missing = {
         "Alarm", "Notification", "Dynamic Island", "Fullscreen Reminder",
         "Focus Session", "App Blocking", "Sound", "Vibration",
         "Streak animation", "Splash Screen", "Widget preview"
-    ):
-        find(demo, exact=True, scroll=True)
+    }
+    # Read all headings in each overlapping viewport. Short, slow drags
+    # avoid flinging past headings on the taller tier and splash cards.
+    for step in range(32):
+        try:
+            shell("uiautomator", "dump", "/sdcard/kadan-ci.xml")
+            tree = ET.fromstring(adb("exec-out", "cat", "/sdcard/kadan-ci.xml"))
+        except (subprocess.SubprocessError, ET.ParseError):
+            time.sleep(1)
+            continue
+        visible = {n.get(attr) for n in tree.iter("node") for attr in ("text", "content-desc")}
+        for title in ("Streak animation", "Splash Screen", "Widget preview"):
+            if title in missing and title in visible:
+                screenshot("demo-" + title.split()[0].lower())
+        missing.difference_update(visible)
+        if not missing:
+            break
+        shell("input", "swipe", "530", "1610", "530", "870", "880")
+        time.sleep(0.65)
+    if missing:
+        screenshot("missing-demo")
+        raise AssertionError(f"Missing demo headings: {sorted(missing)}")
     shell("input", "keyevent", "4")
     time.sleep(2)
     find("Pengaturan", tap=True)
