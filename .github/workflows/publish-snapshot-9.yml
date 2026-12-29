@@ -1,0 +1,82 @@
+name: Publish verified Snapshot 9
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency: publish-kadan-snapshot-9
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_REPO: azerodesign/kadan
+      SOURCE: 26267488e89aa58a45777b5a3c88a4ed2d42cbfb
+      TEST_SOURCE: 13785549776f5d2e55476f57fb22973561d66b91
+      TAG: v3.2.3-snapshot.9
+      APK: Kadan-v3.2.3-snapshot.9.apk
+      SHA: 33de494ed370173603b01119c2b60806b749939eab43be6f0254db897b883bde
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: kadan-signed-apk
+          run-id: 52604232163
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: welcome-evidence-complete
+          path: welcome
+          run-id: 52604232163
+          github-token: ${{ github.token }}
+      - name: Verify original production candidate and upgrade gates
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$GH_REPO/actions/jobs/162680124028" | jq -e --arg source "$SOURCE" '.head_sha==$source and .run_id==52575971385 and .name=="candidate" and .conclusion=="success"'
+          gh api "repos/$GH_REPO/actions/runs/52604232163" | jq -e --arg source "$TEST_SOURCE" '.head_sha==$source and .conclusion=="success"'
+          gh api "repos/$GH_REPO/actions/runs/52604232163/jobs?filter=all&per_page=100" | jq -e '[.jobs[] | select((.name|startswith("upgrade (")) and .conclusion=="success")] | unique_by(.name) | length==10'
+          gh api "repos/$GH_REPO/actions/runs/52604232163/jobs?filter=all&per_page=100" | jq -e '[.jobs[] | select((.name|startswith("welcome (")) and .conclusion=="success")] | unique_by(.name) | length==2'
+          gh api "repos/$GH_REPO/actions/runs/52575967923" | jq -e --arg source "$SOURCE" '.head_sha==$source and .conclusion=="success"'
+          for page in {1..6}; do test -s "welcome/welcome-$page.png"; done
+          echo "$SHA  $APK" | sha256sum -c -
+          tools=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
+          "$tools" verify --print-certs "$APK" | grep -F 'certificate SHA-256 digest: 13c191350bfaa8f3dda238a327952a2552ceeca2c175374a323218bee6184c20'
+          metadata="$("$(dirname "$tools")/aapt" dump badging "$APK")"
+          grep -F "package: name='com.azerostudio.kadan' versionCode='83' versionName='3.2.3-snapshot.9'" <<< "$metadata"
+      - name: Publish only the pinned APK as a prerelease
+        env:
+          GH_TOKEN: ${{ secrets.KADAN_RELEASE_TOKEN }}
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GH_REPO/releases/latest" --jq .tag_name)" = v3.2.3
+          cat > notes.md <<'NOTES'
+          **Pre-release untuk pengujian. Pengujian perangkat fisik (termasuk Redmi/HyperOS) masih pending.**
+
+          Dari Snapshot 8, buka Pengaturan → Pembaruan aplikasi → Snapshot. Konfirmasikan pemasangan di Android. Stable v3.2.3 tetap Latest.
+
+          - Streaks menampilkan api yang lebih besar, warna berbeda di tiap tingkatan, dan pratinjau yang mengikuti Kurangi Animasi.
+          - Knote menampilkan catatan sematan dan catatan lainnya tanpa pengulangan. Pencarian, jurnal, dan tombol tambah kini lebih ringkas. Urutan dan tampilan tersedia di menu filter.
+          - Navigasi lima tab memakai penanda bulat dan ikon yang diseimbangkan. Editor Knote tetap bebas dari navbar.
+          - Instalasi baru mendapat enam halaman pengenalan. Coba simulasi tugas, fokus, pemblokiran, Knote, dan streak. Pilih tujuan awal, tema, dan gerakan, atau lewati. Progres tersimpan saat aplikasi ditutup.
+          - Pengguna lama langsung melanjutkan dari data dan pengaturan yang ada.
+
+          [Build produksi](https://github.com/azerodesign/kadan/actions/runs/52575971385/job/162680124028) dan [sepuluh uji upgrade serta dua instalasi baru](https://github.com/azerodesign/kadan/actions/runs/52604232163) lulus.
+
+          - code=83
+          - versionName=3.2.3-snapshot.9
+          - size=3690509
+          - sha256=33de494ed370173603b01119c2b60806b749939eab43be6f0254db897b883bde
+          NOTES
+          refs=$(gh api "repos/$GH_REPO/git/matching-refs/tags/$TAG")
+          jq -e --arg ref "refs/tags/$TAG" --arg sha "$SOURCE" 'all(.[]; .ref != $ref or .object.sha==$sha)' <<< "$refs"
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" "$APK" welcome/welcome-{1..6}.png --target "$SOURCE" --prerelease --latest=false --title 'Kadan v3.2.3 Snapshot 9 — Ember Refinement III' --notes-file notes.md
+          fi
+          gh api "repos/$GH_REPO/releases/tags/$TAG" | jq -e --arg name "$APK" --arg hash "sha256:$SHA" '.prerelease and (.draft|not) and any(.assets[]; .name==$name and .digest==$hash)'
+          test "$(gh api "repos/$GH_REPO/git/ref/tags/$TAG" --jq .object.sha)" = "$SOURCE"
+          test "$(gh api "repos/$GH_REPO/releases/latest" --jq .tag_name)" = v3.2.3
