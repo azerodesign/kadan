@@ -30,10 +30,16 @@ on:
       prerelease_label:
         description: 'Pre-release title suffix'
         required: false
-        default: 'Ember Polish' 
+        default: 'Ember Polish'
+      reuse_run_id:
+        description: 'Optional signed APK artifact run ID to reuse after test-only fixes'
+        required: false
+        type: string
+        default: ''
 
 permissions:
   contents: write
+  actions: read
 
 defaults:
   run:
@@ -113,6 +119,7 @@ jobs:
       - name: Run regression checks
         run: gradle :app:testDebugUnitTest --stacktrace
       - name: Build signed release candidate
+        if: ${{ inputs.reuse_run_id == '' }}
         env:
           KADAN_KEYSTORE_B64: ${{ secrets.KADAN_KEYSTORE_B64 }}
           KADAN_KEYSTORE_PASSWORD: ${{ secrets.KADAN_KEYSTORE_PASSWORD }}
@@ -123,10 +130,26 @@ jobs:
           trap 'rm -f "$KADAN_KEYSTORE_PATH"' EXIT
           printf '%s' "$KADAN_KEYSTORE_B64" | base64 --decode > "$KADAN_KEYSTORE_PATH"
           gradle :app:assembleRelease --stacktrace
+      - name: Reuse signed APK from prior verified run
+        if: ${{ inputs.reuse_run_id != '' }}
+        uses: actions/download-artifact@v4
+        with:
+          name: kadan-signed-apk
+          repository: ${{ github.repository }}
+          run-id: ${{ inputs.reuse_run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: signed-candidate
       - name: Compare with the official production signing certificate
         run: |
           tools="$ANDROID_HOME/build-tools/37.0.0"
-          apk=app/build/outputs/apk/release/app-release.apk
+          if [[ -n "${{ inputs.reuse_run_id }}" ]]; then
+            apk="signed-candidate/Kadan-v${{ steps.meta.outputs.name }}.apk"
+            grep -Fx "name=${{ steps.meta.outputs.name }}" signed-candidate/build-meta.txt
+            grep -Fx "code=${{ steps.meta.outputs.code }}" signed-candidate/build-meta.txt
+          else
+            apk=app/build/outputs/apk/release/app-release.apk
+          fi
+          test -f "$apk"
           certificates=$("$tools/apksigner" verify --print-certs "$apk")
           fingerprint=$(sed -n 's/^.*certificate SHA-256 digest: //p' <<< "$certificates" | sort -u)
           test "$fingerprint" = 13c191350bfaa8f3dda238a327952a2552ceeca2c175374a323218bee6184c20
@@ -135,12 +158,21 @@ jobs:
       - name: Stage the verified universal APK
         run: |
           mkdir -p signed-candidate
-          cp app/build/outputs/apk/release/app-release.apk "signed-candidate/Kadan-v${{ steps.meta.outputs.name }}.apk"
+          if [[ -z "${{ inputs.reuse_run_id }}" ]]; then
+            cp app/build/outputs/apk/release/app-release.apk "signed-candidate/Kadan-v${{ steps.meta.outputs.name }}.apk"
+          fi
           wc -c "signed-candidate/Kadan-v${{ steps.meta.outputs.name }}.apk"
           sha256sum "signed-candidate/Kadan-v${{ steps.meta.outputs.name }}.apk"
       - name: Write build metadata
         run: |
           apk="signed-candidate/Kadan-v${{ steps.meta.outputs.name }}.apk"
+          if [[ -n "${{ inputs.reuse_run_id }}" ]]; then
+            expected_sha="$(sha256sum "$apk" | cut -d' ' -f1)"
+            grep -Fx "sha256=$expected_sha" signed-candidate/build-meta.txt
+            grep -Fx "fingerprint=13c191350bfaa8f3dda238a327952a2552ceeca2c175374a323218bee6184c20" signed-candidate/build-meta.txt
+            cat signed-candidate/build-meta.txt
+            exit 0
+          fi
           {
             echo "name=${{ steps.meta.outputs.name }}"
             echo "code=${{ steps.meta.outputs.code }}"

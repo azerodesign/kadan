@@ -269,10 +269,10 @@ def main(baseline, candidate):
     find("Pengaturan", tap=True)
     find("Pembaruan aplikasi", tap=True, scroll=True)
     find("Pembaruan Kadan", exact=True)
-    find("Release channel", exact=True)
-    find("Stable", exact=True)
-    find("Release Candidate", exact=True)
-    find("Snapshot", exact=True)
+    find("Release channel", exact=True, scroll=True)
+    find("Stable", exact=True, scroll=True)
+    find("Release Candidate", exact=True, scroll=True)
+    find("Snapshot", exact=True, scroll=True)
     screenshot("updates-dark")
     (REPORT / "result.json").write_text(json.dumps({
         "baselineVersionCode": int(baseline_version[1]),
