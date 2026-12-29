@@ -42,14 +42,23 @@ def check(apk, mode):
             ci.find("Coba blokir", tap=True, scroll=True)
             ci.find("Media sosial diblokir")
         if index == 3:
-            ci.find("Sematkan", tap=True, scroll=True)
+            ci.find("Sematkan", tap=True, exact=True, scroll=True)
             ci.find("Disematkan")
         if index == 4:
             ci.find("Percikan", tap=True, scroll=True)
             ci.find("Nyala")
         if index == 5:
             ci.find("Terang", tap=True, scroll=True)
-            ci.find("Kurangi animasi", tap=True, scroll=True)
+            ci.find("Kurangi animasi", exact=True, scroll=True)
+            def motion_switch():
+                ci.shell("uiautomator", "dump", "/sdcard/kadan-ci.xml")
+                tree = ci.ET.fromstring(ci.adb("exec-out", "cat", "/sdcard/kadan-ci.xml"))
+                return next(n for n in tree.iter("node") if n.get("content-desc") == "Kurangi animasi" and n.get("checkable") == "true")
+            switch = motion_switch()
+            if switch.get("checked") != "true":
+                ci.shell("input", "tap", *map(str, ci.bounds(switch)))
+                time.sleep(1)
+            assert motion_switch().get("checked") == "true"
             ci.screenshot("personalized")
             ci.find("Mulai pakai Kadan", tap=True)
         else:
