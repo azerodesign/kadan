@@ -30,12 +30,12 @@ internal fun LuminousCard(
             // RoyalBlueDeep (#B34A1B) yang membuat sudut kartu kecokelatan.
             val glow = if (dark) Brush.radialGradient(
                 colors = listOf(
-                    accent.copy(alpha = 0.12f),
-                    EmberTokens.AccentDeep.copy(alpha = 0.045f),
+                    accent.copy(alpha = 0.09f),
+                    EmberTokens.AccentSoft.copy(alpha = 0.03f),
                     base.copy(alpha = 0f)
                 ),
                 center = Offset(size.width, size.height),
-                radius = size.width.coerceAtLeast(1f) * 0.72f
+                radius = size.width.coerceAtLeast(1f) * 0.31f
             ) else null
             onDrawBehind {
                 drawRect(base)

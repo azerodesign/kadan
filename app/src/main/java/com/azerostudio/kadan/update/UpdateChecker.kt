@@ -35,7 +35,8 @@ data class AvailableUpdate(
     /** Ukuran APK dari metadata release GitHub; 0 kalau tidak diketahui. */
     val sizeBytes: Long = 0L,
     val channel: ReleaseChannel = ReleaseChannel.STABLE,
-    val sha256: String? = null
+    val sha256: String? = null,
+    val versionCode: Int? = null
 )
 
 enum class ReleaseChannel(val label: String) {
@@ -137,10 +138,14 @@ object UpdateChecker {
                     notes = release.optString("body"),
                     sizeBytes = apk.optLong("size", 0L),
                     channel = channel,
-                    sha256 = digest
+                    sha256 = digest,
+                    versionCode = releaseCode(release.optString("body"))
                 )
             }.filter { it.apkUrl.isNotBlank() }
-                .maxWithOrNull { left, right -> compareVersions(left.version, right.version) }
+                .maxWithOrNull { left, right ->
+                    val byBuild = (left.versionCode ?: 0).compareTo(right.versionCode ?: 0)
+                    if (byBuild != 0) byBuild else compareVersions(left.version, right.version)
+                }
             if (candidate == null) UpdateResult.UpToDate else UpdateResult.Available(candidate)
         } catch (e: CancellationException) {
             throw e
@@ -163,8 +168,8 @@ object UpdateChecker {
         val parsed = parseVersion(version) ?: return false
         return when (channel) {
             ReleaseChannel.STABLE -> !prerelease && parsed.stage == 2
-            ReleaseChannel.RC -> parsed.stage >= 1
-            ReleaseChannel.SNAPSHOT -> true
+            ReleaseChannel.RC -> parsed.stage == 1 && prerelease || parsed.stage == 2 && !prerelease
+            ReleaseChannel.SNAPSHOT -> prerelease == (parsed.stage != 2)
         }
     }
 
@@ -172,14 +177,18 @@ object UpdateChecker {
     // snapshot can follow stable on the same patch. Never offer a lower code.
     internal fun advances(tag: String, body: String, channel: ReleaseChannel,
                           current: String, installedCode: Int): Boolean {
-        val code = Regex("(?m)^(?:- )?code=([0-9]+)[ \t]*\r?$").find(body)
-            ?.groupValues?.get(1)?.toIntOrNull()
-        if (code != null && code <= installedCode) return false
-        if (compareVersions(tag, current) > 0) return true
-        return channel == ReleaseChannel.SNAPSHOT && code != null &&
-            parseVersion(tag)?.stage == 0 && parseVersion(current)?.stage != 0 &&
-            parseVersion(tag)?.numbers == parseVersion(current)?.numbers
+        if (parseVersion(tag) == null) return false
+        val code = releaseCode(body)
+        if (code != null) return code > installedCode &&
+            (channel == ReleaseChannel.SNAPSHOT || parseVersion(tag)!!.stage >=
+                if (channel == ReleaseChannel.STABLE) 2 else 1)
+        // Only legacy clients predating build metadata use semantic fallback.
+        return installedCode < 76 && compareVersions(tag, current) > 0
     }
+
+    internal fun releaseCode(body: String): Int? =
+        Regex("(?im)^(?:- )?(?:versionCode|code)=([0-9]+)[ \t]*\r?$")
+            .find(body)?.groupValues?.get(1)?.toIntOrNull()
 
     /** Numeric SemVer ordering with Snapshot < RC < Stable. */
     internal fun compareVersions(left: String, right: String): Int {
@@ -342,7 +351,8 @@ object UpdateChecker {
                     )
                 }
                 val archiveCode = if (Build.VERSION.SDK_INT >= 28) archive.longVersionCode else archive.versionCode.toLong()
-                if (archiveCode <= BuildConfig.VERSION_CODE.toLong()) {
+                if (archiveCode <= BuildConfig.VERSION_CODE.toLong() ||
+                    (info.versionCode != null && archiveCode != info.versionCode.toLong())) {
                     partial.delete()
                     return@withContext DownloadOutcome.Failed("versionCode APK bukan versi lebih baru")
                 }
@@ -355,7 +365,8 @@ object UpdateChecker {
                     context.packageName,
                     PackageManager.GET_SIGNING_CERTIFICATES or PackageManager.GET_SIGNATURES
                 )
-                if (signerDigests(installed).isEmpty() || signerDigests(installed) != signerDigests(archive)) {
+                if (signerDigests(installed) != signerDigests(archive) ||
+                    signerDigests(archive) != setOf("13c191350bfaa8f3dda238a327952a2552ceeca2c175374a323218bee6184c20")) {
                     partial.delete()
                     return@withContext DownloadOutcome.Failed("Sertifikat penanda APK tidak cocok dengan instalasi Kadan")
                 }

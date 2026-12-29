@@ -251,9 +251,9 @@ fun CaptureSheet(
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Image(
-                    painter = painterResource(R.drawable.kadan_mascot_pose_working),
+                    painter = painterResource(R.drawable.kadan_pose_writing),
                     contentDescription = null,
-                    contentScale = ContentScale.Crop,
+                    contentScale = ContentScale.Fit,
                     modifier = Modifier.size(46.dp).clip(CircleShape)
                 )
                 Column(Modifier.padding(start = 12.dp)) {

@@ -160,11 +160,10 @@ fun HomeScreen(
                 (task.dueDate == todayEpoch && task.dueTimeMinutes?.let { it < nowMinutes } == true))
         }
     }
-    val nextTask = remember(tasks, todayEpoch, nowMinutes, selectedCategory) {
-        tasks.asSequence().filter {
-            !it.isDone && !overdue(it) && (selectedCategory == null || it.category == selectedCategory)
-        }.distinctBy { it.id }.minByOrNull { ReminderScheduler.dueReminderTime(it) }
+    val agenda = remember(tasks, todayEpoch, overdue, selectedCategory) {
+        TaskAgenda(tasks.filter { selectedCategory == null || it.category == selectedCategory }, todayEpoch, overdue)
     }
+    val nextTask = agenda.next
 
     var page by rememberSaveable { mutableStateOf(DashboardPage.Home) }
     var calendarDay by rememberSaveable { mutableStateOf(todayEpoch) }
@@ -264,9 +263,6 @@ fun HomeScreen(
     // Daftar terfilter di-remember (v2.0.4): filter inline di
     // cabang dashboard membuat List baru tiap recompose, yang
     // membatalkan remember(visibleTasks) + skip di LazyColumn.
-    val todayTasks = remember(tasks, todayEpoch) {
-        tasks.filter { it.dueDate == todayEpoch || overdue(it) }
-    }
     val visibleTasks = remember(tasks, page, todayEpoch, calendarDay, selectedCategory) {
         val dated = when (page) {
             DashboardPage.Home -> tasks.filter { it.dueDate == todayEpoch || overdue(it) }
@@ -339,8 +335,7 @@ fun HomeScreen(
                     page = page,
                     today = today,
                     calendarDate = LocalDate.ofEpochDay(calendarDay),
-                    todayTasks = todayTasks,
-                    nextTask = nextTask,
+                    agenda = agenda,
                     visibleTasks = visibleTasks,
                     isOverdue = overdue,
                     selectedCategory = selectedCategory,

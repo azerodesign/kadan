@@ -5,8 +5,8 @@
     android:width="24dp" android:height="24dp"
     android:viewportWidth="24" android:viewportHeight="24"
     android:tint="#FFFFFF">
-    <group android:scaleX="0.016" android:scaleY="0.016"
-        android:translateX="3.36" android:translateY="3.36">
+    <group android:scaleX="0.031" android:scaleY="0.031"
+        android:translateX="-4.33" android:translateY="-3.15">
         <path android:fillColor="#FFFFFF" android:pathData="M218.5,225.5 C310,213 418.5,232 418.5,328 L418.5,597.5 L835,191.5 L835,402 L418.5,792 L218.5,792 Z" />
         <path android:fillColor="#FFFFFF" android:pathData="M835,577 C735,569 611,685 635,777 L835,777 Z" />
     </group>

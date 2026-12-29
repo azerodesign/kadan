@@ -12,7 +12,7 @@ name: Kadan signed release
 
 on:
   push:
-    tags: ['v*']
+    tags: ['v*', '!v3.2.3-snapshot.8']
   workflow_dispatch:
     inputs:
       version_name:
@@ -91,7 +91,9 @@ jobs:
             # re-published snapshot.1 (73) still exceeds the old 72.
             base=73
             snap=$(sed -n 's/.*snapshot\.\([0-9]\+\).*/\1/p' <<< "$name")
-            if [[ "$name" == "3.2.3-snapshot.7" ]]; then
+            if [[ "$name" == "3.2.3-snapshot.8" ]]; then
+              code=82
+            elif [[ "$name" == "3.2.3-snapshot.7" ]]; then
               code=81
             elif [[ -n "$snap" ]]; then
               code=$((base + snap - 1))
@@ -193,7 +195,7 @@ jobs:
             font/fredoka_bold font/fredoka_medium font/fredoka_regular font/fredoka_semibold
             font/manrope_bold font/manrope_extrabold font/manrope_medium font/manrope_regular font/manrope_semibold
             font/sentient_bold font/sentient_bold_italic font/sentient_italic font/sentient_medium font/sentient_regular
-            drawable/kadan_logo_app drawable/kadan_mascot_primary drawable/kadan_mascot_empty_state
+            drawable/kadan_logo_app drawable/kadan_logo_mark
             drawable/kadan_pose_checklist drawable/kadan_pose_reading drawable/kadan_pose_writing
             drawable/kadan_pose_headphone drawable/kadan_pose_waving drawable/kadan_pose_laptop
             drawable/kadan_pose_thinking drawable/kadan_pose_resting drawable/kadan_pose_coffee
@@ -207,6 +209,13 @@ jobs:
             xml/kadan_widget_today_info xml/kadan_widget_knote_info xml/kadan_widget_next_info xml/kadan_widget_streak_info
           )
           for apk in "$reference" "$candidate"; do
+            if [[ "$apk" == "$candidate" ]]; then
+              required+=(drawable/kadan_pose_focus drawable/kadan_pose_sleeping)
+            else
+              "$tools/aapt" dump resources "$apk" > "$RUNNER_TEMP/rc1.txt"
+              grep -Fq 'drawable/kadan_mascot_primary' "$RUNNER_TEMP/rc1.txt"
+              grep -Fq 'drawable/kadan_mascot_empty_state' "$RUNNER_TEMP/rc1.txt"
+            fi
             dump="$RUNNER_TEMP/$(basename "$apk").resources.txt"
             "$tools/aapt" dump resources "$apk" > "$dump"
             for resource in "${required[@]}"; do
@@ -271,6 +280,8 @@ jobs:
             asset: Kadan-v3.2.1.apk
           - baseline: v3.2.2
             asset: Kadan-v3.2.2.apk
+          - baseline: v3.2.3-snapshot.7
+            asset: Kadan-v3.2.3-snapshot.7.apk
           - baseline: v3.2.3
             asset: Kadan-v3.2.3.apk
           - baseline: v3.2.3-rc.1

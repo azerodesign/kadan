@@ -136,11 +136,11 @@ internal fun SavedReminderDialog(
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Image(
                     painter = painterResource(
-                        if (info.warningText() == null) R.drawable.kadan_mascot_success
-                        else R.drawable.kadan_mascot_error
+                        if (info.warningText() == null) R.drawable.kadan_pose_celebration
+                        else R.drawable.kadan_pose_thinking
                     ),
                     contentDescription = null,
-                    contentScale = ContentScale.Crop,
+                    contentScale = ContentScale.Fit,
                     modifier = Modifier.size(72.dp).clip(RoundedCornerShape(percent = 28))
                 )
                 Text(info.summaryText(today), style = MaterialTheme.typography.bodyLarge)

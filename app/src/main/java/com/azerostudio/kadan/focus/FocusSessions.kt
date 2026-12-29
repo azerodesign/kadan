@@ -134,6 +134,7 @@ internal class FocusSessions private constructor(private val context: Context) {
         applyQuietMode()
         setEndAlarm(newSession)
         FocusGuardService.start(context)
+        com.azerostudio.kadan.notifications.DynamicIslandService.showFocus(context)
         KadanWidgetProvider.requestUpdate(context)
     }
 

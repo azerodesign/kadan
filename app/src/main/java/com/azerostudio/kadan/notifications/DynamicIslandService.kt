@@ -1,5 +1,10 @@
 package com.azerostudio.kadan.notifications
 
+import androidx.compose.ui.graphics.toArgb
+import com.azerostudio.kadan.ui.theme.EmberTokens
+import com.azerostudio.kadan.focus.FocusSessions
+import com.azerostudio.kadan.focus.focusActivityIntent
+import com.azerostudio.kadan.focus.countdownLabel
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.Service
@@ -59,8 +64,8 @@ class DynamicIslandService : Service() {
         val detail = intent?.getStringExtra(EXTRA_DETAIL).orEmpty()
         val demo = intent?.getBooleanExtra(EXTRA_DEMO, false) == true
         val openUpdate = intent?.getBooleanExtra(EXTRA_OPEN_UPDATE, false) == true
+        val focus = intent?.getBooleanExtra(EXTRA_FOCUS, false) == true
         if (activeOverlay) {
-            stopSelf(startId)
             return START_NOT_STICKY
         }
 
@@ -73,17 +78,17 @@ class DynamicIslandService : Service() {
         )
         val notice = NotificationCompat.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_kadan)
-            .setContentTitle("Pengingat Kadan")
+            .setContentTitle(if (focus) "Sesi fokus" else if (openUpdate) "Pembaruan Kadan" else "Pengingat Kadan")
             .setContentText(title)
             .setOngoing(true)
             .build()
         startForeground(if (demo) DEMO_FOREGROUND_ID else FOREGROUND_ID, notice)
 
-        if ((!demo && taskId < 1L) || title.isBlank() || !Settings.canDrawOverlays(this)) {
+        if ((!demo && !focus && !openUpdate && taskId < 1L) || title.isBlank() || !Settings.canDrawOverlays(this)) {
             stopSelf(startId)
             return START_NOT_STICKY
         }
-        if (!showPill(taskId, title, detail, demo, openUpdate)) {
+        if (!showPill(taskId, title, detail, demo, openUpdate, focus)) {
             stopSelf(startId)
             return START_NOT_STICKY
         }
@@ -99,103 +104,114 @@ class DynamicIslandService : Service() {
 
     private fun showPill(
         taskId: Long, title: String, detail: String, demo: Boolean = false,
-        openUpdate: Boolean = false
+        openUpdate: Boolean = false, focus: Boolean = false
     ): Boolean {
         hidePill()
         val wm = getSystemService(WindowManager::class.java) ?: return false
         windowManager = wm
 
         val pill = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(14), dp(10), dp(10), dp(10))
-            background = GradientDrawable().apply {
-                shape = GradientDrawable.RECTANGLE
-                cornerRadius = dp(999).toFloat()
-                // Hitam kebiruan Kadan + garis royal tipis.
-                setColor(Color.rgb(16, 14, 13))
-                setStroke(dp(1), Color.rgb(51, 85, 216))
-            }
-            elevation = dp(10).toFloat()
-            isClickable = true
-            setOnClickListener {
-                startActivity(
-                    Intent(this@DynamicIslandService, MainActivity::class.java)
-                        .putExtra(MainActivity.EXTRA_OPEN_UPDATES, openUpdate)
-                        .addFlags(
-                            Intent.FLAG_ACTIVITY_NEW_TASK or
-                                Intent.FLAG_ACTIVITY_CLEAR_TOP
-                        )
-                )
-                stopSelf()
-            }
-        }
-
-        pill.addView(ImageView(this).apply {
-            setImageResource(R.drawable.kadan_mascot_expression_happy)
-            layoutParams = LinearLayout.LayoutParams(dp(34), dp(34))
-            contentDescription = "Kucing Kadan"
-        })
-
-        val texts = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            layoutParams = LinearLayout.LayoutParams(
-                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f
-            ).apply { marginStart = dp(10); marginEnd = dp(8) }
+            setPadding(dp(12), dp(2), dp(6), dp(2))
+            background = GradientDrawable().apply {
+                cornerRadius = dp(26).toFloat()
+                setColor(Color.BLACK)
+            }
+            elevation = dp(6).toFloat()
         }
-        texts.addView(TextView(this).apply {
+        val header = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
+        pill.addView(header)
+        header.addView(ImageView(this).apply {
+            setImageResource(if (focus) R.drawable.kadan_pose_focus else R.drawable.kadan_pose_waving)
+            scaleType = ImageView.ScaleType.FIT_CENTER
+        }, dp(34), dp(34))
+        val heading = TextView(this).apply {
             text = title
-            setTextColor(Color.WHITE)
-            textSize = 15f
-            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+            typeface = resources.getFont(R.font.manrope_bold)
+            setTextColor(EmberTokens.TextPrimary.toArgb())
+            textSize = 14f
             maxLines = 1
             ellipsize = android.text.TextUtils.TruncateAt.END
-        })
-        if (detail.isNotBlank()) {
-            texts.addView(TextView(this).apply {
-                text = detail
-                setTextColor(Color.rgb(143, 169, 255))
-                textSize = 12f
-                maxLines = 1
-                ellipsize = android.text.TextUtils.TruncateAt.END
-            })
+            setPadding(dp(8), 0, 0, 0)
+            gravity = Gravity.CENTER_VERTICAL
         }
-        pill.addView(texts)
-
-        if (!demo) {
-            pill.addView(actionButton("Selesai", filled = true) {
+        header.addView(heading, LinearLayout.LayoutParams(0, dp(48), 1f))
+        header.addView(TextView(this).apply {
+            text = "×"
+            textSize = 22f
+            gravity = Gravity.CENTER
+            setTextColor(EmberTokens.AccentSoft.toArgb())
+            contentDescription = "Tutup"
+            setOnClickListener { stopSelf() }
+        }, dp(48), dp(48))
+        val expanded = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            visibility = View.GONE
+            setPadding(dp(6), 0, dp(12), dp(12))
+        }
+        pill.addView(expanded)
+        expanded.addView(TextView(this).apply {
+            text = detail
+            maxLines = 3
+            ellipsize = android.text.TextUtils.TruncateAt.END
+            setTextColor(EmberTokens.TextSecondary.toArgb())
+            setPadding(0, 0, 0, dp(8))
+        })
+        val actions = LinearLayout(this).apply { gravity = Gravity.CENTER }
+        expanded.addView(actions)
+        if (!demo && !openUpdate && !focus) {
+            actions.addView(actionButton("Selesai", true) {
                 sendAction(taskId, ReminderActionReceiver.ACTION_COMPLETE)
                 stopSelf()
             })
-            pill.addView(actionButton("Tunda", filled = false) {
+            actions.addView(actionButton("Tunda 10 menit", false) {
                 sendAction(taskId, ReminderActionReceiver.ACTION_SNOOZE_10)
                 stopSelf()
             })
+        } else {
+            actions.addView(actionButton(if (focus) "Buka fokus" else if (openUpdate) "Lihat pembaruan" else "Tutup demo", true) {
+                if (!demo) startActivity(if (focus) focusActivityIntent(this) else
+                    Intent(this, MainActivity::class.java).putExtra(MainActivity.EXTRA_OPEN_UPDATES, true)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP))
+                stopSelf()
+            })
         }
-        pill.addView(TextView(this).apply {
-            text = "×"
-            setTextColor(Color.rgb(201, 215, 255))
-            textSize = 20f
-            gravity = Gravity.CENTER
-            layoutParams = LinearLayout.LayoutParams(dp(34), dp(40))
-            isClickable = true
-            contentDescription = "Tutup pill pengingat"
-            setOnClickListener { stopSelf() }
-        })
-
-        val width = minOf(
-            resources.displayMetrics.widthPixels - dp(24), dp(560)
-        )
+        header.setOnClickListener {
+            if (android.animation.ValueAnimator.areAnimatorsEnabled()) {
+                android.transition.TransitionManager.beginDelayedTransition(pill,
+                    android.transition.AutoTransition().apply { duration = 170 })
+            }
+            expanded.visibility = if (expanded.visibility == View.GONE) View.VISIBLE else View.GONE
+            handler.removeCallbacks(dismiss)
+            handler.postDelayed(dismiss, AUTO_DISMISS_MS)
+        }
+        if (focus) {
+            handler.post(object : Runnable {
+                override fun run() {
+                    val session = FocusSessions.get(this@DynamicIslandService).session.value
+                    if (session == null || session.secondsRemaining() <= 0) {
+                        stopSelf()
+                        return
+                    }
+                    heading.text = (if (session.isPaused) "Dijeda · " else "Fokus · ") + countdownLabel(session.secondsRemaining())
+                    handler.postDelayed(this, 1000L)
+                }
+            })
+        }
+        val width = minOf(resources.displayMetrics.widthPixels - dp(24), dp(336))
         val params = WindowManager.LayoutParams(
             width,
             WindowManager.LayoutParams.WRAP_CONTENT,
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
-                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
             PixelFormat.TRANSLUCENT
         ).apply {
             gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
-            y = dp(14)
+            // Stay inside system decor and never request cutout space.
+            if (android.os.Build.VERSION.SDK_INT >= 28) {
+                layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_NEVER
+            }
+            y = dp(6)
         }
         return try {
             pill.alpha = 0f
@@ -218,7 +234,8 @@ class DynamicIslandService : Service() {
         label: String, filled: Boolean, onClick: () -> Unit
     ): TextView = TextView(this).apply {
         text = label
-        setTextColor(Color.WHITE)
+        setTextColor(if (filled) EmberTokens.OnAccent.toArgb() else EmberTokens.TextPrimary.toArgb())
+        minHeight = dp(48)
         textSize = 13f
         typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
         gravity = Gravity.CENTER
@@ -227,10 +244,10 @@ class DynamicIslandService : Service() {
             shape = GradientDrawable.RECTANGLE
             cornerRadius = dp(999).toFloat()
             if (filled) {
-                setColor(Color.rgb(244, 119, 50))
+                setColor(EmberTokens.Accent.toArgb())
             } else {
-                setColor(Color.rgb(103, 39, 15))
-                setStroke(dp(1), Color.rgb(51, 85, 216))
+                setColor(EmberTokens.Elevated.toArgb())
+
             }
         }
         layoutParams = LinearLayout.LayoutParams(
@@ -261,7 +278,7 @@ class DynamicIslandService : Service() {
     }
 
     override fun onDestroy() {
-        handler.removeCallbacks(dismiss)
+        handler.removeCallbacksAndMessages(null)
         hidePill()
         activeOverlay = false
         activeDemo = false
@@ -269,6 +286,15 @@ class DynamicIslandService : Service() {
     }
 
     companion object {
+        private const val EXTRA_FOCUS = "focus_countdown"
+        fun showFocus(context: Context) {
+            if (activeOverlay || !Settings.canDrawOverlays(context)) return
+            runCatching {
+                ContextCompat.startForegroundService(context, Intent(context, DynamicIslandService::class.java)
+                    .putExtra(EXTRA_FOCUS, true).putExtra(EXTRA_TITLE, "Fokus")
+                    .putExtra(EXTRA_DETAIL, "Ketuk untuk kembali ke sesi."))
+            }
+        }
         private const val EXTRA_DEMO = "kadan_dynamic_island_demo"
         private const val EXTRA_OPEN_UPDATE = "kadan_dynamic_island_open_update"
         private const val ACTION_STOP_DEMO = "com.azerostudio.kadan.STOP_DYNAMIC_ISLAND_DEMO"
@@ -314,7 +340,6 @@ class DynamicIslandService : Service() {
                 putExtra(EXTRA_TASK_ID, -1L)
                 putExtra(EXTRA_TITLE, "Kadan v$version")
                 putExtra(EXTRA_DETAIL, "Pembaruan tersedia · ketuk untuk detail")
-                putExtra(EXTRA_DEMO, true)
                 putExtra(EXTRA_OPEN_UPDATE, true)
             }
             try {

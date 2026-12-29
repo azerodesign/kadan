@@ -133,8 +133,7 @@ internal fun KadanDashboard(
     page: DashboardPage,
     today: LocalDate,
     calendarDate: LocalDate,
-    todayTasks: List<Task>,
-    nextTask: Task?,
+    agenda: TaskAgenda,
     visibleTasks: List<Task>,
     isOverdue: (Task) -> Boolean,
     selectedCategory: String?,
@@ -159,7 +158,7 @@ internal fun KadanDashboard(
     onToggleTask: (Task) -> Unit,
     onFocusTask: (Task) -> Unit,
     onOpenFocus: () -> Unit,
-    allTasks: List<Task> = todayTasks,
+    allTasks: List<Task> = agenda.scheduledToday,
     reduceMotion: Boolean = false,
     knoteContent: @Composable () -> Unit = {},
     sessionContent: @Composable () -> Unit = {},
@@ -167,6 +166,9 @@ internal fun KadanDashboard(
     pagerScrollEnabled: Boolean = true
 ) {
     val colors = if (darkTheme) DarkDashboardColors else LightDashboardColors
+    val todayTasks = agenda.scheduledToday
+    val nextTask = agenda.next
+    var priorityFirst by rememberSaveable { mutableStateOf(false) }
     var showCompleted by rememberSaveable { mutableStateOf(false) }
 
     // v3.2.2 SATU sumber state navigasi: pagerState. Navbar membaca
@@ -222,23 +224,11 @@ internal fun KadanDashboard(
                         DashboardPage.Knote -> knoteContent()
                         DashboardPage.Session -> sessionContent()
                         else -> {
-                            val pageTasks = remember(allTasks, currentPage, today, calendarDate, selectedCategory) {
-                                // v3.2.2 Home timeline: hanya tanggal
-                                // hari ini, tanpa duplikat id; progres
-                                // DailyOverview memakai himpunan yang sama.
-                                val dated = when (currentPage) {
-                                    DashboardPage.Home ->
-                                        allTasks.filter {
-                                            it.dueDate == today.toEpochDay() || (!it.isDone && it.dueDate < today.toEpochDay())
-                                        }
-                                    DashboardPage.Tasks -> allTasks
-                                    DashboardPage.Calendar ->
-                                        allTasks.filter { it.dueDate == calendarDate.toEpochDay() }
-                                    else -> emptyList()
-                                }.distinctBy { it.id }
-                                dated.filter {
-                                    selectedCategory == null || it.category == selectedCategory
-                                }
+                            val pageTasks = remember(allTasks, currentPage, calendarDate, selectedCategory, priorityFirst) {
+                                orderTasks(allTasks.filter {
+                                    (currentPage != DashboardPage.Calendar || it.dueDate == calendarDate.toEpochDay()) &&
+                                        (selectedCategory == null || it.category == selectedCategory)
+                                }, priorityFirst)
                             }
                             val (completed, active) = remember(pageTasks) {
                                 pageTasks.partition { it.isDone }
@@ -246,7 +236,7 @@ internal fun KadanDashboard(
                             LazyColumn(
                                 modifier = Modifier.fillMaxSize(),
                                 contentPadding = PaddingValues(
-                                    start = 12.dp, end = 12.dp, top = 6.dp, bottom = 8.dp
+                                    start = 12.dp, end = 12.dp, top = 6.dp, bottom = 88.dp
                                 )
                             ) {
                                 item {
@@ -276,20 +266,24 @@ internal fun KadanDashboard(
                                                 showAddAction = false
                                             )
                                         }
-                                        if (pageTasks.isNotEmpty()) {
+                                        if (agenda.today.none { !it.isDone }) {
                                             item {
-                                                TimelineSection(
-                                                    pageTasks, onOpenTask, onToggleTask, isOverdue
-                                                )
+                                                Column {
+                                                    Box(Modifier.height(14.dp))
+                                                    EmptyTasksCard(
+                                                        firstTask = totalTaskCount == 0, shape = PanelShape,
+                                                        onAddTask = onAddTask, todayOnly = true
+                                                    )
+                                                }
                                             }
-                                        } else {
-                                            item {
-                                                if (nextTask != null) Box(Modifier.height(14.dp))
-                                                EmptyTasksCard(
-                                                    firstTask = totalTaskCount == 0,
-                                                    shape = PanelShape,
-                                                    onAddTask = onAddTask
-                                                )
+                                        }
+                                        listOf(
+                                            "Terlambat" to agenda.late,
+                                            "Hari ini" to agenda.remainingToday,
+                                            "Mendatang" to agenda.remainingUpcoming
+                                        ).forEach { (label, rows) ->
+                                            if (rows.isNotEmpty()) item {
+                                                TimelineSection(rows, onOpenTask, onToggleTask, isOverdue, label)
                                             }
                                         }
                                     }
@@ -317,6 +311,11 @@ internal fun KadanDashboard(
                                             currentPage, selectedCategory,
                                             customCategories, onChooseCategory
                                         )
+                                    }
+                                    item {
+                                        androidx.compose.material3.TextButton(onClick = { priorityFirst = !priorityFirst }) {
+                                            DashboardText(if (priorityFirst) "Urutan • Prioritas" else "Urutan • Tanggal dan waktu", 13, FontWeight.Bold)
+                                        }
                                     }
                                     if (active.isEmpty()) {
                                         item {
@@ -421,19 +420,17 @@ internal fun KadanDashboard(
                             pagerState.animateScrollToPage(destination.ordinal)
                         }
                     },
-                    onAddTask = onAddTask,
-                    onOpenFocus = {
-                        pagerScope.launch {
-                            pagerState.animateScrollToPage(DashboardPage.Session.ordinal)
-                        }
-                    },
-                    onOpenNotes = {
-                        pagerScope.launch {
-                            pagerState.animateScrollToPage(DashboardPage.Knote.ordinal)
-                        }
-                    },
                     reduceMotion = reduceMotion
                 )
+            }
+            if (pagerState.currentPage <= DashboardPage.Calendar.ordinal) {
+                androidx.compose.material3.FloatingActionButton(
+                    onClick = onAddTask,
+                    modifier = Modifier.align(Alignment.BottomEnd).padding(end = 20.dp, bottom = 86.dp),
+                    containerColor = DashboardOcean, contentColor = DashboardNavInk
+                ) {
+                    DashboardIcon(KadanIcons.Plus.solid, DashboardNavInk, "Tambah tugas", Modifier.size(24.dp))
+                }
             }
         }
     }
@@ -592,7 +589,7 @@ private fun ReminderCard(task: Task?, today: LocalDate, onFocusTask: (Task) -> U
     LuminousCard(Modifier.fillMaxWidth().heightIn(min = 84.dp)) {
         DashboardIcon(
             KadanIcons.Session.solid,
-            colors.primary.copy(alpha = 0.12f),
+            colors.onSurface.copy(alpha = 0.04f),
             modifier = Modifier.align(Alignment.BottomEnd).offset(x = 20.dp, y = 20.dp).size(84.dp)
         )
         Row(
@@ -656,7 +653,7 @@ private fun ReminderCard(task: Task?, today: LocalDate, onFocusTask: (Task) -> U
  * + tombol tambah kecil.
  */
 @Composable
-private fun EmptyTasksCard(firstTask: Boolean, shape: RoundedCornerShape, onAddTask: () -> Unit) {
+private fun EmptyTasksCard(firstTask: Boolean, shape: RoundedCornerShape, onAddTask: () -> Unit, todayOnly: Boolean = false) {
     val colors = DashboardPalette.current
     Surface(shape = shape, color = colors.panel, modifier = Modifier.fillMaxWidth()) {
         Column(
@@ -671,7 +668,7 @@ private fun EmptyTasksCard(firstTask: Boolean, shape: RoundedCornerShape, onAddT
                 modifier = Modifier.size(80.dp)
             )
             DashboardText(
-                if (firstTask) "Belum ada tugas" else "Tidak ada tugas di daftar ini.",
+                if (firstTask) "Belum ada tugas" else if (todayOnly) "Tidak ada tugas aktif hari ini" else "Tidak ada tugas aktif di daftar ini",
                 if (firstTask) 17 else 15,
                 FontWeight.ExtraBold
             )
@@ -710,24 +707,18 @@ private fun TimelineSection(
     todayTasks: List<Task>,
     onOpenTask: (Task) -> Unit,
     onToggleTask: (Task) -> Unit,
-    isOverdue: (Task) -> Boolean
+    isOverdue: (Task) -> Boolean,
+    label: String
 ) {
     val colors = DashboardPalette.current
-    // Kronologis: tanggal dulu (telat di atas), lalu jam, lalu prioritas.
-    val ordered = remember(todayTasks) {
-        todayTasks.sortedWith(
-            compareBy<Task> { it.dueDate }
-                .thenBy { it.dueTimeMinutes ?: Int.MAX_VALUE }
-                .thenByDescending { it.priority }
-        )
-    }
+    val ordered = todayTasks
     Surface(
         shape = RoundedCornerShape(18.dp),
         color = colors.panel,
         modifier = Modifier.fillMaxWidth().padding(top = 10.dp)
     ) {
         Column(Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
-            DashboardText("Timeline hari ini", 16, FontWeight.ExtraBold)
+            DashboardText(label, 16, FontWeight.ExtraBold)
             ordered.forEachIndexed { index, task ->
                 Row(
                     Modifier.fillMaxWidth().padding(top = 6.dp),
@@ -781,7 +772,7 @@ private fun TimelineSection(
                         )
                         DashboardText(
                             listOfNotNull(
-                                if (isOverdue(task)) "Terlambat" else null,
+                                if (label != "Hari ini") LocalDate.ofEpochDay(task.dueDate).format(DashboardDate) else null,
                                 task.category,
                                 if (task.priority >= 2) "Prioritas tinggi" else null,
                                 if (task.isDone) "Selesai" else null
@@ -1084,14 +1075,11 @@ private fun CompletedToggle(count: Int, expanded: Boolean, onToggle: () -> Unit,
 private fun DashboardNavigation(
     page: DashboardPage,
     onChangePage: (DashboardPage) -> Unit,
-    onAddTask: () -> Unit,
-    onOpenFocus: () -> Unit,
-    onOpenNotes: () -> Unit,
     reduceMotion: Boolean = false
 ) {
     Box(Modifier.fillMaxWidth().padding(bottom = 6.dp)) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 14.dp, bottom = 14.dp)
+            modifier = Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 4.dp)
                 .shadow(12.dp, CircleShape)
                 .clip(CircleShape)
                 .background(DashboardNav)
@@ -1108,7 +1096,7 @@ private fun DashboardNavigation(
                 com.azerostudio.kadan.ui.theme.KadanIcons.Tasks.forState(page == DashboardPage.Tasks), "Semua tugas", page == DashboardPage.Tasks, Modifier.weight(1f), reduceMotion = reduceMotion
             ) { onChangePage(DashboardPage.Tasks) }
 
-            AddTaskAction(onAddTask, Modifier.weight(1f), reduceMotion)
+
 
             NavigationItem(
                 com.azerostudio.kadan.ui.theme.KadanIcons.Calendar.forState(page == DashboardPage.Calendar), "Kalender", page == DashboardPage.Calendar, Modifier.weight(1f), reduceMotion = reduceMotion
@@ -1132,86 +1120,17 @@ private fun NavigationItem(
     label: String,
     selected: Boolean,
     modifier: Modifier,
-    showLabel: Boolean = false,
-    isMascot: Boolean = false,
     reduceMotion: Boolean = false,
     onClick: () -> Unit
 ) {
-    val interaction = remember { MutableInteractionSource() }
-    // Tahap 3: pill aktif memakai aksen, satu-satunya penekanan di
-    // navigasi bawah. Tinta gelap OnAccent menjaga ikon/label lolos AA.
-    val pillColor by animateColorAsState(
-        targetValue = if (selected) DashboardOcean else Color.Transparent,
-        animationSpec = if (reduceMotion) tween(0) else tween(150),
-        label = "navPill"
+    val highlight by animateColorAsState(
+        if (selected) DashboardOcean else Color.Transparent,
+        tween(if (reduceMotion) 0 else 150), label = "tab"
     )
-    Box(modifier, contentAlignment = Alignment.Center) {
-        Row(
-            Modifier
-                .heightIn(min = 44.dp)
-                .pressScale(interaction, reduceMotion, pressedScale = 0.94f)
-                .clip(CircleShape)
-                .selectable(
-                    selected = selected, role = Role.Tab,
-                    interactionSource = interaction, indication = null,
-                    onClick = onClick
-                )
-                .semantics { if (!showLabel || !selected) contentDescription = label }
-                .padding(vertical = 2.dp)
-                .clip(CircleShape)
-                .background(pillColor)
-                .padding(horizontal = if (showLabel && selected) 8.dp else 7.dp, vertical = 5.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            if (isMascot) {
-                // Logo kucing transparan (tanpa latar biru kotak).
-                Image(
-                    painter = painterResource(icon),
-                    contentDescription = if (!showLabel || !selected) label else null,
-                    modifier = Modifier.size(if (showLabel && selected) 22.dp else 28.dp)
-                )
-            } else {
-                DashboardIcon(
-                    icon,
-                    if (selected) DashboardNavInk else DashboardIce,
-                    if (!showLabel || !selected) label else null,
-                    Modifier.size(22.dp)
-                )
-            }
-            AnimatedVisibility(
-                visible = showLabel && selected,
-                enter = if (reduceMotion) fadeIn(tween(0))
-                else fadeIn(tween(140)) + expandHorizontally(spring(dampingRatio = 0.9f, stiffness = 800f)),
-                exit = fadeOut(tween(100)) + shrinkHorizontally(tween(130))
-            ) {
-                DashboardText(label, 12, FontWeight.ExtraBold, DashboardNavInk, maxLines = 1)
-            }
-        }
-    }
-}
-
-@Composable
-private fun AddTaskAction(onAddTask: () -> Unit, modifier: Modifier = Modifier, reduceMotion: Boolean = false) {
-    val interaction = remember { MutableInteractionSource() }
-    Box(
-        modifier.height(52.dp)
-            .pressScale(interaction, reduceMotion, pressedScale = 0.92f)
-            .clip(RoundedCornerShape(8.dp))
-            .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onAddTask)
-            .semantics { contentDescription = "Tambah tugas" },
-        contentAlignment = Alignment.TopCenter
-    ) {
-        Box(
-            Modifier.size(48.dp).shadow(6.dp, CircleShape).clip(CircleShape)
-                .background(Brush.verticalGradient(listOf(DashboardOcean, DashboardDeepOcean))),
-            contentAlignment = Alignment.Center
-        ) {
-            DashboardIcon(
-                KadanIcons.Plus.solid,
-                DashboardNavInk,
-                modifier = Modifier.size(28.dp)
-            )
+    Box(modifier.height(52.dp).selectable(selected, role = Role.Tab, onClick = onClick),
+        contentAlignment = Alignment.Center) {
+        Box(Modifier.size(40.dp, 32.dp).background(highlight, CircleShape), contentAlignment = Alignment.Center) {
+            DashboardIcon(icon, if (selected) DashboardNavInk else DashboardIce, label, Modifier.size(23.dp))
         }
     }
 }

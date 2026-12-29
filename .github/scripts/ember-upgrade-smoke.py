@@ -163,7 +163,7 @@ def main(baseline, candidate):
     shell("wm", "density", "360")
     adb("install", str(baseline))
     baseline_version = re.search(r"\bversionCode=(\d+)", shell("dumpsys", "package", PACKAGE))
-    assert baseline_version and baseline_version[1] in ("63", "64", "68", "69", "70", "71", "72", "79", "80")
+    assert baseline_version and baseline_version[1] in ("63", "64", "68", "69", "70", "71", "72", "79", "80", "81")
     launch()
     maybe_find("Nanti saja", tap=True, timeout=24)
     # Historical installs vary: some show a second access-setup page after

@@ -137,9 +137,9 @@ internal fun DataStructureScreen(onBack: () -> Unit) {
                             modifier = Modifier.padding(top = 24.dp)
                         ) {
                             Image(
-                                painter = painterResource(R.drawable.kadan_mascot_loading),
+                                painter = painterResource(R.drawable.kadan_pose_laptop),
                                 contentDescription = null,
-                                contentScale = ContentScale.Crop,
+                                contentScale = ContentScale.Fit,
                                 modifier = Modifier.size(52.dp)
                                     .clip(RoundedCornerShape(percent = 28))
                             )

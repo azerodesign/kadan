@@ -4,5 +4,5 @@
     <color name="kadan_ember_canvas_light">#F7F7F8</color>
     <color name="kadan_ember_splash_accent">#23232B</color>
     <item type="drawable" name="kadan_brand_logo">@drawable/kadan_logo</item>
-    <item type="drawable" name="kadan_brand_mascot">@drawable/kadan_mascot_primary</item>
+    <item type="drawable" name="kadan_brand_mascot">@drawable/kadan_pose_waving</item>
 </resources>

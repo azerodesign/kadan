@@ -244,6 +244,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        com.azerostudio.kadan.update.checkUpdatesOnOpen(this)
         // Re-check on return from the system alarm settings screen, so
         // the banner disappears without requiring an app restart.
         exactAlarmGranted = ReminderScheduler.canScheduleExactAlarms(this)

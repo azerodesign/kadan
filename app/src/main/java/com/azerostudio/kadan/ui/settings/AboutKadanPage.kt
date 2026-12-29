@@ -177,7 +177,7 @@ private fun IdentityCard() {
             }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Image(
-                    painter = painterResource(R.drawable.kadan_mascot_primary),
+                    painter = painterResource(R.drawable.kadan_pose_waving),
                     contentDescription = "Maskot Kadan",
                     modifier = Modifier.size(56.dp).clip(RoundedCornerShape(14.dp))
                 )
