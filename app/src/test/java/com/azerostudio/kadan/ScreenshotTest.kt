@@ -8,6 +8,11 @@ import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.test.SemanticsMatcher
 import com.github.takahirom.roborazzi.captureRoboImage
 import androidx.compose.ui.test.isRoot
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.createComposeRule
 import com.azerostudio.kadan.data.CustomCategory
 import com.azerostudio.kadan.data.CustomCategoryDao
@@ -218,6 +223,44 @@ class ScreenshotTest {
                 colors.add(mean)
             }
         }
+    }
+
+    @Test
+    fun flamePreviewControls() {
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            KadanTheme(darkTheme = false) {
+                com.azerostudio.kadan.ui.settings.StreakDemoCard(reduceMotion = false)
+            }
+        }
+        compose.mainClock.advanceTimeBy(500)
+        compose.onNodeWithText("Tidak aktif").performClick()
+        compose.mainClock.advanceTimeBy(250)
+        compose.onNodeWithText("Putar animasi streak").assertIsNotEnabled()
+        for (tier in com.azerostudio.kadan.ui.theme.StreakFlameTier.entries) {
+            val chip = compose.onNodeWithText("${tier.label} · ${tier.minDays}+")
+            chip.performClick()
+            compose.mainClock.advanceTimeBy(250)
+            chip.assertIsSelected()
+            compose.onNodeWithContentDescription("Api ${tier.label}").assertExists()
+        }
+        compose.onNodeWithText("Ulangi otomatis").performClick()
+        compose.onNodeWithText("Putar animasi streak").performClick()
+        compose.mainClock.advanceTimeBy(500)
+        compose.onNodeWithText("Hentikan animasi").performClick()
+        captureLargestRoot("flame-preview-light.png")
+    }
+
+    @Test
+    @Config(qualifiers = "w320dp-h780dp")
+    fun streaksCompactLight() {
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            KadanTheme(darkTheme = false) {
+                StreaksScreen(tasks = emptyList(), reduceMotion = true, onBack = {})
+            }
+        }
+        captureLargestRoot("streaks-compact-light.png")
     }
 
     @Test

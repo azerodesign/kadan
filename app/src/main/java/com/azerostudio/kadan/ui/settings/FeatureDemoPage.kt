@@ -1,7 +1,7 @@
 package com.azerostudio.kadan.ui.settings
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.material3.FilterChip
 import com.azerostudio.kadan.ui.EmberFlame
 import com.azerostudio.kadan.ui.KadanSplash
@@ -109,12 +109,6 @@ internal fun FeatureDemoPage(onBack: () -> Unit, reduceMotion: Boolean) {
     var blockerResult by remember { mutableStateOf("Belum diuji") }
     var soundResult by remember { mutableStateOf("Belum diuji") }
     var vibrationResult by remember { mutableStateOf("Belum diuji") }
-    var streakResult by remember { mutableStateOf("Belum diuji") }
-    var playStreak by remember { mutableStateOf(false) }
-    var selectedTier by remember { mutableStateOf(StreakFlameTier.SPARK) }
-    var inactive by remember { mutableStateOf(false) }
-    var loop by remember { mutableStateOf(true) }
-    var replay by remember { mutableIntStateOf(0) }
     var previewSplash by remember { mutableStateOf(false) }
     var splashResult by remember { mutableStateOf("Belum diuji") }
     var sound by remember { mutableStateOf<Ringtone?>(null) }
@@ -366,44 +360,7 @@ internal fun FeatureDemoPage(onBack: () -> Unit, reduceMotion: Boolean) {
                 stopAction = if (vibration == null) null else "Stop getar",
                 onStop = { vibration?.cancel(); vibration = null; vibrationResult = "Getar dihentikan." }
             )
-            DemoCard(
-                title = "Streak animation",
-                description = "Pilih tingkatan untuk mencoba perubahan api tanpa menambah streak.",
-                permission = "Asset animasi lokal",
-                result = streakResult,
-                troubleshooting = "Jika animasi tidak bergerak, cek Kurangi animasi. Fallback ikon tetap tampil.",
-                action = "Putar animasi streak",
-                onAction = {
-                    replay++
-                    playStreak = true
-                    streakResult = when {
-                        inactive -> "Api tidak aktif."
-                        reduceMotion -> "Pratinjau diam karena Kurangi Animasi aktif."
-                        loop -> "Putar berulang dipilih."
-                        else -> "Putar satu kali dipilih."
-                    }
-                },
-                stopAction = "Hentikan animasi",
-                onStop = { playStreak = false; streakResult = "Pratinjau diam." },
-                extra = {
-                    Box(Modifier.fillMaxWidth().height(152.dp), contentAlignment = Alignment.Center) {
-                        EmberFlame(selectedTier, inactive, reduceMotion, playStreak, loop, replay)
-                    }
-                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        FilterChip(inactive, { inactive = true; playStreak = false; streakResult = "Api tidak aktif." }, { Text("Tidak aktif") })
-                        StreakFlameTier.entries.forEach { tier ->
-                            FilterChip(!inactive && tier == selectedTier, {
-                                inactive = false
-                                selectedTier = tier
-                                streakResult = if (reduceMotion) "Pratinjau diam · ${tier.label}" else "Pratinjau · ${tier.label}"
-                                playStreak = true
-                                replay++
-                            }, { Text(tier.label + " · " + tier.minDays + "+") })
-                        }
-                    }
-                    FilterChip(loop, { loop = !loop }, { Text("Ulangi otomatis") })
-                }
-            )
+            StreakDemoCard(reduceMotion)
             DemoCard(
                 title = "Splash Screen",
                 description = "Simulasi menggunakan transisi asli. Untuk uji awal dari proses baru, tutup Kadan dari info aplikasi lalu buka dari ikon.",
@@ -475,6 +432,63 @@ internal fun FeatureDemoPage(onBack: () -> Unit, reduceMotion: Boolean) {
         }
     }
 
+}
+
+/** Local preview only. No task repository or streak preferences are read or written. */
+@Composable
+internal fun StreakDemoCard(reduceMotion: Boolean) {
+    var streakResult by remember { mutableStateOf("Belum diuji") }
+    var playStreak by remember { mutableStateOf(false) }
+    var selectedTier by remember { mutableStateOf(StreakFlameTier.SPARK) }
+    var inactive by remember { mutableStateOf(false) }
+    var loop by remember { mutableStateOf(true) }
+    var replay by remember { mutableIntStateOf(0) }
+
+    fun play() {
+        playStreak = true
+        replay++
+        streakResult = when {
+            reduceMotion -> "Pratinjau diam · Kurangi Animasi aktif."
+            loop -> "Putar berulang · ${selectedTier.label}"
+            else -> "Putar sekali · ${selectedTier.label}"
+        }
+    }
+
+    DemoCard(
+        title = "Streak animation",
+        description = "Pilih tingkatan untuk melihat api tanpa mengubah streak.",
+        permission = "Tersedia offline · tanpa izin tambahan",
+        result = streakResult,
+        troubleshooting = "Jika api diam, pilih tingkatan aktif dan cek Kurangi Animasi.",
+        action = "Putar animasi streak",
+        actionEnabled = !inactive && !reduceMotion,
+        onAction = { play() },
+        stopAction = "Hentikan animasi",
+        onStop = { playStreak = false; streakResult = "Pratinjau diam." },
+        extra = {
+            Box(Modifier.fillMaxWidth().height(152.dp), contentAlignment = Alignment.Center) {
+                EmberFlame(selectedTier, inactive, reduceMotion, playStreak, loop, replay)
+            }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                FilterChip(inactive, {
+                    inactive = true
+                    playStreak = false
+                    streakResult = "Api tidak aktif."
+                }, { Text("Tidak aktif") })
+                StreakFlameTier.entries.forEach { tier ->
+                    FilterChip(!inactive && tier == selectedTier, {
+                        inactive = false
+                        selectedTier = tier
+                        play()
+                    }, { Text("${tier.label} · ${tier.minDays}+") })
+                }
+            }
+            FilterChip(loop, {
+                loop = !loop
+                if (playStreak) play()
+            }, { Text("Ulangi otomatis") }, enabled = !inactive && !reduceMotion)
+        }
+    )
 }
 
 @Composable
