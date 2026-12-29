@@ -74,6 +74,7 @@ internal fun checkTodayIntent(context: Context, requestCode: Int): PendingIntent
 
 /** 2x2: grid kontribusi 28 hari + centang hari ini. */
 class StreakWidgetProvider : KadanBaseWidget() {
+    override val styleRootId = R.id.wstreak_root
 
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action == ACTION_CHECK_TODAY) {
@@ -196,6 +197,7 @@ class StreakWidgetProvider : KadanBaseWidget() {
 
 /** 4x2: checklist rutinitas minggu ini. */
 class StreakWeekWidgetProvider : KadanBaseWidget() {
+    override val styleRootId = R.id.wsweek_root
     override suspend fun buildViews(context: Context): RemoteViews {
         val views = RemoteViews(context.packageName, R.layout.widget_streak_week)
         views.setOnClickPendingIntent(
@@ -299,6 +301,7 @@ class StreakWeekWidgetProvider : KadanBaseWidget() {
 
 /** 4x4: kalender streak bulan ini. */
 class StreakCalendarWidgetProvider : KadanBaseWidget() {
+    override val styleRootId = R.id.wscal_root
     override suspend fun buildViews(context: Context): RemoteViews {
         val views = RemoteViews(
             context.packageName, R.layout.widget_streak_calendar
@@ -398,6 +401,7 @@ class StreakCalendarWidgetProvider : KadanBaseWidget() {
  * tertangkap) + requestUpdateAll tiap tugas selesai/berubah.
  */
 class HeatmapWidgetProvider : KadanBaseWidget() {
+    override val styleRootId = R.id.wheat_root
     override suspend fun buildViews(context: Context): RemoteViews {
         val views = RemoteViews(context.packageName, R.layout.widget_heatmap)
         views.setOnClickPendingIntent(

@@ -84,6 +84,7 @@ import com.azerostudio.kadan.ui.settings.SettingsNavRow
 import com.azerostudio.kadan.ui.settings.SettingsRowDivider
 import com.azerostudio.kadan.ui.settings.SettingsToggleRow
 import com.azerostudio.kadan.ui.theme.KadanIcons
+import com.azerostudio.kadan.widget.KadanWidgetProvider
 
 /*
  * Pengaturan (v1.9.0): kartu Tentang Kadan + Cek update PALING ATAS
@@ -114,6 +115,13 @@ internal fun KadanSettingsSheet(
     reduceMotion: Boolean = false,
     onReduceMotionChange: (Boolean) -> Unit = {}
 ) {
+    val context = LocalContext.current
+    var widgetPixelStyle by remember {
+        mutableStateOf(
+            context.getSharedPreferences("kadan_widget_settings", android.content.Context.MODE_PRIVATE)
+                .getString("style", "glow") == "pixel"
+        )
+    }
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false)
@@ -163,6 +171,43 @@ internal fun KadanSettingsSheet(
                                 label = { Text(label) }
                             )
                         }
+                    }
+                    Text(
+                        "Gaya widget",
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.padding(start = 16.dp, top = 2.dp)
+                    )
+                    Text(
+                        "Glow memakai cahaya Ember lokal · Pixel memakai angka besar, glyph, dan border titik",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 3.dp)
+                    )
+                    Row(
+                        Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        FilterChip(
+                            selected = !widgetPixelStyle,
+                            onClick = {
+                                widgetPixelStyle = false
+                                context.getSharedPreferences("kadan_widget_settings", android.content.Context.MODE_PRIVATE)
+                                    .edit().putString("style", "glow").apply()
+                                KadanWidgetProvider.requestUpdate(context)
+                            },
+                            label = { Text("Ember Glow") }
+                        )
+                        FilterChip(
+                            selected = widgetPixelStyle,
+                            onClick = {
+                                widgetPixelStyle = true
+                                context.getSharedPreferences("kadan_widget_settings", android.content.Context.MODE_PRIVATE)
+                                    .edit().putString("style", "pixel").apply()
+                                KadanWidgetProvider.requestUpdate(context)
+                            },
+                            label = { Text("Ember Pixel") }
+                        )
                     }
                     SettingsRowDivider(insetStart = 16)
                     SettingsToggleRow(

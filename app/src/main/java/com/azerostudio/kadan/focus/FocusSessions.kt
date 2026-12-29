@@ -10,6 +10,7 @@ import android.content.pm.ApplicationInfo
 import com.azerostudio.kadan.MainActivity
 import com.azerostudio.kadan.notifications.NotificationHelper
 import com.azerostudio.kadan.notifications.ReminderScheduler
+import com.azerostudio.kadan.widget.KadanWidgetProvider
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
@@ -117,6 +118,7 @@ internal class FocusSessions private constructor(private val context: Context) {
         applyQuietMode()
         setEndAlarm(newSession)
         FocusGuardService.start(context)
+        KadanWidgetProvider.requestUpdate(context)
     }
 
     fun clear(expected: FocusSession) {
@@ -132,6 +134,7 @@ internal class FocusSessions private constructor(private val context: Context) {
         _session.value = null
         notifications.cancel(NotificationHelper.FOCUS_FINISHED_ID)
         FocusGuardService.stop(context)
+        KadanWidgetProvider.requestUpdate(context)
     }
 
     /**
@@ -149,6 +152,7 @@ internal class FocusSessions private constructor(private val context: Context) {
         prefs.edit().putInt("paused_remaining", remaining).apply()
         _session.value = current.copy(pausedRemainingSeconds = remaining)
         FocusGuardService.stop(context)
+        KadanWidgetProvider.requestUpdate(context)
     }
 
     fun resume() {
@@ -166,6 +170,7 @@ internal class FocusSessions private constructor(private val context: Context) {
         applyQuietMode()
         setEndAlarm(resumed)
         FocusGuardService.start(context)
+        KadanWidgetProvider.requestUpdate(context)
     }
 
     /** Catat percobaan membuka app terkunci; kembalikan nomor percobaan sesi ini. */

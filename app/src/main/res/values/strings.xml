@@ -13,4 +13,5 @@
     <string name="widget_desc_knote">Knote pinned atau terakhir diubah, tap buat membuka Knote</string>
     <string name="widget_desc_heatmap">Heatmap kontribusi 4x2: streak aktif dan aktivitas 12 minggu, ketuk membuka Streaks</string>
     <string name="widget_desc_progress">Progress tugas hari ini: persen, bar, dan sisa tugas</string>
+    <string name="widget_desc_focus">Timer sesi fokus aktif</string>
 </resources>

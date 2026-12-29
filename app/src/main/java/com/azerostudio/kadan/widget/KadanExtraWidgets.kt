@@ -16,6 +16,8 @@ import com.azerostudio.kadan.data.Task
 import com.azerostudio.kadan.notifications.NotificationHelper
 import com.azerostudio.kadan.notifications.ReminderScheduler
 import com.azerostudio.kadan.ui.KadanViewModel
+import com.azerostudio.kadan.ui.StreakPreferences
+import com.azerostudio.kadan.ui.computeStreak
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
@@ -46,7 +48,8 @@ object KadanWidgets {
         QuickActionsWidgetProvider::class.java,
         KnoteWidgetProvider::class.java,
         ProgressWidgetProvider::class.java,
-        HeatmapWidgetProvider::class.java
+        HeatmapWidgetProvider::class.java,
+        FocusTimerWidgetProvider::class.java
     )
 
     fun requestUpdateAll(context: Context) {
@@ -61,6 +64,30 @@ object KadanWidgets {
                     }
                 )
             }
+        }
+    }
+
+    internal fun pixelStyle(context: Context): Boolean =
+        context.getSharedPreferences("kadan_widget_settings", Context.MODE_PRIVATE)
+            .getString("style", "glow") == "pixel"
+
+    internal fun applyWidgetStyle(context: Context, views: RemoteViews, rootId: Int) {
+        val pixel = pixelStyle(context)
+        views.setInt(rootId, "setBackgroundResource", if (pixel) {
+            R.drawable.widget_bg_pixel
+        } else R.drawable.widget_bg)
+        if (pixel) {
+            val (labelId, label) = when (rootId) {
+                R.id.widget_root -> R.id.widget_title to "▦ KADAN / TODAY"
+                R.id.wtoday_root -> R.id.wtoday_title to "▦ TASKS / TODAY"
+                R.id.wstreak_root -> R.id.wstreak_head to "▲ STREAK / PIXEL"
+                R.id.wsweek_root -> R.id.wsweek_title to "▦ WEEK / ROUTINES"
+                R.id.wprog_root -> R.id.wprog_label to "▦ PRODUCTIVITY / TODAY"
+                R.id.wact_root -> R.id.wact_head to "▦ QUICK / ACTIONS"
+                R.id.wfocus_root -> R.id.wfocus_label to "⌛ PIXEL / FOCUS"
+                else -> 0 to ""
+            }
+            if (labelId != 0) views.setTextViewText(labelId, label)
         }
     }
 
@@ -158,6 +185,8 @@ object KadanWidgets {
 abstract class KadanBaseWidget : AppWidgetProvider() {
     protected abstract suspend fun buildViews(context: Context): RemoteViews
 
+    protected open val styleRootId: Int = View.NO_ID
+
     override fun onUpdate(
         context: Context, manager: AppWidgetManager, ids: IntArray
     ) {
@@ -165,6 +194,9 @@ abstract class KadanBaseWidget : AppWidgetProvider() {
         CoroutineScope(Dispatchers.IO).launch {
             try {
                 val views = buildViews(context)
+                if (styleRootId != View.NO_ID) {
+                    KadanWidgets.applyWidgetStyle(context, views, styleRootId)
+                }
                 for (id in ids) manager.updateAppWidget(id, views)
             } catch (_: Exception) {
                 // Widget lama tetap tampil; jangan crash proses.
@@ -177,6 +209,7 @@ abstract class KadanBaseWidget : AppWidgetProvider() {
 
 /** Pengingat berikutnya, compact 2x1. */
 class NextReminderWidgetProvider : KadanBaseWidget() {
+    override val styleRootId = R.id.wnext_root
     override suspend fun buildViews(context: Context): RemoteViews {
         val views = RemoteViews(context.packageName, R.layout.widget_next)
         views.setOnClickPendingIntent(
@@ -227,6 +260,7 @@ class NextReminderWidgetProvider : KadanBaseWidget() {
 
 /** Daftar tugas hari ini besar, checkbox tap = selesai dari widget. */
 class TodayTasksWidgetProvider : KadanBaseWidget() {
+    override val styleRootId = R.id.wtoday_root
     override suspend fun buildViews(context: Context): RemoteViews {
         val views = RemoteViews(context.packageName, R.layout.widget_today)
         views.setOnClickPendingIntent(
@@ -284,8 +318,11 @@ class TodayTasksWidgetProvider : KadanBaseWidget() {
                         " · ${due.count { it.dueDate < today.toEpochDay() }} telat"
                     } else ""
             )
+            // The requested 4×2 footprint keeps two actionable rows and
+            // one accurate overflow count instead of clipping six rows.
+            val visibleTaskCount = 2
             rowIds.indices.forEach { i ->
-                val task = due.getOrNull(i)
+                val task = if (i < visibleTaskCount) due.getOrNull(i) else null
                 if (task == null) {
                     views.setViewVisibility(rowIds[i], View.GONE)
                 } else {
@@ -309,7 +346,7 @@ class TodayTasksWidgetProvider : KadanBaseWidget() {
             views.setViewVisibility(
                 R.id.wtoday_empty, if (due.isEmpty()) View.VISIBLE else View.GONE
             )
-            val more = due.size - rowIds.size
+            val more = due.size - visibleTaskCount
             views.setViewVisibility(
                 R.id.wtoday_more, if (more > 0) View.VISIBLE else View.GONE
             )
@@ -326,6 +363,7 @@ class TodayTasksWidgetProvider : KadanBaseWidget() {
 
 /** Aksi cepat: tambah tugas / knote / fokus. */
 class QuickActionsWidgetProvider : KadanBaseWidget() {
+    override val styleRootId = R.id.wact_root
     override suspend fun buildViews(context: Context): RemoteViews {
         val views = RemoteViews(context.packageName, R.layout.widget_actions)
         views.setOnClickPendingIntent(
@@ -353,6 +391,7 @@ class QuickActionsWidgetProvider : KadanBaseWidget() {
 
 /** Knote pinned/terakhir diubah + jumlah knote. */
 class KnoteWidgetProvider : KadanBaseWidget() {
+    override val styleRootId = R.id.wknote_root
     override suspend fun buildViews(context: Context): RemoteViews {
         val views = RemoteViews(context.packageName, R.layout.widget_knote)
         views.setOnClickPendingIntent(
@@ -402,6 +441,7 @@ class KnoteWidgetProvider : KadanBaseWidget() {
 
 /** Progress hari ini: bar + persen + sisa tugas. */
 class ProgressWidgetProvider : KadanBaseWidget() {
+    override val styleRootId = R.id.wprog_root
     override suspend fun buildViews(context: Context): RemoteViews {
         val views = RemoteViews(context.packageName, R.layout.widget_progress)
         views.setOnClickPendingIntent(
@@ -409,11 +449,13 @@ class ProgressWidgetProvider : KadanBaseWidget() {
         )
         try {
             val today = LocalDate.now(KadanViewModel.ZONE).toEpochDay()
-            val tasks = KadanDatabase.get(context).taskDao().getAll()
-                .filter { it.dueDate == today }
+            val allTasks = KadanDatabase.get(context).taskDao().getAll()
+            val tasks = allTasks.filter { it.dueDate == today }
             val done = tasks.count { it.isDone }
             val total = tasks.size
-            val pct = if (total == 0) 100 else done * 100 / total
+            val pct = if (total == 0) 0 else done * 100 / total
+            val streak = computeStreak(allTasks, StreakPreferences.flow(context).first())
+            val noteCount = KadanDatabase.get(context).noteDao().getAll().size
             views.setImageViewResource(
                 R.id.wprog_cat,
                 when {
@@ -425,6 +467,10 @@ class ProgressWidgetProvider : KadanBaseWidget() {
             )
             views.setTextViewText(R.id.wprog_pct, "$pct%")
             views.setProgressBar(R.id.wprog_bar, 100, pct, false)
+            views.setTextViewText(R.id.wprog_total, total.toString())
+            views.setTextViewText(R.id.wprog_done, done.toString())
+            views.setTextViewText(R.id.wprog_streak, streak.current.toString())
+            views.setTextViewText(R.id.wprog_notes, noteCount.toString())
             views.setTextViewText(
                 R.id.wprog_detail,
                 when {
@@ -436,6 +482,10 @@ class ProgressWidgetProvider : KadanBaseWidget() {
             )
         } catch (_: Exception) {
             views.setTextViewText(R.id.wprog_detail, "Tidak bisa membaca data")
+            views.setTextViewText(R.id.wprog_total, "—")
+            views.setTextViewText(R.id.wprog_done, "—")
+            views.setTextViewText(R.id.wprog_streak, "—")
+            views.setTextViewText(R.id.wprog_notes, "—")
         }
         return views
     }
