@@ -43,7 +43,7 @@ import com.azerostudio.kadan.ui.StreakPreferences
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Modifier
-import com.azerostudio.kadan.ui.AccessOnboarding
+import com.azerostudio.kadan.ui.EmberWelcome
 import com.azerostudio.kadan.ui.HomeScreen
 import com.azerostudio.kadan.ui.KadanSplash
 import com.azerostudio.kadan.ui.theme.KadanTheme
@@ -55,16 +55,8 @@ import com.azerostudio.kadan.ui.theme.KadanTheme
  * and resolved here, and every task save/remove also refreshes the
  * Hari Ini home widget so the widget never shows stale counts.
  *
- * AccessOnboarding is shown once (first launch) and never locks the user
- * out of Home: "Lanjut"/"Nanti saja" is always enabled, even when HyperOS
- * refuses Accessibility, and the choice is remembered in
- * SharedPreferences ("kadan_access_setup"/"complete") so setup does not
- * reappear on every launch. Afterwards access status lives in Pengaturan,
- * the Home banner only warns when notifications/exact alarm are off
- * (reminders at risk — never for Accessibility), and the Fokus screen
- * prompts for Accessibility only when app blocking actually needs it.
- * Android exposes these through a mix of a runtime prompt and system
- * settings, so each is opened separately and re-checked on resume.
+ * The welcome flow is exclusive to new installs. Android permissions
+ * stay contextual on Home, task creation and Focus.
  *
  * Capture from a notification: the PR nudge PendingIntent launches this
  * activity with EXTRA_OPEN_CAPTURE=true and a pre-selected category.
@@ -133,8 +125,10 @@ class MainActivity : ComponentActivity() {
         // SplashScreen API: harus sebelum super.onCreate/setContent.
         installSplashScreen()
         super.onCreate(savedInstanceState)
-        accessSetupComplete = getSharedPreferences("kadan_access_setup", MODE_PRIVATE)
-            .getBoolean("complete", false)
+        val setup = getSharedPreferences("kadan_access_setup", MODE_PRIVATE)
+        val install = packageManager.getPackageInfo(packageName, 0)
+        accessSetupComplete = setup.getBoolean("complete", false) ||
+            (!setup.contains("welcome_step") && install.lastUpdateTime > install.firstInstallTime)
         showReleaseNotes = getSharedPreferences("kadan_release_notes", MODE_PRIVATE)
             .getString("seen_version", null) != BuildConfig.VERSION_NAME
         exactAlarmGranted = ReminderScheduler.canScheduleExactAlarms(this)
@@ -157,9 +151,6 @@ class MainActivity : ComponentActivity() {
                     ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) &&
                     NotificationManagerCompat.from(this).areNotificationsEnabled()
             }
-            val alarmGranted = androidx.compose.runtime.remember(refresh) {
-                ReminderScheduler.canScheduleExactAlarms(this)
-            }
             val accessibilityGranted = androidx.compose.runtime.remember(refresh) {
                 isFocusAccessibilityEnabled(this)
             }
@@ -174,25 +165,22 @@ class MainActivity : ComponentActivity() {
             }
             KadanTheme(darkTheme = darkTheme) {
               Box(Modifier.fillMaxSize()) {
-                if (!accessSetupComplete) { // onboarding sekali saja; akses yang belum aktif/dicabut sistem (HyperOS) tidak mengunci Home
-                    AccessOnboarding(
-                        notificationsGranted = notificationsGranted,
-                        exactAlarmGranted = alarmGranted,
-                        onNotifications = {
-                            val prefs = getSharedPreferences("kadan_access_setup", MODE_PRIVATE)
-                            val permissionMissing = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-                                ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-                            if (permissionMissing && !prefs.getBoolean("notification_requested", false)) {
-                                prefs.edit().putBoolean("notification_requested", true).apply()
-                                notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-                            } else {
-                                startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName))
+                if (!accessSetupComplete) {
+                    EmberWelcome(
+                        setup, themeMode, reduceMotion,
+                        onTheme = { lifecycleScope.launch { ThemePreferences.setThemeMode(applicationContext, it) } },
+                        onMotion = { lifecycleScope.launch { ThemePreferences.setReduceMotion(applicationContext, it) } },
+                        onFinish = { goal ->
+                            getSharedPreferences("kadan_release_notes", MODE_PRIVATE).edit()
+                                .putString("seen_version", BuildConfig.VERSION_NAME).apply()
+                            showReleaseNotes = false
+                            setup.edit().putBoolean("complete", true).remove("welcome_step").apply()
+                            if (intent.action == Intent.ACTION_MAIN) {
+                                when (goal) {
+                                    "Knote" -> viewModel.requestNotes()
+                                    "Fokus" -> viewModel.requestFocusScreen()
+                                }
                             }
-                        },
-                        onExactAlarm = { ReminderScheduler.openExactAlarmSettings(this@MainActivity) },
-                        onContinue = {
-                            getSharedPreferences("kadan_access_setup", MODE_PRIVATE).edit()
-                                .putBoolean("complete", true).apply()
                             accessSetupComplete = true
                         }
                     )
@@ -203,8 +191,15 @@ class MainActivity : ComponentActivity() {
                             ReminderScheduler.openExactAlarmSettings(this@MainActivity)
                         },
                         onOpenNotificationSettings = {
-                            startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
-                                .putExtra(Settings.EXTRA_APP_PACKAGE, packageName))
+                            if (Build.VERSION.SDK_INT >= 33 && !setup.getBoolean("notification_requested", false) &&
+                                ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+                            ) {
+                                setup.edit().putBoolean("notification_requested", true).apply()
+                                notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                            } else {
+                                startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                                    .putExtra(Settings.EXTRA_APP_PACKAGE, packageName))
+                            }
                         },
                         exactAlarmGranted = exactAlarmGranted,
                         notificationsGranted = notificationsGranted,

@@ -53,7 +53,7 @@ PY
 echo "== lewati onboarding (best-effort) =="
 # Tombol Lanjut di bawah fold (onboarding bisa di-scroll): swipe dulu.
 for i in 1 2 3; do
-  if tap_text "Nanti saja" "Lanjut" "Mulai"; then break; fi
+  if tap_text "Lewati" "Nanti saja" "Lanjut" "Mulai"; then break; fi
   adb shell input swipe 720 2000 720 700 300
   sleep 1
 done

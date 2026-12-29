@@ -73,7 +73,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -849,7 +849,23 @@ private sealed interface KnoteFilter {
     data class Label(val name: String) : KnoteFilter
 }
 
-private enum class KnoteSort { RECENT, OLDEST, TITLE }
+internal enum class KnoteSort(val label: String) { RECENT("Terbaru"), OLDEST("Terlama"), TITLE("A–Z") }
+
+internal fun List<Note>.knoteSorted(sort: KnoteSort) = sortedWith(
+    when (sort) {
+        KnoteSort.RECENT -> compareByDescending<Note> { it.updatedAt }
+        KnoteSort.OLDEST -> compareBy<Note> { it.updatedAt }
+        KnoteSort.TITLE -> compareBy<Note> { it.title.lowercase() }
+    }.thenByDescending { it.id }
+)
+
+internal fun activeSections(matches: List<Note>, sort: KnoteSort): List<Pair<String, List<Note>>> {
+    val (pinned, other) = matches.knoteSorted(sort).partition { it.pinned }
+    return buildList {
+        if (pinned.isNotEmpty()) add("Disematkan" to pinned)
+        if (other.isNotEmpty()) add((if (pinned.isEmpty()) "Semua Knote" else "Catatan lainnya") to other)
+    }
+}
 private enum class KnoteViewMode { GRID, LIST }
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -912,6 +928,7 @@ private fun NotesList(
     val prefs = remember {
         context.getSharedPreferences("kadan_knote_ui", Context.MODE_PRIVATE)
     }
+    var searching by remember { mutableStateOf(false) }
     var query by remember { mutableStateOf("") }
     var filter by remember { mutableStateOf<KnoteFilter>(KnoteFilter.All) }
     var sort by remember {
@@ -939,7 +956,6 @@ private fun NotesList(
     val active = remember(notes) { notes.filter { !it.archived && it.trashedAt == 0L } }
     val archived = remember(notes) { notes.filter { it.archived && it.trashedAt == 0L } }
     val trashed = remember(notes) { notes.filter { it.trashedAt != 0L } }
-    val totalLinks = remember(active) { graphEdges(active).size }
     // Jumlah link per knote dihitung sekali (v2.0.4). Dulu dihitung
     // di dalam item grid: tiap kartu menjalankan regex wikilink +
     // resolve ke semua knote (O(n^2)) di main thread saat scroll.
@@ -949,7 +965,6 @@ private fun NotesList(
                 unresolvedLinksOf(active, note).size)
         }
     }
-    val pinnedCount = remember(active) { active.count { it.pinned } }
     val allTags = remember(active) {
         active.flatMap { extractTags(it.body) }
             .groupingBy { it }.eachCount().entries
@@ -977,11 +992,7 @@ private fun NotesList(
                 note.title.contains(q, ignoreCase = true) ||
                 note.body.contains(q, ignoreCase = true) ||
                 note.label.contains(q, ignoreCase = true)
-            fun sorted(list: List<Note>): List<Note> = when (sort) {
-                KnoteSort.RECENT -> list.sortedByDescending { it.updatedAt }
-                KnoteSort.OLDEST -> list.sortedBy { it.updatedAt }
-                KnoteSort.TITLE -> list.sortedBy { it.title.lowercase() }
-            }
+            fun sorted(list: List<Note>) = list.knoteSorted(sort)
             when (val f = filter) {
                 KnoteFilter.Archived -> {
                     val list = sorted(archived.filter(::matches))
@@ -1008,22 +1019,7 @@ private fun NotesList(
                     )
                     if (list.isEmpty()) emptyList() else listOf(f.name to list)
                 }
-                KnoteFilter.All -> {
-                    val filtered = active.filter(::matches)
-                    val pinned = sorted(filtered.filter { it.pinned })
-                    val rest = sorted(filtered.filter { !it.pinned })
-                    buildList {
-                        if (pinned.isNotEmpty()) add("Disematkan" to pinned)
-                        if (q.isEmpty() && sort == KnoteSort.RECENT && rest.size > 4) {
-                            // Seksi Terbaru: 4 knote terakhir diubah,
-                            // sisanya di Semua knote (tanpa duplikat).
-                            add("Terbaru" to rest.take(4))
-                            add("Semua knote" to rest.drop(4))
-                        } else if (rest.isNotEmpty()) {
-                            add((if (pinned.isEmpty()) null else "Semua knote") to rest)
-                        }
-                    }
-                }
+                KnoteFilter.All -> activeSections(active.filter(::matches), sort)
             }
         }
     val visibleCount = sections.sumOf { it.second.size }
@@ -1033,11 +1029,10 @@ private fun NotesList(
     }
 
     val gridState = rememberLazyStaggeredGridState()
-    val fabExpanded by remember {
-        derivedStateOf {
-            gridState.firstVisibleItemIndex == 0 &&
-                gridState.firstVisibleItemScrollOffset < 60
-        }
+    var controlsReady by remember { mutableStateOf(false) }
+    LaunchedEffect(filter, sort, query, searching) {
+        if (controlsReady) gridState.scrollToItem(0)
+        controlsReady = true
     }
     var entered by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { entered = true }
@@ -1046,9 +1041,9 @@ private fun NotesList(
         LazyVerticalStaggeredGrid(
             columns = StaggeredGridCells.Fixed(if (viewMode == KnoteViewMode.GRID) 2 else 1),
             state = gridState,
-            modifier = Modifier.fillMaxSize().padding(bottom = 82.dp),
+            modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(
-                start = 14.dp, end = 14.dp, top = 10.dp, bottom = 12.dp
+                start = 14.dp, end = 14.dp, top = 4.dp, bottom = 88.dp
             ),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalItemSpacing = 10.dp
@@ -1058,9 +1053,8 @@ private fun NotesList(
                     Column {
                         KnoteHeroHeader(
                             noteCount = active.size,
-                            pinnedCount = pinnedCount,
-                            linkCount = totalLinks,
-                            tagCount = allTags.size,
+                            searching = searching,
+                            onSearch = { searching = !searching; query = "" },
                             onBack = onBack,
                             onOpenGraph = onOpenGraph,
                             onBackup = { backupExporter.launch("kadan-knote-backup.zip") },
@@ -1083,13 +1077,13 @@ private fun NotesList(
                 }
             }
 
-            if (query.isBlank() && filter == KnoteFilter.All) {
+            if (!searching && filter == KnoteFilter.All) {
                 item(span = StaggeredGridItemSpan.FullLine) {
                     DailyNoteCard(notes = active, onOpenDaily = onOpenDaily)
                 }
             }
 
-            item(span = StaggeredGridItemSpan.FullLine) {
+            if (searching) item(span = StaggeredGridItemSpan.FullLine) {
                 AnimatedVisibility(visible = entered, enter = statEnterTransition(80)) {
                     OutlinedTextField(
                         value = query,
@@ -1137,126 +1131,54 @@ private fun NotesList(
             item(span = StaggeredGridItemSpan.FullLine) {
                 AnimatedVisibility(visible = entered, enter = statEnterTransition(140)) {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            // v2.0.12: baris chip filter bisa digeser
-                            // horizontal; fade tepi kanan = petunjuk
-                            // masih ada chip di kanan. Tombol urut +
-                            // toggle tampilan tetap diam di kanan.
-                            Box(Modifier.weight(1f)) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth()
-                                    .horizontalScroll(rememberScrollState())
-                                    .padding(end = 28.dp),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                KnoteFilterChip("Semua", filter == KnoteFilter.All) {
-                                    filter = KnoteFilter.All
-                                }
-                                KnoteFilterChip("Disematkan", filter == KnoteFilter.Pinned) {
-                                    filter = KnoteFilter.Pinned
-                                }
-                                KnoteFilterChip(
-                                    "Pribadi",
-                                    filter == KnoteFilter.Label("Pribadi"),
-                                    icon = R.drawable.ic_cat_heart
-                                ) { filter = KnoteFilter.Label("Pribadi") }
-                                allLabels.filterNot {
-                                    it.equals("Pribadi", ignoreCase = true)
-                                }.forEach { label ->
-                                    KnoteFilterChip(
-                                        label = label,
-                                        selected = filter == KnoteFilter.Label(label),
-                                        icon = KadanIcons.Layers.solid
-                                    ) { filter = KnoteFilter.Label(label) }
-                                }
-                                allTags.forEach { tag ->
-                                    KnoteFilterChip(
-                                        label = "#$tag",
-                                        selected = filter == KnoteFilter.Tag(tag)
-                                    ) { filter = KnoteFilter.Tag(tag) }
-                                }
-                                KnoteFilterChip(
-                                    label = "Arsip${if (archived.isNotEmpty()) " ${archived.size}" else ""}",
-                                    selected = filter == KnoteFilter.Archived,
-                                    icon = KadanIcons.Layers.solid
-                                ) { filter = KnoteFilter.Archived }
-                                KnoteFilterChip(
-                                    label = "Sampah${if (trashed.isNotEmpty()) " ${trashed.size}" else ""}",
-                                    selected = filter == KnoteFilter.Trash,
-                                    icon = KadanIcons.Trash.solid
-                                ) { filter = KnoteFilter.Trash }
-                            }
-                            Box(
-                                Modifier.align(Alignment.CenterEnd)
-                                    .width(28.dp).height(38.dp)
-                                    .background(
-                                        Brush.horizontalGradient(
-                                            listOf(
-                                                Color.Transparent,
-                                                MaterialTheme.colorScheme.background
-                                            )
-                                        )
-                                    )
-                            )
-                            }
-                            Spacer(Modifier.width(6.dp))
-                            IconButton(
-                                onClick = {
-                                    viewMode = if (viewMode == KnoteViewMode.GRID) {
-                                        KnoteViewMode.LIST
-                                    } else {
-                                        KnoteViewMode.GRID
+                        val quick = listOf("Semua" to KnoteFilter.All, "Disematkan" to KnoteFilter.Pinned,
+                            "Pribadi" to KnoteFilter.Label("Pribadi"))
+                        val choices = quick + allLabels.filterNot { it.equals("Pribadi", true) }
+                            .map { it to KnoteFilter.Label(it) } + allTags.map { "#$it" to KnoteFilter.Tag(it) } +
+                            listOf("Arsip (${archived.size})" to KnoteFilter.Archived, "Sampah (${trashed.size})" to KnoteFilter.Trash)
+                        var menu by remember { mutableStateOf(false) }
+                        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
+                            val compact = maxWidth < 336.dp * androidx.compose.ui.platform.LocalDensity.current.fontScale ||
+                                quick.none { it.second == filter }
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                if (compact) {
+                                    TextButton(onClick = { menu = true }, modifier = Modifier.weight(1f)) {
+                                        Text(choices.find { it.second == filter }?.first ?: "Filter")
+                                        Icon(painterResource(KadanIcons.ChevronDown.solid), null, Modifier.size(14.dp))
                                     }
-                                    prefs.edit().putString("view", viewMode.name).apply()
-                                },
-                                modifier = Modifier.size(40.dp)
-                            ) {
-                                Icon(
-                                    painterResource(
-                                        if (viewMode == KnoteViewMode.GRID) {
-                                            KadanIcons.Tasks.solid
-                                        } else {
-                                            R.drawable.ic_cat_grid
+                                } else {
+                                    quick.forEach { (name, option) ->
+                                        KnoteFilterChip(name, filter == option) { filter = option }
+                                    }
+                                    Spacer(Modifier.weight(1f))
+                                }
+                                Box {
+                                    IconButton(onClick = { menu = true }, modifier = Modifier.size(48.dp)) {
+                                        Icon(painterResource(KadanIcons.Tasks.solid), "Filter, urutan, dan tampilan", Modifier.size(21.dp))
+                                    }
+                                    DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                                        KnoteSort.entries.forEach { order ->
+                                            DropdownMenuItem(text = { Text("Urut · ${order.label}") },
+                                                trailingIcon = { if (order == sort) Icon(painterResource(KadanIcons.Check.solid), null, Modifier.size(16.dp)) },
+                                                onClick = {
+                                                    sort = order
+                                                    prefs.edit().putString("sort", order.name).apply()
+                                                    menu = false
+                                                })
                                         }
-                                    ),
-                                    contentDescription = if (viewMode == KnoteViewMode.GRID) {
-                                        "Tampilan daftar"
-                                    } else {
-                                        "Tampilan grid"
-                                    },
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(22.dp)
-                                )
-                            }
-                            // v2.0.12: urutan = tombol ikon tetap di
-                            // kanan (label teksnya yang dulu bikin
-                            // baris chip sempit + kepotong). Urutan
-                            // aktif disebut di contentDescription.
-                            IconButton(
-                                onClick = {
-                                    sort = when (sort) {
-                                        KnoteSort.RECENT -> KnoteSort.OLDEST
-                                        KnoteSort.OLDEST -> KnoteSort.TITLE
-                                        KnoteSort.TITLE -> KnoteSort.RECENT
+                                        DropdownMenuItem(text = { Text(if (viewMode == KnoteViewMode.GRID) "Tampilan daftar" else "Tampilan grid") },
+                                            onClick = {
+                                                viewMode = if (viewMode == KnoteViewMode.GRID) KnoteViewMode.LIST else KnoteViewMode.GRID
+                                                prefs.edit().putString("view", viewMode.name).apply()
+                                                menu = false
+                                            })
+                                        choices.forEach { (name, option) ->
+                                            DropdownMenuItem(text = { Text(name) },
+                                                trailingIcon = { if (filter == option) Icon(painterResource(KadanIcons.Check.solid), null, Modifier.size(16.dp)) },
+                                                onClick = { filter = option; menu = false })
+                                        }
                                     }
-                                    prefs.edit().putString("sort", sort.name).apply()
-                                },
-                                modifier = Modifier.size(40.dp)
-                                    .clip(CircleShape)
-                                    .background(
-                                        MaterialTheme.colorScheme.surfaceContainerLow
-                                    )
-                            ) {
-                                Icon(
-                                    painterResource(R.drawable.ic_kadan_arrow_down),
-                                    contentDescription = "Urut: " + when (sort) {
-                                        KnoteSort.RECENT -> "Terbaru"
-                                        KnoteSort.OLDEST -> "Terlama"
-                                        KnoteSort.TITLE -> "A–Z"
-                                    } + ". Ketuk untuk ganti urutan",
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(20.dp)
-                                )
+                                }
                             }
                         }
                         if (query.isNotBlank()) {
@@ -1340,7 +1262,6 @@ private fun NotesList(
                                 painterResource(
                                     when (sectionTitle) {
                                         "Disematkan" -> KadanIcons.Pin.solid
-                                        "Terbaru" -> KadanIcons.Session.solid
                                         "Arsip" -> KadanIcons.Layers.solid
                                         "Sampah" -> KadanIcons.Trash.solid
                                         else -> KadanIcons.Note.solid
@@ -1417,15 +1338,12 @@ private fun NotesList(
 
         var newMenu by remember { mutableStateOf(false) }
         Box(Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 16.dp)) {
-            ExtendedFloatingActionButton(
-                onClick = { newMenu = true },
-                expanded = fabExpanded,
-                icon = { Icon(painterResource(KadanIcons.Plus.solid), "Knote baru", Modifier.size(20.dp)) },
-                text = { Text("Knote baru", fontWeight = FontWeight.ExtraBold) },
+            FloatingActionButton(
+                onClick = { newMenu = true }, modifier = Modifier.size(52.dp),
                 containerColor = MaterialTheme.colorScheme.primary,
                 contentColor = MaterialTheme.colorScheme.onPrimary,
                 shape = RoundedCornerShape(16.dp)
-            )
+            ) { Icon(painterResource(KadanIcons.Plus.solid), "Knote baru", Modifier.size(21.dp)) }
             DropdownMenu(expanded = newMenu, onDismissRequest = { newMenu = false }) {
                 DropdownMenuItem(text = { Text("Catatan kosong") }, onClick = {
                     newMenu = false
@@ -1653,7 +1571,6 @@ private fun DailyNoteCard(notes: List<Note>, onOpenDaily: () -> Unit) {
     val todayNote = remember(notes) {
         notes.firstOrNull { isDailyNote(it) && dailyDateOf(it) == today }
     }
-    val todayWritten = today in written
     Surface(
         onClick = onOpenDaily,
         shape = RoundedCornerShape(18.dp),
@@ -1675,24 +1592,13 @@ private fun DailyNoteCard(notes: List<Note>, onOpenDaily: () -> Unit) {
                 verticalArrangement = Arrangement.spacedBy(3.dp)
             ) {
                 Text(
-                    "Harian hari ini",
+                    if (streak > 0) "Harian · $streak hari" else "Harian hari ini",
+                    modifier = Modifier.semantics { contentDescription = "Harian hari ini, streak $streak hari" },
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.ExtraBold,
                     color = MaterialTheme.colorScheme.onSurface
                 )
-                Text(
-                    when {
-                        todayWritten && streak > 1 ->
-                            "Sudah nulis hari ini · streak $streak hari"
-                        todayWritten -> "Sudah nulis hari ini · streak mulai jalan"
-                        streak > 0 ->
-                            "Streak $streak hari — tulis hari ini biar lanjut"
-                        todayNote != null -> "Note harianmu sudah kebuka, tinggal diisi"
-                        else -> "Satu note per hari, streak ngitung yang terisi"
-                    },
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
+                // Compact weekly history. Keep the exact daily streak accessible.
                 Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                     for (offset in 6 downTo 0) {
                         val day = today.minusDays(offset.toLong())
@@ -1742,60 +1648,33 @@ private fun DailyNoteCard(notes: List<Note>, onOpenDaily: () -> Unit) {
 @Composable
 private fun KnoteHeroHeader(
     noteCount: Int,
-    pinnedCount: Int,
-    linkCount: Int,
-    tagCount: Int,
+    searching: Boolean,
+    onSearch: () -> Unit,
     onBack: () -> Unit,
     onOpenGraph: () -> Unit,
     onBackup: () -> Unit = {},
     onRestore: () -> Unit = {}
 ) {
-    // v3.2.1: header sederhana — judul + ringkasan satu baris.
-    // Statistik pindah ke sini dari Home; tidak ada banner gradient
-    // besar / chip statistik berjejer.
-    Row(
-        Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 2.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        IconButton(onClick = onBack, modifier = Modifier.size(48.dp)) {
-            Icon(
-                painterResource(KadanIcons.ArrowLeft.solid),
-                contentDescription = "Kembali",
-                tint = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.size(24.dp)
-            )
+    var menu by remember { mutableStateOf(false) }
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        IconButton(onClick = onBack) {
+            Icon(painterResource(KadanIcons.ArrowLeft.solid), "Kembali", Modifier.size(22.dp))
         }
-        Column(Modifier.weight(1f)) {
-            Text(
-                "Knote",
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.ExtraBold,
-                color = MaterialTheme.colorScheme.onSurface
-            )
+        Text("Knote · $noteCount", Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall,
+            fontWeight = FontWeight.ExtraBold)
+        IconButton(onClick = onSearch) {
+            Icon(painterResource(if (searching) KadanIcons.Close.solid else KadanIcons.Search.solid),
+                if (searching) "Tutup pencarian" else "Cari Knote", Modifier.size(20.dp))
         }
-        IconButton(onClick = onBackup, modifier = Modifier.size(48.dp)) {
-            Icon(
-                painterResource(KadanIcons.Database.solid),
-                contentDescription = "Backup Knote (ZIP + lampiran)",
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(22.dp)
-            )
-        }
-        IconButton(onClick = onRestore, modifier = Modifier.size(48.dp)) {
-            Icon(
-                painterResource(KadanIcons.ArrowRight.solid),
-                contentDescription = "Restore backup Knote",
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(22.dp)
-            )
-        }
-        IconButton(onClick = onOpenGraph, modifier = Modifier.size(48.dp)) {
-            Icon(
-                painterResource(KadanIcons.Chart.solid),
-                contentDescription = "Graph Knote",
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(24.dp)
-            )
+        Box {
+            IconButton(onClick = { menu = true }) {
+                Icon(painterResource(KadanIcons.More.solid), "Menu Knote", Modifier.size(20.dp))
+            }
+            DropdownMenu(menu, onDismissRequest = { menu = false }) {
+                DropdownMenuItem(text = { Text("Graph Knote") }, onClick = { menu = false; onOpenGraph() })
+                DropdownMenuItem(text = { Text("Backup Knote") }, onClick = { menu = false; onBackup() })
+                DropdownMenuItem(text = { Text("Restore backup Knote") }, onClick = { menu = false; onRestore() })
+            }
         }
     }
 }
@@ -1833,7 +1712,7 @@ private fun KnoteFilterChip(label: String, selected: Boolean, icon: Int? = null,
         )
     ) {
         Row(
-            Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+            Modifier.padding(horizontal = 9.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(5.dp)
         ) {
@@ -1854,7 +1733,7 @@ private fun KnoteFilterChip(label: String, selected: Boolean, icon: Int? = null,
             }
             Text(
                 label,
-                style = MaterialTheme.typography.bodyMedium,
+                style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.ExtraBold,
                 color = content,
                 maxLines = 1,

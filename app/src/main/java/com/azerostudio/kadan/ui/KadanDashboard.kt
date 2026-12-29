@@ -1107,8 +1107,13 @@ private fun NavigationItem(
     )
     Box(modifier.height(52.dp).selectable(selected, role = Role.Tab, onClick = onClick),
         contentAlignment = Alignment.Center) {
-        Box(Modifier.size(40.dp, 32.dp).background(highlight, CircleShape), contentAlignment = Alignment.Center) {
-            DashboardIcon(icon, if (selected) DashboardNavInk else DashboardIce, label, Modifier.size(23.dp))
+        Box(Modifier.size(36.dp).background(highlight, CircleShape), contentAlignment = Alignment.Center) {
+            val opticalSize = when (icon) {
+                KadanIcons.Note.solid, KadanIcons.Note.regular, KadanIcons.Tasks.solid -> 24.dp
+                KadanIcons.Session.solid, KadanIcons.Session.regular -> 22.dp
+                else -> 23.dp
+            }
+            DashboardIcon(icon, if (selected) DashboardNavInk else DashboardIce, label, Modifier.size(opticalSize))
         }
     }
 }
