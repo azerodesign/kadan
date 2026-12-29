@@ -279,7 +279,7 @@ internal fun KadanDashboard(
                                         if (pageTasks.isNotEmpty()) {
                                             item {
                                                 TimelineSection(
-                                                    pageTasks, onOpenTask, onToggleTask
+                                                    pageTasks, onOpenTask, onToggleTask, isOverdue
                                                 )
                                             }
                                         } else {
@@ -714,7 +714,8 @@ private fun EmptyTasksCard(firstTask: Boolean, shape: RoundedCornerShape, onAddT
 private fun TimelineSection(
     todayTasks: List<Task>,
     onOpenTask: (Task) -> Unit,
-    onToggleTask: (Task) -> Unit = {}
+    onToggleTask: (Task) -> Unit,
+    isOverdue: (Task) -> Boolean
 ) {
     val colors = DashboardPalette.current
     // Kronologis: tanggal dulu (telat di atas), lalu jam, lalu prioritas.
@@ -739,7 +740,7 @@ private fun TimelineSection(
                 ) {
                     // Checkbox penyelesaian langsung di timeline.
                     Box(
-                        Modifier.size(40.dp).clip(CircleShape)
+                        Modifier.size(48.dp).clip(CircleShape)
                             .clickable(role = Role.Checkbox) { onToggleTask(task) }
                             .semantics {
                                 contentDescription =
@@ -785,6 +786,7 @@ private fun TimelineSection(
                         )
                         DashboardText(
                             listOfNotNull(
+                                if (isOverdue(task)) "Terlambat" else null,
                                 task.category,
                                 if (task.priority >= 2) "Prioritas tinggi" else null,
                                 if (task.isDone) "Selesai" else null

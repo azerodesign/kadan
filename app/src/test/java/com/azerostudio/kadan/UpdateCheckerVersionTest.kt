@@ -12,6 +12,14 @@ import org.robolectric.RobolectricTestRunner
 
 @RunWith(RobolectricTestRunner::class)
 class UpdateCheckerVersionTest {
+    @Test fun postStableSnapshotRequiresExplicitOptInAndHigherBuild() {
+        val tag = "3.2.3-snapshot.7"
+        assertTrue(UpdateChecker.advances(tag, "- code=81", ReleaseChannel.SNAPSHOT, "3.2.3", 80))
+        assertFalse(UpdateChecker.advances(tag, "- code=81", ReleaseChannel.STABLE, "3.2.3", 80))
+        assertFalse(UpdateChecker.advances(tag, "", ReleaseChannel.SNAPSHOT, "3.2.3", 80))
+        assertFalse(UpdateChecker.advances("3.2.3", "- code=80", ReleaseChannel.SNAPSHOT, tag, 81))
+    }
+
     @Test
     fun comparesNumericPatchAndStageOrder() {
         assertTrue(UpdateChecker.isNewer("3.2.10", "3.2.9"))

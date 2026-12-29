@@ -91,7 +91,9 @@ jobs:
             # re-published snapshot.1 (73) still exceeds the old 72.
             base=73
             snap=$(sed -n 's/.*snapshot\.\([0-9]\+\).*/\1/p' <<< "$name")
-            if [[ -n "$snap" ]]; then
+            if [[ "$name" == "3.2.3-snapshot.7" ]]; then
+              code=81
+            elif [[ -n "$snap" ]]; then
               code=$((base + snap - 1))
             elif [[ "$name" == "3.2.3" ]]; then
               code=80
@@ -137,6 +139,7 @@ jobs:
       - name: Build signed release candidate
         if: ${{ inputs.reuse_run_id == '' }}
         env:
+          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY || vars.SUPABASE_PUBLISHABLE_KEY }}
           KADAN_KEYSTORE_B64: ${{ secrets.KADAN_KEYSTORE_B64 }}
           KADAN_KEYSTORE_PASSWORD: ${{ secrets.KADAN_KEYSTORE_PASSWORD }}
         run: |
@@ -268,6 +271,8 @@ jobs:
             asset: Kadan-v3.2.1.apk
           - baseline: v3.2.2
             asset: Kadan-v3.2.2.apk
+          - baseline: v3.2.3
+            asset: Kadan-v3.2.3.apk
           - baseline: v3.2.3-rc.1
             asset: Kadan-v3.2.3-rc.1.apk
     steps:
@@ -447,7 +452,7 @@ jobs:
           # assets right after upload. Fetch the stable tag record directly
           # for authoritative asset metadata while keeping latest as updater gate.
           release_record="$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$tag")"
-          asset="$(jq -c --arg name "Kadan-${tag#v}.apk" '.assets[] | select(.name == $name)' <<< "$release_record")"
+          asset="$(jq -c --arg name "Kadan-${tag}.apk" '.assets[] | select(.name == $name)' <<< "$release_record")"
           test -n "$asset"
           asset_size="$(jq -r .size <<< "$asset")"
           echo "APK metadata size: expected=$expected_size published=$asset_size"

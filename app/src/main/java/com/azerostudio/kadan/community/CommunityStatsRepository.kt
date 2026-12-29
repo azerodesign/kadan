@@ -46,7 +46,7 @@ object CommunityStatsRepository {
 
     private val CACHE_TOTAL = longPreferencesKey("community_downloads_total")
     private val CACHE_COUNT = longPreferencesKey("community_downloads_releases")
-    private val CACHE_AT = longPreferencesKey("community_downloads_at")
+    private val CACHE_AT = longPreferencesKey("community_downloads_at_v2")
     private val CACHE_ERROR = stringPreferencesKey("community_downloads_error")
 
     /** Baca cache lebih dulu; jaringan hanya kalau cache kosong/kedaluwarsa. */
@@ -100,32 +100,37 @@ object CommunityStatsRepository {
         }
 
     /** Total unduhan semua APK di semua release. Null kalau jaringan gagal. */
-    private fun fetchTotals(): Pair<Long, Int>? = try {
-        val conn = (URL(RELEASES).openConnection() as HttpURLConnection).apply {
+    private fun fetchTotals(): Pair<Long, Int>? {
+        var total = 0L
+        val releases = mutableSetOf<Long>()
+        var page = 1
+        while (true) {
+            val array = fetchPage(page++) ?: return null
+            for (i in 0 until array.length()) {
+                val release = array.optJSONObject(i) ?: return null
+                if (release.optBoolean("draft") || !releases.add(release.optLong("id"))) continue
+                val assets = release.optJSONArray("assets") ?: continue
+                for (j in 0 until assets.length()) {
+                    val asset = assets.optJSONObject(j) ?: continue
+                    if (asset.optString("name").endsWith(".apk", ignoreCase = true))
+                        total += asset.optLong("download_count", 0L)
+                }
+            }
+            if (array.length() < 100) return total to releases.size
+        }
+    }
+
+    private fun fetchPage(page: Int): JSONArray? = try {
+        val conn = (URL("$RELEASES&page=$page").openConnection() as HttpURLConnection).apply {
             connectTimeout = 10_000
             readTimeout = 10_000
             setRequestProperty("Accept", "application/vnd.github+json")
             setRequestProperty("User-Agent", "Kadan/${BuildConfig.VERSION_NAME}")
         }
         try {
-            if (conn.responseCode != 200) return null
+            check(conn.responseCode == 200)
             val body = conn.inputStream.bufferedReader().readText()
-            val array = JSONArray(body)
-            var total = 0L
-            var counted = 0
-            for (i in 0 until array.length()) {
-                val release = array.getJSONObject(i)
-                val assets = release.optJSONArray("assets") ?: continue
-                var apkInRelease = false
-                for (j in 0 until assets.length()) {
-                    val asset = assets.getJSONObject(j)
-                    if (!asset.optString("name").endsWith(".apk", ignoreCase = true)) continue
-                    total += asset.optLong("download_count", 0L)
-                    apkInRelease = true
-                }
-                if (apkInRelease) counted++
-            }
-            total to counted
+            JSONArray(body)
         } finally {
             conn.disconnect()
         }

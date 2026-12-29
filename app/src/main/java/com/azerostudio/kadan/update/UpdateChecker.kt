@@ -121,7 +121,8 @@ object UpdateChecker {
                 if (release.optBoolean("draft", true)) return@mapNotNull null
                 val tag = release.optString("tag_name").removePrefix("v").trim()
                 if (!eligible(tag, release.optBoolean("prerelease", true), channel) ||
-                    compareVersions(tag, BuildConfig.VERSION_NAME) <= 0) return@mapNotNull null
+                    !advances(tag, release.optString("body"), channel,
+                        BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE)) return@mapNotNull null
                 val assets = release.optJSONArray("assets") ?: return@mapNotNull null
                 val apk = (0 until assets.length()).mapNotNull { assets.optJSONObject(it) }
                     .firstOrNull { it.optString("name").endsWith(".apk", ignoreCase = true) }
@@ -165,6 +166,19 @@ object UpdateChecker {
             ReleaseChannel.RC -> parsed.stage >= 1
             ReleaseChannel.SNAPSHOT -> true
         }
+    }
+
+    // Production releases carry an explicit Android build number. An opt-in
+    // snapshot can follow stable on the same patch. Never offer a lower code.
+    internal fun advances(tag: String, body: String, channel: ReleaseChannel,
+                          current: String, installedCode: Int): Boolean {
+        val code = Regex("(?m)^(?:- )?code=([0-9]+)[ \t]*\r?$").find(body)
+            ?.groupValues?.get(1)?.toIntOrNull()
+        if (code != null && code <= installedCode) return false
+        if (compareVersions(tag, current) > 0) return true
+        return channel == ReleaseChannel.SNAPSHOT && code != null &&
+            parseVersion(tag)?.stage == 0 && parseVersion(current)?.stage != 0 &&
+            parseVersion(tag)?.numbers == parseVersion(current)?.numbers
     }
 
     /** Numeric SemVer ordering with Snapshot < RC < Stable. */

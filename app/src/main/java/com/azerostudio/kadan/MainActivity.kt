@@ -72,6 +72,11 @@ import com.azerostudio.kadan.ui.theme.KadanTheme
  * the app was already running (launchMode=singleTop).
  */
 class MainActivity : ComponentActivity() {
+    override fun onUserInteraction() {
+        super.onUserInteraction()
+        com.azerostudio.kadan.community.Telemetry.used(this)
+    }
+
 
     private var exactAlarmGranted by mutableStateOf(true)
     private var permissionRefresh by mutableIntStateOf(0)
