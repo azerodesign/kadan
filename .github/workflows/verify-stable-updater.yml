@@ -1,0 +1,68 @@
+name: Kadan stable updater acceptance
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify stable release metadata and APK bytes
+        run: |
+          python3 - <<'PY'
+          import hashlib, json, urllib.request
+
+          api = "https://api.github.com/repos/azerodesign/kadan"
+          req = urllib.request.Request(api + "/releases/latest", headers={"Accept": "application/vnd.github+json"})
+          latest = json.load(urllib.request.urlopen(req))
+          assert latest["tag_name"] == "v3.2.3", latest["tag_name"]
+          assert latest["draft"] is False and latest["prerelease"] is False
+          release_req = urllib.request.Request(api + "/releases/tags/v3.2.3", headers={"Accept": "application/vnd.github+json"})
+          release = json.load(urllib.request.urlopen(release_req))
+          apk = next(a for a in release["assets"] if a["name"] == "Kadan-v3.2.3.apk")
+          assert apk["size"] == 4767530, apk["size"]
+          expected = "67cdc813fd33f6d6e88cbc757535778b8c5bf58f2fee644c100bef242b23331c"
+          assert apk.get("digest") in (None, "sha256:" + expected), apk.get("digest")
+          with urllib.request.urlopen(apk["browser_download_url"]) as response:
+              data = response.read()
+          actual = hashlib.sha256(data).hexdigest()
+          assert actual == expected, actual
+          print(f"Latest stable={latest['tag_name']}; name={apk['name']}; size={len(data)}; sha256={actual}")
+          PY
+      - name: Download official v3.2.2 baseline
+        run: |
+          curl --fail --silent --show-error --location --retry 3 \
+            'https://github.com/azerodesign/kadan/releases/download/v3.2.2/Kadan-v3.2.2.apk' \
+            -o baseline-v3.2.2.apk
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' |
+            sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Detect, download, verify, and install through v3.2.2 updater
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: Nexus 6
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          disable-animations: true
+          script: python3 .github/scripts/stable-updater-smoke.py baseline-v3.2.2.apk
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: stable-updater-acceptance-evidence
+          path: stable-updater-evidence/
+          if-no-files-found: warn
+      - name: Attach updater screenshots to stable release
+        if: success()
+        env:
+          GH_TOKEN: ${{ secrets.KADAN_RELEASE_TOKEN }}
+        run: gh release upload v3.2.3 stable-updater-evidence/*.png --clobber
