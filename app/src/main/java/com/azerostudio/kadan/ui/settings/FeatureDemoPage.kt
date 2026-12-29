@@ -436,6 +436,7 @@ internal fun FeatureDemoPage(onBack: () -> Unit, reduceMotion: Boolean) {
 
 /** Local preview only. No task repository or streak preferences are read or written. */
 @Composable
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 internal fun StreakDemoCard(reduceMotion: Boolean) {
     var streakResult by remember { mutableStateOf("Belum diuji") }
     var playStreak by remember { mutableStateOf(false) }
