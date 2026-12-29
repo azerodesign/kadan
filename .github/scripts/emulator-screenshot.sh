@@ -80,6 +80,8 @@ if grep -qi "$PKG" /tmp/windows.txt; then
 else
   echo "GAGAL: $PKG tidak ditemukan di dumpsys window"
   adb logcat -d -t 200 > emulator-screenshots/logcat.txt || true
+  echo "== Android runtime errors =="
+  adb logcat -d -t 500 -s AndroidRuntime:E System.err:E || true
   exit 1
 fi
 ls -lh emulator-screenshots/
