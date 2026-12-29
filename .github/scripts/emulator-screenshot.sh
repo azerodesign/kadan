@@ -14,7 +14,7 @@ echo "== install =="
 adb install -r "$APK" || exit 1
 
 echo "== launch =="
-adb shell am start -n "$PKG/.MainActivity" || exit 1
+adb shell am start -W -n "$PKG/.MainActivity" || exit 1
 APP_PID="$(adb shell pidof "$PKG" | tr -d '\r')"
 echo "launch PID: ${APP_PID:-none}"
 sleep 8
@@ -88,6 +88,7 @@ else
   adb logcat -d -t 500 | tail -n 160 || true
   echo "== activity state =="
   adb shell dumpsys activity activities | tail -n 100 || true
+  adb shell dumpsys package "$PKG" | grep -E 'versionName=|versionCode=|stopped=|enabled=' | head -n 20 || true
   echo "== package process =="
   adb shell pidof "$PKG" || true
   exit 1
