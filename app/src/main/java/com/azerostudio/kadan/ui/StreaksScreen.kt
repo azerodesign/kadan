@@ -154,7 +154,7 @@ internal fun StreaksScreen(
             Surface(
                 shape = RoundedCornerShape(24.dp),
                 color = MaterialTheme.colorScheme.surfaceContainerLow,
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth().guide("fire")
             ) {
                 BoxWithConstraints(Modifier.fillMaxWidth().padding(16.dp)) {
                     val stacked = maxWidth < 148.dp + 156.dp * LocalDensity.current.fontScale
@@ -271,9 +271,10 @@ internal fun StreaksScreen(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
                             "Aktivitas",
+                            color = MaterialTheme.colorScheme.onSurface,
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.ExtraBold,
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier.weight(1f).guide("heat")
                         )
                         listOf(false to "12 minggu", true to "Setahun").forEach { (value, label) ->
                             Surface(

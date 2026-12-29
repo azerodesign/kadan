@@ -38,14 +38,14 @@ private val welcomePages = listOf(
 
 @Composable
 internal fun EmberWelcome(
-    setup: SharedPreferences, theme: ThemeMode, reduceMotion: Boolean,
+    setup: SharedPreferences?, theme: ThemeMode, reduceMotion: Boolean,
     onTheme: (ThemeMode) -> Unit, onMotion: (Boolean) -> Unit, onFinish: (String?) -> Unit
 ) {
-    var step by remember { mutableIntStateOf(setup.getInt("welcome_step", 0).coerceIn(0, welcomePages.lastIndex)) }
-    var goal by remember { mutableStateOf(setup.getString("welcome_goal", "Tugas") ?: "Tugas") }
+    var step by remember { mutableIntStateOf((setup?.getInt("welcome_step", 0) ?: 0).coerceIn(0, welcomePages.lastIndex)) }
+    var goal by remember { mutableStateOf(setup?.getString("welcome_goal", "Tugas") ?: "Tugas") }
     fun move(to: Int) {
         step = to.coerceIn(welcomePages.indices)
-        setup.edit().putInt("welcome_step", step).apply()
+        setup?.edit()?.putInt("welcome_step", step)?.apply()
     }
     BackHandler(step > 0) { move(step - 1) }
     val compact = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp < 700
@@ -94,7 +94,7 @@ internal fun EmberWelcome(
                 if (page == 5) {
                     WelcomeChoices("Mulai dengan", listOf("Tugas", "Fokus", "Knote"), goal) {
                         goal = it
-                        setup.edit().putString("welcome_goal", it).apply()
+                        setup?.edit()?.putString("welcome_goal", it)?.apply()
                     }
                     val names = listOf("Sistem", "Terang", "Gelap")
                     WelcomeChoices("Tema", names, names[theme.ordinal]) { onTheme(ThemeMode.entries[names.indexOf(it)]) }

@@ -12,6 +12,16 @@ import org.robolectric.RobolectricTestRunner
 
 @RunWith(RobolectricTestRunner::class)
 class UpdateCheckerVersionTest {
+    @Test fun snapshotTenFollowsNineOnlyOnSnapshotChannel() {
+        val tag = "3.2.3-snapshot.10"
+        for (channel in ReleaseChannel.entries) {
+            val accepted = UpdateChecker.eligible(tag, true, channel)
+            org.junit.Assert.assertEquals(channel == ReleaseChannel.SNAPSHOT, accepted)
+        }
+        assertTrue(UpdateChecker.advances(tag, "- code=84", ReleaseChannel.SNAPSHOT, "3.2.3-snapshot.9", 83))
+        assertFalse(UpdateChecker.advances(tag, "- code=84", ReleaseChannel.SNAPSHOT, tag, 84))
+    }
+
     @Test fun snapshotNineEligibilityAndCodePrecedence() {
         val tag = "3.2.3-snapshot.9"
         val prior = "3.2.3-snapshot.8"

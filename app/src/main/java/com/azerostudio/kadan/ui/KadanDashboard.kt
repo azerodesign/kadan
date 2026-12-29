@@ -165,6 +165,7 @@ internal fun KadanDashboard(
     knoteContent: @Composable () -> Unit = {},
     sessionContent: @Composable () -> Unit = {},
     onOpenStreaks: () -> Unit = {},
+    firstSteps: @Composable () -> Unit = {},
     knoteEditorOpen: Boolean = false
 ) {
     val colors = if (darkTheme) DarkDashboardColors else LightDashboardColors
@@ -252,14 +253,14 @@ internal fun KadanDashboard(
                                         // streak-card besar dibuang —
                                         // tidak ada info berulang.
                                         item {
-                                            DailyOverview(
+                                            Box(Modifier.guide("overview")) { DailyOverview(
                                                 today = today,
                                                 completed = todayTasks.count { it.isDone },
                                                 total = todayTasks.size,
                                                 allTasks = allTasks,
                                                 onOpenStreaks = onOpenStreaks,
                                                 reduceMotion = reduceMotion
-                                            )
+                                            ) }
                                         }
                                         if (nextTask != null) item {
                                             ReminderCard(
@@ -277,6 +278,7 @@ internal fun KadanDashboard(
                                                 }
                                             }
                                         }
+                                        item { firstSteps() }
                                         listOf(
                                             "Terlambat" to agenda.late,
                                             "Hari ini" to agenda.remainingToday,
@@ -290,7 +292,7 @@ internal fun KadanDashboard(
                                     DashboardPage.Tasks -> Unit
                                     DashboardPage.Calendar -> {
                                         item {
-                                            TextButton(onClick = onChooseDate) {
+                                            TextButton(onClick = onChooseDate, modifier = Modifier.guide("date")) {
                                                 DashboardText(
                                                     calendarDate.format(DashboardDate), 16,
                                                     FontWeight.Bold, colors.accent
@@ -313,7 +315,7 @@ internal fun KadanDashboard(
                                         )
                                     }
                                     item {
-                                        androidx.compose.material3.TextButton(onClick = { priorityFirst = !priorityFirst }) {
+                                        androidx.compose.material3.TextButton(onClick = { priorityFirst = !priorityFirst }, modifier = if (currentPage == DashboardPage.Tasks) Modifier.guide("order") else Modifier) {
                                             DashboardText(if (priorityFirst) "Urutan • Prioritas" else "Urutan • Tanggal dan waktu", 13, FontWeight.Bold)
                                         }
                                     }
@@ -425,7 +427,7 @@ internal fun KadanDashboard(
             if (!knoteEditorOpen && pagerState.currentPage <= DashboardPage.Calendar.ordinal) {
                 androidx.compose.material3.FloatingActionButton(
                     onClick = onAddTask,
-                    modifier = Modifier.align(Alignment.BottomEnd).padding(end = 20.dp, bottom = 86.dp),
+                    modifier = Modifier.align(Alignment.BottomEnd).padding(end = 20.dp, bottom = 86.dp).guide("add"),
                     containerColor = DashboardOcean, contentColor = DashboardNavInk
                 ) {
                     DashboardIcon(KadanIcons.Plus.solid, DashboardNavInk, "Tambah tugas", Modifier.size(24.dp))
@@ -1058,7 +1060,7 @@ private fun DashboardNavigation(
     Box(Modifier.fillMaxWidth().padding(bottom = 6.dp)) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 4.dp)
-                .shadow(12.dp, CircleShape)
+                .guide("nav").shadow(12.dp, CircleShape)
                 .clip(CircleShape)
                 .background(DashboardNav)
                 .heightIn(min = 56.dp)

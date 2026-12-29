@@ -64,6 +64,8 @@ import com.azerostudio.kadan.R
 import com.azerostudio.kadan.focus.FocusSessions
 import com.azerostudio.kadan.focus.isFocusAccessibilityEnabled
 import com.azerostudio.kadan.notifications.AlarmActivity
+import com.azerostudio.kadan.ui.guide
+import com.azerostudio.kadan.ui.Tour
 import com.azerostudio.kadan.notifications.DynamicIslandService
 import com.azerostudio.kadan.notifications.NotificationHelper
 import com.azerostudio.kadan.notifications.ReminderScheduler
@@ -514,7 +516,13 @@ private fun DemoCard(
         color = MaterialTheme.colorScheme.surfaceContainerLow
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            val anchor = when (title) {
+                "Dynamic Island" -> Modifier.guide("island", Tour.Island)
+                "Widget preview" -> Modifier.guide("widget", Tour.Widget)
+                "Alarm" -> Modifier.guide("alarm", Tour.Access)
+                else -> Modifier
+            }
+            Text(title, modifier = anchor, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             Text(description, style = MaterialTheme.typography.bodyMedium)
             Text(permission, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
             Text("Status: $result", style = MaterialTheme.typography.bodySmall,

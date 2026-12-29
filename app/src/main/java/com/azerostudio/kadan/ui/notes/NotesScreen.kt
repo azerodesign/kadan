@@ -1,5 +1,7 @@
 package com.azerostudio.kadan.ui.notes
 
+import com.azerostudio.kadan.ui.guide
+import com.azerostudio.kadan.ui.Tour
 import android.app.DatePickerDialog
 import android.app.TimePickerDialog
 import android.content.Context
@@ -1050,7 +1052,7 @@ private fun NotesList(
         ) {
             item(span = StaggeredGridItemSpan.FullLine) {
                 AnimatedVisibility(visible = entered, enter = HeroEnterTransition) {
-                    Column {
+                    Column(Modifier.guide("notes")) {
                         KnoteHeroHeader(
                             noteCount = if (filter == KnoteFilter.All && query.isBlank()) active.size else visibleCount,
                             searching = searching,
@@ -1343,7 +1345,7 @@ private fun NotesList(
         var newMenu by remember { mutableStateOf(false) }
         Box(Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 16.dp)) {
             FloatingActionButton(
-                onClick = { newMenu = true }, modifier = Modifier.size(52.dp),
+                onClick = { newMenu = true }, modifier = Modifier.size(52.dp).guide("newNote"),
                 containerColor = MaterialTheme.colorScheme.primary,
                 contentColor = MaterialTheme.colorScheme.onPrimary,
                 shape = RoundedCornerShape(16.dp)
@@ -3470,7 +3472,7 @@ private fun MarkdownToolbar(
         Triple("Kutipan", ToolbarAction.QUOTE, null)
     )
     Row(
-        Modifier.fillMaxWidth().height(48.dp)
+        Modifier.fillMaxWidth().height(48.dp).guide("format", Tour.Editor)
             .background(MaterialTheme.colorScheme.surfaceContainerLow, RoundedCornerShape(12.dp))
             .horizontalScroll(rememberScrollState()),
         verticalAlignment = Alignment.CenterVertically
@@ -3488,7 +3490,7 @@ private fun MarkdownToolbar(
                 }, fontWeight = FontWeight.Bold, maxLines = 1)
             }
         }
-        IconButton(onClick = onAttachImage) {
+        IconButton(onClick = onAttachImage, modifier = Modifier.guide("image")) {
             Icon(painterResource(KadanIcons.Image.solid), "Gambar", Modifier.size(19.dp))
         }
         IconButton(onClick = onCamera) {

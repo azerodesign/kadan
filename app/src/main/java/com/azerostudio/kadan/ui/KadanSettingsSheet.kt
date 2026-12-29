@@ -111,6 +111,7 @@ internal fun KadanSettingsSheet(
     onOpenAbout: () -> Unit = {},
     onOpenLicense: () -> Unit = {},
     onOpenCommunity: () -> Unit = {},
+    onOpenGuide: () -> Unit = {},
     onOpenFeatureDemo: () -> Unit = {},
     onOpenUpdates: () -> Unit = {},
     onDismiss: () -> Unit,
@@ -237,6 +238,12 @@ internal fun KadanSettingsSheet(
 
             SettingsEntrance(3, reduceMotion) {
                 SettingsGroup {
+                    SettingsNavRow(
+                        icon = KadanIcons.Note.solid,
+                        title = "Panduan Kadan",
+                        subtitle = "Pelajari fitur dan ulangi tur awal",
+                        onClick = onOpenGuide
+                    )
                     SettingsNavRow(
                         icon = KadanIcons.Bell.solid,
                         title = "Pusat uji fitur",

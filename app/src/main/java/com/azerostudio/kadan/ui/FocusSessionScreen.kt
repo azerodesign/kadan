@@ -523,7 +523,7 @@ fun FocusSessionScreen(
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            modifier = Modifier.padding(bottom = 10.dp)
+                            modifier = Modifier.guide("lock").padding(bottom = 10.dp)
                         ) {
                             LockIcon(
                                 modifier = Modifier.size(16.dp),
@@ -661,7 +661,7 @@ fun FocusSessionScreen(
                             Box(
                                 modifier = Modifier
                                     .weight(1f)
-                                    .height(56.dp)
+                                    .height(56.dp).guide("timer")
                                     .graphicsLayer {
                                         val value = startScale.value
                                         scaleX = value

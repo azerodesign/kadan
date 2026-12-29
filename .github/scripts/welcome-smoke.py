@@ -11,7 +11,7 @@ ci.REPORT.mkdir(exist_ok=True)
 
 def restart():
     ci.shell("am", "force-stop", ci.PACKAGE)
-    ci.launch()
+    (ci.REPORT / "startup.txt").write_text(ci.shell("am", "start", "-W", "-n", ci.ACTIVITY))
 
 def check(apk, mode):
     ci.adb("root")
@@ -21,7 +21,7 @@ def check(apk, mode):
     ci.shell("cmd", "uimode", "night", "yes")
     assert ci.PACKAGE not in ci.shell("pm", "list", "packages", ci.PACKAGE)
     ci.adb("install", apk)
-    ci.launch()
+    (ci.REPORT / "startup.txt").write_text(ci.shell("am", "start", "-W", "-n", ci.ACTIVITY))
     titles = ["Welcome to Kadan", "Organize your day", "Stay focused",
               "Capture your thoughts", "Build your consistency", "Make Kadan yours"]
     for index, title in enumerate(titles):
@@ -64,10 +64,41 @@ def check(apk, mode):
         else:
             ci.find("Lanjut", tap=True)
     ci.find("Belum ada tugas", exact=True)
+    ci.find("Lewati", exact=True)
+    ci.screenshot("tour-home")
+    ci.find("Lewati", tap=True, exact=True)
+    ci.find("Langkah awal", tap=True, scroll=True)
+    ci.find("Buat tugas pertama", scroll=True)
+    ci.screenshot("checklist")
     ci.screenshot("home")
     restart()
     ci.find("Belum ada tugas", exact=True)
     ci.screenshot("home-restart")
+    assert not ci.maybe_find("Lewati", timeout=4)
+    (ci.REPORT / "memory.txt").write_text(ci.shell("dumpsys", "meminfo", ci.PACKAGE))
+    ci.find("Pengaturan", tap=True)
+    ci.find("Panduan Kadan", tap=True, scroll=True)
+    ci.find("Ulangi Onboarding", exact=True)
+    ci.screenshot("guide-center")
+    original = ci.shell("cat", f"{ci.DATA}/shared_prefs/kadan_access_setup.xml")
+    ci.find("Ulangi Onboarding", tap=True)
+    ci.find(titles[0], exact=True)
+    for i in range(5):
+        ci.find("Lanjut", tap=True)
+        ci.find(titles[i+1], exact=True)
+    ci.find("Gelap", tap=True, scroll=True)
+    ci.find("Mulai pakai Kadan", tap=True)
+    ci.find("Ulangi Onboarding", exact=True)
+    assert ci.shell("cat", f"{ci.DATA}/shared_prefs/kadan_access_setup.xml") == original
+    ci.find("Ulangi Tutorial", tap=True)
+    ci.find("Lanjut", tap=True)
+    ci.find("2 / 2")
+    ci.find("Kembali", tap=True, exact=True)
+    ci.find("1 / 2")
+    ci.find("Lanjut", tap=True)
+    ci.find("Selesai", tap=True, exact=True)
+    time.sleep(1)
+    assert 'name="Home">done' in ci.shell("cat", f"{ci.DATA}/shared_prefs/kadan_tutorials.xml")
     prefs = ci.shell("cat", f"{ci.DATA}/shared_prefs/kadan_access_setup.xml")
     assert 'name="complete" value="true"' in prefs and 'welcome_step' not in prefs
     ci.shell("am", "force-stop", ci.PACKAGE)

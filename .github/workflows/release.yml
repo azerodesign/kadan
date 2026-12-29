@@ -12,7 +12,7 @@ name: Kadan signed release
 
 on:
   push:
-    tags: ['v*', '!v3.2.3-snapshot.8', '!v3.2.3-snapshot.9']
+    tags: ['v*', '!v3.2.3-snapshot.8', '!v3.2.3-snapshot.9', '!v3.2.3-snapshot.10']
   workflow_dispatch:
     inputs:
       version_name:
@@ -91,7 +91,9 @@ jobs:
             # re-published snapshot.1 (73) still exceeds the old 72.
             base=73
             snap=$(sed -n 's/.*snapshot\.\([0-9]\+\).*/\1/p' <<< "$name")
-            if [[ "$name" == "3.2.3-snapshot.9" ]]; then
+            if [[ "$name" == "3.2.3-snapshot.10" ]]; then
+              code=84
+            elif [[ "$name" == "3.2.3-snapshot.9" ]]; then
               code=83
             elif [[ "$name" == "3.2.3-snapshot.8" ]]; then
               code=82
@@ -282,6 +284,8 @@ jobs:
             asset: Kadan-v3.2.1.apk
           - baseline: v3.2.2
             asset: Kadan-v3.2.2.apk
+          - baseline: v3.2.3-snapshot.9
+            asset: Kadan-v3.2.3-snapshot.9.apk
           - baseline: v3.2.3-snapshot.8
             asset: Kadan-v3.2.3-snapshot.8.apk
           - baseline: v3.2.3-snapshot.7

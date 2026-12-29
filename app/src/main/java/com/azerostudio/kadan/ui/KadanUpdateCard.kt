@@ -49,13 +49,13 @@ internal fun KadanUpdateCard(onDismiss: () -> Unit) {
         title = { Text("Kadan v${BuildConfig.VERSION_NAME}", fontWeight = FontWeight.ExtraBold) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Ember Refinement III", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                UpdateRow(KadanIcons.Note.solid, "Knote lebih lapang",
-                    "Cari dari header. Filter, urutan, dan tampilan kini ada di satu menu.")
-                UpdateRow(KadanIcons.Flame.solid, "Api streak lebih besar",
-                    "Lihat tiap tingkatan di Pusat Uji Fitur tanpa mengubah streak.")
-                UpdateRow(KadanIcons.Home.solid, "Navigasi lebih jelas",
-                    "Lingkaran menandai tab aktif. Geser layar untuk berpindah halaman.")
+                Text("Panduan Kadan", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                UpdateRow(KadanIcons.Home.solid, "Langkah awal",
+                    "Lihat progres tugas, pengingat, fokus, dan catatan di Home.")
+                UpdateRow(KadanIcons.Tasks.solid, "Tur interaktif",
+                    "Pelajari kontrol saat membuka fitur. Lewati kapan saja.")
+                UpdateRow(KadanIcons.Note.solid, "Belajar kembali",
+                    "Buka Panduan Kadan di Pengaturan untuk mengulang tur tanpa mengubah preferensi.")
             }
         },
         confirmButton = {

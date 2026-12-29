@@ -163,9 +163,12 @@ def main(baseline, candidate):
     shell("wm", "density", "360")
     adb("install", str(baseline))
     baseline_version = re.search(r"\bversionCode=(\d+)", shell("dumpsys", "package", PACKAGE))
-    assert baseline_version and baseline_version[1] in ("63", "64", "68", "69", "70", "71", "72", "79", "80", "81", "82")
+    assert baseline_version and baseline_version[1] in ("63", "64", "68", "69", "70", "71", "72", "79", "80", "81", "82", "83")
     launch()
-    maybe_find("Nanti saja", tap=True, timeout=24)
+    if baseline_version[1] == "83":
+        find("Lewati", tap=True)
+    else:
+        maybe_find("Nanti saja", tap=True, timeout=24)
     # Historical installs vary: some show a second access-setup page after
     # the welcome prompt, while others go straight to Home. Handle both.
     maybe_find("Mulai pakai Kadan", tap=True, timeout=8)
@@ -183,6 +186,12 @@ def main(baseline, candidate):
         folder = Path(directory)
         fixture = copy_database(folder / "before")
         seed(fixture)
+        if baseline_version[1] == "83":
+            with closing(sqlite3.connect(fixture)) as db, db:
+                db.execute("UPDATE notes SET attachments='fixture.png:half' WHERE title='Ember fixture note'")
+            image = f"{DATA}/files/knote_images/fixture.png"
+            shell(f"mkdir -p {DATA}/files/knote_images && screencap -p > {image}")
+            digest = shell("sha256sum", image)
         expected = snapshot(fixture)
         assert expected["schema"] in (7, 8), expected["schema"]
         adb("push", str(fixture), "/data/local/tmp/kadan-ember-fixture.db")
@@ -205,6 +214,8 @@ def main(baseline, candidate):
             assert original_pref == adb("exec-out", "cat", preference)
         else:
             assert shell(f"if test -f {preference}; then echo yes; fi") != "yes"
+        if baseline_version[1] == "83":
+            assert shell("sha256sum", image) == digest
         after = snapshot(copy_database(folder / "after"))
         # v3.2.2: Room 7 -> 8 menambah notes.attachments default ''.
         # Semua baris lama harus utuh persis selain kolom baru itu.
@@ -225,10 +236,24 @@ def main(baseline, candidate):
     if maybe_find("Mulai pakai Kadan", tap=True, timeout=24):
         time.sleep(2)
         maybe_find("Mulai pakai Kadan", tap=True, timeout=5)
+    def guide(name):
+        find("Lewati", exact=True)
+        if baseline_version[1] == "83":
+            screenshot("guide-" + name)
+            find("Lanjut", tap=True, exact=True)
+            find("2 / 2", exact=True)
+            time.sleep(1)
+            screenshot("guide-" + name + "-2")
+            find("Selesai", tap=True, exact=True)
+        else:
+            find("Lewati", tap=True, exact=True)
+        time.sleep(1)
+    guide("home")
     find(TITLE)
     screenshot("home-dark")
     # Halaman Streaks dari indikator Home.
     find("hari", tap=True)
+    guide("streak")
     find("Streaks", exact=True)
     find("Aktivitas", exact=True)
     find("Milestone", exact=True)
@@ -244,15 +269,16 @@ def main(baseline, candidate):
     def swipe_right():
         shell("input", "swipe", "130", "1000", "950", "1000", "500")
         time.sleep(2)
-    swipe_left(); find("Daftar tugas", exact=True); screenshot("swipe-tasks")
-    swipe_left(); find("Tugas terjadwal", exact=True); screenshot("swipe-calendar")
-    swipe_left(); find("Harian hari ini"); screenshot("swipe-knote")
-    if baseline_version[1] in ("81", "82"):
+    swipe_left(); guide("tasks"); find("Daftar tugas", exact=True); screenshot("swipe-tasks")
+    swipe_left(); guide("calendar"); find("Tugas terjadwal", exact=True); screenshot("swipe-calendar")
+    swipe_left(); guide("knote"); find("Harian hari ini"); screenshot("swipe-knote")
+    if baseline_version[1] in ("81", "82", "83"):
         shell("settings", "put", "secure", "show_ime_with_hard_keyboard", "1")
         find("Ember fixture note", tap=True, scroll=True)
         find("Mode Tulis", tap=True)
         find("Tebal", exact=True)
         time.sleep(2)
+        guide("editor")
         def check_editor(stage):
             find("Tebal", exact=True)
             tree = ET.fromstring(adb("exec-out", "cat", "/sdcard/kadan-ci.xml"))
@@ -267,7 +293,7 @@ def main(baseline, candidate):
         assert "mInputShown=true" not in shell("dumpsys", "input_method")
         find("Kembali", tap=True, exact=True)
         find("Harian hari ini")
-    swipe_left(); screenshot("swipe-session")
+    swipe_left(); guide("focus"); screenshot("swipe-session")
     swipe_right(); find("Harian hari ini")
     swipe_right(); find("Tugas terjadwal", exact=True)
     swipe_right(); find("Daftar tugas", exact=True)
@@ -277,6 +303,7 @@ def main(baseline, candidate):
     find("Pengaturan", tap=True)
     find("Pusat uji fitur", tap=True, scroll=True)
     find("Pusat uji fitur", exact=True)
+    guide("access")
     screenshot("feature-demo-dark")
     missing = {
         "Alarm", "Notification", "Dynamic Island", "Fullscreen Reminder",
@@ -293,6 +320,8 @@ def main(baseline, candidate):
             time.sleep(1)
             continue
         visible = {n.get(attr) for n in tree.iter("node") for attr in ("text", "content-desc")}
+        if "Lewati" in visible:
+            guide("widget" if "Widget preview" in visible else "island")
         for title in ("Streak animation", "Splash Screen", "Widget preview"):
             if title in missing and title in visible:
                 screenshot("demo-" + title.split()[0].lower())
@@ -309,6 +338,13 @@ def main(baseline, candidate):
     if missing:
         screenshot("missing-demo")
         raise AssertionError(f"Missing demo headings: {sorted(missing)}")
+    if baseline_version[1] == "83":
+        if maybe_find("Lewati", timeout=3):
+            guide("widget")
+        states = shell("cat", f"{DATA}/shared_prefs/kadan_tutorials.xml")
+        for name in ("Home","Tasks","Calendar","Focus","Knote","Editor","Streak","Widget","Island","Access"):
+            assert f'name="{name}">done' in states, states
+    maybe_find("Lewati", tap=True, timeout=3)
     shell("input", "keyevent", "4")
     time.sleep(2)
     find("Pengaturan", tap=True)

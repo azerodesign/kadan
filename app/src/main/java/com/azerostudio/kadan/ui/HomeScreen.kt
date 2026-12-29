@@ -267,6 +267,37 @@ fun HomeScreen(
         }
     }
 
+    val tutor = remember { Tutor(context.getSharedPreferences("kadan_tutorials", 0)) }
+    val actions = rememberFirstActions(tasks, notes.isNotEmpty(), session?.isDemo == false)
+    var guide by rememberSaveable { mutableStateOf(false) }
+    var welcome by rememberSaveable { mutableStateOf(false) }
+    var replay by remember { mutableStateOf<Tour?>(null) }
+    val paused = guide || welcome || showReleaseNotes || showSettings || showCalendar || showChat ||
+        showAbout || showFocusSettings || showDeviceInfo || showDataStructure || showUpdatePage ||
+        showCommunity || showLicense || showDurationDialog || savedReminder != null || captureRequest != null
+    val route = when {
+        paused || showFeatureDemo -> null
+        showStreaks -> Tour.Streak
+        focusVisible -> Tour.Focus
+        page == DashboardPage.Knote && knoteEditorOpen -> null
+        else -> when (page) {
+            DashboardPage.Home -> Tour.Home
+            DashboardPage.Tasks -> Tour.Tasks
+            DashboardPage.Calendar -> Tour.Calendar
+            DashboardPage.Knote -> Tour.Knote
+            DashboardPage.Session -> Tour.Focus
+        }
+    }
+    LaunchedEffect(route, paused, showFeatureDemo, knoteEditorOpen) {
+        tutor.dismiss()
+        tutor.demoVisible = !paused && (showFeatureDemo || knoteEditorOpen)
+        if (!paused) {
+            delay(380)
+            tutor.open(replay ?: route, replay != null)
+            replay = null
+        }
+    }
+    androidx.compose.runtime.CompositionLocalProvider(LocalTutor provides tutor) {
     Box(Modifier.fillMaxSize()) {
         AnimatedContent(
             targetState = focusVisible,
@@ -372,6 +403,16 @@ fun HomeScreen(
                     onOpenStreaks = { showStreaks = true },
                     // Editor Knote terbuka: swipe pager mati supaya
                     // gesture tidak mengganggu menulis/seleksi teks.
+                    firstSteps = {
+                        FirstSteps(actions) { action ->
+                            when (action) {
+                                0, 1 -> viewModel.openCapture()
+                                2 -> page = DashboardPage.Tasks
+                                3 -> page = DashboardPage.Session
+                                4 -> page = DashboardPage.Knote
+                            }
+                        }
+                    },
                     knoteEditorOpen = page == DashboardPage.Knote && knoteEditorOpen,
                     knoteContent = {
                         NotesScreen(
@@ -499,6 +540,7 @@ fun HomeScreen(
                 showSettings = false
                 showAbout = true
             },
+            onOpenGuide = { showSettings = false; guide = true },
             onOpenFeatureDemo = {
                 showSettings = false
                 showFeatureDemo = true
@@ -755,5 +797,38 @@ fun HomeScreen(
 
     if (showReleaseNotes) {
         KadanUpdateCard(onDismiss = onDismissReleaseNotes)
+    }
+    if (!paused) Spotlight(tutor, reduceMotion)
+    if (guide && !welcome) GuideCenter(tutor, { guide = false }, { welcome = true }) { selection ->
+        guide = false
+        replay = selection
+        when (selection) {
+            Tour.Home -> page = DashboardPage.Home
+            Tour.Tasks -> page = DashboardPage.Tasks
+            Tour.Calendar -> page = DashboardPage.Calendar
+            Tour.Focus -> page = DashboardPage.Session
+            Tour.Knote -> page = DashboardPage.Knote
+            Tour.Editor -> {
+                tutor.prefs.edit().remove(Tour.Editor.name).apply()
+                replay = Tour.Knote
+                page = DashboardPage.Knote
+                scope.launch { snackbar.showSnackbar("Buka catatan lalu pilih Mode Tulis untuk panduan editor.") }
+            }
+            Tour.Streak -> showStreaks = true
+            Tour.Widget, Tour.Island, Tour.Access -> showFeatureDemo = true
+        }
+    }
+    if (welcome) {
+        var preview by remember { mutableStateOf(themeMode) }
+        var motion by remember { mutableStateOf(reduceMotion) }
+        BackHandler { welcome = false }
+        com.azerostudio.kadan.ui.theme.KadanTheme(when (preview) {
+            ThemeMode.SYSTEM -> androidx.compose.foundation.isSystemInDarkTheme()
+            ThemeMode.DARK -> true
+            ThemeMode.LIGHT -> false
+        }) {
+            EmberWelcome(null, preview, motion, { preview = it }, { motion = it }) { welcome = false }
+        }
+    }
     }
 }
