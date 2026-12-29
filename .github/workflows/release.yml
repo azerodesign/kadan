@@ -443,12 +443,16 @@ jobs:
           feed_prerelease="$(jq -r 'if has("prerelease") then (.prerelease | tostring) else "missing" end' <<< "$latest")"
           echo "Feed latest tag=$feed_tag expected=$tag draft=$feed_draft prerelease=$feed_prerelease"
           python3 -c 'import json,sys; r=json.load(sys.stdin); assert r.get("tag_name")==sys.argv[1] and r.get("draft") is False and r.get("prerelease") is False, "latest release is not the expected full stable release"' "$tag" <<< "$latest"
-          asset="$(jq -c --arg name "Kadan-${tag#v}.apk" '.assets[] | select(.name == $name)' <<< "$latest")"
+          # /releases/latest can briefly return cached metadata without its
+          # assets right after upload. Fetch the stable tag record directly
+          # for authoritative asset metadata while keeping latest as updater gate.
+          release_record="$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$tag")"
+          asset="$(jq -c --arg name "Kadan-${tag#v}.apk" '.assets[] | select(.name == $name)' <<< "$release_record")"
           test -n "$asset"
           asset_size="$(jq -r .size <<< "$asset")"
           echo "APK metadata size: expected=$expected_size published=$asset_size"
           test "$asset_size" = "$expected_size"
-          body_sha="$(jq -r '.body' <<< "$latest" | sed -n 's/.*sha256=\([a-f0-9]\{64\}\).*/\1/p' | head -n 1)"
+          body_sha="$(jq -r '.body' <<< "$release_record" | sed -n 's/.*sha256=\([a-f0-9]\{64\}\).*/\1/p' | head -n 1)"
           echo "APK metadata SHA-256: expected=$expected_sha published=$body_sha"
           test "$body_sha" = "$expected_sha"
           asset_digest="$(jq -r '.digest // empty' <<< "$asset")"
