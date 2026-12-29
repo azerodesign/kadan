@@ -39,6 +39,11 @@ This file records durable phase checkpoints on `main`. A phase is complete only 
 
 ## Release Candidate 1
 
-- Stabilization in progress on `main`. Target identity: `3.2.3-rc.1` / versionCode `79`.
-- Added a user-controlled background update check (enabled by default); opting out prevents scheduled network checks. Manual update checks remain available.
-- RC validation covers the existing Ember app and prior Snapshot data-preservation baselines. Physical-device/HyperOS validation is still outstanding.
+- Stabilization and publication complete on `main`. Identity: `3.2.3-rc.1` / versionCode `79`.
+- Source/tag target: `140e7451662b248d2e115a7088fab814ecf49142` / `v3.2.3-rc.1`.
+- Added a user-controlled background update check (enabled by default); opting out prevents scheduled network checks. Manual checks remain available.
+- CI run: https://github.com/azerodesign/kadan/actions/runs/52474691134 — candidate signing, all six upgrade/navigation/data-preservation emulator jobs, and publication passed.
+- APK: 4,767,526 bytes, SHA-256 `c945c8202b51b48a32f7c67751addf93d29b621645a35788747b27c079219127`; package `com.azerostudio.kadan`, versionCode `79`, production certificate SHA-256 `13c191350bfaa8f3dda238a327952a2552ceeca2c175374a323218bee6184c20`.
+- Pre-release: https://github.com/azerodesign/kadan/releases/tag/v3.2.3-rc.1
+- Direct APK: https://github.com/azerodesign/kadan/releases/download/v3.2.3-rc.1/Kadan-v3.2.3-rc.1.apk
+- Stable remains `v3.2.2`. Physical-device/HyperOS validation is still outstanding.
