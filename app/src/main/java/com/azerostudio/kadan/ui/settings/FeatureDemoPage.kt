@@ -418,9 +418,13 @@ internal fun FeatureDemoPage(onBack: () -> Unit, reduceMotion: Boolean) {
                         Uri.parse("package:" + context.packageName)))
                 },
                 extra = {
-                    Box(Modifier.fillMaxWidth().height(190.dp).background(com.azerostudio.kadan.ui.theme.EmberTokens.Background)) {
-                        KadanSplashVisual(enter = 1f, showBottomBrand = false, modifier = Modifier.fillMaxSize())
-                    }
+                    KadanSplashVisual(
+                        enter = 1f,
+                        showBottomBrand = false,
+                        modifier = Modifier.fillMaxWidth()
+                            .background(com.azerostudio.kadan.ui.theme.EmberTokens.Background)
+                            .padding(vertical = 16.dp)
+                    )
                 }
             )
             DemoCard(

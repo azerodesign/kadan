@@ -221,10 +221,10 @@ def main(baseline, candidate):
     prefs = shell("cmd", "uimode", "night", "yes")
     print(prefs)
     launch()
-    try:
-        find("Mulai pakai Kadan", tap=True)
-    except AssertionError:
-        pass
+    # The release dialog can appear before its first tap is accepted.
+    if maybe_find("Mulai pakai Kadan", tap=True, timeout=24):
+        time.sleep(2)
+        maybe_find("Mulai pakai Kadan", tap=True, timeout=5)
     find(TITLE)
     screenshot("home-dark")
     # Halaman Streaks dari indikator Home.
