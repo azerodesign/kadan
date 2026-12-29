@@ -660,6 +660,7 @@ internal fun NotesScreen(
     onUpdateNote: (Note) -> Unit,
     onDuplicateNote: (note: Note, newTitle: String, onCreated: (Long) -> Unit) -> Unit,
     onBack: () -> Unit,
+    editorTutorial: Boolean = false,
     startWithNewNote: Boolean = false,
     openNoteTitle: String? = null,
     isActivePage: Boolean = true,
@@ -684,6 +685,12 @@ internal fun NotesScreen(
         )
     }
 
+    // An untouched draft never calls onCreateNote. Existing editors stay intact.
+    LaunchedEffect(editorTutorial, isActivePage) {
+        if (editorTutorial && isActivePage && destination == NotesDestination.List) {
+            destination = NotesDestination.Editor(null, uniqueNewNoteTitle(notes), false)
+        }
+    }
     fun openNote(note: Note) {
         destination = NotesDestination.Editor(note.id, note.title, startInPreview = true)
     }
@@ -1031,6 +1038,8 @@ private fun NotesList(
     }
 
     val gridState = rememberLazyStaggeredGridState()
+    val anchor = com.azerostudio.kadan.ui.LocalTutor.current?.anchor
+    LaunchedEffect(anchor) { if (anchor == "notes") gridState.scrollToItem(0) }
     var controlsReady by remember { mutableStateOf(false) }
     LaunchedEffect(filter, sort, query, searching) {
         if (controlsReady) gridState.scrollToItem(0)

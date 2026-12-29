@@ -40,12 +40,7 @@ internal fun GuideCenter(tutor: Tutor, onBack: () -> Unit, replay: () -> Unit, s
                                 Text(hint.title, fontWeight = FontWeight.Bold)
                             }
                             Text(hint.text, style = MaterialTheme.typography.bodyMedium)
-                            Surface(shape = RoundedCornerShape(12.dp), color = colors.surfaceContainerHigh) {
-                                Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(painterResource(tour.icon), null, Modifier.size(18.dp), tint = colors.primary)
-                                    Text("  →  " + tour.steps.last().title, style = MaterialTheme.typography.labelLarge)
-                                }
-                            }
+                            GuidePreview(tour)
                             Button({ start(tour) }, Modifier.align(Alignment.End)) {
                                 Text(if (!reset && tutor.prefs.contains(tour.name)) "Ulangi Tutorial" else "Mulai tutorial")
                             }
@@ -131,6 +126,35 @@ internal fun FirstSteps(bits: Int, go: (Int) -> Unit) {
                     hidden = true
                     prefs.edit().putBoolean("hidden", true).apply()
                 }) { Text("Sembunyikan checklist") }
+            }
+        }
+    }
+}
+
+// Miniatures describe controls only. They never query the user's data.
+@Composable
+private fun GuidePreview(tour: Tour) {
+    val colors = MaterialTheme.colorScheme
+    val icons = when (tour) {
+        Tour.Home -> listOf(KadanIcons.Home, KadanIcons.Tasks, KadanIcons.Calendar, KadanIcons.Note, KadanIcons.Timer)
+        Tour.Tasks -> listOf(KadanIcons.Plus, KadanIcons.Calendar, KadanIcons.Bell, KadanIcons.Flag)
+        Tour.Calendar -> listOf(KadanIcons.Calendar, KadanIcons.Plus, KadanIcons.CalendarCheck)
+        Tour.Focus -> listOf(KadanIcons.Timer, KadanIcons.Play, KadanIcons.Pause, KadanIcons.CircleCheck)
+        Tour.Knote -> listOf(KadanIcons.Search, KadanIcons.Pin, KadanIcons.Edit)
+        Tour.Editor -> listOf(KadanIcons.Bold, KadanIcons.Italic, KadanIcons.ListUl, KadanIcons.Image, KadanIcons.Camera)
+        Tour.Streak -> listOf(KadanIcons.Flame, KadanIcons.Chart, KadanIcons.Snowflake)
+        Tour.Widget -> listOf(KadanIcons.Layers, KadanIcons.Tasks, KadanIcons.Timer, KadanIcons.Flame)
+        Tour.Island -> listOf(KadanIcons.Bell, KadanIcons.Timer, KadanIcons.Close)
+        Tour.Access -> listOf(KadanIcons.Settings, KadanIcons.Bell, KadanIcons.Check)
+    }
+    Surface(shape = RoundedCornerShape(24.dp), color = colors.surfaceContainerHigh) {
+        Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
+            icons.forEachIndexed { index, icon ->
+                Surface(shape = RoundedCornerShape(18.dp),
+                    color = if (index == 0) EmberTokens.Accent else colors.surfaceContainerHigh) {
+                    Icon(painterResource(icon.solid), null, Modifier.padding(9.dp).size(18.dp),
+                        tint = if (index == 0) EmberTokens.OnAccent else colors.onSurfaceVariant)
+                }
             }
         }
     }

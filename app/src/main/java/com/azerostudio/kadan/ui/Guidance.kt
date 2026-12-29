@@ -40,7 +40,7 @@ internal enum class Tour(val category: String, val icon: Int, vararg hints: Hint
     Calendar("Tugas dan Kalender", KadanIcons.Calendar.solid,
         Hint("date", "Kalender", "Ketuk tanggal untuk melihat tugas hari lain."),
         Hint("add", "Jadwalkan tugas", "Tombol + memakai tanggal yang sedang kamu lihat.")),
-    Focus("Fokus dan Produktivitas", KadanIcons.Bell.solid,
+    Focus("Fokus dan Produktivitas", KadanIcons.Timer.solid,
         Hint("timer", "Sesi fokus", "Ketuk mulai lalu pilih durasi. Kamu bisa fokus dengan atau tanpa tugas."),
         Hint("lock", "Blokir aplikasi", "Pilih aplikasi di Pengaturan → Sesi fokus. Izinkan aksesibilitas dan tampilan di atas aplikasi lain agar blokir bekerja.")),
     Knote("Knote", KadanIcons.Note.solid,
@@ -52,7 +52,7 @@ internal enum class Tour(val category: String, val icon: Int, vararg hints: Hint
     Streak("Streaks", KadanIcons.Flame.solid,
         Hint("fire", "Jaga nyala api", "Selesaikan tugas setiap hari untuk menaikkan streak. Freeze dapat melindungimu saat melewatkan hari."),
         Hint("heat", "Peta aktivitas", "Warna yang lebih kuat menandai lebih banyak tugas selesai. Pilih 12 minggu atau setahun.")),
-    Widget("Widgets dan Dynamic Island", KadanIcons.Home.solid,
+    Widget("Widgets dan Dynamic Island", KadanIcons.Layers.solid,
         Hint("widget", "Widget layar utama", "Pratinjau widget di sini. Tekan lama layar utama Android, pilih Widget lalu Kadan."),
         Hint("widget", "Pilih gaya", "Saat menambahkan widget, pilih Ember Glow atau Ember Pixel. Tekan lama widget untuk mengubah ukurannya.")),
     Island("Widgets dan Dynamic Island", KadanIcons.Bell.solid,
@@ -104,7 +104,7 @@ internal fun Modifier.guide(key: String, demo: Tour? = null): Modifier = compose
     LaunchedEffect(active, visible) {
         if (active) {
             delay(180)
-            requester.bringIntoView()
+            if (tutor.anchor == key) requester.bringIntoView()
         } else if (visible && watch) {
             delay(650)
             if (tutor.tour == null && tutor.demoVisible) tutor.open(demo)
@@ -156,7 +156,7 @@ internal fun Spotlight(tutor: Tutor, reduce: Boolean) {
             shape = RoundedCornerShape(22.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
             Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 14.dp, vertical = 8.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    if (tutor.index == 0) Image(painterResource(R.drawable.kadan_pose_waving), null, Modifier.size(46.dp))
+                    if (tutor.index == 0) Image(painterResource(R.drawable.kadan_pose_waving), null, Modifier.padding(end = 8.dp).size(40.dp))
                     Text(step.title, Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite },
                         fontFamily = KadanFonts.Fredoka, fontSize = 21.sp)
                     Text("${tutor.index + 1} / ${tour.steps.size}")

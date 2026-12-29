@@ -293,6 +293,7 @@ fun HomeScreen(
         tutor.demoVisible = !paused && (showFeatureDemo || knoteEditorOpen)
         if (!paused) {
             delay(380)
+            if (replay == Tour.Editor && !knoteEditorOpen) return@LaunchedEffect
             tutor.open(replay ?: route, replay != null)
             replay = null
         }
@@ -428,6 +429,7 @@ fun HomeScreen(
                                 notesStartNew = false
                                 notesOpenTitle = null
                             },
+                            editorTutorial = replay == Tour.Editor,
                             startWithNewNote = notesStartNew,
                             openNoteTitle = notesOpenTitle,
                             isActivePage = page == DashboardPage.Knote,
@@ -808,12 +810,7 @@ fun HomeScreen(
             Tour.Calendar -> page = DashboardPage.Calendar
             Tour.Focus -> page = DashboardPage.Session
             Tour.Knote -> page = DashboardPage.Knote
-            Tour.Editor -> {
-                tutor.prefs.edit().remove(Tour.Editor.name).apply()
-                replay = Tour.Knote
-                page = DashboardPage.Knote
-                scope.launch { snackbar.showSnackbar("Buka catatan lalu pilih Mode Tulis untuk panduan editor.") }
-            }
+            Tour.Editor -> page = DashboardPage.Knote
             Tour.Streak -> showStreaks = true
             Tour.Widget, Tour.Island, Tour.Access -> showFeatureDemo = true
         }

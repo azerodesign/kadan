@@ -236,7 +236,18 @@ internal fun KadanDashboard(
                             val (completed, active) = remember(pageTasks) {
                                 pageTasks.partition { it.isDone }
                             }
+                            val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+                            val anchor = LocalTutor.current?.anchor
+                            LaunchedEffect(anchor) {
+                                val target = when (currentPage) {
+                                    DashboardPage.Home -> "overview"
+                                    DashboardPage.Tasks -> "order"
+                                    else -> "date"
+                                }
+                                if (anchor == target) listState.scrollToItem(0)
+                            }
                             LazyColumn(
+                                state = listState,
                                 modifier = Modifier.fillMaxSize(),
                                 contentPadding = PaddingValues(
                                     start = 12.dp, end = 12.dp, top = 6.dp, bottom = 88.dp
