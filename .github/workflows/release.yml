@@ -438,8 +438,13 @@ jobs:
           expected_sha="$(sed -n 's/^sha256=//p' signed-candidate/build-meta.txt)"
           expected_size="$(sed -n 's/^size=//p' signed-candidate/build-meta.txt)"
           latest="$(gh api "repos/$GITHUB_REPOSITORY/releases/latest")"
-          echo "Feed latest tag: $(jq -r .tag_name <<< "$latest"); expected tag: $tag"
-          jq -e --arg tag "$tag" '.tag_name == $tag and .draft == false and .prerelease == false' <<< "$latest" >/dev/null
+          feed_tag="$(jq -r '.tag_name // empty' <<< "$latest")"
+          feed_draft="$(jq -r '.draft // "missing"' <<< "$latest")"
+          feed_prerelease="$(jq -r '.prerelease // "missing"' <<< "$latest")"
+          echo "Feed latest tag=$feed_tag expected=$tag draft=$feed_draft prerelease=$feed_prerelease"
+          feed_valid="$(jq -r --arg tag "$tag" '(.tag_name == $tag) and (.draft == false) and (.prerelease == false)' <<< "$latest")"
+          echo "Stable feed condition: $feed_valid"
+          test "$feed_valid" = true
           asset="$(jq -c --arg name "Kadan-${tag#v}.apk" '.assets[] | select(.name == $name)' <<< "$latest")"
           test -n "$asset"
           asset_size="$(jq -r .size <<< "$asset")"
