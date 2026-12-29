@@ -1,5 +1,53 @@
 # Changelog Kadan
 
+## v3.2.3 (versionCode 80) — Ember Polish
+
+Stable release — seluruh 16 pembaruan Ember Polish dari Snapshot 1–6 dan RC1:
+
+1. **Fondasi Ember terpadu:** token charcoal–orange dipakai konsisten di
+   Android, light/dark mode, layar, notifikasi, serta widget; kontras teks
+   pada aksen oranye diperbaiki.
+2. **Splash dan identitas:** splash memakai logo Ember dalam safe zone,
+   mempertahankan tampilan light mode, dan menghindari white flash.
+3. **Tipografi dan ikon lokal:** Fredoka untuk angka/judul, Manrope untuk UI,
+   Sentient untuk Knote, serta ikon Font Awesome yang dibundel agar tetap
+   tersedia offline.
+4. **Pengaturan lebih terarah:** grouped settings, subpage Tentang/Lisensi/
+   Fokus, serta navigasi yang memberi ruang lebih baik untuk tiap bagian.
+5. **Statistik jujur:** Statistik Komunitas menampilkan jumlah unduhan yang
+   terukur dan tidak menyamarkannya sebagai pengguna aktif.
+6. **Knote ringkas:** kartu dan checklist memakai ruang lebih efisien tanpa
+   membuang label, tag, tautan, atau informasi catatan.
+7. **Streak lebih jelas:** heatmap memakai Ember orange; tingkat streak,
+   milestone, animasi api/perayaan, freeze, dan reduced-motion tersedia.
+8. **Widget Ember Glow:** latar charcoal dengan cahaya oranye–peach lokal,
+   border halus, dan tipografi Ember.
+9. **Widget Ember Pixel:** gaya dot-matrix dengan ikon pasir, api, dan
+   checklist bergaya pixel.
+10. **Widget tugas dan heatmap:** Daily Tasks 4×2 dan Contribution Heatmap
+    4×2 menggunakan data produktivitas aktual.
+11. **Widget streak dan fokus:** Streak Counter 2×2 dan Focus Timer 2×2
+    menampilkan nilai aktual serta aksi/deep link yang sesuai.
+12. **Widget ringkas dan overview:** Quick Knote 4×1, Upcoming Reminder 4×2,
+    dan Productivity Overview 4×4, dengan resize dan empty state.
+13. **Feature Demo Center:** sepuluh demo Alarm, Notification, Dynamic
+    Island, Fullscreen Reminder, Focus, App Blocking, Sound, Vibration,
+    animasi streak, dan preview widget memakai komponen produksi serta
+    tidak mengubah data pengguna.
+14. **Release channel yang jelas:** Stable menjadi default; RC dan Snapshot
+    hanya dipilih secara eksplisit. Urutan versi angka dan tahap versi
+    dipahami updater, tanpa downgrade otomatis.
+15. **Deteksi update latar belakang:** pemeriksaan berkala mengikuti channel,
+    preferensi pengguna, permission notifikasi, deduplikasi versi, dan
+    Dynamic Island bila tersedia.
+16. **Alur updater terverifikasi:** halaman update menampilkan changelog,
+    ukuran dan progres; APK diperiksa package ID, sertifikat, versionCode,
+    dan checksum bila tersedia, lalu dipasang melalui installer Android.
+
+Kadan v3.2.3 mempertahankan database dan layanan Kotlin, serta menghapus
+bundel React Native eksperimental yang sudah tidak dipakai. Font, maskot,
+animasi, dan resource Ember penting tetap dibundel.
+
 ## v3.2.3-snapshot.3 (versionCode 75) — 2026-12-28
 
 Snapshot 3 Ember Polish (Knote ringkas + pembersihan legacy), pre-release:

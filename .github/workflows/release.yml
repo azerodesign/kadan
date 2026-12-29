@@ -1,15 +1,13 @@
-# Kadan — signed release candidate build.
+# Kadan — signed release build and publication.
 #
 # Trigger: manual dispatch or tag push `v*` (used by the snapshot
 # pipeline). Never triggered by a plain push to main, so ordinary
 # commits cannot produce release-signed artifacts.
 #
-# Inputs let one workflow build any snapshot without editing files:
+# Inputs let one workflow build a signed release without editing files:
 #   version_name / version_code  -> applied to app/build.gradle.kts
-#   publish                      -> create a GitHub Pre-release with the APK
-#
-# The release is always marked pre-release and is never the "latest"
-# stable release, so the stable updater feed is untouched.
+#   release_mode                 -> stable or pre-release
+#   publish                      -> create/update the GitHub Release after all gates pass
 name: Kadan signed release
 
 on:
@@ -24,9 +22,19 @@ on:
         description: 'versionCode (must be greater than the previous snapshot)'
         required: true
       publish:
-        description: 'Create a GitHub Pre-release with the signed APK'
+        description: 'Publish the signed APK after all upgrade checks pass'
         type: boolean
         default: true
+      release_mode:
+        description: 'stable for the production updater feed; prerelease for experimental builds'
+        type: choice
+        options: [prerelease, stable]
+        default: prerelease
+      release_title:
+        description: 'Optional exact GitHub release title'
+        required: false
+        type: string
+        default: ''
       prerelease_label:
         description: 'Pre-release title suffix'
         required: false
@@ -52,6 +60,8 @@ env:
   # Gradle configures, so no file edit + commit is needed per snapshot.
   VERSION_NAME: ${{ inputs.version_name || github.ref_name }}
   VERSION_CODE: ${{ inputs.version_code || '' }}
+  RELEASE_MODE: ${{ inputs.release_mode || 'prerelease' }}
+  RELEASE_TITLE: ${{ inputs.release_title || '' }}
 
 jobs:
   candidate:
@@ -81,7 +91,13 @@ jobs:
             # re-published snapshot.1 (73) still exceeds the old 72.
             base=73
             snap=$(sed -n 's/.*snapshot\.\([0-9]\+\).*/\1/p' <<< "$name")
-            if [[ -n "$snap" ]]; then code=$((base + snap - 1)); else code=$base; fi
+            if [[ -n "$snap" ]]; then
+              code=$((base + snap - 1))
+            elif [[ "$name" == "3.2.3" ]]; then
+              code=80
+            else
+              code=$base
+            fi
           fi
           echo "name=$name" >> "$GITHUB_OUTPUT"
           echo "code=$code" >> "$GITHUB_OUTPUT"
@@ -155,6 +171,50 @@ jobs:
           test "$fingerprint" = 13c191350bfaa8f3dda238a327952a2552ceeca2c175374a323218bee6184c20
           metadata=$("$tools/aapt" dump badging "$apk")
           grep -F "package: name='com.azerostudio.kadan' versionCode='${{ steps.meta.outputs.code }}' versionName='${{ steps.meta.outputs.name }}'" <<< "$metadata"
+      - name: Download RC1 resource comparison APK
+        run: |
+          mkdir -p resource-reference
+          curl --fail --silent --show-error --location --retry 3 \
+            'https://github.com/azerodesign/kadan/releases/download/v3.2.3-rc.1/Kadan-v3.2.3-rc.1.apk' \
+            -o resource-reference/Kadan-v3.2.3-rc.1.apk
+      - name: Verify Ember fonts, mascot, animations, icons, and widgets survived shrinking
+        run: |
+          tools="$ANDROID_HOME/build-tools/37.0.0"
+          if [[ -n "${{ inputs.reuse_run_id }}" ]]; then
+            candidate="signed-candidate/Kadan-v${{ steps.meta.outputs.name }}.apk"
+          else
+            candidate=app/build/outputs/apk/release/app-release.apk
+          fi
+          reference=resource-reference/Kadan-v3.2.3-rc.1.apk
+          required=(
+            font/fredoka_bold font/fredoka_medium font/fredoka_regular font/fredoka_semibold
+            font/manrope_bold font/manrope_extrabold font/manrope_medium font/manrope_regular font/manrope_semibold
+            font/sentient_bold font/sentient_bold_italic font/sentient_italic font/sentient_medium font/sentient_regular
+            drawable/kadan_logo_app drawable/kadan_mascot_primary drawable/kadan_mascot_empty_state
+            drawable/kadan_pose_checklist drawable/kadan_pose_reading drawable/kadan_pose_writing
+            drawable/kadan_pose_headphone drawable/kadan_pose_waving drawable/kadan_pose_laptop
+            drawable/kadan_pose_thinking drawable/kadan_pose_resting drawable/kadan_pose_coffee
+            drawable/kadan_pose_celebration
+            drawable/fa_home_solid drawable/fa_tasks_solid drawable/fa_calendar_solid drawable/fa_note_solid
+            drawable/fa_bell_solid drawable/fa_flame_solid drawable/fa_timer_solid drawable/fa_chart_solid
+            raw/lottie_celebration raw/lottie_flame raw/lottie_flame_inactive raw/lottie_freeze raw/lottie_task_complete
+            drawable/widget_pixel_dots layout/widget_focus_timer layout/widget_heatmap layout/widget_progress
+            layout/widget_today layout/widget_knote layout/widget_next layout/widget_streak
+            xml/kadan_widget_focus_info xml/kadan_widget_heatmap_info xml/kadan_widget_progress_info
+            xml/kadan_widget_today_info xml/kadan_widget_knote_info xml/kadan_widget_next_info xml/kadan_widget_streak_info
+          )
+          for apk in "$reference" "$candidate"; do
+            dump="$RUNNER_TEMP/$(basename "$apk").resources.txt"
+            "$tools/aapt" dump resources "$apk" > "$dump"
+            for resource in "${required[@]}"; do
+              if ! grep -Fq "com.azerostudio.kadan:$resource" "$dump"; then
+                echo "Missing required Ember resource $resource in $apk" >&2
+                exit 1
+              fi
+            done
+            echo "Verified ${#required[@]} required Ember resource names in $(basename "$apk")."
+          done
+          echo "Reference RC1 bytes: $(stat -c%s "$reference"); stable candidate bytes: $(stat -c%s "$candidate")."
       - name: Stage the verified universal APK
         run: |
           mkdir -p signed-candidate
@@ -208,6 +268,8 @@ jobs:
             asset: Kadan-v3.2.1.apk
           - baseline: v3.2.2
             asset: Kadan-v3.2.2.apk
+          - baseline: v3.2.3-rc.1
+            asset: Kadan-v3.2.3-rc.1.apk
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -247,14 +309,7 @@ jobs:
 
 
   publish:
-    # Publishes a GitHub Pre-release. Never marks it "latest", so the
-    # stable updater feed keeps pointing at the last stable release.
-    #
-    # continue-on-error: kalau GITHUB_TOKEN tidak diizinkan membuat
-    # rilis, build tetap sukses dan APK tetap ada sebagai artefak
-    # (nama: kadan-signed-apk) untuk diunggah manual. Kegagalan
-    # publish tidak boleh membatalkan bukti build.
-    continue-on-error: true
+    # Publish only after the signed candidate and every upgrade baseline pass.
     needs: [candidate, upgrade]
     if: ${{ github.event_name == 'push' || inputs.publish }}
     runs-on: ubuntu-latest
@@ -282,14 +337,36 @@ jobs:
           else
             name="${GITHUB_REF_NAME#v}"
           fi
+          mode="$RELEASE_MODE"
+          if [[ "$GITHUB_EVENT_NAME" == "push" && "$name" == "3.2.3" ]]; then
+            echo 'Stable v3.2.3 must use the explicit stable workflow dispatch.' >&2
+            exit 1
+          fi
+          title="$RELEASE_TITLE"
+          if [[ -z "$title" ]]; then
+            if [[ "$mode" == stable ]]; then title="Kadan v$name — Ember Polish";
+            else title="Kadan $name Ember Polish"; fi
+          fi
           echo "name=$name" >> "$GITHUB_OUTPUT"
           echo "tag=v$name" >> "$GITHUB_OUTPUT"
+          echo "mode=$mode" >> "$GITHUB_OUTPUT"
+          echo "title=$title" >> "$GITHUB_OUTPUT"
           cat signed-candidate/build-meta.txt >> "$GITHUB_STEP_SUMMARY"
+          if [[ "$mode" == stable ]]; then
+            awk '/^## v3\.2\.3 \(/ { printing=1 } printing && /^## v3\.2\.3-snapshot\.3/ { exit } printing { print }' CHANGELOG.md > notes.md
+            test -s notes.md
+          else
+            {
+              echo "### Kadan $name"
+              echo
+              sed 's/^/- /' signed-candidate/build-meta.txt
+            } > notes.md
+          fi
           {
-            echo "### Kadan $name"
             echo
+            echo '### Signed APK metadata'
             sed 's/^/- /' signed-candidate/build-meta.txt
-          } > notes.md
+          } >> notes.md
           # Ratakan nama file dengan prefiks baseline supaya tidak ada
           # tabrakan aset antar baseline: v3.2.2/home-dark.png ->
           # v3.2.2-home-dark.png.
@@ -304,11 +381,13 @@ jobs:
             echo "![$(basename "$f")](https://github.com/${{ github.repository }}/releases/download/v$name/$(basename "$f"))" >> notes.md
           done
           echo "Notes:"; cat notes.md
-      - name: Create pre-release
+      - name: Publish or update release
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ secrets.KADAN_RELEASE_TOKEN }}
         run: |
           tag="${{ steps.meta.outputs.tag }}"
+          title="${{ steps.meta.outputs.title }}"
+          mode="${{ steps.meta.outputs.mode }}"
           apk="$(ls signed-candidate/Kadan-v*.apk)"
           # JANGAN pernah menghapus rilis lebih dulu. Versi sebelumnya
           # memakai `gh release delete --cleanup-tag` sebelum create,
@@ -317,20 +396,29 @@ jobs:
           # - rilis sudah ada -> unggah APK dengan --clobber
           # - belum ada       -> baru dibuat
           if gh release view "$tag" >/dev/null 2>&1; then
-            echo "Rilis $tag sudah ada, mengganti aset APK."
+            echo "Release $tag already exists; updating without deleting its tag."
             gh release upload "$tag" "$apk" --clobber
-            gh release edit "$tag" --notes-file notes.md --prerelease
+            if [[ "$mode" == stable ]]; then
+              release_id="$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$tag" --jq .id)"
+              gh api "repos/$GITHUB_REPOSITORY/releases/$release_id" --method PATCH \
+                --raw-field "name=$title" --raw-field "body=$(cat notes.md)" \
+                --field draft=false --field prerelease=false --raw-field make_latest=true >/dev/null
+            else
+              gh release edit "$tag" --title "$title" --notes-file notes.md --prerelease
+            fi
           else
-            gh release create "$tag" "$apk" \
-              --title "Kadan ${{ steps.meta.outputs.name }} Ember Polish" \
-              --notes-file notes.md \
-              --prerelease \
-              --target "${{ github.sha }}"
+            if [[ "$mode" == stable ]]; then
+              gh release create "$tag" "$apk" --title "$title" --notes-file notes.md \
+                --latest --target "${{ github.sha }}"
+            else
+              gh release create "$tag" "$apk" --title "$title" --notes-file notes.md \
+                --prerelease --target "${{ github.sha }}"
+            fi
           fi
       - name: Attach screenshots
         continue-on-error: true
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ secrets.KADAN_RELEASE_TOKEN }}
         run: |
           tag="${{ steps.meta.outputs.tag }}"
           find evidence-flat -name '*.png' 2>/dev/null | while read -r f; do
@@ -341,3 +429,64 @@ jobs:
           name="${{ steps.meta.outputs.name }}"
           echo "### Direct APK download" >> "$GITHUB_STEP_SUMMARY"
           echo "https://github.com/${{ github.repository }}/releases/download/v$name/Kadan-v$name.apk" >> "$GITHUB_STEP_SUMMARY"
+      - name: Verify stable updater feed and published APK metadata
+        if: ${{ steps.meta.outputs.mode == 'stable' }}
+        env:
+          GH_TOKEN: ${{ secrets.KADAN_RELEASE_TOKEN }}
+        run: |
+          tag="${{ steps.meta.outputs.tag }}"
+          expected_sha="$(sed -n 's/^sha256=//p' signed-candidate/build-meta.txt)"
+          expected_size="$(sed -n 's/^size=//p' signed-candidate/build-meta.txt)"
+          latest="$(gh api "repos/$GITHUB_REPOSITORY/releases/latest")"
+          jq -e --arg tag "$tag" '.tag_name == $tag and .draft == false and .prerelease == false' <<< "$latest" >/dev/null
+          asset="$(jq -c --arg name "Kadan-${tag#v}.apk" '.assets[] | select(.name == $name)' <<< "$latest")"
+          test -n "$asset"
+          test "$(jq -r .size <<< "$asset")" = "$expected_size"
+          body_sha="$(jq -r '.body' <<< "$latest" | sed -n 's/.*sha256=\([a-f0-9]\{64\}\).*/\1/p' | head -n 1)"
+          test "$body_sha" = "$expected_sha"
+          asset_digest="$(jq -r '.digest // empty' <<< "$asset")"
+          if [[ -n "$asset_digest" ]]; then test "$asset_digest" = "sha256:$expected_sha"; fi
+          curl --fail --silent --show-error --location --retry 3 "$(jq -r .browser_download_url <<< "$asset")" -o "$RUNNER_TEMP/Kadan-v3.2.3.apk"
+          actual_sha="$(sha256sum "$RUNNER_TEMP/Kadan-v3.2.3.apk" | cut -d' ' -f1)"
+          test "$actual_sha" = "$expected_sha"
+          echo "Stable updater feed /releases/latest = $tag; APK size=$expected_size; SHA-256=$actual_sha. v3.2.2 semantic update check: 3.2.3 > 3.2.2."
+
+  updater:
+    needs: [publish]
+    if: ${{ inputs.release_mode == 'stable' && inputs.publish }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download official v3.2.2 baseline
+        run: |
+          curl --fail --silent --show-error --location --retry 3 \
+            'https://github.com/azerodesign/kadan/releases/download/v3.2.2/Kadan-v3.2.2.apk' \
+            -o baseline-v3.2.2.apk
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' |
+            sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Detect, download, verify, and install v3.2.3 through v3.2.2 updater
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: Nexus 6
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          disable-animations: true
+          script: python3 .github/scripts/stable-updater-smoke.py baseline-v3.2.2.apk
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: stable-updater-evidence
+          path: stable-updater-evidence/
+          if-no-files-found: warn
+      - name: Attach stable updater evidence to release
+        if: success()
+        env:
+          GH_TOKEN: ${{ secrets.KADAN_RELEASE_TOKEN }}
+        run: gh release upload v3.2.3 stable-updater-evidence/*.png --clobber

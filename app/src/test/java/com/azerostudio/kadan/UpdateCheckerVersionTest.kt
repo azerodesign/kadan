@@ -34,6 +34,13 @@ class UpdateCheckerVersionTest {
     }
 
     @Test
+    fun stableV323IsAnUpdateForV322AndRcRemainsExcluded() {
+        assertTrue(UpdateChecker.isNewer("3.2.3", "3.2.2"))
+        assertTrue(UpdateChecker.eligible("3.2.3", false, ReleaseChannel.STABLE))
+        assertFalse(UpdateChecker.eligible("3.2.3-rc.1", true, ReleaseChannel.STABLE))
+    }
+
+    @Test
     fun automaticBackgroundChecksDefaultOnAndPersistUserChoice() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         context.getSharedPreferences("kadan_updates", Context.MODE_PRIVATE).edit().clear().commit()
