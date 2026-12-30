@@ -27,7 +27,7 @@
             android:layout_height="32dp" android:background="@drawable/widget_check_bg"
             android:contentDescription="Tandai selesai" android:padding="7dp"
             android:src="@drawable/ic_dashboard_check"
-            android:tint="@color/kadan_royal_pale" />
+            style="@style/WidgetIconSoft" />
         <TextView android:id="@+id/wtoday_task_1" android:layout_width="0dp"
             android:layout_height="wrap_content" android:layout_marginStart="10dp"
             android:layout_weight="1" android:ellipsize="end" android:maxLines="1"
@@ -45,7 +45,7 @@
             android:layout_height="32dp" android:background="@drawable/widget_check_bg"
             android:contentDescription="Tandai selesai" android:padding="7dp"
             android:src="@drawable/ic_dashboard_check"
-            android:tint="@color/kadan_royal_pale" />
+            style="@style/WidgetIconSoft" />
         <TextView android:id="@+id/wtoday_task_2" android:layout_width="0dp"
             android:layout_height="wrap_content" android:layout_marginStart="10dp"
             android:layout_weight="1" android:ellipsize="end" android:maxLines="1"
@@ -63,7 +63,7 @@
             android:layout_height="32dp" android:background="@drawable/widget_check_bg"
             android:contentDescription="Tandai selesai" android:padding="7dp"
             android:src="@drawable/ic_dashboard_check"
-            android:tint="@color/kadan_royal_pale" />
+            style="@style/WidgetIconSoft" />
         <TextView android:id="@+id/wtoday_task_3" android:layout_width="0dp"
             android:layout_height="wrap_content" android:layout_marginStart="10dp"
             android:layout_weight="1" android:ellipsize="end" android:maxLines="1"
@@ -81,7 +81,7 @@
             android:layout_height="32dp" android:background="@drawable/widget_check_bg"
             android:contentDescription="Tandai selesai" android:padding="7dp"
             android:src="@drawable/ic_dashboard_check"
-            android:tint="@color/kadan_royal_pale" />
+            style="@style/WidgetIconSoft" />
         <TextView android:id="@+id/wtoday_task_4" android:layout_width="0dp"
             android:layout_height="wrap_content" android:layout_marginStart="10dp"
             android:layout_weight="1" android:ellipsize="end" android:maxLines="1"
@@ -99,7 +99,7 @@
             android:layout_height="32dp" android:background="@drawable/widget_check_bg"
             android:contentDescription="Tandai selesai" android:padding="7dp"
             android:src="@drawable/ic_dashboard_check"
-            android:tint="@color/kadan_royal_pale" />
+            style="@style/WidgetIconSoft" />
         <TextView android:id="@+id/wtoday_task_5" android:layout_width="0dp"
             android:layout_height="wrap_content" android:layout_marginStart="10dp"
             android:layout_weight="1" android:ellipsize="end" android:maxLines="1"
@@ -117,7 +117,7 @@
             android:layout_height="32dp" android:background="@drawable/widget_check_bg"
             android:contentDescription="Tandai selesai" android:padding="7dp"
             android:src="@drawable/ic_dashboard_check"
-            android:tint="@color/kadan_royal_pale" />
+            style="@style/WidgetIconSoft" />
         <TextView android:id="@+id/wtoday_task_6" android:layout_width="0dp"
             android:layout_height="wrap_content" android:layout_marginStart="10dp"
             android:layout_weight="1" android:ellipsize="end" android:maxLines="1"

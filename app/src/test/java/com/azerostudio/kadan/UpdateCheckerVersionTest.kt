@@ -14,14 +14,14 @@ import org.robolectric.RobolectricTestRunner
 @RunWith(RobolectricTestRunner::class)
 class UpdateCheckerVersionTest {
     @Test fun stable334AdvancesFromStableAndLastSnapshot() {
-        val body = "## **Perbaikan**\n- [Panduan](https://github.com/azerodesign/kadan)\n- code=85\n- size=123\n- sha256=abc"
+        val body = "## **Perbaikan**\n- [Panduan](https://github.com/azerodesign/kadan)\n- code=86\n- size=123\n- sha256=abc"
         org.junit.Assert.assertEquals("Perbaikan\n- Panduan", UpdateChecker.displayNotes(body))
         for (channel in ReleaseChannel.entries) {
             assertTrue(UpdateChecker.eligible("3.3.4", false, channel))
             assertFalse(UpdateChecker.eligible("3.3.4", true, channel))
             assertTrue(UpdateChecker.advances("3.3.4", body, channel, "3.2.3", 80))
             assertTrue(UpdateChecker.advances("3.3.4", body, channel, "3.2.3-snapshot.10", 84))
-            assertFalse(UpdateChecker.advances("3.3.4", body, channel, "3.3.4", 85))
+            assertFalse(UpdateChecker.advances("3.3.4", body, channel, "3.3.4", 86))
         }
     }
 

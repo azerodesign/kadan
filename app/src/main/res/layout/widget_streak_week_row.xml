@@ -8,7 +8,7 @@
         android:layout_height="30dp" android:background="@drawable/widget_check_bg"
         android:contentDescription="Centang rutinitas hari ini" android:padding="7dp"
         android:src="@drawable/ic_dashboard_check"
-        android:tint="@color/kadan_royal_pale" />
+        style="@style/WidgetIconSoft" />
     <TextView android:id="@+id/wsweek_name" android:layout_width="0dp"
         android:layout_height="wrap_content" android:layout_marginStart="9dp"
         android:layout_weight="1" android:ellipsize="end" android:maxLines="1"

@@ -74,10 +74,21 @@ object ReminderScheduler {
     }
 
     fun openExactAlarmSettings(context: Context) {
-        val intent = Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM).apply {
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
+        val packageUri = android.net.Uri.fromParts("package", context.packageName, null)
+        // Some OEMs omit the special-access activity. Keep the task saved
+        // and offer app settings rather than crashing the confirmation UI.
+        for (action in listOf(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
+                              Settings.ACTION_APPLICATION_DETAILS_SETTINGS)) {
+            try {
+                context.startActivity(Intent(action, packageUri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                return
+            } catch (_: android.content.ActivityNotFoundException) {
+                continue
+            } catch (_: SecurityException) {
+                continue
+            }
         }
-        context.startActivity(intent)
     }
 
     private fun alarmManager(context: Context): AlarmManager =

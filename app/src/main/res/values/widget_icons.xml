@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- RemoteViews inflates framework ImageView in the launcher. AppCompat
+         attributes are unavailable there. Keep the framework tint on API 26+. -->
+    <style name="WidgetIconAccent">
+        <item name="android:tint">@color/kadan_royal</item>
+    </style>
+    <style name="WidgetIconSoft">
+        <item name="android:tint">@color/kadan_royal_pale</item>
+    </style>
+    <style name="WidgetIconBright">
+        <item name="android:tint">@color/kadan_royal_ice</item>
+    </style>
+</resources>

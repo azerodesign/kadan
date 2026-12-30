@@ -22,7 +22,7 @@
                 android:textColor="@color/kadan_royal_muted" android:textSize="12sp" />
         </LinearLayout>
         <ImageView android:layout_width="24dp" android:layout_height="24dp"
-            android:src="@drawable/ic_kadan_flame" android:tint="@color/kadan_royal"
+            android:src="@drawable/ic_kadan_flame" style="@style/WidgetIconAccent"
             android:contentDescription="Api streak" />
         <TextView android:id="@+id/wscal_days" android:layout_width="wrap_content"
             android:layout_height="wrap_content" android:layout_marginStart="4dp"

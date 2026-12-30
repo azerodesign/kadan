@@ -614,7 +614,7 @@ private class FocusGlowView(context: Context) : View(context) {
     }
 }
 
-/** Ring progress sesi fokus: busur royal blue di atas track redup. */
+/** Ring progress sesi fokus: busur Ember di atas track redup. */
 private class FocusRingView(context: Context) : View(context) {
     private val trackPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
@@ -657,10 +657,9 @@ private class FocusRingView(context: Context) : View(context) {
         trackPaint.strokeWidth = stroke
         arcPaint.strokeWidth = stroke
         val inset = stroke / 2f + 2f
-        val rect = android.graphics.RectF(inset, inset, width - inset, height - inset)
-        canvas.drawArc(rect, 0f, 360f, false, trackPaint)
+        canvas.drawArc(inset, inset, width - inset, height - inset, 0f, 360f, false, trackPaint)
         if (progress > 0f) {
-            canvas.drawArc(rect, -90f, 360f * progress, false, arcPaint)
+            canvas.drawArc(inset, inset, width - inset, height - inset, -90f, 360f * progress, false, arcPaint)
         }
     }
 }

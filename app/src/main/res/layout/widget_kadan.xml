@@ -111,7 +111,7 @@
             android:contentDescription="Tandai selesai"
             android:padding="7dp"
             android:src="@drawable/ic_dashboard_check"
-            android:tint="@color/kadan_royal_pale" />
+            style="@style/WidgetIconSoft" />
         <TextView
             android:id="@+id/widget_task_1"
             android:layout_width="0dp"
@@ -148,7 +148,7 @@
             android:contentDescription="Tandai selesai"
             android:padding="7dp"
             android:src="@drawable/ic_dashboard_check"
-            android:tint="@color/kadan_royal_pale" />
+            style="@style/WidgetIconSoft" />
         <TextView
             android:id="@+id/widget_task_2"
             android:layout_width="0dp"
@@ -185,7 +185,7 @@
             android:contentDescription="Tandai selesai"
             android:padding="7dp"
             android:src="@drawable/ic_dashboard_check"
-            android:tint="@color/kadan_royal_pale" />
+            style="@style/WidgetIconSoft" />
         <TextView
             android:id="@+id/widget_task_3"
             android:layout_width="0dp"
@@ -222,7 +222,7 @@
             android:contentDescription="Tandai selesai"
             android:padding="7dp"
             android:src="@drawable/ic_dashboard_check"
-            android:tint="@color/kadan_royal_pale" />
+            style="@style/WidgetIconSoft" />
         <TextView
             android:id="@+id/widget_task_4"
             android:layout_width="0dp"

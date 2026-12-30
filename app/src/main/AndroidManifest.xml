@@ -32,7 +32,10 @@
          UsageStats kalau aksesibilitas mati di tengah sesi. Izin
          khusus, user mengaktifkan manual di Pengaturan > Akses
          penggunaan; tanpa itu penjaga hanya bisa memperingatkan. -->
-    <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" />
+    <!-- Android grants usage access via AppOps in Settings. FocusGuardService
+         checks OPSTR_GET_USAGE_STATS before reading events. -->
+    <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS"
+        tools:ignore="ProtectedPermissions" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
@@ -60,9 +63,6 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/Theme.Kadan">
-        <activity
-            android:name="com.facebook.react.devsupport.DevSettingsActivity"
-            tools:node="remove" />
         <activity
             android:name=".MainActivity"
             android:exported="true"

@@ -1,7 +1,8 @@
 # Changelog Kadan
 
-## v3.3.4 (versionCode 85) — kandidat Stable, belum diterbitkan
+## v3.3.4 (versionCode 86) — kandidat Stable, belum diterbitkan
 
+- Widget Aksi Cepat menggunakan margin yang didukung launcher. Cincin fokus tidak lagi membuat objek geometri setiap frame. Pengaturan alarm memiliki jalur cadangan pada perangkat yang tidak menyediakan layar izin khusus.
 - Home membedakan pekerjaan hari ini, mendatang dan terlambat. Navigasi lima tab memberi ruang untuk tombol tambah sesuai konteks.
 - Knote menampilkan satu daftar dengan filter dan pengurutan. Editor menyembunyikan navigasi selama menulis dan mempertahankan lampiran.
 - Enam layar sambutan, panduan kontekstual, kartu Langkah awal, dan Panduan Kadan tersedia untuk membantu pengguna memulai.
