@@ -60,11 +60,18 @@ done
 sleep 4
 # Dialog catatan rilis ("Mulai pakai Kadan") muncul di atas Home.
 if tap_text "Mulai pakai Kadan"; then sleep 3; fi
+# Each feature may show its own first-use spotlight. Close only that
+# overlay before capturing the feature, never skip the signed tour tests.
+close_tour() {
+  if tap_text "Lewati"; then sleep 2; fi
+}
+close_tour
 adb exec-out screencap -p > emulator-screenshots/02-home.png
 
 # Open before the pager tour while Home is still the active page.
-if tap_text "🔥 0 hari ›" "0 hari"; then
+if tap_text " 0 hari ›" "0 hari ›" "🔥 0 hari ›" "0 hari"; then
   sleep 3
+  close_tour
   adb shell uiautomator dump /sdcard/streak.xml >/dev/null
   if adb exec-out cat /sdcard/streak.xml | grep -q 'text="Streaks"'; then
     adb exec-out screencap -p > emulator-screenshots/08-streaks.png
@@ -75,12 +82,16 @@ fi
 
 echo "== swipe Tasks -> Calendar -> Knote (best-effort) =="
 adb shell input swipe 1250 1200 200 1200 500; sleep 3
+close_tour
 adb exec-out screencap -p > emulator-screenshots/04-swipe-tasks.png
 adb shell input swipe 1250 1200 200 1200 500; sleep 3
+close_tour
 adb exec-out screencap -p > emulator-screenshots/05-swipe-calendar.png
 adb shell input swipe 1250 1200 200 1200 500; sleep 3
+close_tour
 adb exec-out screencap -p > emulator-screenshots/06-swipe-knote.png
 adb shell input swipe 1250 1200 200 1200 500; sleep 3
+close_tour
 adb exec-out screencap -p > emulator-screenshots/07-swipe-session.png
 # Balik ke Home.
 for i in 1 2 3 4; do adb shell input swipe 200 1200 1250 1200 500; sleep 2; done
