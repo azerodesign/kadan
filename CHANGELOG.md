@@ -9,6 +9,7 @@
 - Streaks menampilkan enam tingkat api. Widget, Dynamic Island, notifikasi, dan Pusat uji fitur mengikuti tampilan Ember.
 - Statistik aktivitas komunitas tetap opsional. Kanal pembaruan mempertahankan pilihan pengguna dan pemeriksaan APK.
 - Catatan pembaruan lebih mudah dibaca. Pengunduh metadata menutup koneksi setelah membaca dan memilih rilis tanpa menyimpan salinan daftar kandidat.
+- Jika jawaban server terputus, Knote menyimpan token yang sama agar tautan dapat dicoba lagi atau dicabut tanpa menganggap unggahan sudah berhasil.
 - Knote menolak pengalihan permintaan berbagi dan memeriksa respons layanan sebelum menyatakan perubahan berhasil. Rute publik harus dipulihkan sebelum rilis.
 
 ## v3.2.3 (versionCode 80) — Ember Polish

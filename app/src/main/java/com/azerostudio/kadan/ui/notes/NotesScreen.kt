@@ -572,6 +572,23 @@ private fun newOwnerSecret(): String {
     return bytes.joinToString("") { "%02x".format(it) }
 }
 
+// Run on IO before PUT. A timeout can happen after the server wrote the
+// note. Keep the token for retries and revocation even across process death.
+internal fun stageShare(
+    prefs: android.content.SharedPreferences,
+    noteId: Long,
+    token: String,
+    owner: String
+): Boolean {
+    val confirmed = prefs.getString("token_$noteId", null) == token &&
+        prefs.getBoolean("published_$noteId", false)
+    return prefs.edit()
+        .putString("owner_secret", owner)
+        .putString("token_$noteId", token)
+        .putBoolean("published_$noteId", confirmed)
+        .commit()
+}
+
 internal fun validShareReply(method: String, token: String, body: String): Boolean {
     val reply = runCatching { JSONObject(body) }.getOrNull() ?: return false
     if (reply.opt("ok") != true) return false
@@ -1456,10 +1473,20 @@ private fun NotesList(
                         return@launch
                     }
                 }
-                val error = shareRequest("PUT", newToken, ownerSecret(), note)
+                val owner = ownerSecret()
+                val staged = withContext(Dispatchers.IO) {
+                    stageShare(sharePrefs, note.id, newToken, owner)
+                }
+                if (newToken != token) published = false
+                token = newToken
+                if (!staged) {
+                    busy = false
+                    status = "Status link belum tersimpan. Unggahan dibatalkan."
+                    return@launch
+                }
+                val error = shareRequest("PUT", newToken, owner, note)
                 busy = false
                 if (error == null) {
-                    token = newToken
                     published = true
                     sharePrefs.edit()
                         .putString("token_${note.id}", newToken)
@@ -1467,7 +1494,7 @@ private fun NotesList(
                         .apply()
                     status = "Link aktif. Siapa pun yang punya link bisa membaca."
                 } else {
-                    status = "Gagal menerbitkan: $error"
+                    status = "Belum ada konfirmasi penerbitan. $error"
                 }
             }
         }
@@ -1504,6 +1531,9 @@ private fun NotesList(
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
+                    if (token.isNotBlank() && !published && !busy) {
+                        Text("Status link belum pasti. Coba lagi atau matikan link untuk mencabut akses.")
+                    }
                     if (token.isNotBlank() && published) {
                         OutlinedButton(
                             onClick = {
@@ -1539,6 +1569,20 @@ private fun NotesList(
                             enabled = !busy,
                             modifier = Modifier.fillMaxWidth()
                         ) { Text("Ganti link (link lama mati)") }
+                    } else {
+                        Button(
+                            onClick = { publish(token.ifBlank { newShareToken() }, "") },
+                            enabled = !busy,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(when {
+                                busy -> "Tunggu…"
+                                token.isNotBlank() -> "Coba terbitkan lagi"
+                                else -> "Buat link publik"
+                            })
+                        }
+                    }
+                    if (token.isNotBlank()) {
                         TextButton(
                             onClick = {
                                 busy = true
@@ -1570,17 +1614,6 @@ private fun NotesList(
                                 color = MaterialTheme.colorScheme.error
                             )
                         }
-                    } else {
-                        Button(
-                            onClick = {
-                                publish(
-                                    token.ifBlank { newShareToken() },
-                                    ""
-                                )
-                            },
-                            enabled = !busy,
-                            modifier = Modifier.fillMaxWidth()
-                        ) { Text(if (busy) "Menerbitkan…" else "Buat link publik") }
                     }
                     OutlinedButton(
                         onClick = { shareNoteHtml(context, note.title, note.body) },
