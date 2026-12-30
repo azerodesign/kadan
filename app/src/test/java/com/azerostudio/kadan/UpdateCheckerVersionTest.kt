@@ -13,6 +13,15 @@ import org.robolectric.RobolectricTestRunner
 
 @RunWith(RobolectricTestRunner::class)
 class UpdateCheckerVersionTest {
+    @Test fun sharingSnapshotIsOptInAndNeverDowngrades() {
+        val tag = "3.2.4-snapshot.1"
+        for (channel in ReleaseChannel.entries) {
+            org.junit.Assert.assertEquals(channel == ReleaseChannel.SNAPSHOT, UpdateChecker.eligible(tag, true, channel))
+        }
+        assertTrue(UpdateChecker.advances(tag, "code=87", ReleaseChannel.SNAPSHOT, "3.2.3-snapshot.10", 84))
+        assertFalse(UpdateChecker.advances(tag, "code=87", ReleaseChannel.SNAPSHOT, tag, 87))
+    }
+
     @Test fun stable334AdvancesFromStableAndLastSnapshot() {
         val body = "## **Perbaikan**\n- [Panduan](https://github.com/azerodesign/kadan)\n- code=86\n- size=123\n- sha256=abc"
         org.junit.Assert.assertEquals("Perbaikan\n- Panduan", UpdateChecker.displayNotes(body))

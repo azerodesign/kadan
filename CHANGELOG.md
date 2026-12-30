@@ -1,6 +1,13 @@
 # Changelog Kadan
 
-## v3.3.4 (versionCode 86) — kandidat Stable, belum diterbitkan
+## v3.2.4-snapshot.1 (versionCode 87) — Knote Sharing
+
+- Tautan baru memakai /note/ dan alamat /s/ lama tetap memakai token yang sama.
+- Pilih hingga empat gambar sebagai satu set untuk dibagikan bersama teks. Pilihan ini nonaktif secara default. Gambar publik dikompresi tanpa metadata asli.
+- Isi diperiksa sebelum mengganti tautan. Status layanan dan batas permintaan ditampilkan saat berbagi gagal.
+- Mewarisi perbaikan kandidat internal kode 86 berikut.
+
+## v3.3.4 (versionCode 86) — kandidat internal dibatalkan
 
 - Widget Aksi Cepat menggunakan margin yang didukung launcher. Cincin fokus tidak lagi membuat objek geometri setiap frame. Pengaturan alarm memiliki jalur cadangan pada perangkat yang tidak menyediakan layar izin khusus.
 - Home membedakan pekerjaan hari ini, mendatang dan terlambat. Navigasi lima tab memberi ruang untuk tombol tambah sesuai konteks.

@@ -553,8 +553,8 @@ private fun newShareToken(): String {
  * Share link publik Knote (v2.0.13) — kadan.my.id hidup.
  *
  * Token share yang sudah ada sejak v2.0.11 (tersimpan lokal per
- * knote) jadi token link publik: https://kadan.my.id/s/<token>.
- * Upload/hapus ke backend kecil di VPS pemilik memakai rahasia
+ * knote) jadi token link publik: https://kadan.my.id/note/<token> (alias lama /s/).
+ * Upload/hapus ke API Kadan di Vercel memakai rahasia
  * pemilik terpisah (header X-Kadan-Owner, dibuat sekali, hanya
  * disimpan lokal di HP ini, tidak pernah ada di link) — jadi
  * penerima link hanya bisa membaca, tidak bisa menimpa/mematikan.
@@ -564,7 +564,7 @@ private fun newShareToken(): String {
  */
 private const val SHARE_BASE = "https://kadan.my.id"
 
-private fun shareLinkOf(token: String): String = "$SHARE_BASE/s/$token"
+internal fun shareLinkOf(token: String): String = "$SHARE_BASE/note/$token"
 
 private fun newOwnerSecret(): String {
     val bytes = ByteArray(32)
@@ -589,11 +589,13 @@ internal fun stageShare(
         .commit()
 }
 
-internal fun validShareReply(method: String, token: String, body: String): Boolean {
+internal fun validShareReply(method: String, token: String, body: String, imageCount: Int = 0): Boolean {
     val reply = runCatching { JSONObject(body) }.getOrNull() ?: return false
     if (reply.opt("ok") != true) return false
+    if (imageCount > 0 && reply.opt("imageCount") != imageCount) return false
     return when (method) {
-        "PUT" -> reply.opt("url") == shareLinkOf(token)
+        "PUT" -> if (reply.has("noteUrl")) reply.opt("noteUrl") == shareLinkOf(token)
+            else reply.opt("url") == "$SHARE_BASE/s/$token"
         // A repeat DELETE is idempotent even if the previous reply was lost.
         "DELETE" -> reply.opt("deleted") is Boolean
         else -> false
@@ -605,7 +607,8 @@ private suspend fun shareRequest(
     method: String,
     token: String,
     ownerSecret: String,
-    note: Note?
+    payload: ByteArray?,
+    imageCount: Int = 0
 ): String? = withContext(Dispatchers.IO) {
     try {
         val conn = URL("$SHARE_BASE/api/share/$token")
@@ -617,24 +620,21 @@ private suspend fun shareRequest(
             conn.connectTimeout = 15_000
             conn.readTimeout = 15_000
             conn.setRequestProperty("X-Kadan-Owner", ownerSecret)
-            if (note != null) {
-                val payload = JSONObject()
-                    .put("title", note.title)
-                    .put("body", note.body)
-                    .put("updatedAt", note.updatedAt)
-                    .toString()
+            if (payload != null) {
                 conn.doOutput = true
                 conn.setRequestProperty("Content-Type", "application/json")
-                conn.outputStream.use { it.write(payload.toByteArray(Charsets.UTF_8)) }
+                conn.outputStream.use { it.write(payload) }
             }
             val code = conn.responseCode
             when (code) {
                 200 -> {
                     val reply = conn.inputStream.bufferedReader().use { it.readText() }
-                    if (validShareReply(method, token, reply)) null
+                    if (validShareReply(method, token, reply, imageCount)) null
                     else "Layanan berbagi belum mengonfirmasi perubahan. Coba lagi nanti."
                 }
                 in 300..399 -> "Alamat layanan berbagi dialihkan. Perubahan belum dikonfirmasi."
+                503 -> "Layanan berbagi belum tersedia. Coba lagi nanti."
+                429 -> "Terlalu banyak permintaan. Coba lagi dalam satu menit."
                 403 -> "Link ini terikat rahasia pemilik lain. " +
                     "Ganti link buat membuat yang baru."
                 413 -> "Knote terlalu besar buat dibagikan lewat link."
@@ -1457,10 +1457,20 @@ private fun NotesList(
             return created
         }
 
+        var includeImages by remember(note.id) { mutableStateOf(false) }
+
         fun publish(newToken: String, oldToken: String) {
             busy = true
             status = "Mengunggah ke kadan.my.id…"
             scope.launch {
+                val bytes = withContext(Dispatchers.IO) {
+                    runCatching { sharePayload(context, note, includeImages) }.getOrNull()
+                }
+                if (bytes == null) {
+                    busy = false
+                    status = "Periksa ukuran catatan dan gambar atau coba bagikan teks saja."
+                    return@launch
+                }
                 // Ganti link: matikan yang lama dulu, baru terbitkan
                 // yang baru — link lama tidak pernah hidup bersamaan.
                 if (oldToken.isNotBlank() && oldToken != newToken) {
@@ -1484,7 +1494,7 @@ private fun NotesList(
                     status = "Status link belum tersimpan. Unggahan dibatalkan."
                     return@launch
                 }
-                val error = shareRequest("PUT", newToken, owner, note)
+                val error = shareRequest("PUT", newToken, owner, bytes, if (includeImages) note.attachmentList().size else 0)
                 busy = false
                 if (error == null) {
                     published = true
@@ -1503,7 +1513,7 @@ private fun NotesList(
             onDismissRequest = { if (!busy) shareCandidate = null },
             title = { Text("Link bagikan") },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(modifier = Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     if (token.isNotBlank() && published) {
                         Text(
                             shareLinkOf(token),
@@ -1524,6 +1534,20 @@ private fun NotesList(
                                 "Siapa pun yang punya link bisa membaca " +
                                 "halamannya, tanpa perlu aplikasi Kadan."
                         )
+                    }
+                    val imageCount = note.attachmentList().size
+                    if (imageCount > 0) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text("Sertakan $imageCount gambar", modifier = Modifier.weight(1f))
+                            androidx.compose.material3.Switch(
+                                checked = includeImages,
+                                onCheckedChange = { includeImages = it },
+                                enabled = !busy && imageCount <= 4,
+                                modifier = Modifier.semantics { contentDescription = "Sertakan gambar" }
+                            )
+                        }
+                        Text("Maksimal 4 gambar. Jika dinonaktifkan, pembaruan hanya membagikan teks dan menghapus gambar dari halaman publik.",
+                            style = MaterialTheme.typography.bodySmall)
                     }
                     if (status.isNotBlank()) {
                         Text(

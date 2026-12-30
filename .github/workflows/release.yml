@@ -12,7 +12,7 @@ name: Kadan signed release
 
 on:
   push:
-    tags: ['v*', '!v3.3.4', '!v3.2.3-snapshot.8', '!v3.2.3-snapshot.9', '!v3.2.3-snapshot.10']
+    tags: ['v*', '!v3.3.4', '!v3.2.4-snapshot.1', '!v3.2.3-snapshot.8', '!v3.2.3-snapshot.9', '!v3.2.3-snapshot.10']
   workflow_dispatch:
     inputs:
       version_name:
@@ -375,7 +375,7 @@ jobs:
   publish:
     # Publish only after the signed candidate and every upgrade baseline pass.
     needs: [candidate, upgrade, welcome]
-    if: ${{ github.event_name == 'push' || (inputs.publish && inputs.version_name != '3.3.4') }}
+    if: ${{ github.event_name == 'push' || (inputs.publish && inputs.version_name != '3.3.4' && inputs.version_name != '3.2.4-snapshot.1') }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
