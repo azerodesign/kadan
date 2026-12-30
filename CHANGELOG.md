@@ -1,5 +1,15 @@
 # Changelog Kadan
 
+## v3.3.4 (versionCode 85) — kandidat Stable, belum diterbitkan
+
+- Home membedakan pekerjaan hari ini, mendatang dan terlambat. Navigasi lima tab memberi ruang untuk tombol tambah sesuai konteks.
+- Knote menampilkan satu daftar dengan filter dan pengurutan. Editor menyembunyikan navigasi selama menulis dan mempertahankan lampiran.
+- Enam layar sambutan, panduan kontekstual, kartu Langkah awal, dan Panduan Kadan tersedia untuk membantu pengguna memulai.
+- Streaks menampilkan enam tingkat api. Widget, Dynamic Island, notifikasi, dan Pusat uji fitur mengikuti tampilan Ember.
+- Statistik aktivitas komunitas tetap opsional. Kanal pembaruan mempertahankan pilihan pengguna dan pemeriksaan APK.
+- Catatan pembaruan lebih mudah dibaca. Pengunduh metadata menutup koneksi setelah membaca dan memilih rilis tanpa menyimpan salinan daftar kandidat.
+- Knote menolak pengalihan permintaan berbagi dan memeriksa respons layanan sebelum menyatakan perubahan berhasil. Rute publik harus dipulihkan sebelum rilis.
+
 ## v3.2.3 (versionCode 80) — Ember Polish
 
 Stable release — seluruh 16 pembaruan Ember Polish dari Snapshot 1–6 dan RC1:

@@ -164,7 +164,7 @@ jobs:
           if-no-files-found: warn
 
       - name: Attach screenshots to release
-        if: github.event_name == 'release'
+        if: github.event_name == 'release' && github.event.release.immutable == false && github.event.release.tag_name != 'v3.3.4'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

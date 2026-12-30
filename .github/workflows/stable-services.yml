@@ -1,0 +1,53 @@
+name: Stable service checks
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  community:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Verify read-only community aggregates without generating activity
+        env:
+          PUBLIC_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY || vars.SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          set -euo pipefail
+          [[ "$PUBLIC_KEY" =~ ^sb_publishable_[A-Za-z0-9_-]{16,128}$ ]]
+          # No redirects and no response body in the log.
+          status=$(curl -sS --max-time 15 --retry 2 -o "$RUNNER_TEMP/stats" -w '%{http_code}' \
+            -H "apikey: $PUBLIC_KEY" -H 'Content-Type: application/json' -d '{}' \
+            https://iwqeuwgmmflqeiuaffdr.supabase.co/rest/v1/rpc/kadan_stats)
+          echo "Aggregate RPC HTTP $status"
+          test "$status" = 200
+          jq -e 'def count: type=="number" and .>=0 and floor==.;
+            (.as_of|type=="string") and ([.dau,.wau,.mau,.unique90]|all(count)) and
+            .dau<=.wau and .wau<=.mau and .mau<=.unique90 and
+            (.days|type=="array" and length==30 and all(count)) and
+            (.distribution|type=="array" and all((.total|count) and
+              (.version|type=="string") and (.channel|IN("stable","rc","snapshot"))))' "$RUNNER_TEMP/stats"
+  sharing:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Verify both legacy paths without sending a note or an owner header
+        run: |
+          set -euo pipefail
+          token=$(openssl rand -hex 16)
+          failed=0
+          for route in s api/share; do
+            status=$(curl --max-time 15 --retry 2 -sS -D "$RUNNER_TEMP/headers" \
+              -w '%{http_code}' -o "$RUNNER_TEMP/body" "https://kadan.my.id/$route/$token")
+            echo "/$route GET returned HTTP $status for a nonexistent share"
+            test "$status" = 404 || failed=1
+            grep -iq '^cache-control:.*no-store' "$RUNNER_TEMP/headers" || failed=1
+            grep -iq '^x-robots-tag:.*noindex' "$RUNNER_TEMP/headers" || failed=1
+            if [[ "$route" = s ]]; then
+              grep -q 'Link ini sudah tidak aktif' "$RUNNER_TEMP/body" || failed=1
+            else
+              grep -q '"error":"tidak ditemukan"' "$RUNNER_TEMP/body" || failed=1
+            fi
+          done
+          exit "$failed"
