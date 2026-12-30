@@ -69,3 +69,15 @@ Satu sampel per skenario pada runner berbeda. Waktu diambil dari TotalTime setel
 [Bukti emulator dari upgrade Snapshot 1](upgrade) · [Editor dengan keyboard](upgrade/knote-editor-ime.png) · [Editor tanpa keyboard](upgrade/knote-editor-no-ime.png)
 
 Tag APK mengacu pada commit sumber build. Perubahan setelahnya dibatasi pada skrip pengambilan screenshot, dokumentasi dan workflow publikasi. Stable tetap v3.2.3.
+
+## Verifikasi setelah publikasi
+
+[Publikasi](https://github.com/azerodesign/kadan/actions/runs/52824612604) · [Pre-release](https://github.com/azerodesign/kadan/releases/tag/v3.2.4-snapshot.2) · [Unduh APK resmi](https://github.com/azerodesign/kadan/releases/download/v3.2.4-snapshot.2/Kadan-v3.2.4-snapshot.2.apk)
+
+Unduhan publik identik byte demi byte dengan kandidat terverifikasi. Tag mengarah ke e8650a7. Pemilih versi Snapshot 1 diuji terhadap metadata GitHub aktual. Channel Snapshot memilih build 88, sementara Stable dan RC tidak menawarkannya.
+
+[Pengujian updater pada emulator API 34](https://github.com/azerodesign/kadan/actions/runs/52824727070) lulus. Aplikasi Snapshot 1 mendeteksi dan mengunduh rilis, lalu membuka installer Android. Setelah konfirmasi, pemeriksaan package manager menemukan versionCode 88.
+
+[Deteksi](updater/snapshot-1-detected-2.png) · [Konfirmasi](updater/android-confirmation.png) · [Instalasi](updater/snapshot-1-installed-2.png)
+
+[Pengujian ulang screenshot debug](https://github.com/azerodesign/kadan/actions/runs/52823606789) menutup tutorial per fitur sebelum merekam [tampilan emulator](emulator). Bukti ini terpisah dari hasil pengujian APK bertanda tangan.
