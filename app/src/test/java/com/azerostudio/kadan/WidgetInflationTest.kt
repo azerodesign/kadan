@@ -1,5 +1,8 @@
 package com.azerostudio.kadan
 
+import com.azerostudio.kadan.widget.*
+import com.azerostudio.kadan.ui.theme.*
+import com.azerostudio.kadan.notifications.DynamicIslandService
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -43,6 +46,11 @@ class WidgetInflationTest {
             R.layout.widget_today,
         )
         for (layout in layouts) {
+            for (palette in listOf(lightAppearance, monoAppearance, darkAppearance)) {
+                val themed = RemoteViews(context.packageName, layout)
+                themed.applyPalette(palette)
+                assertNotNull(themed.apply(context, host))
+            }
             val view = RemoteViews(context.packageName, layout).apply(context, host)
             assertNotNull(context.resources.getResourceName(layout), view)
             if (layout == R.layout.widget_actions) {
@@ -68,5 +76,39 @@ class WidgetInflationTest {
                 }
             }
         }
+    }
+
+    private fun capture(view: View, name: String, height: Int) {
+        view.measure(View.MeasureSpec.makeMeasureSpec(320, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(height, if (height == 160) View.MeasureSpec.EXACTLY else View.MeasureSpec.AT_MOST))
+        view.layout(0, 0, 320, view.measuredHeight)
+        val bitmap = Bitmap.createBitmap(320, view.height, Bitmap.Config.ARGB_8888)
+        view.draw(Canvas(bitmap))
+        val dir = File(System.getProperty("kadan.screenshots.dir") ?: "build/screenshots").apply { mkdirs() }
+        File(dir, "$name.png").outputStream().use { check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)) }
+    }
+
+    @Test fun nativeSurfacesFollowThemeAndOverride() {
+        val controller = org.robolectric.Robolectric.buildService(DynamicIslandService::class.java).create()
+        val context = controller.get()
+        val prefs = context.appearancePrefs()
+        for (mode in listOf(ThemeMode.DARK, ThemeMode.LIGHT, ThemeMode.MONOCHROME)) {
+            prefs.edit().putString("appTheme", mode.name).remove("widgetTheme").apply()
+            check(context.appearance() === context.appearance(true))
+            val pill = context.createPill(0L, "Kadan", "Pengingat · Demo", true, false, false, false)
+            capture(pill, "island-$mode", 260)
+            pill.getChildAt(0).performClick()
+            capture(pill, "island-toggle-$mode", 260)
+            for (style in listOf("glow", "pixel")) {
+                prefs.edit().putString("style", style).apply()
+                val rv = RemoteViews(context.packageName, R.layout.widget_actions)
+                rv.setArt(context, R.id.wact_cat, R.drawable.kadan_pose_waving)
+                KadanWidgets.applyWidgetStyle(context, rv, R.id.wact_root)
+                capture(rv.apply(context, FrameLayout(context)), "actions-$mode-$style", 160)
+            }
+            prefs.edit().putString("widgetTheme", "LIGHT").apply()
+            check(context.appearance(true) === lightAppearance)
+        }
+        controller.destroy()
     }
 }

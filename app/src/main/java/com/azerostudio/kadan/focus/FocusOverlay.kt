@@ -1,5 +1,7 @@
 package com.azerostudio.kadan.focus
 
+import com.azerostudio.kadan.ui.theme.*
+
 import android.animation.ObjectAnimator
 import android.animation.ValueAnimator
 import android.content.Context
@@ -198,7 +200,7 @@ internal class FocusOverlay(private val context: Context, private val windowType
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
             setPadding(dp(24), dp(24), dp(24), dp(24))
-            setBackgroundColor(EmberTokens.Background.toArgb())
+            setBackgroundColor(context.appearance().Background.toArgb())
             isClickable = true
         }
         content.addView(text(heading, 24f, bold = true))
@@ -237,7 +239,7 @@ internal class FocusOverlay(private val context: Context, private val windowType
             }
             background = GradientDrawable(
                 GradientDrawable.Orientation.TL_BR,
-                intArrayOf(EmberTokens.Background.toArgb(), EmberTokens.Background.toArgb(), EmberTokens.Background.toArgb())
+                intArrayOf(context.appearance().Background.toArgb(), context.appearance().Background.toArgb(), context.appearance().Background.toArgb())
             )
             isClickable = true
         }
@@ -261,6 +263,7 @@ internal class FocusOverlay(private val context: Context, private val windowType
             // saat layar kunci naik menunda frame pertama, dan
             // animasi bernapas menggambar ulang tekstur 1 MB.
             val bitmap = catBitmap(context)
+            if (context.appearance().mono) colorFilter = android.graphics.ColorMatrixColorFilter(android.graphics.ColorMatrix().apply { setSaturation(0f) })
             if (bitmap != null) setImageBitmap(bitmap)
             else setImageResource(R.drawable.kadan_pose_focus)
             scaleType = ImageView.ScaleType.FIT_CENTER
@@ -275,10 +278,10 @@ internal class FocusOverlay(private val context: Context, private val windowType
         )
         startBreathing(cat)
 
-        content.addView(text(heading, 23f, bold = true, color = EmberTokens.TextPrimary.toArgb()))
+        content.addView(text(heading, 23f, bold = true, color = context.appearance().TextPrimary.toArgb()))
         // Teks motivasi berganti tiap ~8 detik dengan fade halus.
         val motivationView = text(
-            MOTIVATIONS[0], 16f, color = EmberTokens.TextSecondary.toArgb()
+            MOTIVATIONS[0], 16f, color = context.appearance().TextSecondary.toArgb()
         ).apply {
             setPadding(dp(8), dp(10), dp(8), 0)
             minHeight = dp(44)
@@ -290,7 +293,7 @@ internal class FocusOverlay(private val context: Context, private val windowType
         val ring = FocusRingView(context).also { ringView = it }
         val countdown = text(
             countdownLabel(remainingSeconds), 41f, bold = true,
-            color = EmberTokens.TextPrimary.toArgb()
+            color = context.appearance().TextPrimary.toArgb()
         ).apply {
             typeface = context.resources.getFont(R.font.fredoka_bold)
             setAutoSizeTextTypeUniformWithConfiguration(18, 41, 1, android.util.TypedValue.COMPLEX_UNIT_SP)
@@ -319,14 +322,14 @@ internal class FocusOverlay(private val context: Context, private val windowType
             content.addView(
                 text(
                     "Percobaan membuka app terkunci ke-$blockedAttempts di sesi ini.",
-                    13f, color = EmberTokens.TextSecondary.toArgb()
+                    13f, color = context.appearance().TextSecondary.toArgb()
                 ).apply { setPadding(0, dp(8), 0, 0) }
             )
         }
 
         // Ikon asli + "[Nama app] terkunci X menit lagi" sebagai satu baris.
         // detailView dikembalikan ke pemanggil untuk di-update tiap detik.
-        val detailView = text(detail, 15f, bold = true, color = EmberTokens.TextPrimary.toArgb())
+        val detailView = text(detail, 15f, bold = true, color = context.appearance().TextPrimary.toArgb())
         val appIcon = blockedAppPackage?.let { pkg ->
             if (pkg in iconCache) iconCache[pkg]
             else runCatching { context.packageManager.getApplicationIcon(pkg) }
@@ -340,8 +343,8 @@ internal class FocusOverlay(private val context: Context, private val windowType
             setPadding(dp(14), dp(9), dp(14), dp(9))
             background = GradientDrawable().apply {
                 cornerRadius = dp(20).toFloat()
-                setColor(EmberTokens.Surface.toArgb())
-                setStroke(dp(1), EmberTokens.Elevated.toArgb())
+                setColor(context.appearance().Surface.toArgb())
+                setStroke(dp(1), context.appearance().Elevated.toArgb())
             }
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
@@ -417,11 +420,11 @@ internal class FocusOverlay(private val context: Context, private val windowType
         textSize = 18f
         minimumHeight = dp(56)
         setPadding(dp(20), dp(12), dp(20), dp(12))
-        setTextColor(EmberTokens.OnAccent.toArgb())
+        setTextColor(context.appearance().OnAccent.toArgb())
         typeface = context.resources.getFont(R.font.manrope_bold)
         background = GradientDrawable(
             GradientDrawable.Orientation.LEFT_RIGHT,
-            intArrayOf(EmberTokens.Accent.toArgb(), EmberTokens.AccentPressed.toArgb())
+            intArrayOf(context.appearance().Accent.toArgb(), context.appearance().AccentPressed.toArgb())
         ).apply { cornerRadius = dp(19).toFloat() }
         stateListAnimator = null
         setOnClickListener { click() }
@@ -434,7 +437,7 @@ internal class FocusOverlay(private val context: Context, private val windowType
         minimumHeight = dp(52)
         minimumWidth = dp(48)
         setPadding(dp(20), dp(10), dp(20), dp(10))
-        setTextColor(EmberTokens.TextSecondary.toArgb())
+        setTextColor(context.appearance().TextSecondary.toArgb())
         typeface = context.resources.getFont(R.font.manrope_regular)
         background = null
         stateListAnimator = null
@@ -473,7 +476,7 @@ internal class FocusOverlay(private val context: Context, private val windowType
         value: String,
         size: Float,
         bold: Boolean = false,
-        color: Int = EmberTokens.TextPrimary.toArgb()
+        color: Int = context.appearance().TextPrimary.toArgb()
     ) = TextView(context).apply {
         text = value
         textSize = size
@@ -590,7 +593,7 @@ private class FocusGlowView(context: Context) : View(context) {
             w * 0.04f,
             h * 0.08f,
             radius,
-            intArrayOf(Color.argb(54, 255, 120, 53), Color.argb(20, 255, 162, 107), Color.TRANSPARENT),
+            intArrayOf(context.appearance().Accent.copy(alpha = 54 / 255f).toArgb(), context.appearance().Accent.copy(alpha = 20 / 255f).toArgb(), Color.TRANSPARENT),
             floatArrayOf(0f, 0.48f, 1f),
             Shader.TileMode.CLAMP
         )
@@ -598,7 +601,7 @@ private class FocusGlowView(context: Context) : View(context) {
             w * 0.96f,
             h * 0.90f,
             radius * 0.85f,
-            intArrayOf(Color.argb(18, 255, 162, 107), Color.argb(7, 255, 120, 53), Color.TRANSPARENT),
+            intArrayOf(context.appearance().Accent.copy(alpha = 18 / 255f).toArgb(), context.appearance().Accent.copy(alpha = 7 / 255f).toArgb(), Color.TRANSPARENT),
             floatArrayOf(0f, 0.5f, 1f),
             Shader.TileMode.CLAMP
         )
@@ -619,12 +622,12 @@ private class FocusRingView(context: Context) : View(context) {
     private val trackPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         strokeCap = Paint.Cap.ROUND
-        color = EmberTokens.Elevated.toArgb()
+        color = context.appearance().Elevated.toArgb()
     }
     private val arcPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         strokeCap = Paint.Cap.ROUND
-        color = EmberTokens.Accent.toArgb()
+        color = context.appearance().Accent.toArgb()
     }
     private var progress = 0f
 

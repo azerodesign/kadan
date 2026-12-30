@@ -1,5 +1,7 @@
 package com.azerostudio.kadan.widget
 
+import com.azerostudio.kadan.ui.theme.*
+
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
@@ -73,14 +75,16 @@ object KadanWidgets {
 
     internal fun applyWidgetStyle(context: Context, views: RemoteViews, rootId: Int) {
         val pixel = pixelStyle(context)
-        views.setInt(rootId, "setBackgroundResource", if (pixel) {
+        val palette = context.appearance(true)
+        views.applyPalette(palette)
+        views.setInt(rootId, "setBackgroundResource", palette.shape(if (pixel) {
             R.drawable.widget_bg_pixel
-        } else R.drawable.widget_bg)
+        } else R.drawable.widget_bg))
         if (pixel) {
             when (rootId) {
                 R.id.wfocus_root -> views.setViewVisibility(R.id.wfocus_pixel, View.VISIBLE)
-                R.id.wstreak_root -> views.setImageViewResource(R.id.wstreak_cat, R.drawable.widget_pixel_flame)
-                R.id.wtoday_root -> views.setImageViewResource(R.id.wtoday_cat, R.drawable.widget_pixel_tasks)
+                R.id.wstreak_root -> views.setArt(context, R.id.wstreak_cat, R.drawable.widget_pixel_flame)
+                R.id.wtoday_root -> views.setArt(context, R.id.wtoday_cat, R.drawable.widget_pixel_tasks)
             }
             val (labelId, label) = when (rootId) {
                 R.id.widget_root -> R.id.widget_title to "KADAN"
@@ -233,7 +237,7 @@ class NextReminderWidgetProvider : KadanBaseWidget() {
         try {
             val tasks = KadanDatabase.get(context).taskDao().getAll()
             val next = KadanWidgets.nextTask(tasks)
-            views.setImageViewResource(
+            views.setArt(context,
                 R.id.wnext_cat,
                 when {
                     next == null -> R.drawable.kadan_pose_celebration
@@ -311,7 +315,7 @@ class TodayTasksWidgetProvider : KadanBaseWidget() {
             val doneToday = tasks.count {
                 it.isDone && it.dueDate == today.toEpochDay()
             }
-            views.setImageViewResource(
+            views.setArt(context,
                 R.id.wtoday_cat,
                 when {
                     due.any { it.dueDate < today.toEpochDay() } ->
@@ -387,7 +391,7 @@ class QuickActionsWidgetProvider : KadanBaseWidget() {
                 context, 744_002, NotificationHelper.EXTRA_OPEN_NOTES
             )
         )
-        views.setImageViewResource(R.id.wact_cat, KadanWidgets.catResForNow())
+        views.setArt(context, R.id.wact_cat, KadanWidgets.catResForNow())
         views.setOnClickPendingIntent(
             R.id.wact_focus,
             KadanWidgets.activityIntent(
@@ -412,7 +416,7 @@ class KnoteWidgetProvider : KadanBaseWidget() {
         try {
             val notes = KadanDatabase.get(context).noteDao().getAll()
             val note = notes.firstOrNull()
-            views.setImageViewResource(
+            views.setArt(context,
                 R.id.wknote_cat,
                 if (note == null) {
                     R.drawable.kadan_pose_thinking
@@ -465,7 +469,7 @@ class ProgressWidgetProvider : KadanBaseWidget() {
             val pct = if (total == 0) 0 else done * 100 / total
             val streak = computeStreak(allTasks, StreakPreferences.flow(context).first())
             val noteCount = KadanDatabase.get(context).noteDao().getAll().size
-            views.setImageViewResource(
+            views.setArt(context,
                 R.id.wprog_cat,
                 when {
                     total > 0 && done == total ->

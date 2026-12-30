@@ -17,7 +17,7 @@
          mode tidak menampilkan bingkai gelap setelah splash. Splash
          sendiri tetap charcoal #101014 di kedua mode. -->
     <style name="Theme.Kadan.Post" parent="android:Theme.Material.Light.NoActionBar">
-        <item name="android:windowBackground">@color/kadan_window_background</item>
-        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowBackground">@color/kadan_ember_background</item>
+        <item name="android:windowLightStatusBar">false</item>
     </style>
 </resources>

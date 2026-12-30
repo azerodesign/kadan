@@ -1,5 +1,7 @@
 package com.azerostudio.kadan
 
+import com.azerostudio.kadan.ui.theme.mirrorTheme
+
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -154,16 +156,25 @@ class MainActivity : ComponentActivity() {
             val accessibilityGranted = androidx.compose.runtime.remember(refresh) {
                 isFocusAccessibilityEnabled(this)
             }
-            val themeMode by ThemePreferences.themeModeFlow(applicationContext)
-                .collectAsState(initial = ThemeMode.SYSTEM)
-            val reduceMotion by ThemePreferences.reduceMotionFlow(applicationContext)
-                .collectAsState(initial = false)
+            val themeMode = androidx.compose.runtime.remember { ThemePreferences.themeModeFlow(applicationContext) }
+                .collectAsState(initial = null).value ?: return@setContent
+            val reduceMotion = androidx.compose.runtime.remember { ThemePreferences.reduceMotionFlow(applicationContext) }
+                .collectAsState(initial = null).value?.let { it || !android.animation.ValueAnimator.areAnimatorsEnabled() } ?: return@setContent
+            androidx.compose.runtime.LaunchedEffect(themeMode, reduceMotion, isSystemInDarkTheme()) {
+                applicationContext.mirrorTheme(themeMode, reduceMotion)
+            }
             val darkTheme = when (themeMode) {
                 ThemeMode.LIGHT -> false
-                ThemeMode.DARK -> true
+                ThemeMode.DARK, ThemeMode.MONOCHROME -> true
                 ThemeMode.SYSTEM -> isSystemInDarkTheme()
             }
-            KadanTheme(darkTheme = darkTheme) {
+            androidx.compose.runtime.LaunchedEffect(darkTheme) {
+                androidx.core.view.WindowCompat.getInsetsController(window, window.decorView).apply {
+                    isAppearanceLightStatusBars = !darkTheme
+                    isAppearanceLightNavigationBars = !darkTheme
+                }
+            }
+            KadanTheme(darkTheme = darkTheme, monochrome = themeMode == ThemeMode.MONOCHROME) {
               Box(Modifier.fillMaxSize()) {
                 if (!accessSetupComplete) {
                     EmberWelcome(

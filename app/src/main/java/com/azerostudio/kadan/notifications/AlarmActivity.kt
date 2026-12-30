@@ -1,5 +1,7 @@
 package com.azerostudio.kadan.notifications
 
+import com.azerostudio.kadan.ui.theme.appearance
+
 import android.app.NotificationManager
 import com.azerostudio.kadan.ui.StreakPreferences
 import android.content.Context
@@ -118,7 +120,7 @@ class AlarmActivity : ComponentActivity() {
         handler.postDelayed(autoStop, if (textMode) TEXT_AUTO_STOP_MS else AUTO_STOP_MS)
 
         setContent {
-            KadanTheme(darkTheme = isSystemInDarkTheme()) {
+            KadanTheme(darkTheme = !applicationContext.appearance().light, monochrome = applicationContext.appearance().mono) {
                 if (textMode) {
                     TextReminderScreen(
                         title = title,

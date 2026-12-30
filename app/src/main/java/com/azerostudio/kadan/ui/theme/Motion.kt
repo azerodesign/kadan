@@ -47,7 +47,7 @@ fun statEnterTransition(delayMillis: Int): EnterTransition =
         animationSpec = tween(durationMillis = 180, delayMillis = delayMillis / 2)
     ) + slideInVertically(
         animationSpec = tween(durationMillis = 180, delayMillis = delayMillis / 2),
-        initialOffsetY = { it / 8 }
+        initialOffsetY = { it / 10 }
     )
 
 /** Spring standar Kadan untuk placement/progress/press. */
@@ -59,7 +59,7 @@ fun <T> kadanSpring() = spring<T>(dampingRatio = 0.9f, stiffness = Spring.Stiffn
  */
 fun pageEnterTransition(forward: Boolean, reduceMotion: Boolean): EnterTransition =
     if (reduceMotion) {
-        fadeIn(animationSpec = tween(durationMillis = 80))
+        fadeIn(animationSpec = tween(durationMillis = 0))
     } else {
         fadeIn(animationSpec = tween(durationMillis = 140)) +
             slideInHorizontally(
@@ -70,19 +70,19 @@ fun pageEnterTransition(forward: Boolean, reduceMotion: Boolean): EnterTransitio
 
 fun pageExitTransition(forward: Boolean, reduceMotion: Boolean): ExitTransition =
     if (reduceMotion) {
-        fadeOut(animationSpec = tween(durationMillis = 80))
+        fadeOut(animationSpec = tween(durationMillis = 0))
     } else {
         fadeOut(animationSpec = tween(durationMillis = 110)) +
             slideOutHorizontally(
                 animationSpec = tween(durationMillis = 140),
-                targetOffsetX = { if (forward) -it / 8 else it / 8 }
+                targetOffsetX = { if (forward) -it / 10 else it / 10 }
             )
     }
 
 /** Layar overlay (Knote/Info device/Struktur data/Fokus): naik + fade. */
 fun screenEnterTransition(reduceMotion: Boolean): EnterTransition =
     if (reduceMotion) {
-        fadeIn(animationSpec = tween(durationMillis = 80))
+        fadeIn(animationSpec = tween(durationMillis = 0))
     } else {
         fadeIn(animationSpec = tween(durationMillis = 140)) +
             slideInVertically(
@@ -93,7 +93,7 @@ fun screenEnterTransition(reduceMotion: Boolean): EnterTransition =
 
 fun screenExitTransition(reduceMotion: Boolean): ExitTransition =
     if (reduceMotion) {
-        fadeOut(animationSpec = tween(durationMillis = 80))
+        fadeOut(animationSpec = tween(durationMillis = 0))
     } else {
         fadeOut(animationSpec = tween(durationMillis = 110)) +
             slideOutVertically(

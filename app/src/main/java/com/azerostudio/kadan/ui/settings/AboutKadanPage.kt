@@ -27,7 +27,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.azerostudio.kadan.BuildConfig
 import com.azerostudio.kadan.R
-import com.azerostudio.kadan.ui.theme.EmberTokens
+import com.azerostudio.kadan.ui.theme.LocalAppearance
 
 /*
  * Halaman Tentang Kadan (v3.2.3-snapshot.2).
@@ -129,6 +129,8 @@ internal fun AboutKadanPage(onBack: () -> Unit) {
 
 @Composable
 private fun IdentityCard() {
+    val palette = LocalAppearance.current
+
     Surface(
         shape = RoundedCornerShape(20.dp),
         color = MaterialTheme.colorScheme.surfaceContainerLow,
@@ -144,7 +146,7 @@ private fun IdentityCard() {
                     .background(
                         Brush.radialGradient(
                             listOf(
-                                EmberTokens.Accent.copy(alpha = 0.30f),
+                                palette.Accent.copy(alpha = 0.30f),
                                 MaterialTheme.colorScheme.surfaceContainer
                             )
                         )
@@ -152,7 +154,8 @@ private fun IdentityCard() {
                 contentAlignment = Alignment.Center
             ) {
                 Image(
-                    painter = painterResource(R.drawable.kadan_logo_mark),
+                    colorFilter = palette.artFilter,
+                painter = painterResource(R.drawable.kadan_logo_mark),
                     contentDescription = "Logo Kadan",
                     modifier = Modifier.size(62.dp)
                 )
@@ -177,7 +180,8 @@ private fun IdentityCard() {
             }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Image(
-                    painter = painterResource(R.drawable.kadan_pose_waving),
+                    colorFilter = palette.artFilter,
+                painter = painterResource(R.drawable.kadan_pose_waving),
                     contentDescription = "Maskot Kadan",
                     modifier = Modifier.size(56.dp).clip(RoundedCornerShape(14.dp))
                 )

@@ -122,6 +122,8 @@ internal fun Modifier.guide(key: String, demo: Tour? = null): Modifier = compose
 
 @Composable
 internal fun Spotlight(tutor: Tutor, reduce: Boolean) {
+    val palette = LocalAppearance.current
+
     val tour = tutor.tour ?: return
     val step = tour.steps[tutor.index]
     LaunchedEffect(step, tutor.bounds.isEmpty) {
@@ -144,7 +146,7 @@ internal fun Spotlight(tutor: Tutor, reduce: Boolean) {
         Canvas(Modifier.fillMaxSize()) {
             val hole = Path().apply { addRoundRect(RoundRect(rect.inflate(2.dp.toPx()), CornerRadius(16.dp.toPx()))) }
             clipPath(hole, ClipOp.Difference) { drawRect(Color.Black.copy(alpha = .63f)) }
-            drawPath(hole, EmberTokens.Accent, style = Stroke(2.dp.toPx()))
+            drawPath(hole, palette.Accent, style = Stroke(2.dp.toPx()))
         }
         val upper = above > below
         val room = (maxOf(above, below) - 20.dp).coerceAtLeast(112.dp).coerceAtMost(maxHeight)
@@ -156,7 +158,7 @@ internal fun Spotlight(tutor: Tutor, reduce: Boolean) {
             shape = RoundedCornerShape(22.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
             Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 14.dp, vertical = 8.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    if (tutor.index == 0) Image(painterResource(R.drawable.kadan_pose_waving), null, Modifier.padding(end = 8.dp).size(40.dp))
+                    if (tutor.index == 0) Image(painterResource(R.drawable.kadan_pose_waving), null, Modifier.padding(end = 8.dp).size(40.dp), colorFilter = if (palette.mono) com.azerostudio.kadan.ui.theme.silverFilter else null)
                     Text(step.title, Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite },
                         fontFamily = KadanFonts.Fredoka, fontSize = 21.sp)
                     Text("${tutor.index + 1} / ${tour.steps.size}")

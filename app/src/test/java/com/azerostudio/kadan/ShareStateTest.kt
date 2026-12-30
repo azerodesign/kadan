@@ -62,4 +62,13 @@ class ShareStateTest {
         assertEquals("owner", recovered.getString("owner_secret", null))
         assertEquals("unrelated", recovered.getString("token_6", null))
     }
+
+    @Test fun expiryIsExplicitAndCannotBeInThePast() {
+        val ctx = ApplicationProvider.getApplicationContext<Context>()
+        val note = Note(id = 42, title = "Demo", body = "Demo")
+        val until = System.currentTimeMillis() + 86400000L
+        assertEquals(until, JSONObject(String(sharePayload(ctx, note, false, until))).getLong("expiresAt"))
+        assertFalse(JSONObject(String(sharePayload(ctx, note, false))).has("expiresAt"))
+        assertTrue(runCatching { sharePayload(ctx, note, false, 1L) }.isFailure)
+    }
 }

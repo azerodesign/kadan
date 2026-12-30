@@ -40,19 +40,21 @@ internal fun EmberFlame(
     val height = if (inactive) 72.dp else 100.dp * tier.scale
     val bounds = if (inactive) inactiveFlameBounds else activeFlameBounds
     val sourceSide = if (inactive) 200f else 800f
+
+    val palette = LocalAppearance.current
     val dark = MaterialTheme.colorScheme.surface.luminance() < .5f
-    val paint = remember(tier, inactive) {
+    val paint = remember(tier, inactive, palette) {
         Paint().apply {
-            if (!inactive) colorFilter = tier.flameFilter()
+            if (palette.mono) colorFilter = com.azerostudio.kadan.ui.theme.silverFilter else if (!inactive) colorFilter = tier.flameFilter()
         }
     }
     Box(
         Modifier.size(136.dp).semantics { contentDescription = label }.drawWithCache {
             val glow = if (inactive) 0f else tier.glowAlpha * if (dark) .68f else .28f
             val brush = Brush.radialGradient(
-                listOf(EmberTokens.AccentSoft.copy(alpha = glow),
-                    EmberTokens.Accent.copy(alpha = glow * .65f),
-                    EmberTokens.AccentDeep.copy(alpha = 0f)),
+                listOf(palette.AccentSoft.copy(alpha = glow),
+                    palette.Accent.copy(alpha = glow * .65f),
+                    palette.AccentDeep.copy(alpha = 0f)),
                 radius = size.minDimension / 2f
             )
             onDrawBehind { if (glow > 0f) drawRect(brush) }
@@ -61,7 +63,7 @@ internal fun EmberFlame(
     ) {
         if (composition == null) {
             Icon(painterResource(KadanIcons.Flame.solid), null, Modifier.size(height),
-                tint = if (inactive) EmberTokens.TextSecondary else tier.color)
+                tint = if (inactive) palette.TextSecondary else if (palette.mono) palette.Accent else tier.color)
         } else key(tier, inactive, replay, loop) {
             val running = playing && !inactive && !reduceMotion
             val progress by animateLottieCompositionAsState(

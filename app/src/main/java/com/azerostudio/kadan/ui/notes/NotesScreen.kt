@@ -1,5 +1,8 @@
 package com.azerostudio.kadan.ui.notes
 
+import com.azerostudio.kadan.ui.theme.LocalAppearance
+import androidx.compose.ui.unit.sp
+
 import com.azerostudio.kadan.ui.guide
 import com.azerostudio.kadan.ui.Tour
 import android.app.DatePickerDialog
@@ -241,16 +244,16 @@ private fun relativeTimeLabel(epochMillis: Long, now: Long): String {
 }
 
 /** Warna knote: pilihan user (colorIndex) menang, -1 = hash otomatis. */
-private fun knoteAccent(note: Note): Pair<Color, Color> {
-    if (note.colorIndex in KnoteAccents.indices) return KnoteAccents[note.colorIndex]
+private fun knoteAccent(accents: List<Pair<Color, Color>>, note: Note): Pair<Color, Color> {
+    if (note.colorIndex in accents.indices) return accents[note.colorIndex]
     val seed = extractTags(note.body).firstOrNull() ?: note.title.lowercase()
-    return KnoteAccents[seed.hashCode().mod(KnoteAccents.size)]
+    return accents[seed.hashCode().mod(accents.size)]
 }
 
-private fun knoteAccent(colorIndex: Int, title: String, body: String): Pair<Color, Color> {
-    if (colorIndex in KnoteAccents.indices) return KnoteAccents[colorIndex]
+private fun knoteAccent(accents: List<Pair<Color, Color>>, colorIndex: Int, title: String, body: String): Pair<Color, Color> {
+    if (colorIndex in accents.indices) return accents[colorIndex]
     val seed = extractTags(body).firstOrNull() ?: title.lowercase()
-    return KnoteAccents[seed.hashCode().mod(KnoteAccents.size)]
+    return accents[seed.hashCode().mod(accents.size)]
 }
 
 /** Ikon cover per knote: kunci stabil di DB -> drawable vektor. */
@@ -336,7 +339,9 @@ private fun loadNoteBitmap(file: File, maxSide: Int = 1024): ImageBitmap? {
 // viewport saat scroll men-decode ulang gambarnya dari disk
 // (flicker cover + churn IO). Kunci path+maxSide; file lampiran
 // tidak pernah diubah di tempat (nama file baru tiap ganti).
-private val noteBitmapCache = object : android.util.LruCache<String, ImageBitmap>(32) {}
+private val noteBitmapCache = object : android.util.LruCache<String, ImageBitmap>(16 * 1024 * 1024) {
+    override fun sizeOf(key: String, value: ImageBitmap) = value.width * value.height * 4
+}
 
 @Composable
 private fun rememberNoteBitmap(imagePath: String, maxSide: Int): ImageBitmap? {
@@ -915,7 +920,7 @@ internal fun activeSections(matches: List<Note>, sort: KnoteSort): List<Pair<Str
 }
 private enum class KnoteViewMode { GRID, LIST }
 
-@OptIn(ExperimentalFoundationApi::class)
+@OptIn(ExperimentalFoundationApi::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 private fun NotesList(
     notes: List<Note>,
@@ -1459,12 +1464,33 @@ private fun NotesList(
 
         var includeImages by remember(note.id) { mutableStateOf(false) }
 
+        val expiryKey = "expires_${note.id}"
+        var deadline by remember(note.id) { mutableStateOf(sharePrefs.getLong(expiryKey, 0L)) }
+        var days by remember(note.id) { mutableStateOf(if (deadline > 0) -1 else 0) }
+        var expired by remember(deadline) { mutableStateOf(deadline in 1L..System.currentTimeMillis()) }
+        LaunchedEffect(deadline) {
+            if (deadline > 0) {
+                kotlinx.coroutines.delay((deadline - System.currentTimeMillis()).coerceAtLeast(0))
+                expired = true
+            }
+        }
+        var confirm by remember { mutableStateOf("") }
+
         fun publish(newToken: String, oldToken: String) {
+            val expiry = when (days) {
+                -1 -> deadline
+                0 -> 0L
+                else -> System.currentTimeMillis() + days * 86_400_000L
+            }
+            if (expiry in 1L..System.currentTimeMillis()) {
+                status = "Pilih masa berlaku baru."
+                return
+            }
             busy = true
             status = "Mengunggah ke kadan.my.id…"
             scope.launch {
                 val bytes = withContext(Dispatchers.IO) {
-                    runCatching { sharePayload(context, note, includeImages) }.getOrNull()
+                    runCatching { sharePayload(context, note, includeImages, expiry.takeIf { it > 0L }) }.getOrNull()
                 }
                 if (bytes == null) {
                     busy = false
@@ -1498,8 +1524,11 @@ private fun NotesList(
                 busy = false
                 if (error == null) {
                     published = true
+                    deadline = expiry
+                    days = if (expiry > 0) -1 else 0
                     sharePrefs.edit()
                         .putString("token_${note.id}", newToken)
+                        .putLong(expiryKey, expiry)
                         .putBoolean("published_${note.id}", true)
                         .apply()
                     status = "Link aktif. Siapa pun yang punya link bisa membaca."
@@ -1509,12 +1538,69 @@ private fun NotesList(
             }
         }
 
+        if (confirm.isNotEmpty()) {
+            AlertDialog(
+                onDismissRequest = { confirm = "" },
+                title = { Text("$confirm tautan?") },
+                text = { Text("Tautan lama akan berhenti bekerja. Catatan di perangkat tetap tersimpan.") },
+                dismissButton = { TextButton({ confirm = "" }) { Text("Batal") } },
+                confirmButton = {
+                    Button({
+                        val rotate = confirm == "Ganti"
+                        confirm = ""
+                        if (rotate) publish(newShareToken(), token) else {
+                            busy = true
+                            status = "Mematikan link…"
+                            val dying = token
+                            scope.launch {
+                                val error = shareRequest(
+                                    "DELETE", dying, ownerSecret(), null
+                                )
+                                busy = false
+                                if (error == null) {
+                                    token = ""
+                                    published = false
+                                    deadline = 0L
+                                    days = 0
+                                    sharePrefs.edit()
+                                        .remove("token_${note.id}")
+                                        .remove(expiryKey)
+                                        .remove("published_${note.id}")
+                                        .apply()
+                                    status = "Link dimatikan. Halaman publiknya sudah tidak bisa dibuka."
+                                } else {
+                                    status = "Gagal mematikan link: $error"
+                                }
+                            }
+                        }
+                    }) { Text(confirm) }
+                }
+            )
+        }
         AlertDialog(
             onDismissRequest = { if (!busy) shareCandidate = null },
-            title = { Text("Link bagikan") },
+            title = { Text("Bagikan Knote") },
             text = {
                 Column(modifier = Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    if (token.isNotBlank() && published) {
+                    com.azerostudio.kadan.ui.LuminousCard(Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(14.dp)) {
+                            Text(note.title.ifBlank { "Tanpa judul" }, maxLines = 2, fontWeight = FontWeight.Bold)
+                            Text(notePreview(note.body, maxChars = 250), maxLines = 4,
+                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                                style = com.azerostudio.kadan.ui.theme.KadanReadingType.body)
+                        }
+                    }
+                    Text("Siapa pun yang memiliki tautan aktif dapat membaca salinan ini.")
+                    Text(when {
+                        token.isBlank() -> "Belum dibagikan"
+                        !published -> "Belum terkonfirmasi"
+                        expired -> "Tautan kedaluwarsa"
+                        deadline == 0L -> "Terakhir diterbitkan tanpa batas waktu"
+                        else -> "Berlaku sampai " + java.text.DateFormat.getDateTimeInstance(
+                            java.text.DateFormat.MEDIUM, java.text.DateFormat.SHORT).format(java.util.Date(deadline))
+                    }, color = MaterialTheme.colorScheme.primary)
+                    if (busy) androidx.compose.material3.LinearProgressIndicator(Modifier.fillMaxWidth())
+                    if (token.isNotBlank() && published && !expired) {
                         Text(
                             shareLinkOf(token),
                             style = MaterialTheme.typography.bodyMedium,
@@ -1528,12 +1614,15 @@ private fun NotesList(
                                 "Perbarui isi link buat menerbitkan versi terbaru.",
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
-                    } else {
-                        Text(
-                            "Buat link publik kadan.my.id buat knote ini. " +
-                                "Siapa pun yang punya link bisa membaca " +
-                                "halamannya, tanpa perlu aplikasi Kadan."
-                        )
+                    }
+                    Text("Masa berlaku setelah diterbitkan", fontWeight = FontWeight.Bold)
+                    androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        for ((duration, label) in listOf(-1 to "Tetap", 1 to "24 jam", 7 to "7 hari", 0 to "Selamanya")) {
+                            if (duration != -1 || deadline > 0 && !expired) {
+                                androidx.compose.material3.FilterChip(days == duration, { days = duration },
+                                    { Text(label) }, enabled = !busy)
+                            }
+                        }
                     }
                     val imageCount = note.attachmentList().size
                     if (imageCount > 0) {
@@ -1558,11 +1647,12 @@ private fun NotesList(
                     if (token.isNotBlank() && !published && !busy) {
                         Text("Status link belum pasti. Coba lagi atau matikan link untuk mencabut akses.")
                     }
-                    if (token.isNotBlank() && published) {
+                    if (token.isNotBlank() && published && !expired) {
                         OutlinedButton(
                             onClick = {
                                 clipboard.setText(AnnotatedString(shareLinkOf(token)))
                                 status = "Link disalin."
+
                             },
                             enabled = !busy,
                             modifier = Modifier.fillMaxWidth()
@@ -1589,13 +1679,13 @@ private fun NotesList(
                             modifier = Modifier.fillMaxWidth()
                         ) { Text("Perbarui isi link") }
                         OutlinedButton(
-                            onClick = { publish(newShareToken(), token) },
+                            onClick = { confirm = "Ganti" },
                             enabled = !busy,
                             modifier = Modifier.fillMaxWidth()
                         ) { Text("Ganti link (link lama mati)") }
                     } else {
                         Button(
-                            onClick = { publish(token.ifBlank { newShareToken() }, "") },
+                            onClick = { if (expired) publish(newShareToken(), "") else publish(token.ifBlank { newShareToken() }, "") },
                             enabled = !busy,
                             modifier = Modifier.fillMaxWidth()
                         ) {
@@ -1609,26 +1699,7 @@ private fun NotesList(
                     if (token.isNotBlank()) {
                         TextButton(
                             onClick = {
-                                busy = true
-                                status = "Mematikan link…"
-                                val dying = token
-                                scope.launch {
-                                    val error = shareRequest(
-                                        "DELETE", dying, ownerSecret(), null
-                                    )
-                                    busy = false
-                                    if (error == null) {
-                                        token = ""
-                                        published = false
-                                        sharePrefs.edit()
-                                            .remove("token_${note.id}")
-                                            .remove("published_${note.id}")
-                                            .apply()
-                                        status = "Link dimatikan. Halaman publiknya sudah tidak bisa dibuka."
-                                    } else {
-                                        status = "Gagal mematikan link: $error"
-                                    }
-                                }
+                                confirm = "Cabut"
                             },
                             enabled = !busy,
                             modifier = Modifier.fillMaxWidth()
@@ -1857,8 +1928,9 @@ private fun KnoteCard(
     onShare: (markdown: Boolean) -> Unit,
     onShareLink: () -> Unit
 ) {
-    val accent = remember(note.id, note.colorIndex, note.title, note.body) {
-        knoteAccent(note)
+    val accents = LocalAppearance.current.accents
+    val accent = remember(accents, note.id, note.colorIndex, note.title, note.body) {
+        knoteAccent(accents, note)
     }
     val tags = remember(note.body) { extractTags(note.body) }
     val preview = remember(note.body) { notePreview(note.body, maxChars = 320) }
@@ -2205,6 +2277,7 @@ private fun KnoteEmptyState(
             verticalArrangement = Arrangement.spacedBy(9.dp)
         ) {
             Image(
+                colorFilter = if (LocalAppearance.current.mono) com.azerostudio.kadan.ui.theme.silverFilter else null,
                 painter = painterResource(R.drawable.kadan_pose_writing),
                 contentDescription = "Maskot Kadan menulis",
                 contentScale = ContentScale.Fit,
@@ -2331,7 +2404,7 @@ private fun NoteEditor(
         it.id != editingId && noteTitleKey(it.title) == noteTitleKey(title)
     }
     val titleValid = title.isNotBlank() && !duplicateTitle
-    val accent = knoteAccent(colorIndex, title, bodyValue.text)
+    val accent = knoteAccent(LocalAppearance.current.accents, colorIndex, title, bodyValue.text)
 
     fun save(onDone: () -> Unit = {}) {
         if (!titleValid) return
@@ -2740,7 +2813,7 @@ private fun NoteEditor(
                             Image(
                                 bitmap = attachmentBitmap,
                                 contentDescription = "Gambar lampiran knote",
-                                contentScale = ContentScale.Crop,
+                                contentScale = ContentScale.Fit,
                                 modifier = Modifier.fillMaxWidth()
                                     .height(if (attachment.half) 150.dp else 210.dp)
                                     .clip(RoundedCornerShape(14.dp))
@@ -2976,6 +3049,7 @@ private fun NoteEditor(
                     .padding(horizontal = 4.dp)
                     .focusRequester(bodyFocus),
                 textStyle = com.azerostudio.kadan.ui.theme.KadanReadingType.body.copy(
+                    lineHeight = 27.sp,
                     color = MaterialTheme.colorScheme.onSurface
                 ),
                 cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
@@ -3172,7 +3246,7 @@ private fun NoteEditor(
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
-                    KnoteAccents.forEachIndexed { index, pair ->
+                    LocalAppearance.current.accents.forEachIndexed { index, pair ->
                         Box(
                             Modifier.size(34.dp).clip(CircleShape)
                                 .background(
@@ -3559,13 +3633,13 @@ private fun MarkdownToolbar(
         Triple("Kutipan", ToolbarAction.QUOTE, null)
     )
     Row(
-        Modifier.fillMaxWidth().height(48.dp).guide("format", Tour.Editor)
+        Modifier.fillMaxWidth().height(46.dp).guide("format", Tour.Editor)
             .background(MaterialTheme.colorScheme.surfaceContainerLow, RoundedCornerShape(12.dp))
             .horizontalScroll(rememberScrollState()),
         verticalAlignment = Alignment.CenterVertically
     ) {
         tools.forEach { (label, action, icon) ->
-            IconButton(onClick = { onAction(action) }, modifier = Modifier.size(48.dp).semantics {
+            IconButton(onClick = { onAction(action) }, modifier = Modifier.size(46.dp).semantics {
                 contentDescription = label
             }) {
                 if (icon != null) {

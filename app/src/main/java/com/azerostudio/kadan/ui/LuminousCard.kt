@@ -12,7 +12,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.dp
-import com.azerostudio.kadan.ui.theme.EmberTokens
+import com.azerostudio.kadan.ui.theme.LocalAppearance
 
 /** An opaque, clipped card with a contained corner light in the dark theme. */
 @Composable
@@ -21,6 +21,8 @@ internal fun LuminousCard(
     content: @Composable BoxScope.() -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
+
+    val palette = LocalAppearance.current
     val base = colors.surface
     val dark = base.luminance() < 0.12f
     val accent = colors.primary
@@ -31,7 +33,7 @@ internal fun LuminousCard(
             val glow = if (dark) Brush.radialGradient(
                 colors = listOf(
                     accent.copy(alpha = 0.09f),
-                    EmberTokens.AccentSoft.copy(alpha = 0.03f),
+                    palette.AccentSoft.copy(alpha = 0.03f),
                     base.copy(alpha = 0f)
                 ),
                 center = Offset(size.width, size.height),

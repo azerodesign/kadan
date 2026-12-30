@@ -1,5 +1,7 @@
 package com.azerostudio.kadan.ui
 
+import com.azerostudio.kadan.ui.theme.LocalAppearance
+
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.size
@@ -135,6 +137,7 @@ internal fun SavedReminderDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Image(
+                    colorFilter = LocalAppearance.current.artFilter,
                     painter = painterResource(
                         if (info.warningText() == null) R.drawable.kadan_pose_celebration
                         else R.drawable.kadan_pose_thinking

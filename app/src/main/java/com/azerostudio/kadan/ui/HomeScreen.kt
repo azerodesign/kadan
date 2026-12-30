@@ -1,5 +1,7 @@
 package com.azerostudio.kadan.ui
 
+import com.azerostudio.kadan.ui.theme.LocalAppearance
+
 import android.app.Activity
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -506,6 +508,7 @@ fun HomeScreen(
                         iterations = 1
                     )
                     androidx.compose.foundation.Image(
+                        colorFilter = LocalAppearance.current.artFilter,
                         painter = androidx.compose.ui.res.painterResource(
                             com.azerostudio.kadan.R.drawable.kadan_pose_checklist
                         ),
@@ -821,9 +824,9 @@ fun HomeScreen(
         BackHandler { welcome = false }
         com.azerostudio.kadan.ui.theme.KadanTheme(when (preview) {
             ThemeMode.SYSTEM -> androidx.compose.foundation.isSystemInDarkTheme()
-            ThemeMode.DARK -> true
+            ThemeMode.DARK, ThemeMode.MONOCHROME -> true
             ThemeMode.LIGHT -> false
-        }) {
+        }, monochrome = preview == ThemeMode.MONOCHROME) {
             EmberWelcome(null, preview, motion, { preview = it }, { motion = it }) { welcome = false }
         }
     }

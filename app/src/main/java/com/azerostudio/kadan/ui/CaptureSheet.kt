@@ -1,5 +1,7 @@
 package com.azerostudio.kadan.ui
 
+import com.azerostudio.kadan.ui.theme.LocalAppearance
+
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
@@ -252,6 +254,7 @@ fun CaptureSheet(
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Image(
+                    colorFilter = LocalAppearance.current.artFilter,
                     painter = painterResource(R.drawable.kadan_pose_writing),
                     contentDescription = null,
                     contentScale = ContentScale.Fit,
@@ -568,7 +571,7 @@ fun CaptureSheet(
                                 tint = if (selected) {
                                     MaterialTheme.colorScheme.onPrimaryContainer
                                 } else {
-                                    builtinCategoryAccent(category.label)
+                                    if (LocalAppearance.current.mono) MaterialTheme.colorScheme.primary else builtinCategoryAccent(category.label)
                                 }
                             )
                         }

@@ -21,7 +21,7 @@
                 android:layout_height="wrap_content"
                 android:textColor="@color/kadan_royal_muted" android:textSize="12sp" />
         </LinearLayout>
-        <ImageView android:layout_width="24dp" android:layout_height="24dp"
+        <ImageView android:id="@+id/widget_streak_calendar_part_1" android:layout_width="24dp" android:layout_height="24dp"
             android:src="@drawable/ic_kadan_flame" style="@style/WidgetIconAccent"
             android:contentDescription="Api streak" />
         <TextView android:id="@+id/wscal_days" android:layout_width="wrap_content"
@@ -29,7 +29,7 @@
             android:text="0" android:textColor="@color/kadan_royal_ice" android:textSize="22sp"
             android:textStyle="bold" />
     </LinearLayout>
-    <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+    <TextView android:id="@+id/widget_streak_calendar_part_2" android:layout_width="match_parent" android:layout_height="wrap_content"
         android:layout_marginTop="10dp" android:gravity="center"
         android:text="Sen      Sel      Rab      Kam      Jum      Sab      Min"
         android:textColor="@color/kadan_royal_pale" android:textSize="11sp"

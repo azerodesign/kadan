@@ -21,7 +21,8 @@ import kotlinx.coroutines.flow.map
 enum class ThemeMode {
     SYSTEM,
     LIGHT,
-    DARK
+    DARK,
+    MONOCHROME
 }
 
 internal val Context.kadanDataStore: DataStore<Preferences> by preferencesDataStore(
@@ -34,6 +35,7 @@ object ThemePreferences {
     fun themeModeFlow(context: Context): Flow<ThemeMode> =
         context.kadanDataStore.data.map { preferences ->
             when (preferences[THEME_MODE_KEY]) {
+                ThemeMode.MONOCHROME.name -> ThemeMode.MONOCHROME
                 ThemeMode.LIGHT.name -> ThemeMode.LIGHT
                 ThemeMode.DARK.name -> ThemeMode.DARK
                 else -> ThemeMode.SYSTEM

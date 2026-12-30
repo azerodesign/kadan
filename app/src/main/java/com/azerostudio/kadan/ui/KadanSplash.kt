@@ -38,7 +38,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.azerostudio.kadan.R
-import com.azerostudio.kadan.ui.theme.EmberTokens
+import com.azerostudio.kadan.ui.theme.LocalAppearance
 
 /*
  * Splash Kadan — lapisan Compose di atas splash sistem.
@@ -77,7 +77,7 @@ internal fun KadanSplash(reduceMotion: Boolean, onDone: () -> Unit) {
 
     Box(
         modifier = Modifier.fillMaxSize()
-            .background(EmberTokens.Background)
+            .background(LocalAppearance.current.Background)
             .graphicsLayer { alpha = exit.value }
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
@@ -106,6 +106,8 @@ internal fun KadanSplashVisual(
     modifier: Modifier = Modifier,
     showBottomBrand: Boolean = true
 ) {
+    val palette = LocalAppearance.current
+
     Box(modifier = modifier, contentAlignment = Alignment.Center) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -123,15 +125,16 @@ internal fun KadanSplashVisual(
             Box(contentAlignment = Alignment.Center) {
                 Box(
                     Modifier.size(148.dp).clip(CircleShape)
-                        .background(EmberTokens.Accent.copy(alpha = 0.06f))
+                        .background(palette.Accent.copy(alpha = 0.06f))
                         .border(
                             1.dp,
-                            EmberTokens.Accent.copy(alpha = 0.22f),
+                            palette.Accent.copy(alpha = 0.22f),
                             CircleShape
                         )
                 )
                 Image(
-                    painter = painterResource(R.drawable.kadan_logo_mark),
+                    colorFilter = palette.artFilter,
+                painter = painterResource(R.drawable.kadan_logo_mark),
                     contentDescription = null,
                     contentScale = ContentScale.Fit,
                     modifier = Modifier.size(104.dp)
@@ -143,24 +146,24 @@ internal fun KadanSplashVisual(
                 fontSize = 34.sp,
                 fontWeight = FontWeight.ExtraBold,
                 letterSpacing = (-0.5).sp,
-                color = EmberTokens.TextPrimary
+                color = palette.TextPrimary
             )
             Text(
                 "Pengingat & Knote, ditemani kucingmu",
                 style = MaterialTheme.typography.bodyMedium,
-                color = EmberTokens.TextSecondary
+                color = palette.TextSecondary
             )
             // Garis progres tipis: terisi seiring animasi masuk,
             // aksen hemat satu warna, tanpa glow.
             Box(
                 Modifier.width(96.dp).height(3.dp)
                     .clip(RoundedCornerShape(999.dp))
-                    .background(EmberTokens.Accent.copy(alpha = 0.18f))
+                    .background(palette.Accent.copy(alpha = 0.18f))
             ) {
                 Box(
                     Modifier.fillMaxWidth(enter).height(3.dp)
                         .clip(RoundedCornerShape(999.dp))
-                        .background(EmberTokens.Accent)
+                        .background(palette.Accent)
                 )
             }
         }
@@ -168,7 +171,7 @@ internal fun KadanSplashVisual(
             Text(
                 "AzeroStudio",
                 style = MaterialTheme.typography.labelSmall,
-                color = EmberTokens.TextSecondary.copy(alpha = 0.55f),
+                color = palette.TextSecondary.copy(alpha = 0.55f),
                 modifier = Modifier.align(Alignment.BottomCenter)
                     .padding(bottom = 28.dp)
                     .graphicsLayer { alpha = enter }

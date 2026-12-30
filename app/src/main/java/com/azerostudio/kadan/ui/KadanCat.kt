@@ -1,5 +1,7 @@
 package com.azerostudio.kadan.ui
 
+import com.azerostudio.kadan.ui.theme.LocalAppearance
+
 import androidx.compose.foundation.Image
 import androidx.compose.runtime.Composable
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -76,6 +78,7 @@ fun KadanCat(
     contentDescription: String? = null
 ) {
     Image(
+        colorFilter = LocalAppearance.current.artFilter,
         painter = painterResource(variant.resId),
         contentDescription = contentDescription,
         contentScale = ContentScale.Fit,

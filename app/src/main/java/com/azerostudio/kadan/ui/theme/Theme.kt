@@ -4,35 +4,22 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 
-/*
- * KadanTheme — the single theme wrapper for the whole app.
- * MainActivity wraps ALL of setContent in this. Anything drawn outside
- * this wrapper silently gets the baseline Material theme, so never launch
- * a dialog or a new screen outside it.
- *
- * v1.2: dark theme is a separate charcoal scheme (Color.kt), NOT an
- * inversion of light. The caller (MainActivity) resolves ThemeMode to a
- * Boolean: SYSTEM follows isSystemInDarkTheme(), LIGHT forces light,
- * DARK forces dark. The choice is persisted in DataStore by
- * ThemePreferences, so it survives restarts.
- *
- * Dynamic colour (Material You) is OFF by default in v1.2: the ocean /
- * charcoal brand and due-time legibility matter more than wallpaper
- * matching. Pass dynamicColor = true only if a future version explicitly
- * wants Material You back.
- */
+/** Apply semantic roles and artwork colors together, including nested previews. */
 @Composable
 fun KadanTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     dynamicColor: Boolean = false,
+    monochrome: Boolean = LocalAppearance.current.mono,
     content: @Composable () -> Unit
 ) {
-    val colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme
+    val palette = if (monochrome) monoAppearance else if (darkTheme) darkAppearance else lightAppearance
+    androidx.compose.runtime.CompositionLocalProvider(LocalAppearance provides palette) {
 
-    MaterialTheme(
-        colorScheme = colorScheme,
-        typography = KadanTypography,
-        shapes = KadanShapes,
-        content = content
-    )
+        MaterialTheme(
+            colorScheme = palette.scheme,
+            typography = KadanTypography,
+            shapes = KadanShapes,
+            content = content
+        )
+    }
 }

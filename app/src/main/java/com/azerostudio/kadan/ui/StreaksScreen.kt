@@ -1,5 +1,7 @@
 package com.azerostudio.kadan.ui
 
+import com.azerostudio.kadan.ui.theme.LocalAppearance
+
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -67,7 +69,7 @@ import com.azerostudio.kadan.ui.theme.StreakFlameTier
 
 // Heatmap memakai ramp ember terpusat (ui/theme/Color.kt). Level 0
 // netral; tidak ada lagi cokelat #60351F/#A84D24 di skala ini.
-private val HeatColors = EmberHeat
+private val HeatColors: List<Color> @Composable get() = LocalAppearance.current.heat
 private val HeatDateFormat =
     DateTimeFormatter.ofPattern("EEEE, d MMMM yyyy", Locale.forLanguageTag("id-ID"))
 private val HeatMonthFormat =
@@ -172,7 +174,7 @@ internal fun StreaksScreen(
                                 )
                                 Spacer(Modifier.width(12.dp))
                                 Image(
-                                    painterResource(mascot), contentDescription = null,
+                                    painterResource(mascot), contentDescription = null, colorFilter = LocalAppearance.current.artFilter,
                                     contentScale = ContentScale.Fit, modifier = Modifier.size(32.dp)
                                 )
                             }
@@ -245,6 +247,7 @@ internal fun StreaksScreen(
                             )
                         }
                         Image(
+                            colorFilter = LocalAppearance.current.artFilter,
                             painter = painterResource(R.drawable.kadan_pose_celebration),
                             contentDescription = null,
                             contentScale = ContentScale.Fit,
@@ -363,7 +366,7 @@ internal fun StreaksScreen(
                                                         when {
                                                             future -> Color.Transparent
                                                             frozen && count == 0 ->
-                                                                EmberFrozen
+                                                                if (LocalAppearance.current.mono) Color.Gray else EmberFrozen
                                                             else -> HeatColors[heatLevel(count)]
                                                         }
                                                     )
@@ -594,6 +597,7 @@ internal fun StreaksScreen(
                         )
                     }
                     Image(
+                        colorFilter = LocalAppearance.current.artFilter,
                         painter = painterResource(R.drawable.kadan_pose_coffee),
                         contentDescription = null,
                         contentScale = ContentScale.Fit,

@@ -1,5 +1,7 @@
 package com.azerostudio.kadan.widget
 
+import com.azerostudio.kadan.ui.theme.*
+
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
@@ -120,7 +122,7 @@ class StreakWidgetProvider : KadanBaseWidget() {
                 if (info.todayRecorded) "✓ Hari ini sudah beres"
                 else "✓ Centang hari ini"
             )
-            views.setImageViewResource(R.id.wstreak_cat, streakCatRes(info))
+            views.setArt(context, R.id.wstreak_cat, streakCatRes(info))
             // Grid 7x4: 27 hari lalu .. hari ini.
             views.removeAllViews(R.id.wstreak_grid)
             for (row in 0 until 4) {
@@ -136,11 +138,11 @@ class StreakWidgetProvider : KadanBaseWidget() {
                     cell.setInt(
                         R.id.wcell, "setBackgroundResource",
                         when {
-                            epoch in info.doneDays -> R.drawable.widget_cell_done
+                            epoch in info.doneDays -> context.appearance(true).shape(R.drawable.widget_cell_done)
                             epoch in info.frozenDaySet ->
-                                R.drawable.widget_cell_frozen
-                            date == today -> R.drawable.widget_cell_today
-                            else -> R.drawable.widget_cell_missed
+                                context.appearance(true).shape(R.drawable.widget_cell_frozen)
+                            date == today -> context.appearance(true).shape(R.drawable.widget_cell_today)
+                            else -> context.appearance(true).shape(R.drawable.widget_cell_missed)
                         }
                     )
                     rowViews.addView(R.id.wrow, cell)
@@ -208,7 +210,7 @@ class StreakWeekWidgetProvider : KadanBaseWidget() {
             val today = LocalDate.now(KadanViewModel.ZONE)
             val monday = today.with(DayOfWeek.MONDAY)
             views.setTextViewText(R.id.wsweek_days, "${info.current} hari")
-            views.setImageViewResource(R.id.wsweek_cat, streakCatRes(info))
+            views.setArt(context, R.id.wsweek_cat, streakCatRes(info))
 
             // Rutinitas = tugas berulang; satu baris per judul,
             // kemunculan terbuka terdekat yang mewakili.
@@ -240,7 +242,7 @@ class StreakWeekWidgetProvider : KadanBaseWidget() {
                 for (routine in routines) {
                     val row = RemoteViews(
                         context.packageName, R.layout.widget_streak_week_row
-                    )
+                    ).apply { applyPalette(context.appearance(true)) }
                     row.setTextViewText(R.id.wsweek_name, routine.title)
                     val dueToday = !routine.isDone &&
                         routine.dueDate <= today.toEpochDay()
@@ -254,8 +256,8 @@ class StreakWeekWidgetProvider : KadanBaseWidget() {
                     )
                     row.setInt(
                         R.id.wsweek_check, "setColorFilter",
-                        if (dueToday) EmberTokens.Accent.toArgb()
-                        else EmberTokens.AccentSoft.toArgb()
+                        if (dueToday) context.appearance(true).Accent.toArgb()
+                        else context.appearance(true).AccentSoft.toArgb()
                     )
                     // Lingkaran Sen-Min: penuh = rutinitas ini
                     // selesai hari itu, ring oranye = hari ini,
@@ -276,9 +278,9 @@ class StreakWeekWidgetProvider : KadanBaseWidget() {
                         dot.setInt(
                             R.id.wdot, "setBackgroundResource",
                             when {
-                                date in doneDays -> R.drawable.widget_dot_done
-                                date == today -> R.drawable.widget_dot_today
-                                else -> R.drawable.widget_dot_missed
+                                date in doneDays -> context.appearance(true).shape(R.drawable.widget_dot_done)
+                                date == today -> context.appearance(true).shape(R.drawable.widget_dot_today)
+                                else -> context.appearance(true).shape(R.drawable.widget_dot_missed)
                             }
                         )
                         if (date in doneDays) {
@@ -337,7 +339,7 @@ class StreakCalendarWidgetProvider : KadanBaseWidget() {
                 if (info.todayRecorded) "✓ Hari ini sudah beres"
                 else "✓ Centang hari ini"
             )
-            views.setImageViewResource(R.id.wscal_cat, streakCatRes(info))
+            views.setArt(context, R.id.wscal_cat, streakCatRes(info))
 
             views.removeAllViews(R.id.wscal_grid)
             val first = month.atDay(1)
@@ -361,10 +363,10 @@ class StreakCalendarWidgetProvider : KadanBaseWidget() {
                             R.id.wcalcell, "setBackgroundResource",
                             when {
                                 epoch in info.doneDays ->
-                                    R.drawable.widget_dot_done
+                                    context.appearance(true).shape(R.drawable.widget_dot_done)
                                 epoch in info.frozenDaySet ->
-                                    R.drawable.widget_dot_frozen
-                                date == today -> R.drawable.widget_dot_today
+                                    context.appearance(true).shape(R.drawable.widget_dot_frozen)
+                                date == today -> context.appearance(true).shape(R.drawable.widget_dot_today)
                                 else -> 0
                             }
                         )
@@ -373,10 +375,10 @@ class StreakCalendarWidgetProvider : KadanBaseWidget() {
                             when {
                                 epoch in info.doneDays ||
                                     epoch in info.frozenDaySet ->
-                                    EmberTokens.OnAccent.toArgb()
-                                date == today -> EmberTokens.Accent.toArgb()
-                                date.isAfter(today) -> EmberTokens.AccentSoft.toArgb()
-                                else -> EmberTokens.TextPrimary.toArgb()
+                                    context.appearance(true).OnAccent.toArgb()
+                                date == today -> context.appearance(true).Accent.toArgb()
+                                date.isAfter(today) -> context.appearance(true).AccentSoft.toArgb()
+                                else -> context.appearance(true).TextPrimary.toArgb()
                             }
                         )
                     }
@@ -429,7 +431,7 @@ class HeatmapWidgetProvider : KadanBaseWidget() {
             )
             views.setImageViewBitmap(
                 R.id.wheat_map,
-                drawHeatmapBitmap(today, counts, info.frozenDaySet)
+                drawHeatmapBitmap(context, today, counts, info.frozenDaySet)
             )
         } catch (_: Exception) {
             views.setTextViewText(R.id.wheat_today, "Data belum bisa dibaca")
@@ -438,6 +440,7 @@ class HeatmapWidgetProvider : KadanBaseWidget() {
     }
 
     private fun drawHeatmapBitmap(
+        context: Context,
         today: LocalDate,
         counts: Map<Long, Int>,
         frozenDays: Set<Long>
@@ -452,7 +455,8 @@ class HeatmapWidgetProvider : KadanBaseWidget() {
         )
         val canvas = android.graphics.Canvas(bitmap)
         val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
-        val colors = EmberHeatArgb
+        val palette = context.appearance(true)
+        val colors = palette.heat.map { it.toArgb() }
         val rect = android.graphics.RectF()
         weeks.forEachIndexed { weekIndex, week ->
             week.forEachIndexed { dayIndex, date ->
@@ -461,7 +465,7 @@ class HeatmapWidgetProvider : KadanBaseWidget() {
                 paint.style = android.graphics.Paint.Style.FILL
                 paint.color = when {
                     date.isAfter(today) -> 0x00000000
-                    epoch in frozenDays && count == 0 -> EmberFrozen.toArgb()
+                    epoch in frozenDays && count == 0 -> if (palette.mono) android.graphics.Color.GRAY else EmberFrozen.toArgb()
                     else -> colors[com.azerostudio.kadan.ui.heatLevel(count)]
                 }
                 val left = weekIndex * (cell + gap).toFloat()
@@ -471,7 +475,7 @@ class HeatmapWidgetProvider : KadanBaseWidget() {
                 if (date == today) {
                     paint.style = android.graphics.Paint.Style.STROKE
                     paint.strokeWidth = 2.5f
-                    paint.color = EmberTokens.Accent.toArgb()
+                    paint.color = context.appearance(true).Accent.toArgb()
                     canvas.drawRoundRect(rect, 5f, 5f, paint)
                 }
             }

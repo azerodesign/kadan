@@ -1,5 +1,7 @@
 package com.azerostudio.kadan.ui
 
+import com.azerostudio.kadan.ui.theme.LocalAppearance
+
 import android.text.format.Formatter
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
@@ -137,6 +139,7 @@ internal fun DataStructureScreen(onBack: () -> Unit) {
                             modifier = Modifier.padding(top = 24.dp)
                         ) {
                             Image(
+                                colorFilter = LocalAppearance.current.artFilter,
                                 painter = painterResource(R.drawable.kadan_pose_laptop),
                                 contentDescription = null,
                                 contentScale = ContentScale.Fit,

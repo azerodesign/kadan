@@ -109,7 +109,7 @@ internal fun FirstSteps(bits: Int, go: (Int) -> Unit) {
             Row(Modifier.fillMaxWidth().clickable { expanded = !expanded }.padding(horizontal = 14.dp)
                 .heightIn(min = 52.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("Langkah awal", Modifier.weight(1f), fontFamily = KadanFonts.Fredoka, fontSize = 18.sp)
-                LinearProgressIndicator(progress = { count / 5f }, modifier = Modifier.width(64.dp), color = EmberTokens.Accent)
+                LinearProgressIndicator(progress = { count / 5f }, modifier = Modifier.width(64.dp), color = LocalAppearance.current.Accent)
                 Text("  $count/5  ")
                 Icon(painterResource(KadanIcons.ChevronDown.solid), if (expanded) "Tutup" else "Buka", Modifier.size(16.dp))
             }
@@ -151,9 +151,9 @@ private fun GuidePreview(tour: Tour) {
         Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
             icons.forEachIndexed { index, icon ->
                 Surface(shape = RoundedCornerShape(18.dp),
-                    color = if (index == 0) EmberTokens.Accent else colors.surfaceContainerHigh) {
+                    color = if (index == 0) LocalAppearance.current.Accent else colors.surfaceContainerHigh) {
                     Icon(painterResource(icon.solid), null, Modifier.padding(9.dp).size(18.dp),
-                        tint = if (index == 0) EmberTokens.OnAccent else colors.onSurfaceVariant)
+                        tint = if (index == 0) LocalAppearance.current.OnAccent else colors.onSurfaceVariant)
                 }
             }
         }

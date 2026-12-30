@@ -158,24 +158,7 @@ internal fun KadanSettingsSheet(
                             )
                         }
                     }
-                    Row(
-                        Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        ThemeMode.entries.forEach { mode ->
-                            val label = when (mode) {
-                                ThemeMode.SYSTEM -> "Sistem"
-                                ThemeMode.LIGHT -> "Terang"
-                                ThemeMode.DARK -> "Gelap"
-                            }
-                            FilterChip(
-                                modifier = Modifier.heightIn(min = 38.dp),
-                                selected = themeMode == mode,
-                                onClick = { onThemeModeChange(mode) },
-                                label = { Text(label) }
-                            )
-                        }
-                    }
+                    ThemePicker(themeMode, onThemeModeChange, reduceMotion)
                     Text(
                         "Gaya widget",
                         style = MaterialTheme.typography.bodyMedium,

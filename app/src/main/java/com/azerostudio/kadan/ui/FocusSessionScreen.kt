@@ -1,5 +1,7 @@
 package com.azerostudio.kadan.ui
 
+import com.azerostudio.kadan.ui.theme.LocalAppearance
+
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -144,6 +146,7 @@ fun FocusSessionScreen(
     )
     val ink = focusColors.ink
     val muted = focusColors.muted
+    val ringColors = LocalAppearance.current
 
     val state = when {
         sessionFinished -> FocusUiState.Finished
@@ -283,7 +286,7 @@ fun FocusSessionScreen(
                                         }
                                     }
                                     .clip(CircleShape)
-                                    .background(DashboardOcean)
+                                    .background(LocalAppearance.current.Accent)
                             )
                             Text(
                                 text = "KADAN SESSION",
@@ -326,8 +329,8 @@ fun FocusSessionScreen(
                                     badge = {
                                         if (tasksCount > 0) {
                                             Badge(
-                                                containerColor = DashboardDeepOcean,
-                                                contentColor = DashboardNavInk
+                                                containerColor = LocalAppearance.current.AccentPressed,
+                                                contentColor = LocalAppearance.current.OnAccent
                                             ) {
                                                 Text("$tasksCount", fontSize = 10.sp, fontWeight = FontWeight.Bold)
                                             }
@@ -347,7 +350,7 @@ fun FocusSessionScreen(
                             ) {
                                 AddPlusIcon(
                                     modifier = Modifier.size(22.dp),
-                                    tint = DashboardOcean
+                                    tint = LocalAppearance.current.Accent
                                 )
                             }
                         }
@@ -377,7 +380,7 @@ fun FocusSessionScreen(
                                     modifier = Modifier
                                         .size(6.dp)
                                         .clip(CircleShape)
-                                        .background(DashboardOcean)
+                                        .background(LocalAppearance.current.Accent)
                                 )
                                 Text(
                                     text = categoryName,
@@ -444,7 +447,7 @@ fun FocusSessionScreen(
                                         } else {
                                             drawArc(
                                                 brush = Brush.sweepGradient(
-                                                    listOf(DashboardOcean, DashboardDeepOcean, DashboardOcean)
+                                                    listOf(ringColors.Accent, ringColors.AccentPressed, ringColors.Accent)
                                                 ),
                                                 startAngle = -90f,
                                                 sweepAngle = 360f * ringFraction,
@@ -466,6 +469,7 @@ fun FocusSessionScreen(
                                     // headphone, jeda = istirahat kopi,
                                     // selesai = selebrasi, belum mulai = laptop.
                                     Image(
+                                        colorFilter = LocalAppearance.current.artFilter,
                                         painter = painterResource(
                                             when (state) {
                                                 FocusUiState.Running ->
@@ -670,13 +674,13 @@ fun FocusSessionScreen(
                                     .shadow(
                                         elevation = 12.dp,
                                         shape = RoundedCornerShape(percent = 50),
-                                        ambientColor = DashboardOcean,
-                                        spotColor = DashboardOcean
+                                        ambientColor = LocalAppearance.current.Accent,
+                                        spotColor = LocalAppearance.current.Accent
                                     )
                                     .clip(RoundedCornerShape(percent = 50))
                                     .background(
                                         brush = Brush.linearGradient(
-                                            listOf(DashboardOceanButton, DashboardDeepOcean)
+                                            listOf(ringColors.Accent, ringColors.AccentPressed)
                                         )
                                     )
                                     .clickable(
@@ -706,15 +710,15 @@ fun FocusSessionScreen(
                                     when (state) {
                                         FocusUiState.Running -> PauseIcon(
                                             modifier = Modifier.size(20.dp),
-                                            tint = DashboardNavInk
+                                            tint = LocalAppearance.current.OnAccent
                                         )
                                         FocusUiState.Finished -> CheckIcon(
                                             modifier = Modifier.size(20.dp),
-                                            tint = DashboardNavInk
+                                            tint = LocalAppearance.current.OnAccent
                                         )
                                         else -> PlayIcon(
                                             modifier = Modifier.size(22.dp),
-                                            tint = DashboardNavInk
+                                            tint = LocalAppearance.current.OnAccent
                                         )
                                     }
                                     Text(
@@ -722,7 +726,7 @@ fun FocusSessionScreen(
                                         style = MaterialTheme.typography.labelLarge.copy(fontFamily = focusFont),
                                         fontSize = 16.sp,
                                         fontWeight = FontWeight.Bold,
-                                        color = DashboardNavInk,
+                                        color = LocalAppearance.current.OnAccent,
                                         maxLines = 1
                                     )
                                 }
@@ -1022,7 +1026,7 @@ fun ScheduleIcon(
 @Preview
 @Composable
 fun FocusSessionPreview() {
-    KadanTheme(darkTheme = true) {
+    androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
         FocusSessionScreen(
             task = Task(
                 id = 1,
@@ -1038,7 +1042,7 @@ fun FocusSessionPreview() {
 @Preview
 @Composable
 fun FocusSessionRunningPreview() {
-    KadanTheme(darkTheme = true) {
+    androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
         FocusSessionScreen(
             task = Task(
                 id = 1,

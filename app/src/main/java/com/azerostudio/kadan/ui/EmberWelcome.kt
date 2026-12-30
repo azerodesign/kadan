@@ -51,7 +51,7 @@ internal fun EmberWelcome(
     val compact = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp < 700
     val colors = MaterialTheme.colorScheme
     val dark = colors.background.luminance() < .5f
-    val accent = if (dark) EmberTokens.Accent else EmberTokens.AccentPressed
+    val accent = if (dark) LocalAppearance.current.Accent else LocalAppearance.current.AccentPressed
     Column(Modifier.fillMaxSize().background(colors.background).drawWithCache {
         val halo = Brush.radialGradient(
             listOf(accent.copy(alpha = if (dark) .13f else .08f), accent.copy(alpha = 0f)),
@@ -61,7 +61,7 @@ internal fun EmberWelcome(
     }.safeDrawingPadding().padding(horizontal = 22.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Row(Modifier.widthIn(max = 510.dp).fillMaxWidth().heightIn(min = 60.dp),
             verticalAlignment = Alignment.CenterVertically) {
-            Image(painterResource(R.drawable.kadan_logo_mark), null, Modifier.size(28.dp))
+            Image(painterResource(R.drawable.kadan_logo_mark), null, Modifier.size(28.dp), colorFilter = if (LocalAppearance.current.mono) com.azerostudio.kadan.ui.theme.silverFilter else null)
             Spacer(Modifier.width(8.dp))
             Text("Kadan", fontFamily = KadanFonts.Fredoka, fontSize = 22.sp, color = colors.onBackground)
             Spacer(Modifier.weight(1f))
@@ -96,7 +96,7 @@ internal fun EmberWelcome(
                         goal = it
                         setup?.edit()?.putString("welcome_goal", it)?.apply()
                     }
-                    val names = listOf("Sistem", "Terang", "Gelap")
+                    val names = listOf("Sistem", "Terang", "Gelap", "Monokrom")
                     WelcomeChoices("Tema", names, names[theme.ordinal]) { onTheme(ThemeMode.entries[names.indexOf(it)]) }
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Text("Kurangi animasi", Modifier.weight(1f), color = colors.onBackground)
@@ -112,7 +112,7 @@ internal fun EmberWelcome(
             }
             Button(onClick = { if (step == 5) onFinish(goal) else move(step + 1) },
                 modifier = Modifier.weight(1f).heightIn(min = 54.dp), shape = RoundedCornerShape(18.dp),
-                colors = ButtonDefaults.buttonColors(EmberTokens.Accent, EmberTokens.OnAccent)) {
+                colors = ButtonDefaults.buttonColors(LocalAppearance.current.Accent, LocalAppearance.current.OnAccent)) {
                 Text(if (step == 5) "Mulai pakai Kadan" else "Lanjut", fontWeight = FontWeight.ExtraBold)
                 Spacer(Modifier.width(10.dp))
                 Icon(painterResource(KadanIcons.ArrowRight.solid), null, Modifier.size(16.dp))
@@ -132,8 +132,8 @@ private fun WelcomeChoices(title: String, options: List<String>, selected: Strin
                 Surface(onClick = { choose(value) }, modifier = Modifier.heightIn(min = 48.dp).semantics {
                     this.selected = active
                 }, shape = RoundedCornerShape(16.dp),
-                    color = if (active) EmberTokens.Accent else MaterialTheme.colorScheme.surfaceContainerHigh,
-                    contentColor = if (active) EmberTokens.OnAccent else MaterialTheme.colorScheme.onSurface) {
+                    color = if (active) LocalAppearance.current.Accent else MaterialTheme.colorScheme.surfaceContainerHigh,
+                    contentColor = if (active) LocalAppearance.current.OnAccent else MaterialTheme.colorScheme.onSurface) {
                     Box(Modifier.padding(horizontal = 13.dp), contentAlignment = Alignment.Center) {
                         Text(value, fontWeight = FontWeight.Bold)
                     }
@@ -148,7 +148,9 @@ private fun WelcomeChoices(title: String, options: List<String>, selected: Strin
 private fun WelcomeScene(page: Int, reduce: Boolean) {
     var state by remember(page) { mutableIntStateOf(0) }
     val colors = MaterialTheme.colorScheme
-    val tint = if (colors.surface.luminance() < .5f) EmberTokens.AccentSoft else EmberTokens.AccentDeep
+
+    val palette = LocalAppearance.current
+    val tint = if (colors.surface.luminance() < .5f) palette.AccentSoft else palette.AccentDeep
     val rise = remember(page) { Animatable(if (reduce) 1f else 0f) }
     LaunchedEffect(page, reduce) {
         if (reduce) rise.snapTo(1f) else rise.animateTo(1f, tween(440, easing = FastOutSlowInEasing))
@@ -158,7 +160,7 @@ private fun WelcomeScene(page: Int, reduce: Boolean) {
         alpha = .65f + .35f * rise.value
     }, contentAlignment = Alignment.Center) {
         if (page == 0) {
-            Image(painterResource(R.drawable.kadan_pose_waving), "Maskot Ember", Modifier.size(210.dp))
+            Image(painterResource(R.drawable.kadan_pose_waving), "Maskot Ember", Modifier.size(210.dp), colorFilter = if (palette.mono) com.azerostudio.kadan.ui.theme.silverFilter else null)
         } else {
             Surface(Modifier.fillMaxWidth().padding(4.dp), color = colors.surfaceContainerLow,
                 contentColor = colors.onSurface, shadowElevation = 5.dp, shape = RoundedCornerShape(26.dp)) {
@@ -193,7 +195,7 @@ private fun WelcomeScene(page: Int, reduce: Boolean) {
                             Box(Modifier.align(Alignment.CenterHorizontally).size(146.dp), contentAlignment = Alignment.Center) {
                                 Canvas(Modifier.fillMaxSize()) {
                                     drawCircle(colors.outlineVariant, style = androidx.compose.ui.graphics.drawscope.Stroke(4.dp.toPx()))
-                                    drawArc(EmberTokens.Accent, -90f, rise.value * 360f * seconds / 1500f, false,
+                                    drawArc(palette.Accent, -90f, rise.value * 360f * seconds / 1500f, false,
                                         style = androidx.compose.ui.graphics.drawscope.Stroke(5.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round))
                                 }
                                 Text("%02d:%02d".format(seconds / 60, seconds % 60), fontFamily = KadanFonts.Fredoka, fontSize = 32.sp)

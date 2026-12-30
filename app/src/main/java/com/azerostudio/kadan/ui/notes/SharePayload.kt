@@ -13,9 +13,13 @@ import java.io.File
 
 // Only invoked on IO. Re-encode a bounded preview so filenames, paths and
 // original metadata never become part of a public document.
-internal fun sharePayload(context: Context, note: Note, includeImages: Boolean): ByteArray {
+internal fun sharePayload(context: Context, note: Note, includeImages: Boolean, expiresAt: Long? = null): ByteArray {
     val payload = JSONObject().put("title", note.title).put("body", note.body)
         .put("updatedAt", note.updatedAt)
+    if (expiresAt != null) {
+        require(expiresAt > System.currentTimeMillis())
+        payload.put("expiresAt", expiresAt)
+    }
     require(note.body.length <= 400000)
     if (includeImages) {
         val files = note.attachmentList()

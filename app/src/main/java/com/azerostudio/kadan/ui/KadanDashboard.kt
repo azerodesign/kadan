@@ -1,5 +1,7 @@
 package com.azerostudio.kadan.ui
 
+import com.azerostudio.kadan.ui.theme.LocalAppearance
+
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -121,6 +123,7 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 import com.azerostudio.kadan.ui.theme.KadanIcons
 
+private val SilverDashboard = com.azerostudio.kadan.ui.theme.SilverScheme.let { com.azerostudio.kadan.ui.theme.DashboardColors(it.background,it.surface,it.onSurface,it.onSurfaceVariant,it.outlineVariant,it.primary,it.surfaceContainerHigh) }
 private val DashboardPalette = staticCompositionLocalOf { LightDashboardColors }
 // Typography terpusat v3.2.3: Manrope UI (lihat ui/theme/Type.kt).
 private val Jakarta = com.azerostudio.kadan.ui.theme.KadanFonts.Manrope
@@ -168,7 +171,7 @@ internal fun KadanDashboard(
     firstSteps: @Composable () -> Unit = {},
     knoteEditorOpen: Boolean = false
 ) {
-    val colors = if (darkTheme) DarkDashboardColors else LightDashboardColors
+    val colors = if (LocalAppearance.current.mono) SilverDashboard else if (darkTheme) DarkDashboardColors else LightDashboardColors
     val todayTasks = agenda.scheduledToday
     val nextTask = agenda.next
     var priorityFirst by rememberSaveable { mutableStateOf(false) }
@@ -190,7 +193,7 @@ internal fun KadanDashboard(
         if (page != lastNotified) {
             lastNotified = page
             if (pagerState.settledPage != page.ordinal) {
-                pagerState.animateScrollToPage(page.ordinal)
+                if (reduceMotion) pagerState.scrollToPage(page.ordinal) else pagerState.animateScrollToPage(page.ordinal)
             }
         }
     }
@@ -429,7 +432,7 @@ internal fun KadanDashboard(
                     page = DashboardPage.entries[pagerState.currentPage],
                     onChangePage = { destination ->
                         pagerScope.launch {
-                            pagerState.animateScrollToPage(destination.ordinal)
+                            if (reduceMotion) pagerState.scrollToPage(destination.ordinal) else pagerState.animateScrollToPage(destination.ordinal)
                         }
                     },
                     reduceMotion = reduceMotion
@@ -439,9 +442,9 @@ internal fun KadanDashboard(
                 androidx.compose.material3.FloatingActionButton(
                     onClick = onAddTask,
                     modifier = Modifier.align(Alignment.BottomEnd).padding(end = 20.dp, bottom = 86.dp).guide("add"),
-                    containerColor = DashboardOcean, contentColor = DashboardNavInk
+                    containerColor = LocalAppearance.current.Accent, contentColor = LocalAppearance.current.OnAccent
                 ) {
-                    DashboardIcon(KadanIcons.Plus.solid, DashboardNavInk, "Tambah tugas", Modifier.size(24.dp))
+                    DashboardIcon(KadanIcons.Plus.solid, LocalAppearance.current.OnAccent, "Tambah tugas", Modifier.size(24.dp))
                 }
             }
         }
@@ -487,6 +490,7 @@ private fun DailyOverview(
         verticalAlignment = Alignment.CenterVertically
     ) {
         if (total > 0) Image(
+            colorFilter = LocalAppearance.current.artFilter,
             painter = painterResource(R.drawable.kadan_pose_waving),
             contentDescription = "Maskot Kadan melambai",
             contentScale = ContentScale.Fit,
@@ -511,11 +515,11 @@ private fun DailyOverview(
                     color = colors.panel,
                     modifier = Modifier.heightIn(min = 28.dp)
                 ) {
-                    DashboardText(
-                        "🔥 $streak hari ›",
-                        12, FontWeight.ExtraBold, colors.accent,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
-                    )
+                    Row(Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                        verticalAlignment = Alignment.CenterVertically) {
+                        DashboardIcon(KadanIcons.Flame.solid, colors.accent, null, Modifier.size(13.dp))
+                        DashboardText(" $streak hari ›", 12, FontWeight.ExtraBold, colors.accent)
+                    }
                 }
             }
             if (total > 0) {
@@ -668,6 +672,7 @@ private fun EmptyTasksCard(firstTask: Boolean, shape: RoundedCornerShape, todayO
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             if (firstTask || todayOnly) Image(
+                colorFilter = LocalAppearance.current.artFilter,
                 painter = painterResource(if (firstTask) R.drawable.kadan_pose_laptop else R.drawable.kadan_pose_coffee),
                 contentDescription = null,
                 contentScale = ContentScale.Fit,
@@ -738,7 +743,7 @@ private fun TimelineSection(
                         ) {
                             if (task.isDone) {
                                 DashboardIcon(
-                                    KadanIcons.Check.solid, DashboardNavInk,
+                                    KadanIcons.Check.solid, LocalAppearance.current.OnAccent,
                                     modifier = Modifier.size(14.dp)
                                 )
                             }
@@ -799,6 +804,7 @@ private fun TaskSectionHeader(
     ) {
         if (page == DashboardPage.Tasks) {
             Image(
+                colorFilter = LocalAppearance.current.artFilter,
                 painter = painterResource(R.drawable.kadan_pose_checklist),
                 contentDescription = "Maskot Kadan dengan checklist",
                 contentScale = ContentScale.Fit,
@@ -947,7 +953,7 @@ private fun DashboardTask(
                     .border(1.6.dp, if (task.isDone) colors.accent else colors.muted, CircleShape),
                 contentAlignment = Alignment.Center
             ) {
-                AnimatedCheckMark(task.isDone, DashboardNavInk)
+                AnimatedCheckMark(task.isDone, LocalAppearance.current.OnAccent)
             }
         }
         Row(
@@ -1073,7 +1079,7 @@ private fun DashboardNavigation(
             modifier = Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 4.dp)
                 .guide("nav").shadow(12.dp, CircleShape)
                 .clip(CircleShape)
-                .background(DashboardNav)
+                .background(LocalAppearance.current.Elevated)
                 .heightIn(min = 56.dp)
                 .selectableGroup()
                 .padding(horizontal = 8.dp),
@@ -1115,7 +1121,7 @@ private fun NavigationItem(
     onClick: () -> Unit
 ) {
     val highlight by animateColorAsState(
-        if (selected) DashboardOcean else Color.Transparent,
+        if (selected) LocalAppearance.current.Accent else Color.Transparent,
         tween(if (reduceMotion) 0 else 150), label = "tab"
     )
     Box(modifier.height(52.dp).selectable(selected, role = Role.Tab, onClick = onClick),
@@ -1126,7 +1132,7 @@ private fun NavigationItem(
                 KadanIcons.Session.solid, KadanIcons.Session.regular -> 22.dp
                 else -> 23.dp
             }
-            DashboardIcon(icon, if (selected) DashboardNavInk else DashboardIce, label, Modifier.size(opticalSize))
+            DashboardIcon(icon, if (selected) LocalAppearance.current.OnAccent else LocalAppearance.current.TextPrimary, label, Modifier.size(opticalSize))
         }
     }
 }

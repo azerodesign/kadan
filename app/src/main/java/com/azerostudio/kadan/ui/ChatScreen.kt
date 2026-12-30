@@ -1,5 +1,7 @@
 package com.azerostudio.kadan.ui
 
+import com.azerostudio.kadan.ui.theme.LocalAppearance
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -212,7 +214,7 @@ internal fun ChatScreen(
                     tint = MaterialTheme.colorScheme.onSurface
                 )
             }
-            androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(com.azerostudio.kadan.R.drawable.kadan_pose_thinking), contentDescription = "Maskot Kadan berpikir", modifier = Modifier.size(46.dp))
+            androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(com.azerostudio.kadan.R.drawable.kadan_pose_thinking), contentDescription = "Maskot Kadan berpikir", modifier = Modifier.size(46.dp), colorFilter = if (LocalAppearance.current.mono) com.azerostudio.kadan.ui.theme.silverFilter else null)
             Column(Modifier.padding(start = 11.dp)) {
                 Text(
                     "Mode chat",
@@ -234,7 +236,7 @@ internal fun ChatScreen(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center
             ) {
-                androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(com.azerostudio.kadan.R.drawable.kadan_pose_thinking), contentDescription = null, modifier = Modifier.size(92.dp))
+                androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(com.azerostudio.kadan.R.drawable.kadan_pose_thinking), contentDescription = null, modifier = Modifier.size(92.dp), colorFilter = if (LocalAppearance.current.mono) com.azerostudio.kadan.ui.theme.silverFilter else null)
                 Spacer(Modifier.height(14.dp))
                 Text(
                     "Ngobrol aja, aku yang catat.",

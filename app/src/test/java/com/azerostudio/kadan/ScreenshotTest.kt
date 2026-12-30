@@ -318,6 +318,28 @@ class ScreenshotTest {
 
     /** Instalasi baru, notifikasi+alarm ditolak: Lanjut terlihat tanpa scroll. */
     @Test
+    fun homeSilver() {
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            KadanTheme(darkTheme = true, monochrome = true) {
+                HomeScreen(
+                    viewModel = fakeViewModel(),
+                    onOpenExactAlarmSettings = {},
+                    onOpenNotificationSettings = {},
+                    exactAlarmGranted = true,
+                    themeMode = ThemeMode.MONOCHROME,
+                    darkTheme = true,
+                    showReleaseNotes = false,
+                    onThemeModeChange = {},
+                    onDismissReleaseNotes = {}
+                )
+            }
+        }
+        captureLargestRoot("home-silver.png")
+    }
+
+    /** Instalasi baru, notifikasi+alarm ditolak: Lanjut terlihat tanpa scroll. */
+    @Test
     fun onboardingIzinDitolak() {
         compose.mainClock.autoAdvance = false
         compose.setContent {

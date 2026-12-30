@@ -117,7 +117,7 @@ class KadanWidgetProvider : AppWidgetProvider() {
             val dueToday = unfinished.filter { it.dueDate == todayEpoch }
             val overdue = unfinished.count { it.dueDate < todayEpoch }
 
-            views.setImageViewResource(
+            views.setArt(context,
                 R.id.widget_cat,
                 when {
                     overdue > 0 -> R.drawable.kadan_pose_focus

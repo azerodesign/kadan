@@ -18,8 +18,8 @@ android {
         val key = providers.environmentVariable("SUPABASE_PUBLISHABLE_KEY").orNull.orEmpty()
         require(key.isEmpty() || key.matches(Regex("sb_publishable_[A-Za-z0-9_-]{16,128}")))
         buildConfigField("String", "COMMUNITY_KEY", "\"$key\"")
-        versionCode = 87
-        versionName = "3.2.4-snapshot.1"
+        versionCode = 88
+        versionName = "3.2.4-snapshot.2"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

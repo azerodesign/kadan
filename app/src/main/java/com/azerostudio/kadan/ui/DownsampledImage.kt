@@ -53,6 +53,7 @@ internal fun DownsampledImage(
     if (bitmap != null) {
         Image(
             bitmap = bitmap,
+            colorFilter = com.azerostudio.kadan.ui.theme.LocalAppearance.current.artFilter,
             contentDescription = contentDescription,
             modifier = modifier,
             contentScale = contentScale

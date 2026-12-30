@@ -102,6 +102,21 @@ def check(apk, mode):
     assert 'name="Home">done' in ci.shell("cat", f"{ci.DATA}/shared_prefs/kadan_tutorials.xml")
     prefs = ci.shell("cat", f"{ci.DATA}/shared_prefs/kadan_access_setup.xml")
     assert 'name="complete" value="true"' in prefs and 'welcome_step' not in prefs
+    # Select the first (app) row, not the second widget override.
+    if mode == "complete":
+        ci.shell("am", "force-stop", ci.PACKAGE)
+        ci.shell("am", "start", "-W", "-n", ci.ACTIVITY)
+        ci.find("Pengaturan", tap=True)
+        ci.find("Monokrom", tap=True, exact=True, scroll=True)
+        ci.find("Silver Edition")
+        time.sleep(1)
+        ci.screenshot("silver-picker")
+        ci.shell("am", "force-stop", ci.PACKAGE)
+        ci.shell("am", "start", "-W", "-n", ci.ACTIVITY)
+        ci.find("Belum ada tugas", exact=True)
+        ci.screenshot("silver-restart")
+        ci.find("Pengaturan", tap=True)
+        ci.find("Silver Edition", scroll=True)
     ci.shell("am", "force-stop", ci.PACKAGE)
     with tempfile.TemporaryDirectory() as folder:
         data = ci.snapshot(ci.copy_database(Path(folder) / "fresh"))

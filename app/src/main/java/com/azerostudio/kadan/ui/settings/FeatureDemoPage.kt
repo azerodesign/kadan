@@ -1,5 +1,7 @@
 package com.azerostudio.kadan.ui.settings
 
+import com.azerostudio.kadan.ui.theme.LocalAppearance
+
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.material3.FilterChip
@@ -382,7 +384,7 @@ internal fun FeatureDemoPage(onBack: () -> Unit, reduceMotion: Boolean) {
                         enter = 1f,
                         showBottomBrand = false,
                         modifier = Modifier.fillMaxWidth()
-                            .background(com.azerostudio.kadan.ui.theme.EmberTokens.Background)
+                            .background(LocalAppearance.current.Background)
                             .padding(vertical = 16.dp)
                     )
                 }

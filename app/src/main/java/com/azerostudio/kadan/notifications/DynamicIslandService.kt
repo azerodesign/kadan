@@ -1,5 +1,7 @@
 package com.azerostudio.kadan.notifications
 
+import com.azerostudio.kadan.ui.theme.*
+
 import androidx.compose.ui.graphics.toArgb
 import com.azerostudio.kadan.ui.theme.EmberTokens
 import com.azerostudio.kadan.focus.FocusSessions
@@ -110,12 +112,51 @@ class DynamicIslandService : Service() {
         val wm = getSystemService(WindowManager::class.java) ?: return false
         windowManager = wm
 
+        val motion = android.animation.ValueAnimator.areAnimatorsEnabled() && !appearancePrefs().getBoolean("reduce", false)
+        val pill = createPill(taskId, title, detail, demo, openUpdate, focus, motion)
+        val width = minOf(resources.displayMetrics.widthPixels - dp(24), dp(336))
+        val params = WindowManager.LayoutParams(
+            width,
+            WindowManager.LayoutParams.WRAP_CONTENT,
+            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
+            PixelFormat.TRANSLUCENT
+        ).apply {
+            gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
+            // Stay inside system decor and never request cutout space.
+            if (android.os.Build.VERSION.SDK_INT >= 28) {
+                layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_NEVER
+            }
+            y = dp(6)
+        }
+        return try {
+            pill.alpha = if (motion) 0f else 1f
+            pill.scaleX = 0.96f
+            pill.scaleY = 0.96f
+            wm.addView(pill, params)
+            pillView = pill
+            pill.animate().alpha(1f).scaleX(1f).scaleY(1f)
+                .setDuration(if (motion) 180L else 0L).start()
+            true
+        } catch (_: Exception) {
+            // Izin dicabut di tengah jalan / window ditolak sistem:
+            // notifikasi biasa tetap jadi pengingatnya.
+            pillView = null
+            false
+        }
+    }
+
+    internal fun createPill(
+        taskId: Long, title: String, detail: String, demo: Boolean,
+        openUpdate: Boolean, focus: Boolean, motion: Boolean
+    ): LinearLayout {
         val pill = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(12), dp(2), dp(6), dp(2))
             background = GradientDrawable().apply {
                 cornerRadius = dp(26).toFloat()
-                setColor(Color.BLACK)
+                setColor(appearance().Background.toArgb())
+                setStroke(dp(1), appearance().scheme.outlineVariant.toArgb())
             }
             elevation = dp(6).toFloat()
         }
@@ -124,12 +165,13 @@ class DynamicIslandService : Service() {
         header.addView(ImageView(this).apply {
             setImageResource(if (focus) R.drawable.kadan_pose_focus else R.drawable.kadan_pose_waving)
             scaleType = ImageView.ScaleType.FIT_CENTER
+            if (appearance().mono) colorFilter = android.graphics.ColorMatrixColorFilter(android.graphics.ColorMatrix().apply { setSaturation(0f) })
         }, dp(34), dp(34))
         val heading = TextView(this).apply {
             text = title
             typeface = resources.getFont(R.font.manrope_bold)
-            setTextColor(EmberTokens.TextPrimary.toArgb())
-            textSize = 14f
+            setTextColor(appearance().TextPrimary.toArgb())
+            textSize = 15f
             maxLines = 1
             ellipsize = android.text.TextUtils.TruncateAt.END
             setPadding(dp(8), 0, 0, 0)
@@ -140,7 +182,7 @@ class DynamicIslandService : Service() {
             text = "×"
             textSize = 22f
             gravity = Gravity.CENTER
-            setTextColor(EmberTokens.AccentSoft.toArgb())
+            setTextColor(appearance().AccentSoft.toArgb())
             contentDescription = "Tutup"
             setOnClickListener { stopSelf() }
         }, dp(48), dp(48))
@@ -154,7 +196,7 @@ class DynamicIslandService : Service() {
             text = detail
             maxLines = 3
             ellipsize = android.text.TextUtils.TruncateAt.END
-            setTextColor(EmberTokens.TextSecondary.toArgb())
+            setTextColor(appearance().TextSecondary.toArgb())
             setPadding(0, 0, 0, dp(8))
         })
         val actions = LinearLayout(this).apply { gravity = Gravity.CENTER }
@@ -177,9 +219,9 @@ class DynamicIslandService : Service() {
             })
         }
         header.setOnClickListener {
-            if (android.animation.ValueAnimator.areAnimatorsEnabled()) {
+            if (motion) {
                 android.transition.TransitionManager.beginDelayedTransition(pill,
-                    android.transition.AutoTransition().apply { duration = 170 })
+                    android.transition.AutoTransition().apply { duration = 140 })
             }
             expanded.visibility = if (expanded.visibility == View.GONE) View.VISIBLE else View.GONE
             handler.removeCallbacks(dismiss)
@@ -198,55 +240,26 @@ class DynamicIslandService : Service() {
                 }
             })
         }
-        val width = minOf(resources.displayMetrics.widthPixels - dp(24), dp(336))
-        val params = WindowManager.LayoutParams(
-            width,
-            WindowManager.LayoutParams.WRAP_CONTENT,
-            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
-            PixelFormat.TRANSLUCENT
-        ).apply {
-            gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
-            // Stay inside system decor and never request cutout space.
-            if (android.os.Build.VERSION.SDK_INT >= 28) {
-                layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_NEVER
-            }
-            y = dp(6)
-        }
-        return try {
-            pill.alpha = 0f
-            pill.scaleX = 0.82f
-            pill.scaleY = 0.82f
-            wm.addView(pill, params)
-            pillView = pill
-            pill.animate().alpha(1f).scaleX(1f).scaleY(1f)
-                .setDuration(260).start()
-            true
-        } catch (_: Exception) {
-            // Izin dicabut di tengah jalan / window ditolak sistem:
-            // notifikasi biasa tetap jadi pengingatnya.
-            pillView = null
-            false
-        }
+        return pill
     }
 
     private fun actionButton(
         label: String, filled: Boolean, onClick: () -> Unit
     ): TextView = TextView(this).apply {
         text = label
-        setTextColor(if (filled) EmberTokens.OnAccent.toArgb() else EmberTokens.TextPrimary.toArgb())
+        setTextColor(if (filled) appearance().OnAccent.toArgb() else appearance().TextPrimary.toArgb())
         minHeight = dp(48)
         textSize = 13f
-        typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+        typeface = resources.getFont(R.font.manrope_bold)
         gravity = Gravity.CENTER
         setPadding(dp(13), dp(9), dp(13), dp(9))
         background = GradientDrawable().apply {
             shape = GradientDrawable.RECTANGLE
             cornerRadius = dp(999).toFloat()
             if (filled) {
-                setColor(EmberTokens.Accent.toArgb())
+                setColor(appearance().Accent.toArgb())
             } else {
-                setColor(EmberTokens.Elevated.toArgb())
+                setColor(appearance().Elevated.toArgb())
 
             }
         }
