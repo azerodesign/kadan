@@ -84,6 +84,16 @@ class WidgetInflationTest {
         view.layout(0, 0, 320, view.measuredHeight)
         val bitmap = Bitmap.createBitmap(320, view.height, Bitmap.Config.ARGB_8888)
         view.draw(Canvas(bitmap))
+        if ("MONOCHROME" in name) {
+            for (y in 0 until bitmap.height) for (x in 0 until bitmap.width) {
+                val pixel = bitmap.getPixel(x, y)
+                if (android.graphics.Color.alpha(pixel) < 128) continue
+                val r = android.graphics.Color.red(pixel)
+                val g = android.graphics.Color.green(pixel)
+                val b = android.graphics.Color.blue(pixel)
+                check(maxOf(r,g,b) - minOf(r,g,b) <= 3) { "Unexpected color at $x,$y in $name" }
+            }
+        }
         val dir = File(System.getProperty("kadan.screenshots.dir") ?: "build/screenshots").apply { mkdirs() }
         File(dir, "$name.png").outputStream().use { check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)) }
     }

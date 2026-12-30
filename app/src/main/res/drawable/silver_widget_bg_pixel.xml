@@ -8,7 +8,7 @@
         </shape>
     </item>
     <item>
-        <bitmap android:src="@drawable/widget_pixel_dots" android:tileMode="repeat"
+        <bitmap android:src="@drawable/widget_pixel_dots" android:tileMode="repeat" android:tint="#DDDDDD" android:tintMode="src_in"
             android:gravity="fill" />
     </item>
     <item>
