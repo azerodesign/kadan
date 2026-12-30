@@ -1,0 +1,17 @@
+{
+  "baselineVersionCode": 80,
+  "candidateVersionCode": 88,
+  "preserved": [
+    "tasks",
+    "notes (+attachments default)",
+    "custom categories",
+    "onboarding preference"
+  ],
+  "verified": [
+    "Home",
+    "Streaks heatmap",
+    "swipe Tasks/Calendar/Knote/Session dua arah",
+    "Settings Feature Demo 11 sections",
+    "update page, three channel choices, and background-check setting"
+  ]
+}

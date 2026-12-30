@@ -1,0 +1,88 @@
+name: Publish verified 3.2.4 Snapshot 2
+on:
+  workflow_dispatch:
+    inputs:
+      verified_production:
+        description: Both reader paths, owner permissions, image upload, expiry and revoke verified in production
+        type: boolean
+        required: true
+        default: false
+permissions:
+  contents: read
+  actions: read
+concurrency: publish-324-snapshot-2
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main' && inputs.verified_production
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_REPO: azerodesign/kadan
+      SOURCE: e8650a7e0de7125bcf268629b058091694134978
+      TAG: v3.2.4-snapshot.2
+      APK: Kadan-v3.2.4-snapshot.2.apk
+      SHA: 19480850aea64af3cf0da7ac8e4c726935e25383368e6cf949850ef4326b9038
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: kadan-signed-apk
+          run-id: 52822249419
+          github-token: ${{ github.token }}
+          path: candidate
+      - name: Require production service, successful tests and official signing
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for run in 52822249419 52822249240 52822249254; do
+            gh api "repos/$GH_REPO/actions/runs/$run" | jq -e --arg sha "$SOURCE" '.head_sha==$sha and .conclusion=="success"'
+          done
+          gh api "repos/$GH_REPO/actions/runs/52822249419/jobs" | jq -e '[.jobs[]|select(.conclusion=="success")|.name] | (map(select(startswith("upgrade (")))|length)==13 and (map(select(startswith("welcome (")))|length)==2'
+          token=$(openssl rand -hex 16)
+          for route in s note api/share; do
+            status=$(curl -sS --max-time 12 -D headers -o reply -w '%{http_code}' "https://kadan.my.id/$route/$token")
+            test "$status" = 404
+            grep -iq '^cache-control:.*no-store' headers
+            grep -iq '^x-robots-tag:.*noindex' headers
+            if [ "$route" = api/share ]; then jq -e '.error=="tidak ditemukan"' reply; else grep -q 'Link ini sudah tidak aktif' reply; fi
+          done
+          test -s docs/snapshot-324-2/knote-sharing.png
+          echo "$SHA  candidate/$APK" | sha256sum -c -
+          tools=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
+          "$tools" verify --print-certs "candidate/$APK" | grep -F 'certificate SHA-256 digest: 13c191350bfaa8f3dda238a327952a2552ceeca2c175374a323218bee6184c20'
+          metadata="$("$(dirname "$tools")/aapt" dump badging "candidate/$APK")"
+          grep -F "package: name='com.azerostudio.kadan' versionCode='88' versionName='3.2.4-snapshot.2'" <<< "$metadata"
+      - name: Publish prerelease without changing Latest
+        env:
+          GH_TOKEN: ${{ secrets.KADAN_RELEASE_TOKEN }}
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GH_REPO/releases/latest" --jq .tag_name)" = v3.2.3
+          gh api "repos/$GH_REPO/git/matching-refs/tags/$TAG" | jq -e --arg ref "refs/tags/$TAG" --arg sha "$SOURCE" 'all(.[]; .ref != $ref or .object.sha==$sha)'
+          cat > notes.md <<NOTES
+          **Personalization & Experience** · Pratinjau eksperimental untuk channel Snapshot
+
+          - Monokrom Silver Edition dengan permukaan hitam, aksen perak dan ilustrasi netral. Foto pribadi tetap berwarna.
+          - Tema sistem, terang, gelap dan monokrom disimpan otomatis. Lihat contoh dasbor di Pengaturan → Tampilan.
+          - Widget Glow dan Pixel dapat mengikuti aplikasi atau memakai pilihan tema sendiri.
+          - Dynamic Island dan pemblokiran aplikasi mengikuti palet aktif. Animasi lebih singkat dan mengikuti preferensi gerakan.
+          - Knote menampilkan pratinjau sebelum publikasi, pilihan 24 jam, 7 hari atau tanpa batas, serta konfirmasi penggantian dan pencabutan. Siapa pun yang memiliki tautan aktif dapat membaca salinan publik.
+          - Perbaikan tampilan gambar, ruang editor Markdown, navigasi, ukuran teks widget dan batas memori cache gambar.
+          - Kadan Web 1.2.1 menambahkan Monochrome pada navigasi desktop dan seluler.
+          - [Catatan dan bukti pengujian](https://github.com/azerodesign/kadan/tree/main/docs/snapshot-324-2)
+          - [Hasil pengujian upgrade](https://github.com/azerodesign/kadan/actions/runs/52822249419). Pengujian perangkat fisik masih menunggu owner.
+
+          - code=88
+          - versionName=3.2.4-snapshot.2
+          - size=3746245
+          - sha256=$SHA
+          NOTES
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" "candidate/$APK" docs/snapshot-324-2/knote-sharing.png --target "$SOURCE" --prerelease --latest=false --title 'Kadan v3.2.4 Snapshot 2 — Personalization & Experience' --notes-file notes.md
+          fi
+          gh api "repos/$GH_REPO/releases/tags/$TAG" | jq -e --arg name "$APK" --arg hash "sha256:$SHA" '.prerelease and (.draft|not) and any(.assets[]; .name==$name and .digest==$hash and .size==3746245)'
+          test "$(gh api "repos/$GH_REPO/git/ref/tags/$TAG" --jq .object.sha)" = "$SOURCE"
+          test "$(gh api "repos/$GH_REPO/releases/latest" --jq .tag_name)" = v3.2.3
