@@ -12,7 +12,7 @@ name: Kadan signed release
 
 on:
   push:
-    tags: ['v*', '!v3.2.3-snapshot.8', '!v3.2.3-snapshot.9', '!v3.2.3-snapshot.10']
+    tags: ['v*', '!v3.3.4', '!v3.2.3-snapshot.8', '!v3.2.3-snapshot.9', '!v3.2.3-snapshot.10']
   workflow_dispatch:
     inputs:
       version_name:
@@ -24,7 +24,7 @@ on:
       publish:
         description: 'Publish the signed APK after all upgrade checks pass'
         type: boolean
-        default: true
+        default: false
       release_mode:
         description: 'stable for the production updater feed; prerelease for experimental builds'
         type: choice
@@ -284,6 +284,8 @@ jobs:
             asset: Kadan-v3.2.1.apk
           - baseline: v3.2.2
             asset: Kadan-v3.2.2.apk
+          - baseline: v3.2.3-snapshot.10
+            asset: Kadan-v3.2.3-snapshot.10.apk
           - baseline: v3.2.3-snapshot.9
             asset: Kadan-v3.2.3-snapshot.9.apk
           - baseline: v3.2.3-snapshot.8
@@ -373,7 +375,7 @@ jobs:
   publish:
     # Publish only after the signed candidate and every upgrade baseline pass.
     needs: [candidate, upgrade, welcome]
-    if: ${{ github.event_name == 'push' || inputs.publish }}
+    if: ${{ github.event_name == 'push' || (inputs.publish && inputs.version_name != '3.3.4') }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -530,7 +532,7 @@ jobs:
 
   updater:
     needs: [publish]
-    if: ${{ inputs.release_mode == 'stable' && inputs.publish }}
+    if: ${{ inputs.version_name == '3.2.3' && inputs.release_mode == 'stable' && inputs.publish }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:

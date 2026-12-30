@@ -2,6 +2,7 @@ package com.azerostudio.kadan
 
 import com.azerostudio.kadan.update.ReleaseChannel
 import com.azerostudio.kadan.update.UpdateChecker
+import com.azerostudio.kadan.ui.notes.validShareReply
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import org.junit.Assert.assertFalse
@@ -12,6 +13,27 @@ import org.robolectric.RobolectricTestRunner
 
 @RunWith(RobolectricTestRunner::class)
 class UpdateCheckerVersionTest {
+    @Test fun stable334AdvancesFromStableAndLastSnapshot() {
+        val body = "## **Perbaikan**\n- [Panduan](https://github.com/azerodesign/kadan)\n- code=85\n- size=123\n- sha256=abc"
+        org.junit.Assert.assertEquals("Perbaikan\n- Panduan", UpdateChecker.displayNotes(body))
+        for (channel in ReleaseChannel.entries) {
+            assertTrue(UpdateChecker.eligible("3.3.4", false, channel))
+            assertFalse(UpdateChecker.eligible("3.3.4", true, channel))
+            assertTrue(UpdateChecker.advances("3.3.4", body, channel, "3.2.3", 80))
+            assertTrue(UpdateChecker.advances("3.3.4", body, channel, "3.2.3-snapshot.10", 84))
+            assertFalse(UpdateChecker.advances("3.3.4", body, channel, "3.3.4", 85))
+        }
+    }
+
+    @Test fun sharingNeedsAnExplicitReplyFromTheExpectedService() {
+        val token = "a".repeat(32)
+        assertTrue(validShareReply("PUT", token, """{"ok":true,"url":"https://kadan.my.id/s/""" + token + "\"}"))
+        assertTrue(validShareReply("DELETE", token, """{"ok":true,"deleted":false}"""))
+        assertFalse(validShareReply("PUT", token, "<html>Welcome</html>"))
+        assertFalse(validShareReply("PUT", token, """{"ok":true,"url":"https://example.org"}"""))
+        assertFalse(validShareReply("DELETE", token, """{"ok":false,"deleted":true}"""))
+    }
+
     @Test fun snapshotTenFollowsNineOnlyOnSnapshotChannel() {
         val tag = "3.2.3-snapshot.10"
         for (channel in ReleaseChannel.entries) {

@@ -113,11 +113,15 @@ object UpdateChecker {
                 setRequestProperty("Accept", "application/vnd.github+json")
                 setRequestProperty("User-Agent", "Kadan/${BuildConfig.VERSION_NAME}")
             }
-            if (conn.responseCode != 200) {
-                return@withContext UpdateResult.Failed("GitHub balas ${conn.responseCode}")
+            val releases = try {
+                if (conn.responseCode != 200) {
+                    return@withContext UpdateResult.Failed("GitHub balas ${conn.responseCode}")
+                }
+                org.json.JSONArray(conn.inputStream.bufferedReader().use { it.readText() })
+            } finally {
+                conn.disconnect()
             }
-            val releases = org.json.JSONArray(conn.inputStream.bufferedReader().readText())
-            val candidate = (0 until releases.length()).mapNotNull { index ->
+            val candidate = (0 until releases.length()).asSequence().mapNotNull { index ->
                 val release = releases.optJSONObject(index) ?: return@mapNotNull null
                 if (release.optBoolean("draft", true)) return@mapNotNull null
                 val tag = release.optString("tag_name").removePrefix("v").trim()
@@ -125,7 +129,7 @@ object UpdateChecker {
                     !advances(tag, release.optString("body"), channel,
                         BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE)) return@mapNotNull null
                 val assets = release.optJSONArray("assets") ?: return@mapNotNull null
-                val apk = (0 until assets.length()).mapNotNull { assets.optJSONObject(it) }
+                val apk = (0 until assets.length()).asSequence().mapNotNull { assets.optJSONObject(it) }
                     .firstOrNull { it.optString("name").endsWith(".apk", ignoreCase = true) }
                     ?: return@mapNotNull null
                 val digest = apk.optString("digest").removePrefix("sha256:")
@@ -146,12 +150,23 @@ object UpdateChecker {
                     val byBuild = (left.versionCode ?: 0).compareTo(right.versionCode ?: 0)
                     if (byBuild != 0) byBuild else compareVersions(left.version, right.version)
                 }
-            if (candidate == null) UpdateResult.UpToDate else UpdateResult.Available(candidate)
+            if (candidate == null) UpdateResult.UpToDate else UpdateResult.Available(candidate.copy(notes = displayNotes(candidate.notes)))
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             UpdateResult.Failed(e.message ?: "Tidak bisa cek update")
         }
+    }
+
+    // Preserve the original body for build and digest checks. Only format the selected version.
+    internal fun displayNotes(body: String): String {
+        val metadata = Regex("(?i)^(?:- )?(?:code|versionCode|versionName|size|sha-?256)\\s*[:=].*")
+        val link = Regex("""\[([^\]]+)]\(https?://[^)]+\)""")
+        return body.lineSequence().map { it.trim() }
+            .filterNot(metadata::matches)
+            .map { line -> link.replace(line.trimStart('#').trimStart()) { it.groupValues[1] }
+                .replace("**", "").replace("`", "") }
+            .joinToString("\n").trim()
     }
 
     private data class ParsedVersion(val numbers: List<Int>, val stage: Int, val stageNumber: Int)

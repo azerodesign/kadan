@@ -572,6 +572,17 @@ private fun newOwnerSecret(): String {
     return bytes.joinToString("") { "%02x".format(it) }
 }
 
+internal fun validShareReply(method: String, token: String, body: String): Boolean {
+    val reply = runCatching { JSONObject(body) }.getOrNull() ?: return false
+    if (reply.opt("ok") != true) return false
+    return when (method) {
+        "PUT" -> reply.opt("url") == shareLinkOf(token)
+        // A repeat DELETE is idempotent even if the previous reply was lost.
+        "DELETE" -> reply.opt("deleted") is Boolean
+        else -> false
+    }
+}
+
 /** PUT/DELETE ke backend share. Null = sukses, selain itu pesan gagal. */
 private suspend fun shareRequest(
     method: String,
@@ -582,28 +593,38 @@ private suspend fun shareRequest(
     try {
         val conn = URL("$SHARE_BASE/api/share/$token")
             .openConnection() as HttpURLConnection
-        conn.requestMethod = method
-        conn.connectTimeout = 15_000
-        conn.readTimeout = 15_000
-        conn.setRequestProperty("X-Kadan-Owner", ownerSecret)
-        if (note != null) {
-            val payload = JSONObject()
-                .put("title", note.title)
-                .put("body", note.body)
-                .put("updatedAt", note.updatedAt)
-                .toString()
-            conn.doOutput = true
-            conn.setRequestProperty("Content-Type", "application/json")
-            conn.outputStream.use { it.write(payload.toByteArray(Charsets.UTF_8)) }
-        }
-        val code = conn.responseCode
-        conn.disconnect()
-        when (code) {
-            in 200..299 -> null
-            403 -> "Link ini terikat rahasia pemilik lain. " +
-                "Ganti link buat membuat yang baru."
-            413 -> "Knote terlalu besar buat dibagikan lewat link."
-            else -> "Server menjawab $code. Coba lagi sebentar."
+        try {
+            // Never forward a note or its owner capability to a redirect target.
+            conn.instanceFollowRedirects = false
+            conn.requestMethod = method
+            conn.connectTimeout = 15_000
+            conn.readTimeout = 15_000
+            conn.setRequestProperty("X-Kadan-Owner", ownerSecret)
+            if (note != null) {
+                val payload = JSONObject()
+                    .put("title", note.title)
+                    .put("body", note.body)
+                    .put("updatedAt", note.updatedAt)
+                    .toString()
+                conn.doOutput = true
+                conn.setRequestProperty("Content-Type", "application/json")
+                conn.outputStream.use { it.write(payload.toByteArray(Charsets.UTF_8)) }
+            }
+            val code = conn.responseCode
+            when (code) {
+                200 -> {
+                    val reply = conn.inputStream.bufferedReader().use { it.readText() }
+                    if (validShareReply(method, token, reply)) null
+                    else "Layanan berbagi belum mengonfirmasi perubahan. Coba lagi nanti."
+                }
+                in 300..399 -> "Alamat layanan berbagi dialihkan. Perubahan belum dikonfirmasi."
+                403 -> "Link ini terikat rahasia pemilik lain. " +
+                    "Ganti link buat membuat yang baru."
+                413 -> "Knote terlalu besar buat dibagikan lewat link."
+                else -> "Server menjawab $code. Coba lagi sebentar."
+            }
+        } finally {
+            conn.disconnect()
         }
     } catch (_: Exception) {
         "Tidak bisa menghubungi kadan.my.id. Cek koneksi lalu coba lagi."
