@@ -156,10 +156,10 @@ class MainActivity : ComponentActivity() {
             val accessibilityGranted = androidx.compose.runtime.remember(refresh) {
                 isFocusAccessibilityEnabled(this)
             }
-            val themeMode = androidx.compose.runtime.remember { ThemePreferences.themeModeFlow(applicationContext) }
+            val settings = androidx.compose.runtime.remember { ThemePreferences.startup(applicationContext) }
                 .collectAsState(initial = null).value ?: return@setContent
-            val reduceMotion = androidx.compose.runtime.remember { ThemePreferences.reduceMotionFlow(applicationContext) }
-                .collectAsState(initial = null).value?.let { it || !android.animation.ValueAnimator.areAnimatorsEnabled() } ?: return@setContent
+            val themeMode = settings.first
+            val reduceMotion = settings.second || !android.animation.ValueAnimator.areAnimatorsEnabled()
             androidx.compose.runtime.LaunchedEffect(themeMode, reduceMotion, isSystemInDarkTheme()) {
                 applicationContext.mirrorTheme(themeMode, reduceMotion)
             }

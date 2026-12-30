@@ -70,8 +70,7 @@ object KadanWidgets {
     }
 
     internal fun pixelStyle(context: Context): Boolean =
-        context.getSharedPreferences("kadan_widget_settings", Context.MODE_PRIVATE)
-            .getString("style", "glow") == "pixel"
+        context.widgetOption("style") == "pixel"
 
     internal fun applyWidgetStyle(context: Context, views: RemoteViews, rootId: Int) {
         val pixel = pixelStyle(context)
@@ -191,7 +190,7 @@ object KadanWidgets {
     }
 }
 
-abstract class KadanBaseWidget : AppWidgetProvider() {
+abstract class KadanBaseWidget : InstanceProvider() {
     protected abstract suspend fun buildViews(context: Context): RemoteViews
 
     protected open val styleRootId: Int = View.NO_ID
@@ -206,11 +205,10 @@ abstract class KadanBaseWidget : AppWidgetProvider() {
         val pending = goAsync()
         CoroutineScope(Dispatchers.IO).launch {
             try {
-                val views = buildViews(context)
-                if (styleRootId != View.NO_ID) {
-                    KadanWidgets.applyWidgetStyle(context, views, styleRootId)
+                for (id in ids) {
+                    val instance = WidgetContext(context,id)
+                    manager.updateAppWidget(id,previewViews(instance))
                 }
-                for (id in ids) manager.updateAppWidget(id, views)
             } catch (_: Exception) {
                 // Widget lama tetap tampil; jangan crash proses.
             } finally {
@@ -304,14 +302,7 @@ class TodayTasksWidgetProvider : KadanBaseWidget() {
         try {
             val today = LocalDate.now(KadanViewModel.ZONE)
             val tasks = KadanDatabase.get(context).taskDao().getAll()
-            // v2.0.10: sama seperti daftar utama — tanggal, lalu
-            // prioritas Tinggi duluan, lalu jam (tanpa jam = 08.00).
-            val due = tasks.filter { !it.isDone && it.dueDate <= today.toEpochDay() }
-                .sortedWith(
-                    compareBy<Task> { it.dueDate }
-                        .thenByDescending { it.priority }
-                        .thenBy { it.dueTimeMinutes ?: 480 }
-                )
+            val due = com.azerostudio.kadan.ui.orderTasks(tasks.filter { !it.isDone && it.dueDate <= today.toEpochDay() })
             val doneToday = tasks.count {
                 it.isDone && it.dueDate == today.toEpochDay()
             }
@@ -326,14 +317,15 @@ class TodayTasksWidgetProvider : KadanBaseWidget() {
             )
             views.setTextViewText(
                 R.id.wtoday_subtitle,
-                "${today.format(KadanWidgets.DAY_FORMAT)} · $doneToday selesai" +
+                "$doneToday/${tasks.count { it.dueDate == today.toEpochDay() }} selesai hari ini" +
                     if (due.any { it.dueDate < today.toEpochDay() }) {
                         " · ${due.count { it.dueDate < today.toEpochDay() }} telat"
                     } else ""
             )
             // The requested 4×2 footprint keeps two actionable rows and
             // one accurate overflow count instead of clipping six rows.
-            val visibleTaskCount = 2
+            val visibleTaskCount = (((context as? WidgetContext)?.height ?: 160) - 80).div(40).coerceIn(1,6)
+            views.setTextViewText(R.id.wtoday_empty,if(doneToday>0) "Semua tugas hari ini selesai" else "Belum ada tugas hari ini")
             rowIds.indices.forEach { i ->
                 val task = if (i < visibleTaskCount) due.getOrNull(i) else null
                 if (task == null) {
@@ -478,6 +470,7 @@ class ProgressWidgetProvider : KadanBaseWidget() {
                     else -> KadanWidgets.catResForNow()
                 }
             )
+            val next = com.azerostudio.kadan.ui.orderTasks(allTasks.filter { !it.isDone && it.dueDate >= today }).firstOrNull()
             views.setTextViewText(R.id.wprog_pct, "$pct%")
             views.setProgressBar(R.id.wprog_bar, 100, pct, false)
             views.setTextViewText(R.id.wprog_total, total.toString())
@@ -487,7 +480,8 @@ class ProgressWidgetProvider : KadanBaseWidget() {
             views.setTextViewText(
                 R.id.wprog_detail,
                 when {
-                    total == 0 -> "Tidak ada tugas hari ini. Santai."
+                    next != null -> "Berikutnya · ${next.title} · ${LocalDate.ofEpochDay(next.dueDate).format(KadanWidgets.DAY_FORMAT)}"
+                    total == 0 -> "Belum ada tugas hari ini."
                     done == total -> "Semua $total tugas hari ini selesai."
                     else -> "$done dari $total tugas selesai · " +
                         "sisa ${total - done}"

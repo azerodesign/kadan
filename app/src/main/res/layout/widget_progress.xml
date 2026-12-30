@@ -8,7 +8,7 @@
         <ImageView android:id="@+id/wprog_cat" android:layout_width="38dp" android:layout_height="38dp" android:layout_marginEnd="8dp" android:src="@drawable/ic_kadan_cat_happy" android:contentDescription="Kucing Kadan" />
         <TextView android:id="@+id/wprog_label" android:layout_width="0dp" android:layout_height="wrap_content"
             android:layout_weight="1" android:letterSpacing="0.08"
-            android:text="PROGRESS HARI INI" android:textColor="@color/kadan_royal_pale"
+            android:text="@string/launcher_progress_hari_ini" android:textColor="@color/kadan_royal_pale"
             android:fontFamily="@font/manrope_bold" android:textSize="11sp" android:textStyle="bold" />
         <TextView android:id="@+id/wprog_pct" android:layout_width="wrap_content"
             android:layout_height="wrap_content" android:text="0%"
@@ -28,21 +28,21 @@
         <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
             android:layout_weight="1" android:orientation="vertical">
             <TextView android:id="@+id/wprog_total" android:layout_width="wrap_content"
-                android:layout_height="wrap_content" android:text="0"
+                android:layout_height="wrap_content" android:text="@string/launcher_0"
                 android:textColor="@color/kadan_royal_ice" android:textSize="26sp"
                 android:fontFamily="@font/fredoka_bold" />
             <TextView android:id="@+id/widget_progress_part_1" android:layout_width="wrap_content" android:layout_height="wrap_content"
-                android:text="Tugas hari ini" android:textColor="@color/kadan_royal_muted"
+                android:text="@string/launcher_tugas_hari_ini_label" android:textColor="@color/kadan_royal_muted"
                 android:textSize="12sp" android:fontFamily="@font/manrope_medium" />
         </LinearLayout>
         <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
             android:layout_weight="1" android:orientation="vertical">
             <TextView android:id="@+id/wprog_done" android:layout_width="wrap_content"
-                android:layout_height="wrap_content" android:text="0"
+                android:layout_height="wrap_content" android:text="@string/launcher_0"
                 android:textColor="@color/kadan_royal_ice" android:textSize="26sp"
                 android:fontFamily="@font/fredoka_bold" />
             <TextView android:id="@+id/widget_progress_part_2" android:layout_width="wrap_content" android:layout_height="wrap_content"
-                android:text="Selesai" android:textColor="@color/kadan_royal_muted"
+                android:text="@string/launcher_selesai" android:textColor="@color/kadan_royal_muted"
                 android:textSize="12sp" android:fontFamily="@font/manrope_medium" />
         </LinearLayout>
     </LinearLayout>
@@ -51,21 +51,21 @@
         <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
             android:layout_weight="1" android:orientation="vertical">
             <TextView android:id="@+id/wprog_streak" android:layout_width="wrap_content"
-                android:layout_height="wrap_content" android:text="0"
+                android:layout_height="wrap_content" android:text="@string/launcher_0"
                 android:textColor="@color/kadan_royal_pale" android:textSize="26sp"
                 android:fontFamily="@font/fredoka_bold" />
             <TextView android:id="@+id/widget_progress_part_3" android:layout_width="wrap_content" android:layout_height="wrap_content"
-                android:text="Hari streak" android:textColor="@color/kadan_royal_muted"
+                android:text="@string/launcher_hari_streak" android:textColor="@color/kadan_royal_muted"
                 android:textSize="12sp" android:fontFamily="@font/manrope_medium" />
         </LinearLayout>
         <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
             android:layout_weight="1" android:orientation="vertical">
             <TextView android:id="@+id/wprog_notes" android:layout_width="wrap_content"
-                android:layout_height="wrap_content" android:text="0"
+                android:layout_height="wrap_content" android:text="@string/launcher_0"
                 android:textColor="@color/kadan_royal_ice" android:textSize="26sp"
                 android:fontFamily="@font/fredoka_bold" />
             <TextView android:id="@+id/widget_progress_part_4" android:layout_width="wrap_content" android:layout_height="wrap_content"
-                android:text="Knote tersimpan" android:textColor="@color/kadan_royal_muted"
+                android:text="@string/launcher_knote_tersimpan" android:textColor="@color/kadan_royal_muted"
                 android:textSize="12sp" android:fontFamily="@font/manrope_medium" />
         </LinearLayout>
     </LinearLayout>

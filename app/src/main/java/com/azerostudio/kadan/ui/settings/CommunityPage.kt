@@ -85,9 +85,12 @@ internal fun CommunityPage(onBack: () -> Unit) {
     suspend fun load(force: Boolean) {
         refreshing = true
         runCatching { Telemetry.consent(context) }.onSuccess { consent = it }
-        report = Telemetry.report(context, force)
-        state = CommunityStatsRepository.load(context, forceRefresh = force)
-        refreshing = false
+        try {
+            kotlinx.coroutines.coroutineScope {
+                launch { report = Telemetry.report(context, force) }
+                launch { state = CommunityStatsRepository.load(context, forceRefresh = force) }
+            }
+        } finally { refreshing = false }
     }
 
     LaunchedEffect(Unit) { load(false) }
@@ -100,7 +103,7 @@ internal fun CommunityPage(onBack: () -> Unit) {
         SettingsGroup {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 when {
-                    state == null -> Text("Memuat…", style = MaterialTheme.typography.bodyMedium)
+                    state == null -> com.azerostudio.kadan.experience.LoadingRows("Memuat statistik")
                     ready != null -> {
                         Text(
                             NumberFormat.getIntegerInstance(Locale("id", "ID"))
@@ -134,7 +137,7 @@ internal fun CommunityPage(onBack: () -> Unit) {
         SettingsGroupLabel("Aktivitas komunitas")
         SettingsGroup {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(report.status, fontWeight = FontWeight.Bold)
+                if (refreshing && report.data == null) com.azerostudio.kadan.experience.LoadingRows("Memuat aktivitas",4) else Text(report.status, fontWeight = FontWeight.Bold)
                 Text("Unduhan berbeda dari pengguna aktif. Aktivitas hanya menghitung instalasi yang ikut serta, berdasarkan hari UTC.",
                     style = MaterialTheme.typography.bodySmall)
                 report.data?.let { CommunityActivity(it) }

@@ -351,7 +351,7 @@ private fun BlockedAppsDialog(
         text = {
             val choices = apps
             if (choices == null) {
-                Text("Memuat aplikasi…")
+                com.azerostudio.kadan.experience.LoadingRows("Memuat aplikasi",5)
             } else if (choices.isEmpty()) {
                 Text("Tidak ada aplikasi yang bisa dipilih.")
             } else {

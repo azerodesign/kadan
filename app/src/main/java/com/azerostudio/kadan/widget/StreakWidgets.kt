@@ -107,14 +107,20 @@ class StreakWidgetProvider : KadanBaseWidget() {
         try {
             val (_, info) = loadStreak(context)
             val today = LocalDate.now(KadanViewModel.ZONE)
+            val height = (context as? WidgetContext)?.height ?: 160
+            val milestone = StreakFlameTier.next(info.current)?.minDays
+            views.setViewVisibility(R.id.wstreak_head, if(height < 144) android.view.View.GONE else android.view.View.VISIBLE)
+            views.setViewVisibility(R.id.wstreak_grid, if(height < 112) android.view.View.GONE else android.view.View.VISIBLE)
             views.setTextViewText(R.id.wstreak_days, "${info.current}")
+            views.setViewVisibility(R.id.wstreak_cat, if(height < 210) android.view.View.GONE else android.view.View.VISIBLE)
+            views.setViewVisibility(R.id.wstreak_detail, if(height < 165) android.view.View.GONE else android.view.View.VISIBLE)
             views.setTextViewText(
                 R.id.wstreak_label,
-                if (info.current == 1) "hari streak" else "hari beruntun"
+                if (height < 165 && milestone != null) "hari · target $milestone" else "hari streak"
             )
             views.setTextViewText(
                 R.id.wstreak_detail,
-                "Rekor ${info.best} hari · Freeze x${info.freezeStock}" +
+                (milestone?.let { "Target $it · " } ?: "") + "Rekor ${info.best} · Freeze ${info.freezeStock}" +
                     if (info.todayRecorded) " · hari ini beres" else ""
             )
             views.setTextViewText(
@@ -123,9 +129,10 @@ class StreakWidgetProvider : KadanBaseWidget() {
                 else "✓ Centang hari ini"
             )
             views.setArt(context, R.id.wstreak_cat, streakCatRes(info))
+            views.setImageViewResource(R.id.widget_streak_part_1, if (KadanWidgets.pixelStyle(context)) R.drawable.widget_pixel_flame else R.drawable.fa_flame_solid)
             // Grid 7x4: 27 hari lalu .. hari ini.
             views.removeAllViews(R.id.wstreak_grid)
-            for (row in 0 until 4) {
+            for (row in (if(height < 185) 3 else if(height < 230) 2 else 0) until 4) {
                 val rowViews = RemoteViews(
                     context.packageName, R.layout.widget_streak_row
                 )

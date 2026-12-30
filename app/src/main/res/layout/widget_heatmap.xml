@@ -14,7 +14,7 @@
             android:contentDescription="Api streak" />
         <TextView android:id="@+id/wheat_streak" android:layout_width="wrap_content"
             android:layout_height="wrap_content" android:layout_marginStart="6dp"
-            android:text="0 hari streak" android:textColor="@color/kadan_royal_ice"
+            android:text="@string/launcher_0_hari_streak" android:textColor="@color/kadan_royal_ice"
             android:textSize="16sp" android:textStyle="bold" />
         <TextView android:id="@+id/wheat_today" android:layout_width="0dp"
             android:layout_height="wrap_content" android:layout_weight="1"

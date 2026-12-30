@@ -1,0 +1,30 @@
+<resources>
+    <string name="launcher_kadan">Kadan</string>
+    <string name="launcher_pengingat_berikutnya">PENGINGAT BERIKUTNYA</string>
+    <string name="launcher_belum_ada_pengingat">Belum ada pengingat</string>
+    <string name="launcher_tugas_hari_ini">TUGAS HARI INI</string>
+    <string name="launcher_tidak_ada_tugas_hari_ini_santai">Tidak ada tugas hari ini. Santai.</string>
+    <string name="launcher_tugas">+ Tugas</string>
+    <string name="launcher_knote">Knote</string>
+    <string name="launcher_buka">Buka</string>
+    <string name="launcher_knote_terakhir">KNOTE TERAKHIR</string>
+    <string name="launcher_belum_ada_knote">Belum ada knote</string>
+    <string name="launcher_tugas_hari_ini_label">Tugas hari ini</string>
+    <string name="launcher_aksi_cepat_kadan">AKSI CEPAT KADAN</string>
+    <string name="launcher_fokus">Fokus</string>
+    <string name="launcher_progress_hari_ini">PROGRESS HARI INI</string>
+    <string name="launcher_0">0</string>
+    <string name="launcher_selesai">Selesai</string>
+    <string name="launcher_hari_streak">Hari streak</string>
+    <string name="launcher_knote_tersimpan">Knote tersimpan</string>
+    <string name="launcher_streak">Streak</string>
+    <string name="launcher_centang_hari_ini">✓ Centang hari ini</string>
+    <string name="launcher_0_hari_streak">0 hari streak</string>
+    <string name="launcher_streak_mingguan">Streak Mingguan</string>
+    <string name="launcher_0_hari">0 hari</string>
+    <string name="launcher_sesi_fokus">SESI FOKUS</string>
+    <string name="launcher_00_00">00:00</string>
+    <string name="launcher_ketuk_untuk_membuka_fokus">Ketuk untuk membuka Fokus</string>
+    <string name="launcher_streak_label">STREAK</string>
+    <string name="launcher_hari_streak_label">hari streak</string>
+</resources>

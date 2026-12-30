@@ -26,7 +26,7 @@
             android:id="@+id/widget_title"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Kadan"
+            android:text="@string/launcher_kadan"
             android:textColor="@color/kadan_royal_ice"
             android:textSize="15sp"
             android:textStyle="bold" />
@@ -60,7 +60,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:letterSpacing="0.08"
-            android:text="PENGINGAT BERIKUTNYA"
+            android:text="@string/launcher_pengingat_berikutnya"
             android:textColor="@color/kadan_royal_pale"
             android:textSize="11sp"
             android:textStyle="bold" />
@@ -71,7 +71,7 @@
             android:layout_marginTop="3dp"
             android:ellipsize="end"
             android:maxLines="2"
-            android:text="Belum ada pengingat"
+            android:text="@string/launcher_belum_ada_pengingat"
             android:textColor="@color/kadan_royal_ice"
             android:textSize="16sp"
             android:textStyle="bold" />
@@ -89,7 +89,7 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="10dp"
         android:letterSpacing="0.08"
-        android:text="TUGAS HARI INI"
+        android:text="@string/launcher_tugas_hari_ini"
         android:textColor="@color/kadan_royal_pale"
         android:textSize="11sp"
         android:textStyle="bold" />
@@ -248,7 +248,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="6dp"
-        android:text="Tidak ada tugas hari ini. Santai."
+        android:text="@string/launcher_tidak_ada_tugas_hari_ini_santai"
         android:textColor="@color/kadan_royal_muted"
         android:textSize="13sp"
         android:visibility="gone" />
@@ -277,7 +277,7 @@
             android:gravity="center"
             android:paddingTop="9dp"
             android:paddingBottom="9dp"
-            android:text="+ Tugas"
+            android:text="@string/launcher_tugas"
             android:textColor="@color/kadan_royal_on_accent"
             android:textSize="14sp"
             android:textStyle="bold" />
@@ -291,7 +291,7 @@
             android:gravity="center"
             android:paddingTop="9dp"
             android:paddingBottom="9dp"
-            android:text="Knote"
+            android:text="@string/launcher_knote"
             android:textColor="@color/kadan_royal_ice"
             android:textSize="14sp"
             android:textStyle="bold" />
@@ -305,7 +305,7 @@
             android:gravity="center"
             android:paddingTop="9dp"
             android:paddingBottom="9dp"
-            android:text="Buka"
+            android:text="@string/launcher_buka"
             android:textColor="@color/kadan_royal_ice"
             android:textSize="14sp"
             android:textStyle="bold" />

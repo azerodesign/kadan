@@ -8,12 +8,12 @@
         <ImageView android:id="@+id/wtoday_cat" android:layout_width="38dp" android:layout_height="38dp" android:layout_marginEnd="8dp" android:src="@drawable/ic_kadan_cat_happy" android:contentDescription="Kucing Kadan" />
         <TextView android:id="@+id/wtoday_title" android:layout_width="0dp"
             android:layout_height="wrap_content" android:layout_weight="1"
-            android:text="Tugas Hari Ini" android:textColor="@color/kadan_royal_ice"
+            android:text="@string/launcher_tugas_hari_ini_label" android:textColor="@color/kadan_royal_ice"
             android:textSize="16sp" android:textStyle="bold" />
         <TextView android:id="@+id/wtoday_add" android:layout_width="wrap_content"
             android:layout_height="wrap_content" android:background="@drawable/widget_button_bg"
             android:gravity="center" android:paddingLeft="12dp" android:paddingRight="12dp"
-            android:paddingTop="7dp" android:paddingBottom="7dp" android:text="+ Tugas"
+            android:paddingTop="7dp" android:paddingBottom="7dp" android:text="@string/launcher_tugas"
             android:textColor="@color/kadan_royal_ice" android:textSize="13sp" android:textStyle="bold" />
     </LinearLayout>
     <TextView android:id="@+id/wtoday_subtitle" android:layout_width="match_parent"
@@ -129,7 +129,7 @@
     </LinearLayout>
     <TextView android:id="@+id/wtoday_empty" android:layout_width="match_parent"
         android:layout_height="wrap_content" android:layout_marginTop="8dp"
-        android:text="Tidak ada tugas hari ini. Santai."
+        android:text="@string/launcher_tidak_ada_tugas_hari_ini_santai"
         android:textColor="@color/kadan_royal_muted" android:textSize="13sp"
         android:visibility="gone" />
     <TextView android:id="@+id/wtoday_more" android:layout_width="match_parent"

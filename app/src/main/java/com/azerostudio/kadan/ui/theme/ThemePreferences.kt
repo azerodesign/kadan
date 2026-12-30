@@ -8,6 +8,7 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 
 /*
@@ -31,6 +32,11 @@ internal val Context.kadanDataStore: DataStore<Preferences> by preferencesDataSt
 
 object ThemePreferences {
     private val THEME_MODE_KEY = stringPreferencesKey("theme_mode")
+
+    fun startup(context: Context) = context.kadanDataStore.data.map {
+        val mode = ThemeMode.entries.firstOrNull { mode -> mode.name == it[THEME_MODE_KEY] } ?: ThemeMode.SYSTEM
+        mode to (it[REDUCE_MOTION_KEY] ?: false)
+    }.distinctUntilChanged()
 
     fun themeModeFlow(context: Context): Flow<ThemeMode> =
         context.kadanDataStore.data.map { preferences ->

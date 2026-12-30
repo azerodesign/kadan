@@ -52,7 +52,7 @@ import kotlinx.coroutines.launch
  * If the database read fails, the widget says so and still offers the
  * buttons — it must never display counts it did not actually read.
  */
-class KadanWidgetProvider : AppWidgetProvider() {
+class KadanWidgetProvider : InstanceProvider() {
 
     override fun onUpdate(
         context: Context,
@@ -62,9 +62,8 @@ class KadanWidgetProvider : AppWidgetProvider() {
         val pending = goAsync()
         CoroutineScope(Dispatchers.IO).launch {
             try {
-                val views = buildViews(context)
                 for (id in appWidgetIds) {
-                    appWidgetManager.updateAppWidget(id, views)
+                    appWidgetManager.updateAppWidget(id, buildViews(WidgetContext(context,id)))
                 }
             } finally {
                 pending.finish()
@@ -328,8 +327,7 @@ class KadanWidgetProvider : AppWidgetProvider() {
                 ComponentName(context, KadanWidgetProvider::class.java)
             )
             if (ids.isNotEmpty()) {
-                val views = KadanWidgetProvider().buildViews(context)
-                for (id in ids) manager.updateAppWidget(id, views)
+                for (id in ids) manager.updateAppWidget(id, KadanWidgetProvider().buildViews(WidgetContext(context,id)))
             }
             KadanWidgets.requestUpdateAll(context)
         }

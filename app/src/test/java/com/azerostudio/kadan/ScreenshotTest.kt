@@ -479,6 +479,33 @@ class ScreenshotTest {
     }
 
     @Test
+    fun soundProfiles() {
+        compose.mainClock.autoAdvance=false
+        compose.setContent {
+            KadanTheme(darkTheme=true) {
+                androidx.compose.material3.Surface { com.azerostudio.kadan.ui.SoundSettings(emptyList()) }
+            }
+        }
+        captureLargestRoot("sound-profiles.png")
+    }
+
+    @Test
+    fun visualNote() {
+        compose.mainClock.autoAdvance=false
+        compose.setContent {
+            KadanTheme(darkTheme=true) {
+                NotesScreen(notes=sampleNotes.map { it.copy(body="## Rencana akhir pekan\n**Sabtu** · *Pagi*\n- [x] Beli kopi\n- [ ] Siapkan kamera\n> Jelajahi kota\n[Catatan](https://kadan.my.id)") },
+                    onCreateNote={ _,_,done -> done(99) }, onSaveNote={ _,_,_ -> }, onTogglePinned={},
+                    onDeleteNote={}, onUpdateNote={}, onDuplicateNote={ _,_,done -> done(100) }, onBack={},
+                    openNoteTitle="Ide proyek")
+            }
+        }
+        compose.mainClock.advanceTimeBy(1200)
+        compose.onNodeWithContentDescription("Mode Tulis").performClick()
+        captureLargestRoot("visual-note.png")
+    }
+
+    @Test
     fun streaksPage() {
         compose.mainClock.autoAdvance = false
         val doneTasks = (0..9).map { offset ->

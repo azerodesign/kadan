@@ -78,6 +78,7 @@ def check(apk, mode):
     assert not ci.maybe_find("Lewati", timeout=4)
     (ci.REPORT / "memory.txt").write_text(ci.shell("dumpsys", "meminfo", ci.PACKAGE))
     ci.find("Pengaturan", tap=True)
+    ci.screenshot("settings-hub")
     ci.find("Panduan Kadan", tap=True, scroll=True)
     ci.find("Ulangi Onboarding", exact=True)
     ci.screenshot("guide-center")
@@ -107,6 +108,7 @@ def check(apk, mode):
         ci.shell("am", "force-stop", ci.PACKAGE)
         ci.shell("am", "start", "-W", "-n", ci.ACTIVITY)
         ci.find("Pengaturan", tap=True)
+        ci.find("Tampilan", tap=True, scroll=True)
         ci.find("Monokrom", tap=True, exact=True, scroll=True)
         ci.find("Silver Edition")
         time.sleep(1)
@@ -116,6 +118,7 @@ def check(apk, mode):
         ci.find("Belum ada tugas", exact=True)
         ci.screenshot("silver-restart")
         ci.find("Pengaturan", tap=True)
+        ci.find("Tampilan", tap=True, scroll=True)
         ci.find("Silver Edition", scroll=True)
     ci.shell("am", "force-stop", ci.PACKAGE)
     with tempfile.TemporaryDirectory() as folder:

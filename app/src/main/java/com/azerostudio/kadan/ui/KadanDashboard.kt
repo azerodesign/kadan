@@ -253,7 +253,7 @@ internal fun KadanDashboard(
                                 state = listState,
                                 modifier = Modifier.fillMaxSize(),
                                 contentPadding = PaddingValues(
-                                    start = 12.dp, end = 12.dp, top = 6.dp, bottom = 88.dp
+                                    start = 16.dp, end = 16.dp, top = 8.dp, bottom = 112.dp
                                 )
                             ) {
                                 item {
@@ -329,8 +329,11 @@ internal fun KadanDashboard(
                                         )
                                     }
                                     item {
-                                        androidx.compose.material3.TextButton(onClick = { priorityFirst = !priorityFirst }, modifier = if (currentPage == DashboardPage.Tasks) Modifier.guide("order") else Modifier) {
-                                            DashboardText(if (priorityFirst) "Urutan • Prioritas" else "Urutan • Tanggal dan waktu", 13, FontWeight.Bold)
+                                        Row((if (currentPage == DashboardPage.Tasks) Modifier.guide("order") else Modifier).fillMaxWidth(),
+                                            horizontalArrangement=Arrangement.spacedBy(8.dp),verticalAlignment=Alignment.CenterVertically) {
+                                            androidx.compose.material3.FilterChip(!priorityFirst,{ priorityFirst=false },{ Text("Terdekat") })
+                                            androidx.compose.material3.FilterChip(priorityFirst,{ priorityFirst=true },{ Text("Prioritas") })
+                                            DashboardText("${active.size} aktif",12,FontWeight.Medium,colors.muted)
                                         }
                                     }
                                     if (pageTasks.isEmpty()) {
@@ -441,7 +444,7 @@ internal fun KadanDashboard(
             if (!knoteEditorOpen && pagerState.currentPage <= DashboardPage.Calendar.ordinal) {
                 androidx.compose.material3.FloatingActionButton(
                     onClick = onAddTask,
-                    modifier = Modifier.align(Alignment.BottomEnd).padding(end = 20.dp, bottom = 86.dp).guide("add"),
+                    modifier = Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 84.dp).size(52.dp).guide("add"),
                     containerColor = LocalAppearance.current.Accent, contentColor = LocalAppearance.current.OnAccent
                 ) {
                     DashboardIcon(KadanIcons.Plus.solid, LocalAppearance.current.OnAccent, "Tambah tugas", Modifier.size(24.dp))
@@ -808,7 +811,7 @@ private fun TaskSectionHeader(
                 painter = painterResource(R.drawable.kadan_pose_checklist),
                 contentDescription = "Maskot Kadan dengan checklist",
                 contentScale = ContentScale.Fit,
-                modifier = Modifier.size(44.dp)
+                modifier = Modifier.size(40.dp).padding(2.dp)
             )
         }
         DashboardText(
@@ -958,7 +961,7 @@ private fun DashboardTask(
         }
         Row(
             Modifier.weight(1f).heightIn(min = 48.dp).clickable(role = Role.Button, onClick = onOpen)
-                .padding(start = 5.dp, end = 12.dp, top = 5.dp, bottom = 5.dp),
+                .padding(start = 6.dp, end = 12.dp, top = 9.dp, bottom = 9.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(Modifier.weight(1f)) {
@@ -986,6 +989,7 @@ private fun DashboardTask(
                 }
                 Text(
                     text = metadata,
+                    modifier = Modifier.padding(top = 3.dp),
                     style = TextStyle(fontFamily = Jakarta, fontWeight = FontWeight.Medium, fontSize = 13.sp, lineHeight = 17.sp),
                     color = colors.muted,
                     maxLines = 2,

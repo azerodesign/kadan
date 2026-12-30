@@ -142,7 +142,7 @@ object NotificationHelper {
             intent,
             android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE
         )
-        val builder = NotificationCompat.Builder(context, CHANNEL_ID)
+        val builder = NotificationCompat.Builder(context, SoundProfile.channel(context,categoryLabel,CHANNEL_ID))
             .setSmallIcon(com.azerostudio.kadan.R.drawable.ic_stat_kadan)
             .setColor(EMBER)
             .setContentTitle(title)
@@ -173,7 +173,7 @@ object NotificationHelper {
             intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
-        val builder = NotificationCompat.Builder(context, CHANNEL_ID)
+        val builder = NotificationCompat.Builder(context, SoundProfile.channel(context,"",CHANNEL_ID))
             .setSmallIcon(com.azerostudio.kadan.R.drawable.ic_stat_kadan)
             .setColor(EMBER)
             .setContentTitle(title)
@@ -332,7 +332,7 @@ object NotificationHelper {
         )
         val builder = NotificationCompat.Builder(
             context,
-            if (fullScreen) ALARM_FSI_CHANNEL_ID else ALARM_CHANNEL_ID
+            if (fullScreen) ALARM_FSI_CHANNEL_ID else SoundProfile.channel(context,categoryLabel,ALARM_CHANNEL_ID,true)
         )
             .setSmallIcon(com.azerostudio.kadan.R.drawable.ic_stat_kadan)
             .setColor(EMBER)
@@ -424,7 +424,7 @@ object NotificationHelper {
             intent,
             android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE
         )
-        val notification = NotificationCompat.Builder(context, CHANNEL_ID)
+        val notification = NotificationCompat.Builder(context, SoundProfile.channel(context,"PR",CHANNEL_ID))
             .setSmallIcon(com.azerostudio.kadan.R.drawable.ic_stat_kadan)
             .setColor(EMBER)
             .setContentTitle("Hari ini ada PR apa?")

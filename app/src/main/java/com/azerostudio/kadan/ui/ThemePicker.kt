@@ -15,9 +15,6 @@ import com.azerostudio.kadan.widget.KadanWidgetProvider
 
 @Composable
 internal fun ThemePicker(mode: ThemeMode, change: (ThemeMode) -> Unit, reduceMotion: Boolean) {
-    val context = LocalContext.current
-    val prefs = remember(context) { context.appearancePrefs() }
-    var widget by remember { mutableStateOf(prefs.getString("widgetTheme", null)) }
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
         val reveal = remember { androidx.compose.animation.core.Animatable(1f) }
         LaunchedEffect(mode, reduceMotion) {
@@ -47,6 +44,15 @@ internal fun ThemePicker(mode: ThemeMode, change: (ThemeMode) -> Unit, reduceMot
             }
         }
         ThemeChoices(mode.name, false) { change(ThemeMode.valueOf(it)) }
+    }
+}
+
+@Composable
+internal fun WidgetThemePicker() {
+    val context = LocalContext.current
+    val prefs = remember(context) { context.appearancePrefs() }
+    var widget by remember { mutableStateOf(prefs.getString("widgetTheme", null)) }
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
         Text("Tema widget", style = MaterialTheme.typography.titleSmall)
         ThemeChoices(widget ?: "SYSTEM", true) {
             widget = it.takeUnless { name -> name == "SYSTEM" }

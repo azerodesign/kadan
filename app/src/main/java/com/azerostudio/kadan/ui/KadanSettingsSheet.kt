@@ -1,4 +1,5 @@
 package com.azerostudio.kadan.ui
+import androidx.compose.material3.TextButton
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.LinearEasing
@@ -126,185 +127,111 @@ internal fun KadanSettingsSheet(
                 .getString("style", "glow") == "pixel"
         )
     }
+    var section by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }
+    val themeLabel = when (themeMode) {
+        ThemeMode.SYSTEM -> "Sistem"
+        ThemeMode.LIGHT -> "Ember Light"
+        ThemeMode.DARK -> "Ember Dark"
+        ThemeMode.MONOCHROME -> "Silver Edition"
+    }
     ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false)
+        onDismissRequest = { if (section.isEmpty()) onDismiss() else section = "" },
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ) {
-        Column(
-            modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp).padding(bottom = 20.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            // Header identitas ringkas: logo resmi + versi. Detail
-            // panjang (filosofi, changelog, developer) pindah ke
-            // subpage Tentang Kadan supaya sheet tetap ringkas.
-            SettingsEntrance(0, reduceMotion) {
-                SettingsIdentityHeader(onOpenAbout = onOpenAbout)
-            }
-
-            SettingsEntrance(1, reduceMotion) {
-                SettingsGroupLabel("Tampilan", Modifier.padding(top = 2.dp))
-                SettingsGroup {
-                    Row(
-                        Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(Modifier.weight(1f)) {
-                            Text("Tema", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
-                            Text(
-                                "Ikut sistem, atau pilih sendiri",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
+        androidx.activity.compose.BackHandler(section.isNotEmpty()) { section = "" }
+        androidx.compose.runtime.key(section) {
+            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp).padding(bottom = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                if (section.isEmpty()) {
+                    SettingsIdentityHeader(onOpenAbout = { section = "Tentang Kadan" })
+                    SettingsGroup {
+                        SettingsNavRow(KadanIcons.Eye.solid, "Tampilan", themeLabel) { section = "Tampilan" }
+                        SettingsNavRow(KadanIcons.Layers.solid, "Widget", if (widgetPixelStyle) "Ember Pixel" else "Ember Glow") { section = "Widget" }
+                        SettingsNavRow(KadanIcons.Flame.solid, "Personalisasi", if (reduceMotion) "Gerakan dikurangi" else "Gerakan penuh") { section = "Personalisasi" }
+                    }
+                    SettingsGroup {
+                        SettingsNavRow(KadanIcons.Session.solid, "Sesi Fokus", "Blokir aplikasi dan mode ketat", onClick = onOpenFocusSettings)
+                        SettingsNavRow(KadanIcons.Bell.solid, "Suara & Notifikasi", "Alarm, getaran, dan izin") { section = "Suara & Notifikasi" }
+                        SettingsNavRow(KadanIcons.Eye.solid, "Privasi & Keamanan", "Persetujuan dan hapus data statistik") { section = "Privasi & Keamanan" }
+                        SettingsNavRow(KadanIcons.Database.solid, "Data & Penyimpanan", "Knote dan data lokal") { section = "Data & Penyimpanan" }
+                    }
+                    SettingsGroup {
+                        SettingsNavRow(KadanIcons.Note.solid, "Panduan Kadan", "Tutorial dan orientasi awal", onClick = onOpenGuide)
+                        SettingsNavRow(KadanIcons.Info.solid, "Tentang Kadan", "v${BuildConfig.VERSION_NAME}") { section = "Tentang Kadan" }
+                    }
+                } else {
+                    TextButton(onClick = { section = "" }) { Text("Kembali") }
+                    Text(section, style = MaterialTheme.typography.headlineSmall)
+                    SettingsGroup {
+                        when(section) {
+                            "Tampilan" -> ThemePicker(themeMode, onThemeModeChange, reduceMotion)
+                            "Widget" -> {
+                                WidgetThemePicker()
+                                Text(
+                                    "Gaya widget",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                    modifier = Modifier.padding(start = 16.dp, top = 2.dp)
+                                )
+                                Text(
+                                    "Glow memakai cahaya Ember lokal · Pixel memakai angka besar, glyph, dan border titik",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 3.dp)
+                                )
+                                Row(
+                                    Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    FilterChip(
+                                        selected = !widgetPixelStyle,
+                                        onClick = {
+                                            widgetPixelStyle = false
+                                            context.getSharedPreferences("kadan_widget_settings", android.content.Context.MODE_PRIVATE)
+                                                .edit().putString("style", "glow").apply()
+                                            KadanWidgetProvider.requestUpdate(context)
+                                        },
+                                        label = { Text("Ember Glow") }
+                                    )
+                                    FilterChip(
+                                        selected = widgetPixelStyle,
+                                        onClick = {
+                                            widgetPixelStyle = true
+                                            context.getSharedPreferences("kadan_widget_settings", android.content.Context.MODE_PRIVATE)
+                                                .edit().putString("style", "pixel").apply()
+                                            KadanWidgetProvider.requestUpdate(context)
+                                        },
+                                        label = { Text("Ember Pixel") }
+                                    )
+                                }
+                                com.azerostudio.kadan.widget.WidgetOverrides()
+                            }
+                            "Personalisasi" -> {
+                                SettingsToggleRow(icon = KadanIcons.Eye.solid, title = "Kurangi animasi",
+                                    subtitle = "Persingkat transisi dan efek gerak", checked = reduceMotion,
+                                    onCheckedChange = onReduceMotionChange)
+                                SettingsNavRow(KadanIcons.Flame.solid, "Streaks", streakSubtitle(tasks), onClick = onOpenStreaks)
+                                SettingsNavRow(KadanIcons.Bell.solid, "Pusat uji fitur", "Coba fitur tanpa mengubah data", onClick = onOpenFeatureDemo)
+                            }
+                            "Suara & Notifikasi" -> SoundSettings(tasks)
+                            "Privasi & Keamanan" -> {
+                                Text("Statistik bersifat sukarela. Judul, isi catatan, dan tugas tidak dikirim. Siapa pun dengan tautan aktif dapat membaca Knote yang dibagikan.", Modifier.padding(16.dp))
+                                SettingsNavRow(KadanIcons.Chart.solid, "Statistik komunitas", "Atur persetujuan atau hapus riwayat", onClick = onOpenCommunity)
+                            }
+                            "Data & Penyimpanan" -> {
+                                SettingsNavRow(KadanIcons.Note.solid, "Knote", "Catatan dan lampiran", onClick = onOpenNotes)
+                                SettingsNavRow(KadanIcons.Database.solid, "Struktur data", "Isi database lokal", onClick = onOpenDataStructure)
+                                SettingsNavRow(R.drawable.ic_kadan_smartphone, "Info device", "Spesifikasi perangkat", onClick = onOpenDeviceInfo)
+                            }
+                            "Tentang Kadan" -> {
+                                SettingsNavRow(KadanIcons.Download.solid, "Pembaruan aplikasi", "Channel dan instalasi APK", onClick = onOpenUpdates)
+                                SettingsNavRow(KadanIcons.Info.solid, "Profil Kadan", "Filosofi dan riwayat", onClick = onOpenAbout)
+                                SettingsNavRow(KadanIcons.Layers.solid, "Lisensi", "MIT dan pihak ketiga", onClick = onOpenLicense)
+                            }
                         }
                     }
-                    ThemePicker(themeMode, onThemeModeChange, reduceMotion)
-                    Text(
-                        "Gaya widget",
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.padding(start = 16.dp, top = 2.dp)
-                    )
-                    Text(
-                        "Glow memakai cahaya Ember lokal · Pixel memakai angka besar, glyph, dan border titik",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 3.dp)
-                    )
-                    Row(
-                        Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        FilterChip(
-                            selected = !widgetPixelStyle,
-                            onClick = {
-                                widgetPixelStyle = false
-                                context.getSharedPreferences("kadan_widget_settings", android.content.Context.MODE_PRIVATE)
-                                    .edit().putString("style", "glow").apply()
-                                KadanWidgetProvider.requestUpdate(context)
-                            },
-                            label = { Text("Ember Glow") }
-                        )
-                        FilterChip(
-                            selected = widgetPixelStyle,
-                            onClick = {
-                                widgetPixelStyle = true
-                                context.getSharedPreferences("kadan_widget_settings", android.content.Context.MODE_PRIVATE)
-                                    .edit().putString("style", "pixel").apply()
-                                KadanWidgetProvider.requestUpdate(context)
-                            },
-                            label = { Text("Ember Pixel") }
-                        )
-                    }
-                    SettingsRowDivider(insetStart = 16)
-                    SettingsToggleRow(
-                        icon = KadanIcons.Eye.solid,
-                        title = "Kurangi animasi",
-                        subtitle = "Transisi dan efek gerak dipersingkat",
-                        checked = reduceMotion,
-                        onCheckedChange = onReduceMotionChange
-                    )
                 }
-            }
-
-            SettingsEntrance(2, reduceMotion) {
-                SettingsGroupLabel("Preferensi")
-                SettingsGroup {
-                    SettingsNavRow(
-                        icon = KadanIcons.Session.solid,
-                        title = "Sesi fokus",
-                        subtitle = "Aplikasi yang dijeda, akses, mode ketat",
-                        onClick = onOpenFocusSettings
-                    )
-                }
-            }
-
-            SettingsEntrance(3, reduceMotion) {
-                SettingsGroup {
-                    SettingsNavRow(
-                        icon = KadanIcons.Note.solid,
-                        title = "Panduan Kadan",
-                        subtitle = "Pelajari fitur dan ulangi tur awal",
-                        onClick = onOpenGuide
-                    )
-                    SettingsNavRow(
-                        icon = KadanIcons.Bell.solid,
-                        title = "Pusat uji fitur",
-                        subtitle = "Tes alarm, notifikasi, fokus, suara, dan widget",
-                        onClick = onOpenFeatureDemo
-                    )
-                }
-            }
-
-            SettingsEntrance(4, reduceMotion) {
-                SettingsGroupLabel("Sistem")
-                SettingsGroup {
-                    SettingsNavRow(
-                        icon = KadanIcons.Note.solid,
-                        title = "Knote",
-                        subtitle = "Catatan markdown + wikilink [[…]]",
-                        onClick = onOpenNotes
-                    )
-                    SettingsRowDivider()
-                    SettingsNavRow(
-                        icon = KadanIcons.Database.solid,
-                        title = "Struktur data",
-                        subtitle = "Isi database lokal, transparan apa adanya",
-                        onClick = onOpenDataStructure
-                    )
-                    SettingsRowDivider()
-                    SettingsNavRow(
-                        icon = KadanIcons.Flame.solid,
-                        title = "Streaks",
-                        subtitle = streakSubtitle(tasks),
-                        onClick = onOpenStreaks
-                    )
-                    SettingsRowDivider()
-                    SettingsNavRow(
-                        icon = R.drawable.ic_kadan_smartphone,
-                        title = "Info device",
-                        subtitle = "Spesifikasi perangkat ini",
-                        onClick = onOpenDeviceInfo
-                    )
-                }
-            }
-
-            SettingsEntrance(5, reduceMotion) {
-                SettingsGroup {
-                    SettingsNavRow(
-                        icon = KadanIcons.Info.solid,
-                        title = "Tentang Kadan",
-                        subtitle = "Filosofi, sejarah, versi, pembaruan",
-                        onClick = onOpenAbout
-                    )
-                    SettingsRowDivider()
-                    SettingsNavRow(
-                        icon = KadanIcons.Download.solid,
-                        title = "Pembaruan aplikasi",
-                        subtitle = "Channel, changelog, dan instalasi APK",
-                        onClick = onOpenUpdates
-                    )
-                    SettingsRowDivider()
-                    SettingsNavRow(
-                        icon = KadanIcons.Chart.solid,
-                        title = "Statistik komunitas",
-                        subtitle = "Unduhan APK, tanpa data pribadi",
-                        onClick = onOpenCommunity
-                    )
-                    SettingsRowDivider()
-                    SettingsNavRow(
-                        icon = KadanIcons.Layers.solid,
-                        title = "Lisensi",
-                        subtitle = "MIT + lisensi pihak ketiga",
-                        onClick = onOpenLicense
-                    )
-                }
-                Text(
-                    "Kadan v${BuildConfig.VERSION_NAME} · data tersimpan lokal di perangkat ini",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(start = 4.dp, top = 8.dp, bottom = 4.dp)
-                )
             }
         }
     }

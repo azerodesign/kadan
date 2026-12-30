@@ -9,13 +9,13 @@
         <TextView android:id="@+id/wknote_meta" android:layout_width="0dp"
             android:layout_height="wrap_content" android:layout_weight="1"
             android:letterSpacing="0.08"
-            android:text="KNOTE TERAKHIR" android:textColor="@color/kadan_royal_pale"
+            android:text="@string/launcher_knote_terakhir" android:textColor="@color/kadan_royal_pale"
             android:fontFamily="@font/manrope_bold" android:textSize="11sp" android:textStyle="bold" />
         <ImageView android:id="@+id/wknote_cat" android:layout_width="40dp" android:layout_height="40dp" android:layout_marginEnd="8dp" android:src="@drawable/ic_kadan_cat_happy" android:contentDescription="Kucing Kadan" />
     </LinearLayout>
     <TextView android:id="@+id/wknote_title" android:layout_width="match_parent"
         android:layout_height="wrap_content" android:layout_marginTop="4dp"
-        android:ellipsize="end" android:maxLines="1" android:text="Belum ada knote"
+        android:ellipsize="end" android:maxLines="1" android:text="@string/launcher_belum_ada_knote"
         android:textColor="@color/kadan_royal_ice" android:textSize="16sp" android:textStyle="bold" />
     <TextView android:id="@+id/wknote_body" android:layout_width="match_parent"
         android:layout_height="wrap_content" android:layout_marginTop="4dp"

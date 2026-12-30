@@ -114,7 +114,12 @@ class DynamicIslandService : Service() {
 
         val motion = android.animation.ValueAnimator.areAnimatorsEnabled() && !appearancePrefs().getBoolean("reduce", false)
         val pill = createPill(taskId, title, detail, demo, openUpdate, focus, motion)
-        val width = minOf(resources.displayMetrics.widthPixels - dp(24), dp(336))
+        val (side,top) = if (android.os.Build.VERSION.SDK_INT >= 30) {
+            val safe=wm.currentWindowMetrics.windowInsets.getInsetsIgnoringVisibility(
+                android.view.WindowInsets.Type.displayCutout() or android.view.WindowInsets.Type.statusBars())
+            maxOf(safe.left,safe.right) to safe.top
+        } else 0 to 0
+        val width = minOf(resources.displayMetrics.widthPixels - dp(24) - side*2, dp(336)).coerceAtLeast(1)
         val params = WindowManager.LayoutParams(
             width,
             WindowManager.LayoutParams.WRAP_CONTENT,
@@ -127,7 +132,7 @@ class DynamicIslandService : Service() {
             if (android.os.Build.VERSION.SDK_INT >= 28) {
                 layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_NEVER
             }
-            y = dp(6)
+            y = dp(6) + (top - dp(28)).coerceAtLeast(0)
         }
         return try {
             pill.alpha = if (motion) 0f else 1f
@@ -136,7 +141,7 @@ class DynamicIslandService : Service() {
             wm.addView(pill, params)
             pillView = pill
             pill.animate().alpha(1f).scaleX(1f).scaleY(1f)
-                .setDuration(if (motion) 180L else 0L).start()
+                .setInterpolator(com.azerostudio.kadan.experience.pillSpring).setDuration(if (motion) 240L else 0L).start()
             true
         } catch (_: Exception) {
             // Izin dicabut di tengah jalan / window ditolak sistem:
@@ -218,12 +223,21 @@ class DynamicIslandService : Service() {
                 stopSelf()
             })
         }
+        header.contentDescription = "$title · Perluas"
         header.setOnClickListener {
             if (motion) {
                 android.transition.TransitionManager.beginDelayedTransition(pill,
-                    android.transition.AutoTransition().apply { duration = 140 })
+                    android.transition.TransitionSet().apply {
+                        ordering = android.transition.TransitionSet.ORDERING_TOGETHER
+                        addTransition(android.transition.ChangeBounds().apply {
+                            duration = 280
+                            interpolator = com.azerostudio.kadan.experience.pillSpring
+                        })
+                        addTransition(android.transition.Fade().apply { duration=170 })
+                    })
             }
             expanded.visibility = if (expanded.visibility == View.GONE) View.VISIBLE else View.GONE
+            header.contentDescription = "$title · " + if(expanded.visibility==View.VISIBLE) "Ciutkan" else "Perluas"
             handler.removeCallbacks(dismiss)
             handler.postDelayed(dismiss, AUTO_DISMISS_MS)
         }
@@ -283,6 +297,8 @@ class DynamicIslandService : Service() {
     private fun hidePill() {
         val view = pillView ?: return
         pillView = null
+        view.animate().cancel()
+        if(view is android.view.ViewGroup) android.transition.TransitionManager.endTransitions(view)
         try {
             windowManager?.removeView(view)
         } catch (_: Exception) {

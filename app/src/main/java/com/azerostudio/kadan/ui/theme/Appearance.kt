@@ -1,6 +1,7 @@
 package com.azerostudio.kadan.ui.theme
 
 import android.content.Context
+import com.azerostudio.kadan.widget.widgetOption
 import android.content.res.Configuration
 import androidx.compose.material3.ColorScheme
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -55,7 +56,7 @@ internal val LocalAppearance = staticCompositionLocalOf { darkAppearance }
 internal fun Context.appearancePrefs() = getSharedPreferences("kadan_widget_settings", Context.MODE_PRIVATE)
 internal fun Context.appearance(widget: Boolean = false): Appearance {
     val prefs = appearancePrefs()
-    val mode = if (widget) prefs.getString("widgetTheme", null) else null
+    val mode = if (widget) widgetOption("widgetTheme")?.takeUnless { it == "APP" } else null
     return when (mode ?: prefs.getString("appTheme", null)) {
         "MONOCHROME" -> monoAppearance
         "LIGHT" -> lightAppearance

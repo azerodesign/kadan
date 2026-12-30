@@ -98,6 +98,17 @@ class WidgetInflationTest {
         File(dir, "$name.png").outputStream().use { check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)) }
     }
 
+    @Test fun compactWidgets() {
+        val context=ApplicationProvider.getApplicationContext<Context>()
+        for ((label,provider) in listOf("streak" to StreakWidgetProvider(),"today" to TodayTasksWidgetProvider())) {
+            for (style in listOf("glow","pixel")) {
+                context.appearancePrefs().edit().putString("style",style).apply()
+                val views=kotlinx.coroutines.runBlocking(kotlinx.coroutines.Dispatchers.IO){provider.previewViews(context)}
+                capture(views.apply(context,FrameLayout(context)),"$label-$style",160)
+            }
+        }
+    }
+
     @Test fun nativeSurfacesFollowThemeAndOverride() {
         val controller = org.robolectric.Robolectric.buildService(DynamicIslandService::class.java).create()
         val context = controller.get()

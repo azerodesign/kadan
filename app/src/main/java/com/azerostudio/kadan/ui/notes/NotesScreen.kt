@@ -920,7 +920,7 @@ internal fun activeSections(matches: List<Note>, sort: KnoteSort): List<Pair<Str
 }
 private enum class KnoteViewMode { GRID, LIST }
 
-@OptIn(ExperimentalFoundationApi::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 private fun NotesList(
     notes: List<Note>,
@@ -1402,16 +1402,30 @@ private fun NotesList(
                 contentColor = MaterialTheme.colorScheme.onPrimary,
                 shape = RoundedCornerShape(16.dp)
             ) { Icon(painterResource(KadanIcons.Plus.solid), "Knote baru", Modifier.size(21.dp)) }
-            DropdownMenu(expanded = newMenu, onDismissRequest = { newMenu = false }) {
-                DropdownMenuItem(text = { Text("Catatan kosong") }, onClick = {
-                    newMenu = false
-                    onNewNote()
-                })
-                knoteTemplates(todayLabel).forEach { template ->
-                    DropdownMenuItem(text = { Text(template.label) }, onClick = {
-                        newMenu = false
-                        onNewFromTemplate(template)
-                    })
+            if (newMenu) androidx.compose.material3.ModalBottomSheet(onDismissRequest = { newMenu = false },
+                sheetState = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+                Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("Knote baru", style = MaterialTheme.typography.headlineMedium)
+                    Button(onClick = { newMenu = false; onNewNote() }, Modifier.fillMaxWidth()) { Text("Catatan kosong") }
+                    knoteTemplates(todayLabel).forEach { template ->
+                        com.azerostudio.kadan.ui.LuminousCard(Modifier.fillMaxWidth().clickable {
+                            newMenu = false
+                            onNewFromTemplate(template)
+                        }) {
+                            Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                                Icon(painterResource(if (template.body.contains("[ ]")) KadanIcons.Tasks.solid else KadanIcons.Note.solid),
+                                    null, Modifier.size(21.dp), tint = MaterialTheme.colorScheme.primary)
+                                Column {
+                                    Text(template.label, fontWeight = FontWeight.Bold)
+                                    Text(template.noteLabel.ifBlank { template.titleBase }, style = MaterialTheme.typography.labelMedium)
+                                    Text(notePreview(template.body, 120), maxLines = 3, style = com.azerostudio.kadan.ui.theme.KadanReadingType.body,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                            }
+                        }
+                    }
+                    Spacer(Modifier.height(16.dp))
                 }
             }
         }
@@ -2373,6 +2387,51 @@ private fun NoteEditor(
         val initial = existing?.body ?: initialBody
         mutableStateOf(TextFieldValue(initial, TextRange(initial.length)))
     }
+    val history = remember { EditHistory() }
+    var raw by remember { mutableStateOf(false) }
+    var insertMenu by remember { mutableStateOf(false) }
+    var tableDialog by remember { mutableStateOf(false) }
+    var link by remember { mutableStateOf(false) }
+    var address by remember { mutableStateOf("https://") }
+    var linkLabel by remember { mutableStateOf("") }
+    val activeColor = MaterialTheme.colorScheme.primary
+    val blockColor = MaterialTheme.colorScheme.surfaceContainerHigh
+    val visual = remember(activeColor,blockColor) { RichDocument(activeColor,blockColor) }
+    fun edit(next: TextFieldValue) {
+        history.record(bodyValue,next)
+        bodyValue = next
+    }
+    val imports = rememberCoroutineScope()
+    val importNote = rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) imports.launch {
+            val content = withContext(Dispatchers.IO) {
+                runCatching {
+                    context.contentResolver.openInputStream(uri)!!.bufferedReader(Charsets.UTF_8).use { input ->
+                        val chars = CharArray(4096)
+                        buildString {
+                            while (true) {
+                                val n = input.read(chars)
+                                if (n < 0) break
+                                require(length+n <= 400000)
+                                append(chars,0,n)
+                            }
+                        }.also { require('\u0000' !in it && '\uFFFD' !in it) }
+                    }
+                }.getOrNull()
+            }
+            if (content == null) android.widget.Toast.makeText(context,"Gunakan Markdown UTF-8 hingga 400.000 karakter",android.widget.Toast.LENGTH_LONG).show()
+            else edit(insertText(bodyValue.copy(selection=TextRange(bodyValue.text.length)), (if (bodyValue.text.isEmpty()) "" else "\n\n")+content))
+        }
+    }
+    if (link) AlertDialog(onDismissRequest = { link=false }, title = { Text("Tautan web") },
+        text = { Column {
+            OutlinedTextField(linkLabel,{linkLabel=it},label={Text("Teks")},singleLine=true)
+            OutlinedTextField(address,{address=it},label={Text("Alamat HTTPS")},singleLine=true)
+        } }, confirmButton = {
+            TextButton({ edit(insertText(bodyValue,"[$linkLabel]($address)")); link=false },
+                enabled = linkLabel.isNotBlank() && ']' !in linkLabel && address.startsWith("https://") &&
+                    android.net.Uri.parse(address).host?.isNotBlank()==true && ')' !in address && address.none { it.isWhitespace() }) { Text("Sisipkan") }
+        },dismissButton = { TextButton({link=false}) { Text("Batal") } })
     val bodyFocus = remember { FocusRequester() }
     var preview by remember { mutableStateOf(startInPreview && existing != null) }
     var savedOnce by remember { mutableStateOf(false) }
@@ -3044,7 +3103,16 @@ private fun NoteEditor(
             // naik mengikuti keyboard lewat imePadding halaman.
             BasicTextField(
                 value = bodyValue,
-                onValueChange = { bodyValue = it },
+                visualTransformation = if (raw) androidx.compose.ui.text.input.VisualTransformation.None else visual,
+                onValueChange = { next ->
+                    val i = next.selection.start
+                    val at = next.text.lastIndexOf('\n',i-1)+1
+                    if (!raw && next.text == bodyValue.text && next.selection.collapsed &&
+                        i in at..(at+5) && (next.text.startsWith("- [ ] ",at) || next.text.startsWith("- [x] ",at,true))) {
+                        val mark = if (next.text[at+3]==' ') "x" else " "
+                        edit(TextFieldValue(next.text.replaceRange(at+3,at+4,mark),TextRange(at+6)))
+                    } else edit(next)
+                },
                 modifier = Modifier.fillMaxWidth().weight(1f)
                     .padding(horizontal = 4.dp)
                     .focusRequester(bodyFocus),
@@ -3068,9 +3136,42 @@ private fun NoteEditor(
                 }
             )
 
+            if (tableDialog) TableDialog(bodyValue,{ tableDialog=false }) { edit(it);tableDialog=false }
+            if (insertMenu) androidx.compose.material3.ModalBottomSheet(onDismissRequest = { insertMenu = false }) {
+                Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
+                    Text("Sisipkan dan format", style = MaterialTheme.typography.titleLarge)
+                    fun add(value: String) { edit(insertText(bodyValue, value)); insertMenu=false }
+                    @Composable fun option(label: String, run: () -> Unit) {
+                        TextButton({ insertMenu=false;run() },Modifier.fillMaxWidth()) { Text(label) }
+                    }
+                    option(if (raw) "Editor visual" else "Markdown lanjutan") { raw = !raw }
+                    option("Garis bawah") { edit(applyToolbarAction(bodyValue,ToolbarAction.UNDERLINE)) }
+                    for (level in 1..3) option("Judul $level") {
+                        val pos = bodyValue.text.lastIndexOf('\n', bodyValue.selection.min-1)+1
+                        val old = bodyValue.text.substring(pos).takeWhile { it == '#' }
+                        val count = if (old.length in 1..3 && bodyValue.text.getOrNull(pos+old.length)==' ') old.length+1 else 0
+                        val prefix = if(count==level+1) "" else "#".repeat(level)+" "
+                        edit(TextFieldValue(bodyValue.text.replaceRange(pos,pos+count,prefix),TextRange(pos+prefix.length)))
+                    }
+                    option("Garis pemisah") { add("\n---\n") }
+                    option("Blok kode") { edit(applyToolbarAction(bodyValue,ToolbarAction.FENCE)) }
+                    option("Tabel") { tableDialog=true }
+                    option("Gambar") { launchPicker() }
+                    option("Impor Markdown di akhir") { importNote.launch(arrayOf("text/*","application/octet-stream")) }
+                    option("Ekspor Markdown") { shareNoteFile(context,title,bodyValue.text,true) }
+                }
+            }
             MarkdownToolbar(
+                menu = { insertMenu=true },
+                undo = { bodyValue=history.undo(bodyValue) },
+                redo = { bodyValue=history.redo(bodyValue) },
+                selection = !bodyValue.selection.collapsed,
                 onAction = { action ->
-                    bodyValue = applyToolbarAction(bodyValue, action)
+                    if (action == ToolbarAction.LINK) {
+                        linkLabel = bodyValue.text.substring(bodyValue.selection.min,bodyValue.selection.max)
+                        address = "https://"
+                        link = true
+                    } else edit(applyToolbarAction(bodyValue, action))
                     bodyFocus.requestFocus()
                 },
                 onAttachImage = { launchPicker() },
@@ -3609,11 +3710,12 @@ private fun LinkRow(label: String, subtitle: String, exists: Boolean, onClick: (
 
 private enum class ToolbarAction {
     BOLD, ITALIC, STRIKETHROUGH, HEADING, BULLET, NUMBERED, CHECKBOX,
-    WIKILINK, LINK, TAG, CODE, QUOTE
+    WIKILINK, LINK, TAG, CODE, QUOTE, UNDERLINE, FENCE
 }
 
 @Composable
 private fun MarkdownToolbar(
+    menu: () -> Unit, undo: () -> Unit, redo: () -> Unit, selection: Boolean,
     onAction: (ToolbarAction) -> Unit,
     onAttachImage: () -> Unit = {},
     onCamera: () -> Unit = {}
@@ -3638,7 +3740,13 @@ private fun MarkdownToolbar(
             .horizontalScroll(rememberScrollState()),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        tools.forEach { (label, action, icon) ->
+        IconButton(menu) { Icon(painterResource(KadanIcons.Plus.solid),"Sisipkan",Modifier.size(17.dp)) }
+        if (selection) TextButton({onAction(ToolbarAction.UNDERLINE)}) { Text("U", textDecoration=androidx.compose.ui.text.style.TextDecoration.Underline) }
+        tools.forEachIndexed { index, (label, action, icon) ->
+            if (index == 2) {
+                IconButton(undo, Modifier.semantics { contentDescription = "Urungkan" }) { Text("↶",fontSize=22.sp) }
+                IconButton(redo, Modifier.semantics { contentDescription = "Ulangi" }) { Text("↷",fontSize=22.sp) }
+            }
             IconButton(onClick = { onAction(action) }, modifier = Modifier.size(46.dp).semantics {
                 contentDescription = label
             }) {
@@ -3667,6 +3775,11 @@ private fun applyToolbarAction(value: TextFieldValue, action: ToolbarAction): Te
     val selected = if (selection.collapsed) "" else text.substring(selection.min, selection.max)
 
     fun wrapPair(open: String, close: String, placeholder: String): TextFieldValue {
+        if (selected.isNotEmpty() && selection.min >= open.length &&
+            text.startsWith(open,selection.min-open.length) && text.startsWith(close,selection.max)) {
+            return TextFieldValue(text.replaceRange(selection.min-open.length,selection.max+close.length,selected),
+                TextRange(selection.min-open.length,selection.max-open.length))
+        }
         val inner = selected.ifEmpty { placeholder }
         val replacement = "$open$inner$close"
         val newText = text.replaceRange(selection.min, selection.max, replacement)
@@ -3675,7 +3788,8 @@ private fun applyToolbarAction(value: TextFieldValue, action: ToolbarAction): Te
         } else {
             selection.min + replacement.length
         }
-        return TextFieldValue(newText, TextRange(cursor))
+        return TextFieldValue(newText, if (selected.isEmpty()) TextRange(selection.min+open.length,cursor)
+            else TextRange(selection.min+open.length,cursor-close.length))
     }
 
     fun wrap(marker: String, placeholder: String): TextFieldValue =
@@ -3694,6 +3808,8 @@ private fun applyToolbarAction(value: TextFieldValue, action: ToolbarAction): Te
     }
 
     return when (action) {
+        ToolbarAction.UNDERLINE -> wrapPair("<u>", "</u>", "teks")
+        ToolbarAction.FENCE -> wrapPair("\n```\n", "\n```\n", "kode")
         ToolbarAction.BOLD -> wrap("**", "tebal")
         ToolbarAction.ITALIC -> wrap("*", "miring")
         ToolbarAction.STRIKETHROUGH -> wrap("~~", "coret")

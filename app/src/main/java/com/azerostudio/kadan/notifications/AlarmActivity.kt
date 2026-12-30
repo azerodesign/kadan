@@ -114,10 +114,10 @@ class AlarmActivity : ComponentActivity() {
         val textMode = intent.getBooleanExtra(EXTRA_TEXT_MODE, false)
 
         if (!textMode) {
-            startAlarmSound()
-            startVibration()
+            startAlarmSound(SoundProfile.load(this,category))
+            if (SoundProfile.load(this,category).vibrate) startVibration()
         }
-        handler.postDelayed(autoStop, if (textMode) TEXT_AUTO_STOP_MS else AUTO_STOP_MS)
+        handler.postDelayed(autoStop, if (textMode) TEXT_AUTO_STOP_MS else SoundProfile.load(this,category).seconds * 1000L)
 
         setContent {
             KadanTheme(darkTheme = !applicationContext.appearance().light, monochrome = applicationContext.appearance().mono) {
@@ -148,16 +148,17 @@ class AlarmActivity : ComponentActivity() {
         super.onDestroy()
     }
 
-    private fun startAlarmSound() {
-        val uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
+    private fun startAlarmSound(profile: SoundProfile) {
+        val uri = profile.uri(true)
             ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
             ?: return
-        ringtone = RingtoneManager.getRingtone(this, uri)?.apply {
+        ringtone = (runCatching { RingtoneManager.getRingtone(this, uri) }.getOrNull() ?: RingtoneManager.getRingtone(this, RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)))?.apply {
             audioAttributes = AudioAttributes.Builder()
                 .setUsage(AudioAttributes.USAGE_ALARM)
                 .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
                 .build()
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                volume = profile.volume / 100f
                 isLooping = true
             }
             play()

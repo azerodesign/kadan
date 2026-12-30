@@ -11,16 +11,16 @@
             android:visibility="gone" android:contentDescription="@null" />
         <TextView android:id="@+id/wfocus_label"
         android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:text="SESI FOKUS" android:textColor="@color/kadan_royal_pale"
+        android:text="@string/launcher_sesi_fokus" android:textColor="@color/kadan_royal_pale"
         android:fontFamily="@font/manrope_bold" android:textSize="11sp" android:textStyle="bold" android:letterSpacing="0.08" />
     </LinearLayout>
     <Chronometer android:id="@+id/wfocus_timer"
         android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:fontFamily="@font/fredoka_bold" android:text="00:00"
+        android:fontFamily="@font/fredoka_bold" android:text="@string/launcher_00_00"
         android:textColor="@color/kadan_royal_ice" android:textSize="27sp"
         android:textStyle="bold" android:gravity="center" />
     <TextView android:id="@+id/wfocus_status"
         android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:text="Ketuk untuk membuka Fokus" android:textColor="@color/kadan_royal_muted"
+        android:text="@string/launcher_ketuk_untuk_membuka_fokus" android:textColor="@color/kadan_royal_muted"
         android:textSize="12sp" android:gravity="center" android:maxLines="2" />
 </LinearLayout>

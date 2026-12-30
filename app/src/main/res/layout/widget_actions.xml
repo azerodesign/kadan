@@ -9,7 +9,7 @@
         <TextView android:id="@+id/wact_head" android:layout_width="0dp"
             android:layout_height="wrap_content" android:layout_weight="1"
             android:letterSpacing="0.08"
-            android:text="AKSI CEPAT KADAN" android:textColor="@color/kadan_royal_pale"
+            android:text="@string/launcher_aksi_cepat_kadan" android:textColor="@color/kadan_royal_pale"
             android:textSize="11sp" android:textStyle="bold" />
         <ImageView android:id="@+id/wact_cat" android:layout_width="36dp" android:layout_height="36dp" android:layout_marginEnd="8dp" android:src="@drawable/ic_kadan_cat_happy" android:contentDescription="Kucing Kadan" />
     </LinearLayout>
@@ -24,7 +24,7 @@
                 android:src="@drawable/ic_dashboard_add" style="@style/WidgetIconBright"
                 android:contentDescription="+ Tugas" />
             <TextView android:id="@+id/widget_actions_part_2" android:layout_width="wrap_content" android:layout_height="wrap_content"
-                android:layout_marginTop="4dp" android:text="+ Tugas"
+                android:layout_marginTop="4dp" android:text="@string/launcher_tugas"
                 android:textColor="@color/kadan_royal_ice" android:textSize="12sp"
                 android:textStyle="bold" />
         </LinearLayout>
@@ -36,7 +36,7 @@
                 android:src="@drawable/ic_kadan_note" style="@style/WidgetIconBright"
                 android:contentDescription="Knote" />
             <TextView android:id="@+id/widget_actions_part_4" android:layout_width="wrap_content" android:layout_height="wrap_content"
-                android:layout_marginTop="4dp" android:text="Knote"
+                android:layout_marginTop="4dp" android:text="@string/launcher_knote"
                 android:textColor="@color/kadan_royal_ice" android:textSize="12sp"
                 android:textStyle="bold" />
         </LinearLayout>
@@ -48,7 +48,7 @@
                 android:src="@drawable/ic_dashboard_timer" style="@style/WidgetIconBright"
                 android:contentDescription="Fokus" />
             <TextView android:id="@+id/widget_actions_part_6" android:layout_width="wrap_content" android:layout_height="wrap_content"
-                android:layout_marginTop="4dp" android:text="Fokus"
+                android:layout_marginTop="4dp" android:text="@string/launcher_fokus"
                 android:textColor="@color/kadan_royal_ice" android:textSize="12sp"
                 android:textStyle="bold" />
         </LinearLayout>
