@@ -1,0 +1,18 @@
+Applications Graphics Acceleration Info:
+Uptime: 493026 Realtime: 493026
+
+** Graphics info for pid 9406 [com.azerostudio.kadan] **
+
+Stats since: 489949383343ns
+Total frames rendered: 11
+Janky frames: 10 (90.91%)
+Janky frames (legacy): 9 (81.82%)
+50th percentile: 150ms
+90th percentile: 250ms
+95th percentile: 250ms
+99th percentile: 250ms
+Number Missed Vsync: 5
+Number High input latency: 3
+Number Slow UI thread: 2
+Number Slow bitmap uploads: 0
+Number Slow issue draw commands: 10

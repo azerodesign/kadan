@@ -1,0 +1,101 @@
+package com.azerostudio.kadan
+
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.createComposeRule
+import com.azerostudio.kadan.data.Note
+import com.azerostudio.kadan.ui.notes.NotesScreen
+import com.azerostudio.kadan.ui.theme.KadanTheme
+import com.github.takahirom.roborazzi.captureRoboImage
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.io.File
+
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [34], qualifiers = "w360dp-h740dp")
+class EditorAcceptanceTest {
+    @get:Rule val compose = createComposeRule()
+
+    private val original=Note(id=17,title="Perjalanan",body="Bab pertama",pinned=true,
+        label="Jurnal",createdAt=1234L,attachments="fixture.png:half",imagePath="fixture.png")
+    private val saved=mutableListOf<Note>()
+
+    private fun show(editor:Boolean) {
+        compose.mainClock.autoAdvance=false
+        compose.setContent {
+            KadanTheme(darkTheme=true) {
+                NotesScreen(notes=listOf(original),onCreateNote={_,_,_->error("unexpected insert")},
+                    onSaveNote={_,_,_->},onTogglePinned={},onDeleteNote={},
+                    onUpdateNote={saved.add(it)},onDuplicateNote={_,_,_->},onBack={},
+                    openNoteTitle=if(editor) original.title else null)
+            }
+        }
+        compose.mainClock.advanceTimeBy(1100)
+    }
+
+    private fun action(description:String) {
+        compose.onNodeWithContentDescription(description).performClick()
+        compose.mainClock.advanceTimeBy(300)
+    }
+
+    private fun screen(name:String) {
+        compose.mainClock.advanceTimeBy(1000)
+        val dir=File(System.getProperty("kadan.screenshots.dir") ?: "build/screenshots")
+        dir.mkdirs()
+        compose.onNode(isDialog()).captureRoboImage(File(dir,"$name.png"))
+    }
+
+    @Test fun templateSheetDoesNotCreateNote() {
+        show(false)
+        action("Knote baru")
+        compose.onNodeWithText("Catatan kosong").assertExists()
+        screen("templates")
+        check(saved.isEmpty())
+    }
+
+    @Test fun formatUndoRedoAutosavePreservesMetadata() {
+        show(true)
+        action("Mode Tulis")
+        action("Tebal")
+        action("Urungkan")
+        compose.mainClock.advanceTimeBy(1700)
+        check(saved.none { it.body!=original.body })
+        action("Ulangi")
+        compose.mainClock.advanceTimeBy(1700)
+        val note=saved.last()
+        check(note.body=="Bab pertama**tebal**")
+        check(note.pinned && note.createdAt==original.createdAt && note.label==original.label)
+        check(note.attachments==original.attachments && note.id==original.id)
+        action("Sisipkan")
+        compose.onNodeWithText("Markdown lanjutan").assertExists()
+        compose.onNodeWithText("Tabel").performScrollTo().performClick()
+        screen("table-editor")
+        compose.onNodeWithText("Batal").performClick()
+        compose.mainClock.advanceTimeBy(1500)
+        check(saved.last()==note)
+    }
+
+    @Test fun settingsHierarchy() {
+        compose.mainClock.autoAdvance=false
+        compose.setContent {
+            KadanTheme(darkTheme=true) {
+                val context=androidx.compose.ui.platform.LocalContext.current
+                com.azerostudio.kadan.ui.KadanSettingsSheet(
+                    com.azerostudio.kadan.ui.theme.ThemeMode.DARK, {},
+                    com.azerostudio.kadan.focus.FocusSessions.get(context),
+                    true, {}, {}, {}, {}, {}, {}, onDismiss={}, reduceMotion=true)
+            }
+        }
+        screen("settings")
+        compose.onNodeWithText("Personalisasi").performClick()
+        compose.mainClock.advanceTimeBy(500)
+        compose.onNodeWithText("Pusat uji fitur").assertExists()
+        compose.onNodeWithText("Kembali").performClick()
+        compose.mainClock.advanceTimeBy(500)
+        compose.onNodeWithText("Tampilan").assertExists()
+    }
+}
