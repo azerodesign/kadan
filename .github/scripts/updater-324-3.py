@@ -32,6 +32,14 @@ def find(text, tap=False, timeout=30, scroll=False):
     while time.monotonic() < deadline:
         try:
             root = ui_nodes()
+            # Dismiss only the emulator launcher ANR. Never dismiss a Kadan error.
+            if any("Pixel Launcher isn" in n.get("text", "") for n in root.iter("node")):
+                wait = next(n for n in root.iter("node") if n.get("text") == "Wait")
+                x1, y1, x2, y2 = map(int, re.findall(r"\d+", wait.attrib["bounds"]))
+                shell("input", "tap", str((x1+x2)//2), str((y1+y2)//2))
+                print("Waiting for emulator Pixel Launcher", flush=True)
+                time.sleep(2)
+                continue
             for node in root.iter("node"):
                 value = f"{node.get('text', '')} {node.get('content-desc', '')}"
                 if text in value:
@@ -65,6 +73,9 @@ def main(baseline):
     adb("wait-for-device")
     shell("wm", "size", "1080x1920")
     shell("wm", "density", "360")
+    time.sleep(8)  # Allow the launcher to finish changing display density.
+    for hostname in ("api.github.com", "github.com"):
+        print(shell(f"ping -c 1 -W 1 {hostname} 2>&1 | head -1"), flush=True)
     adb("install", str(baseline))
     package = shell("dumpsys", "package", PACKAGE)
     assert re.search(r"\bversionCode=88\b", package), "Expected Snapshot 2"
@@ -80,6 +91,14 @@ def main(baseline):
     find("Pembaruan Kadan", scroll=True)
     find("Snapshot", tap=True, scroll=True)
     time.sleep(4)
+    for attempt in range(3):
+        if maybe_find("Ada v3.2.4-snapshot.3", timeout=12):
+            break
+        retry = maybe_find("Coba lagi", tap=True, timeout=4)
+        if retry is None:
+            break
+        print("Retry via Kadan update UI", attempt + 1, flush=True)
+        time.sleep(4)
     find("Ada v3.2.4-snapshot.3", timeout=60, scroll=True)
     screenshot("snapshot-2-detected-3")
     find("Update ke v3.2.4-snapshot.3", tap=True, timeout=55, scroll=True)
