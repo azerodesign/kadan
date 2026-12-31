@@ -28,8 +28,11 @@ class ReminderActionReceiver : BroadcastReceiver() {
         if (taskId < 1L) return
         val action = intent.action
         context.getSystemService(NotificationManager::class.java)?.cancel(taskId.toInt())
+        @Suppress("DEPRECATION")
+        val receipt=intent.getParcelableExtra<android.os.ResultReceiver>("completionReceipt")
         val pending = goAsync()
         CoroutineScope(Dispatchers.IO).launch {
+            var completed=false
             try {
                 val dao = KadanDatabase.get(context).taskDao()
                 val task = dao.getById(taskId) ?: return@launch
@@ -42,6 +45,7 @@ class ReminderActionReceiver : BroadcastReceiver() {
                                 completedAt = System.currentTimeMillis()
                             )
                         )
+                        completed=true
                         StreakPreferences.recordCompletion(context)
                         ReminderScheduler.cancelDue(context, taskId)
                         rollNextOccurrence(
@@ -54,6 +58,7 @@ class ReminderActionReceiver : BroadcastReceiver() {
                 }
             } finally {
                 pending.finish()
+                receipt?.send(if(completed)1 else 0,null)
             }
         }
     }

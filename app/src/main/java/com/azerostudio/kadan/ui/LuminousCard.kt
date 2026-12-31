@@ -1,6 +1,7 @@
 package com.azerostudio.kadan.ui
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -27,7 +28,7 @@ internal fun LuminousCard(
     val dark = base.luminance() < 0.12f
     val accent = colors.primary
     Box(
-        modifier.clip(RoundedCornerShape(24.dp)).drawWithCache {
+        modifier.silverGlass(palette.mono,RoundedCornerShape(24.dp)).clip(RoundedCornerShape(24.dp)).drawWithCache {
             // Glow memakai ember dalam dari palet resmi. Sebelumnya
             // RoyalBlueDeep (#B34A1B) yang membuat sudut kartu kecokelatan.
             val glow = if (dark) Brush.radialGradient(
@@ -46,4 +47,16 @@ internal fun LuminousCard(
         },
         content = content
     )
+}
+
+/** A cached rim and narrow specular pass. No backdrop texture or blur. */
+internal fun Modifier.silverGlass(enabled:Boolean, shape:androidx.compose.ui.graphics.Shape):Modifier {
+    if(!enabled) return this
+    val white=androidx.compose.ui.graphics.Color.White
+    return clip(shape).border(1.dp, Brush.linearGradient(listOf(white.copy(.32f),white.copy(.075f),white.copy(.18f))),shape)
+        .drawWithCache {
+            val light=Brush.linearGradient(0f to white.copy(.095f), .25f to white.copy(.018f),
+                .55f to white.copy(0f), 1f to white.copy(.025f),end=Offset(size.width*.42f,size.height))
+            onDrawWithContent { drawContent();drawRect(light) }
+        }
 }

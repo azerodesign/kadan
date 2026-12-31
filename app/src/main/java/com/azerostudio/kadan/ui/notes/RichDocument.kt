@@ -12,7 +12,7 @@ import com.azerostudio.kadan.ui.theme.KadanFonts
  * styles onto it. Unsupported syntax and exact whitespace survive untouched. */
 internal class RichDocument(private val accent: Color, private val raised: Color) : VisualTransformation {
     companion object {
-        private val marks = Regex("""`[^`\n]+`|\*\*[^*\n]+\*\*|~~[^~\n]+~~|<u>[^\n<]+</u>|\*[^*\n]+\*|\[[^\]\n]+\]\(https?://[^\s)]+\)""")
+        private val marks = Regex("""`[^`\n]+`|\*\*\*[^*\n]+\*\*\*|\*\*[^*\n]+\*\*|~~[^~\n]+~~|<u>[^\n<]+</u>|\*[^*\n]+\*|\[[^\]\n]+\]\(https?://[^\s)]+\)""")
         private val heading = Regex("^#{1,3} ")
         private val check = Regex("^- \\[[ xX]\\] ")
         private val separator = Regex("^\\|(?: *:?-{3,}:? *\\|)+$")
@@ -62,7 +62,7 @@ internal class RichDocument(private val accent: Color, private val raised: Color
                     }
                     for (match in marks.findAll(line,cursor-base)) {
                         val m = match.value
-                        val left = when { m.startsWith("<u>") -> 3; m.startsWith("**") || m.startsWith("~~") -> 2; else -> 1 }
+                        val left = when { m.startsWith("<u>") || m.startsWith("***") -> 3; m.startsWith("**") || m.startsWith("~~") -> 2; else -> 1 }
                         val right = when (m.first()) {
                             '[' -> m.length - m.indexOf("](")
                             '<' -> 4
@@ -74,6 +74,7 @@ internal class RichDocument(private val accent: Color, private val raised: Color
                         back[offset] = cursor
                         push(base+match.range.last+1-right)
                         val span = when {
+                            m.startsWith("***") -> SpanStyle(fontWeight=FontWeight.Bold,fontStyle=FontStyle.Italic)
                             m.startsWith("**") -> SpanStyle(fontWeight = FontWeight.Bold)
                             m.startsWith("*") -> SpanStyle(fontStyle = FontStyle.Italic)
                             m.startsWith("~~") -> SpanStyle(textDecoration = TextDecoration.LineThrough)

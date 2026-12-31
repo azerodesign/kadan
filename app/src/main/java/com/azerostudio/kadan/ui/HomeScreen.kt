@@ -1,5 +1,8 @@
 package com.azerostudio.kadan.ui
 
+import com.azerostudio.kadan.experience.CompanionView
+import com.azerostudio.kadan.experience.Mood
+
 import com.azerostudio.kadan.ui.theme.LocalAppearance
 
 import android.app.Activity
@@ -507,14 +510,7 @@ fun HomeScreen(
                         reduceMotion = reduceMotion,
                         iterations = 1
                     )
-                    androidx.compose.foundation.Image(
-                        colorFilter = LocalAppearance.current.artFilter,
-                        painter = androidx.compose.ui.res.painterResource(
-                            com.azerostudio.kadan.R.drawable.kadan_pose_checklist
-                        ),
-                        contentDescription = null,
-                        modifier = Modifier.height(84.dp).fillMaxWidth(0.3f)
-                    )
+                    CompanionView(Mood.HAPPY, Modifier.height(84.dp).fillMaxWidth(.3f), reduceMotion)
                 }
             }
         }

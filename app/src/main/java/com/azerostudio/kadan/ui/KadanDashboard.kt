@@ -1,5 +1,8 @@
 package com.azerostudio.kadan.ui
 
+import com.azerostudio.kadan.experience.CompanionView
+import com.azerostudio.kadan.experience.Mood
+
 import com.azerostudio.kadan.ui.theme.LocalAppearance
 
 import androidx.annotation.DrawableRes
@@ -492,13 +495,12 @@ private fun DailyOverview(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        if (total > 0) Image(
-            colorFilter = LocalAppearance.current.artFilter,
-            painter = painterResource(R.drawable.kadan_pose_waving),
-            contentDescription = "Maskot Kadan melambai",
-            contentScale = ContentScale.Fit,
-            modifier = Modifier.size(62.dp)
-        )
+        if (total > 0) CompanionView(
+            when {
+                completed>=total -> Mood.TARGET
+                java.time.LocalTime.now().hour in 0..5 -> Mood.SLEEPY
+                else -> Mood.CALM
+            },Modifier.size(62.dp),reduceMotion)
         Column(Modifier.weight(1f)) {
             DashboardText(greeting, 24, FontWeight.ExtraBold)
             DashboardText(today.format(DashboardDate), 13, color = colors.muted)
@@ -953,7 +955,7 @@ private fun DashboardTask(
                 Modifier.size(21.dp)
                     .clip(CircleShape)
                     .background(checkFill)
-                    .border(1.6.dp, if (task.isDone) colors.accent else colors.muted, CircleShape),
+                    .border(1.6.dp, if (task.isDone) LocalAppearance.current.success else colors.muted, CircleShape),
                 contentAlignment = Alignment.Center
             ) {
                 AnimatedCheckMark(task.isDone, LocalAppearance.current.OnAccent)
@@ -970,18 +972,10 @@ private fun DashboardTask(
                     // Badge prioritas (v1.7.0): Tinggi menonjol, Rendah
                     // redup, Sedang (default) tanpa badge biar tidak ramai.
                     if (task.priority == Task.PRIORITY_TINGGI || task.priority == Task.PRIORITY_RENDAH) {
-                        val high = task.priority == Task.PRIORITY_TINGGI
-                        Surface(
-                            shape = CircleShape,
-                            color = if (high) MaterialTheme.colorScheme.errorContainer
-                            else MaterialTheme.colorScheme.surfaceContainerHighest,
-                            contentColor = if (high) MaterialTheme.colorScheme.onErrorContainer
-                            else MaterialTheme.colorScheme.onSurfaceVariant
-                        ) {
+                        val ink = LocalAppearance.current.priority(task.priority)
+                        Surface(shape=CircleShape, color=ink.copy(alpha=.1f),contentColor=ink) {
                             DashboardText(
-                                Task.priorityLabel(task.priority), 11, FontWeight.ExtraBold,
-                                if (high) MaterialTheme.colorScheme.onErrorContainer
-                                else MaterialTheme.colorScheme.onSurfaceVariant,
+                                Task.priorityLabel(task.priority), 11, FontWeight.ExtraBold, ink,
                                 Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
                             )
                         }
@@ -1078,13 +1072,14 @@ private fun DashboardNavigation(
     onChangePage: (DashboardPage) -> Unit,
     reduceMotion: Boolean = false
 ) {
-    Box(Modifier.fillMaxWidth().padding(bottom = 6.dp)) {
+    Box(Modifier.fillMaxWidth().padding(vertical=6.dp),contentAlignment=Alignment.Center) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 4.dp)
-                .guide("nav").shadow(12.dp, CircleShape)
+            modifier = Modifier.fillMaxWidth(.875f)
+                .guide("nav").shadow(8.dp, CircleShape)
+                .silverGlass(LocalAppearance.current.mono,CircleShape)
                 .clip(CircleShape)
                 .background(LocalAppearance.current.Elevated)
-                .heightIn(min = 56.dp)
+                .height(54.dp)
                 .selectableGroup()
                 .padding(horizontal = 8.dp),
             verticalAlignment = Alignment.CenterVertically
@@ -1126,7 +1121,7 @@ private fun NavigationItem(
 ) {
     val highlight by animateColorAsState(
         if (selected) LocalAppearance.current.Accent else Color.Transparent,
-        tween(if (reduceMotion) 0 else 150), label = "tab"
+        if (reduceMotion) tween(0) else androidx.compose.animation.core.spring(dampingRatio=.92f,stiffness=580f), label = "tab"
     )
     Box(modifier.height(52.dp).selectable(selected, role = Role.Tab, onClick = onClick),
         contentAlignment = Alignment.Center) {

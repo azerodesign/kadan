@@ -1,5 +1,12 @@
 # Changelog Kadan
 
+## v3.2.4-snapshot.4 (versionCode 90) — Visual Refinement & Asset Integration
+
+- Monochrome Silver dengan permukaan grafit, indikator semantik dan navigasi mengambang yang lebih ringkas.
+- Knote mendukung input teks bergaya, daftar berlanjut, tabel, ubah ukuran, perataan, keterangan dan pratinjau foto. Sumber Markdown tetap tersedia.
+- Dynamic Island dengan transisi pegas dan pilihan simulasi. Ekspresi Ember dan pratinjau aksesori tersedia secara lokal di Pusat Uji Fitur.
+- Tidak ada perubahan skema Room, aktivasi akun, sinkronisasi atau ekonomi League.
+
 ## v3.2.4-snapshot.1 (versionCode 87) — Knote Sharing
 
 - Tautan baru memakai /note/ dan alamat /s/ lama tetap memakai token yang sama.

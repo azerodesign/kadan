@@ -46,19 +46,35 @@ data class Note(
 )
 
 /** Satu lampiran gambar Knote (v3.2.2). half = tampil setengah lebar. */
-data class NoteAttachment(val fileName: String, val half: Boolean = false)
+enum class PhotoWidth(val fraction:Float,val label:String) {
+    SMALL(.36f,"Kecil"), MEDIUM(.55f,"Sedang"), LARGE(.8f,"Besar"), FULL(1f,"Penuh")
+}
+enum class PhotoAlign { START, CENTER, END }
+data class NoteAttachment(val fileName:String, val half:Boolean=false,
+    val width:PhotoWidth=if(half) PhotoWidth.MEDIUM else PhotoWidth.FULL,
+    val align:PhotoAlign=PhotoAlign.START, val caption:String="")
 
-fun encodeAttachments(list: List<NoteAttachment>): String =
-    list.joinToString(",") { if (it.half) "${it.fileName}:half" else it.fileName }
+fun encodeAttachments(list:List<NoteAttachment>):String = list.joinToString(",") { item ->
+    if(item.caption.isEmpty() && item.align==PhotoAlign.START && item.width in listOf(PhotoWidth.FULL,PhotoWidth.MEDIUM))
+        item.fileName + if(item.width==PhotoWidth.MEDIUM) ":half" else ""
+    else {
+        val caption=java.util.Base64.getUrlEncoder().withoutPadding().encodeToString(item.caption.toByteArray())
+        "${item.fileName}:v2:${item.width}:${item.align}:$caption"
+    }
+}
 
-fun parseAttachments(raw: String): List<NoteAttachment> =
-    raw.split(',').map { it.trim() }.filter { it.isNotEmpty() }.map { entry ->
-        if (entry.endsWith(":half")) {
-            NoteAttachment(entry.removeSuffix(":half"), half = true)
-        } else {
-            NoteAttachment(entry)
-        }
-    }.filter { it.fileName.isNotBlank() }
+fun parseAttachments(raw:String):List<NoteAttachment> = raw.split(',').mapNotNull { token ->
+    val entry=token.trim()
+    val file=entry.substringBefore(":v2:").removeSuffix(":half")
+    if(file.isBlank() || '/' in file || '\\' in file || file==".." || file==".") return@mapNotNull null
+    if(":v2:" !in entry) NoteAttachment(file,entry.endsWith(":half"))
+    else runCatching {
+        val (width,align,caption)=entry.substringAfter(":v2:").split(':',limit=3)
+        val size=PhotoWidth.valueOf(width)
+        NoteAttachment(file,size==PhotoWidth.MEDIUM,size,PhotoAlign.valueOf(align),
+            String(java.util.Base64.getUrlDecoder().decode(caption),Charsets.UTF_8))
+    }.getOrElse { NoteAttachment(file) }
+}
 
 /** Lampiran efektif: kolom baru menang; imagePath lama = lampiran pertama. */
 fun Note.attachmentList(): List<NoteAttachment> {

@@ -312,7 +312,7 @@ private fun highlightedText(text: String, query: String, highlight: Color): Anno
 }
 
 /** Decode gambar lampiran dengan downsample (foto galeri bisa besar). */
-private fun loadNoteBitmap(file: File, maxSide: Int = 1024): ImageBitmap? {
+internal fun loadNoteBitmap(file: File, maxSide: Int = 1024): ImageBitmap? {
     if (!file.exists()) return null
     return try {
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
@@ -344,14 +344,15 @@ private val noteBitmapCache = object : android.util.LruCache<String, ImageBitmap
 }
 
 @Composable
-private fun rememberNoteBitmap(imagePath: String, maxSide: Int): ImageBitmap? {
+internal fun rememberNoteBitmap(imagePath: String, maxSide: Int): ImageBitmap? {
     val context = LocalContext.current
     val cacheKey = "$imagePath@$maxSide"
     val bitmap by produceState<ImageBitmap?>(
         initialValue = if (imagePath.isBlank()) null else noteBitmapCache.get(cacheKey),
         imagePath, maxSide
     ) {
-        if (imagePath.isBlank() || value != null) return@produceState
+        value=noteBitmapCache.get(cacheKey)
+        if (imagePath.isBlank() || value != null || File(imagePath).name!=imagePath) return@produceState
         value = withContext(Dispatchers.IO) {
             loadNoteBitmap(noteImageFile(context, imagePath), maxSide = maxSide)
         }?.also { noteBitmapCache.put(cacheKey, it) }
@@ -362,40 +363,39 @@ private fun rememberNoteBitmap(imagePath: String, maxSide: Int): ImageBitmap? {
 private fun noteImageFile(context: Context, imagePath: String): File =
     File(File(context.filesDir, "knote_images"), imagePath)
 
-/**
- * Salin gambar pilihan ke penyimpanan lokal Knote dengan kompresi
- * wajar: sisi terpanjang maks 1600px, JPEG kualitas 82. File hasil
- * persisten di filesDir/knote_images (selamat restart/update) dan
- * ikut backup ZIP. Mengembalikan nama file, null kalau gagal.
- */
-private fun importKnoteImage(context: Context, uri: Uri): String? = try {
-    val resolver = context.contentResolver
-    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-    resolver.openInputStream(uri)?.use {
-        BitmapFactory.decodeStream(it, null, bounds)
-    }
-    var sample = 1
-    while (bounds.outWidth / sample > 1600 || bounds.outHeight / sample > 1600) {
-        sample *= 2
-    }
-    val bitmap = resolver.openInputStream(uri)?.use {
-        BitmapFactory.decodeStream(
-            it, null, BitmapFactory.Options().apply { inSampleSize = sample }
-        )
-    }
-    if (bitmap == null) {
-        null
-    } else {
-        val dir = File(context.filesDir, "knote_images").apply { mkdirs() }
-        val name = "knote_${System.currentTimeMillis()}_${(0..99999).random()}.jpg"
-        File(dir, name).outputStream().use { out ->
-            bitmap.compress(Bitmap.CompressFormat.JPEG, 82, out)
+/** Copy once, preserving alpha, orientation metadata and the original encoding. */
+internal fun importKnoteImage(context: Context, uri: Uri): String? {
+    val dir=File(context.filesDir,"knote_images").apply { mkdirs() }
+    val temp=runCatching { File.createTempFile("import_",".part",dir) }.getOrNull() ?: return null
+    return try {
+        requireNotNull(context.contentResolver.openInputStream(uri)).use { source ->
+            temp.outputStream().use { sink ->
+                val bytes=ByteArray(32768)
+                var total=0L
+                while(true) {
+                    val n=source.read(bytes)
+                    if(n<0) break
+                    total+=n
+                    require(total<=64L*1024*1024)
+                    sink.write(bytes,0,n)
+                }
+            }
         }
-        bitmap.recycle()
-        name
-    }
-} catch (_: Exception) {
-    null
+        val bounds=BitmapFactory.Options().apply{inJustDecodeBounds=true}
+        BitmapFactory.decodeFile(temp.path,bounds)
+        require(bounds.outWidth in 1..32000 && bounds.outHeight in 1..32000)
+        val ext=when(bounds.outMimeType) {
+            "image/png" -> "png"
+            "image/jpeg" -> "jpg"
+            "image/webp" -> "webp"
+            "image/heif","image/heic" -> "heic"
+            else -> return null
+        }
+        require(loadNoteBitmap(temp,256)!=null)
+        val result=File(dir,"knote_${java.util.UUID.randomUUID()}.$ext")
+        check(temp.renameTo(result))
+        result.name
+    } catch (_:Exception) { null } finally { temp.delete() }
 }
 
 /** Bagikan/ekspor knote sebagai file .md atau .txt lewat share sheet. */
@@ -2000,7 +2000,7 @@ private fun KnoteCard(
                         Image(
                             bitmap = bitmap,
                             contentDescription = null,
-                            contentScale = ContentScale.Crop,
+                            contentScale = ContentScale.Fit,
                             modifier = Modifier.fillMaxWidth()
                                 .height(if (listMode) 72.dp else 88.dp)
                         )
@@ -2397,9 +2397,31 @@ private fun NoteEditor(
     val activeColor = MaterialTheme.colorScheme.primary
     val blockColor = MaterialTheme.colorScheme.surfaceContainerHigh
     val visual = remember(activeColor,blockColor) { RichDocument(activeColor,blockColor) }
+    var marks by remember { mutableStateOf(emptySet<Mark>()) }
+    val document = remember(bodyValue.text,visual) { Composer(bodyValue.text,visual) }
     fun edit(next: TextFieldValue) {
         history.record(bodyValue,next)
         bodyValue = next
+    }
+    fun format(action:ToolbarAction) {
+        val mark=Mark.entries.firstOrNull { it.name==action.name }
+        if(!raw && mark!=null && bodyValue.selection.collapsed) {
+            val at=bodyValue.selection.start
+            if(mark in marks) {
+                marks=marks-mark
+                if(bodyValue.text.startsWith(mark.end,at)) bodyValue=bodyValue.copy(selection=TextRange(at+mark.end.length))
+            } else marks=if(mark==Mark.CODE) setOf(mark) else marks-Mark.CODE+mark
+            return
+        }
+        val prefix=when(action) {
+            ToolbarAction.BULLET -> "- "
+            ToolbarAction.CHECKBOX -> "- [ ] "
+            ToolbarAction.QUOTE -> "> "
+            ToolbarAction.NUMBERED -> "1. "
+            ToolbarAction.HEADING -> "## "
+            else -> null
+        }
+        edit(if(prefix!=null) blockFormat(bodyValue,prefix) else applyToolbarAction(bodyValue,action))
     }
     val imports = rememberCoroutineScope()
     val importNote = rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenDocument()) { uri ->
@@ -2446,6 +2468,8 @@ private fun NoteEditor(
     var icon by remember { mutableStateOf(existing?.icon ?: "") }
     var reminderAt by remember { mutableLongStateOf(existing?.reminderAt ?: 0L) }
     var attachments by remember { mutableStateOf(existing?.attachmentList() ?: emptyList()) }
+    var selectedPhoto by remember { mutableIntStateOf(-1) }
+    var replacing by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }
     var fullscreenAttachment by remember { mutableStateOf<NoteAttachment?>(null) }
 
     var lastSaved by remember { mutableStateOf<KnoteSnapshot?>(null) }
@@ -2465,59 +2489,77 @@ private fun NoteEditor(
     val titleValid = title.isNotBlank() && !duplicateTitle
     val accent = knoteAccent(LocalAppearance.current.accents, colorIndex, title, bodyValue.text)
 
-    fun save(onDone: () -> Unit = {}) {
+    var saving by remember { mutableStateOf(false) }
+    var inserted by remember { mutableStateOf<Note?>(null) }
+    var exitAfterInsert by remember { mutableStateOf<(() -> Unit)?>(null) }
+    var discard by remember { mutableStateOf<(() -> Unit)?>(null) }
+    val latest by androidx.compose.runtime.rememberUpdatedState(currentSnapshot)
+    val valid by androidx.compose.runtime.rememberUpdatedState(titleValid)
+    fun persist(current:Note,snapshot:KnoteSnapshot) {
+        val updated=current.copy(title=snapshot.title.trim(),body=snapshot.body,
+            colorIndex=snapshot.colorIndex,label=snapshot.label,icon=snapshot.icon,reminderAt=snapshot.reminderAt,
+            imagePath=parseAttachments(snapshot.attachments).firstOrNull()?.fileName.orEmpty(),
+            attachments=snapshot.attachments,updatedAt=System.currentTimeMillis())
+        onUpdateNote(updated)
+        inserted=updated
+        lastSaved=snapshot
+        savedOnce=true
+    }
+    fun save(onDone:(() -> Unit)?=null) {
         if (!titleValid) return
-        val snapshot = currentSnapshot
-        val current = notes.firstOrNull { it.id == editingId }
-        if (current != null) {
-            onUpdateNote(
-                current.copy(
-                    title = snapshot.title.trim(), body = snapshot.body,
-                    colorIndex = snapshot.colorIndex, label = snapshot.label,
-                    icon = snapshot.icon, reminderAt = snapshot.reminderAt,
-                    imagePath = parseAttachments(snapshot.attachments)
-                        .firstOrNull()?.fileName ?: "",
-                    attachments = snapshot.attachments,
-                    updatedAt = System.currentTimeMillis()
-                )
-            )
-            lastSaved = snapshot
-            savedOnce = true
-            onDone()
-        } else {
-            onCreateNote(snapshot.title.trim(), snapshot.body) { id ->
-                editingId = id
-                onUpdateNote(
-                    Note(
-                        id = id, title = snapshot.title.trim(), body = snapshot.body,
-                        colorIndex = snapshot.colorIndex, label = snapshot.label,
-                        icon = snapshot.icon, reminderAt = snapshot.reminderAt,
-                        imagePath = parseAttachments(snapshot.attachments)
-                            .firstOrNull()?.fileName ?: "",
-                        attachments = snapshot.attachments
-                    )
-                )
-                lastSaved = snapshot
-                savedOnce = true
-                onDone()
+        if(saving) {
+            if(onDone!=null) exitAfterInsert=onDone
+            return
+        }
+        val snapshot=currentSnapshot
+        val current=notes.firstOrNull { it.id==editingId } ?: inserted ?: existing
+        if(current!=null) {
+            persist(current,snapshot)
+            onDone?.invoke()
+        } else if(editingId==null) {
+            saving=true
+            exitAfterInsert=onDone
+            onCreateNote(snapshot.title.trim(),snapshot.body) { id ->
+                editingId=id
+                persist(Note(id=id,title=snapshot.title),if(valid)latest else snapshot)
+                saving=false
+                val exit=exitAfterInsert
+                exitAfterInsert=null
+                if(valid) exit?.invoke()
             }
         }
     }
-
-    fun leave(navigate: () -> Unit) {
-        if (dirty && titleValid) save(navigate) else navigate()
+    fun leave(navigate:()->Unit) {
+        when {
+            !dirty -> navigate()
+            titleValid -> save(navigate)
+            else -> discard=navigate
+        }
     }
-
-    var saving by remember { mutableStateOf(false) }
-    LaunchedEffect(currentSnapshot) {
+    if(discard!=null) AlertDialog(onDismissRequest={discard=null},
+        title={Text("Perubahan belum disimpan")},
+        text={Text("Gunakan judul yang belum dipakai untuk menyimpan catatan.")},
+        confirmButton={ TextButton({discard=null}) {Text("Lanjut menulis")} },
+        dismissButton={ TextButton({discard?.invoke();discard=null}) {Text("Buang perubahan")} })
+    val flush by androidx.compose.runtime.rememberUpdatedState<()->Unit> {
+        if(dirty && titleValid && (editingId!=null || bodyValue.text.isNotBlank() || attachments.isNotEmpty())) save()
+    }
+    val lifecycle=androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
+    androidx.compose.runtime.DisposableEffect(lifecycle) {
+        val observer=androidx.lifecycle.LifecycleEventObserver { _,event ->
+            if(event==androidx.lifecycle.Lifecycle.Event.ON_STOP) flush()
+        }
+        lifecycle.addObserver(observer)
+        onDispose { lifecycle.removeObserver(observer) }
+    }
+    LaunchedEffect(currentSnapshot,titleValid) {
         if (!dirty || !titleValid) return@LaunchedEffect
         if (editingId == null && bodyValue.text.isBlank() &&
             colorIndex == -1 && label.isBlank() && icon.isEmpty() &&
             reminderAt == 0L && attachments.isEmpty()
         ) return@LaunchedEffect
-        delay(1_200)
-        saving = true
-        save { saving = false }
+        delay(650)
+        if(lastSaved!=currentSnapshot) save()
     }
     val liveWords = remember(bodyValue.text) { wordCount(bodyValue.text) }
     val liveTags = remember(bodyValue.text) { extractTags(bodyValue.text) }
@@ -2527,13 +2569,22 @@ private fun NoteEditor(
 
     val editorScope = rememberCoroutineScope()
     fun addAttachmentUris(uris: List<Uri>) {
+        val target=replacing
+        replacing=""
         if (uris.isEmpty()) return
         editorScope.launch {
             val names = withContext(Dispatchers.IO) {
-                uris.mapNotNull { importKnoteImage(context, it) }
+                uris.take(if(target.isEmpty()) 10 else 1).mapNotNull { importKnoteImage(context, it) }
             }
             if (names.isNotEmpty()) {
-                attachments = attachments + names.map { NoteAttachment(it) }
+                if(target.isEmpty()) attachments=attachments+names.map { NoteAttachment(it) }
+                else {
+                    val index=attachments.indexOfFirst { it.fileName==target }
+                    if(index>=0) attachments=attachments.toMutableList().apply { set(index,get(index).copy(fileName=names.first())) }
+                }
+            }
+            if(names.size < (if(target.isEmpty()) uris.size else 1)) {
+                android.widget.Toast.makeText(context,"Gambar tidak dapat dibuka. Gunakan PNG, JPEG, HEIF atau WebP hingga 64 MiB.",android.widget.Toast.LENGTH_LONG).show()
             }
         }
     }
@@ -2619,6 +2670,8 @@ private fun NoteEditor(
                 existing?.archived == true -> "Diarsipkan"
                 preview && existing != null ->
                     "Diubah ${relativeTimeLabel(existing.updatedAt, System.currentTimeMillis())}"
+                saving || dirty -> "Menyimpan…"
+                raw -> "Markdown"
                 else -> "Tersimpan otomatis"
             },
             onBack = { leave(onBackToList) }
@@ -2775,7 +2828,7 @@ private fun NoteEditor(
                 onValueChange = { title = it.replace("\n", " ") },
                 singleLine = true,
                 textStyle = com.azerostudio.kadan.ui.theme.KadanReadingType.title.copy(
-                    color = MaterialTheme.colorScheme.onSurface
+                    fontSize=21.sp, lineHeight=27.sp, color = MaterialTheme.colorScheme.onSurface
                 ),
                 cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
@@ -2802,7 +2855,7 @@ private fun NoteEditor(
                 )
             }
         }
-        if (!typing) Row(
+        if (preview) Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp)
                 .horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -2822,8 +2875,8 @@ private fun NoteEditor(
                 },
                 tint = when {
                     duplicateTitle -> MaterialTheme.colorScheme.error
-                    saving || dirty -> MaterialTheme.colorScheme.onSurfaceVariant
-                    else -> MaterialTheme.colorScheme.primary
+                    saving || dirty -> LocalAppearance.current.information
+                    else -> LocalAppearance.current.success
                 }
             )
             if (label.isNotBlank()) {
@@ -2852,89 +2905,23 @@ private fun NoteEditor(
                 )
             }
         }
-        // Lampiran gambar inline di isi catatan (v3.2.2): ketuk =
-        // fullscreen, tombol kecil = ubah ukuran tampilan / hapus.
-        if (!typing && attachments.isNotEmpty()) {
-            Column(Modifier.heightIn(max = 172.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                attachments.forEach { attachment ->
-                    val attachmentBitmap =
-                        rememberNoteBitmap(attachment.fileName, maxSide = 1024)
-                    if (attachmentBitmap != null) {
-                        Box(
-                            Modifier.then(
-                                if (attachment.half) {
-                                    Modifier.fillMaxWidth(0.55f)
-                                } else {
-                                    Modifier.fillMaxWidth()
-                                }
-                            )
-                        ) {
-                            Image(
-                                bitmap = attachmentBitmap,
-                                contentDescription = "Gambar lampiran knote",
-                                contentScale = ContentScale.Fit,
-                                modifier = Modifier.fillMaxWidth()
-                                    .height(if (attachment.half) 150.dp else 210.dp)
-                                    .clip(RoundedCornerShape(14.dp))
-                                    .clickable { fullscreenAttachment = attachment }
-                            )
-                            Row(
-                                Modifier.align(Alignment.TopEnd).padding(6.dp),
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                Surface(
-                                    onClick = {
-                                        attachments = attachments.map {
-                                            if (it == attachment) {
-                                                it.copy(half = !it.half)
-                                            } else {
-                                                it
-                                            }
-                                        }
-                                    },
-                                    shape = CircleShape,
-                                    color = MaterialTheme.colorScheme.surface
-                                        .copy(alpha = 0.92f)
-                                ) {
-                                    Text(
-                                        if (attachment.half) "Besar" else "Kecil",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        fontWeight = FontWeight.Bold,
-                                        modifier = Modifier.padding(
-                                            horizontal = 8.dp, vertical = 4.dp
-                                        )
-                                    )
-                                }
-                                Surface(
-                                    onClick = {
-                                        attachments = attachments - attachment
-                                        val usedElsewhere = notes.any { note ->
-                                            note.id != editingId &&
-                                                note.attachmentList().any {
-                                                    it.fileName == attachment.fileName
-                                                }
-                                        }
-                                        if (!usedElsewhere) {
-                                            noteImageFile(
-                                                context, attachment.fileName
-                                            ).delete()
-                                        }
-                                    },
-                                    shape = CircleShape,
-                                    color = MaterialTheme.colorScheme.surface
-                                        .copy(alpha = 0.92f)
-                                ) {
-                                    Icon(
-                                        painterResource(KadanIcons.Trash.solid),
-                                        contentDescription = "Hapus gambar",
-                                        tint = MaterialTheme.colorScheme.error,
-                                        modifier = Modifier.padding(5.dp).size(16.dp)
-                                    )
-                                }
-                            }
-                        }
-                    }
+        if (!typing && attachments.isNotEmpty() && !preview) {
+            androidx.compose.foundation.lazy.LazyColumn(Modifier.fillMaxWidth().weight(.65f),
+                verticalArrangement=Arrangement.spacedBy(8.dp)) {
+                items(attachments.size) { index ->
+                    val image=attachments[index]
+                    NotePhoto(image) { selectedPhoto=index }
                 }
+            }
+        }
+        attachments.getOrNull(selectedPhoto)?.let { photo ->
+            PhotoControls(photo, { selectedPhoto=-1 }, { fullscreenAttachment=photo;selectedPhoto=-1 },
+                { replacing=photo.fileName;selectedPhoto=-1;launchPicker() }) { updated ->
+                val index=selectedPhoto
+                attachments=attachments.toMutableList().apply {
+                    if(updated==null) removeAt(index) else set(index,updated)
+                }
+                selectedPhoto=-1
             }
         }
 
@@ -2943,6 +2930,7 @@ private fun NoteEditor(
                 modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
+                attachments.forEach { photo -> NotePhoto(photo) { fullscreenAttachment=photo } }
                 if (liveTags.isNotEmpty() || label.isNotBlank()) {
                     Row(
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -3102,20 +3090,15 @@ private fun NoteEditor(
             // Area menulis tanpa border besar; toolbar di bawahnya
             // naik mengikuti keyboard lewat imePadding halaman.
             BasicTextField(
-                value = bodyValue,
-                visualTransformation = if (raw) androidx.compose.ui.text.input.VisualTransformation.None else visual,
+                value = if(raw) bodyValue else document.display(bodyValue),
                 onValueChange = { next ->
-                    val i = next.selection.start
-                    val at = next.text.lastIndexOf('\n',i-1)+1
-                    if (!raw && next.text == bodyValue.text && next.selection.collapsed &&
-                        i in at..(at+5) && (next.text.startsWith("- [ ] ",at) || next.text.startsWith("- [x] ",at,true))) {
-                        val mark = if (next.text[at+3]==' ') "x" else " "
-                        edit(TextFieldValue(next.text.replaceRange(at+3,at+4,mark),TextRange(at+6)))
-                    } else edit(next)
+                    val changed=if(raw) next else document.change(bodyValue,next,marks)
+                    if(changed.text==bodyValue.text && changed.selection!=bodyValue.selection) marks=emptySet()
+                    edit(changed)
                 },
                 modifier = Modifier.fillMaxWidth().weight(1f)
                     .padding(horizontal = 4.dp)
-                    .focusRequester(bodyFocus),
+                    .focusRequester(bodyFocus).semantics { contentDescription="Isi Knote" },
                 textStyle = com.azerostudio.kadan.ui.theme.KadanReadingType.body.copy(
                     lineHeight = 27.sp,
                     color = MaterialTheme.colorScheme.onSurface
@@ -3142,19 +3125,19 @@ private fun NoteEditor(
                     Text("Sisipkan dan format", style = MaterialTheme.typography.titleLarge)
                     fun add(value: String) { edit(insertText(bodyValue, value)); insertMenu=false }
                     @Composable fun option(label: String, run: () -> Unit) {
-                        TextButton({ insertMenu=false;run() },Modifier.fillMaxWidth()) { Text(label) }
+                        TextButton({ insertMenu=false;run() },Modifier.fillMaxWidth().heightIn(min=48.dp)) { Text(label) }
                     }
-                    option(if (raw) "Editor visual" else "Markdown lanjutan") { raw = !raw }
-                    option("Garis bawah") { edit(applyToolbarAction(bodyValue,ToolbarAction.UNDERLINE)) }
-                    for (level in 1..3) option("Judul $level") {
-                        val pos = bodyValue.text.lastIndexOf('\n', bodyValue.selection.min-1)+1
-                        val old = bodyValue.text.substring(pos).takeWhile { it == '#' }
-                        val count = if (old.length in 1..3 && bodyValue.text.getOrNull(pos+old.length)==' ') old.length+1 else 0
-                        val prefix = if(count==level+1) "" else "#".repeat(level)+" "
-                        edit(TextFieldValue(bodyValue.text.replaceRange(pos,pos+count,prefix),TextRange(pos+prefix.length)))
-                    }
+                    option(if (raw) "Editor visual" else "Markdown lanjutan") { marks=emptySet();raw = !raw }
+                    option("Garis bawah") { format(ToolbarAction.UNDERLINE) }
+                    option("Paragraf") { edit(blockFormat(bodyValue,"")) }
+                    for (level in 1..3) option("Judul $level") { edit(blockFormat(bodyValue,"#".repeat(level)+" ")) }
                     option("Garis pemisah") { add("\n---\n") }
-                    option("Blok kode") { edit(applyToolbarAction(bodyValue,ToolbarAction.FENCE)) }
+                    option("Blok kode") {
+                        if(bodyValue.selection.collapsed) {
+                            val begin=bodyValue.selection.start
+                            edit(insertText(bodyValue,"\n```\n\n```\n").copy(selection=TextRange(begin+5)))
+                        } else edit(applyToolbarAction(bodyValue,ToolbarAction.FENCE))
+                    }
                     option("Tabel") { tableDialog=true }
                     option("Gambar") { launchPicker() }
                     option("Impor Markdown di akhir") { importNote.launch(arrayOf("text/*","application/octet-stream")) }
@@ -3163,15 +3146,15 @@ private fun NoteEditor(
             }
             MarkdownToolbar(
                 menu = { insertMenu=true },
-                undo = { bodyValue=history.undo(bodyValue) },
-                redo = { bodyValue=history.redo(bodyValue) },
-                selection = !bodyValue.selection.collapsed,
+                undo = { marks=emptySet(); bodyValue=history.undo(bodyValue) },
+                redo = { marks=emptySet(); bodyValue=history.redo(bodyValue) },
+                selection = !bodyValue.selection.collapsed, marks=marks,
                 onAction = { action ->
                     if (action == ToolbarAction.LINK) {
                         linkLabel = bodyValue.text.substring(bodyValue.selection.min,bodyValue.selection.max)
                         address = "https://"
                         link = true
-                    } else edit(applyToolbarAction(bodyValue, action))
+                    } else format(action)
                     bodyFocus.requestFocus()
                 },
                 onAttachImage = { launchPicker() },
@@ -3715,7 +3698,7 @@ private enum class ToolbarAction {
 
 @Composable
 private fun MarkdownToolbar(
-    menu: () -> Unit, undo: () -> Unit, redo: () -> Unit, selection: Boolean,
+    menu: () -> Unit, undo: () -> Unit, redo: () -> Unit, selection: Boolean, marks:Set<Mark>,
     onAction: (ToolbarAction) -> Unit,
     onAttachImage: () -> Unit = {},
     onCamera: () -> Unit = {}
@@ -3735,19 +3718,21 @@ private fun MarkdownToolbar(
         Triple("Kutipan", ToolbarAction.QUOTE, null)
     )
     Row(
-        Modifier.fillMaxWidth().height(46.dp).guide("format", Tour.Editor)
+        Modifier.fillMaxWidth().height(48.dp).guide("format", Tour.Editor)
             .background(MaterialTheme.colorScheme.surfaceContainerLow, RoundedCornerShape(12.dp))
             .horizontalScroll(rememberScrollState()),
         verticalAlignment = Alignment.CenterVertically
     ) {
         IconButton(menu) { Icon(painterResource(KadanIcons.Plus.solid),"Sisipkan",Modifier.size(17.dp)) }
-        if (selection) TextButton({onAction(ToolbarAction.UNDERLINE)}) { Text("U", textDecoration=androidx.compose.ui.text.style.TextDecoration.Underline) }
+        if (selection) TextButton({onAction(ToolbarAction.UNDERLINE)},Modifier.width(48.dp)) { Text("U", textDecoration=androidx.compose.ui.text.style.TextDecoration.Underline) }
         tools.forEachIndexed { index, (label, action, icon) ->
             if (index == 2) {
                 IconButton(undo, Modifier.semantics { contentDescription = "Urungkan" }) { Text("↶",fontSize=22.sp) }
                 IconButton(redo, Modifier.semantics { contentDescription = "Ulangi" }) { Text("↷",fontSize=22.sp) }
             }
-            IconButton(onClick = { onAction(action) }, modifier = Modifier.size(46.dp).semantics {
+            IconButton(onClick = { onAction(action) }, modifier = Modifier.size(48.dp).background(
+                if(marks.any{it.name==action.name}) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
+                CircleShape).semantics {
                 contentDescription = label
             }) {
                 if (icon != null) {
@@ -4138,6 +4123,7 @@ private fun InlineMarkdown(
                 parseInline(text).forEach { segment ->
                     when (segment) {
                         is MdSegment.Text -> append(segment.text)
+                        is MdSegment.Underline -> withStyle(SpanStyle(textDecoration=androidx.compose.ui.text.style.TextDecoration.Underline)) { append(segment.text) }
                         is MdSegment.Bold -> withStyle(SpanStyle(fontWeight = FontWeight.ExtraBold)) {
                             append(segment.text)
                         }

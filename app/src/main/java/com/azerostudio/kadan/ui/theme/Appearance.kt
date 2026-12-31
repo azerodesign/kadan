@@ -11,18 +11,18 @@ private val ink = Color.Black
 private val paper = Color.White
 private val silver = Color(0xFFE3E3E3)
 private val muted = Color(0xFFBDBDBD)
-private val card = Color(0xFF151515)
-private val raised = Color(0xFF262626)
+private val card = Color(0xFF111111)
+private val raised = Color(0xFF202020)
 internal val SilverScheme = DarkColorScheme.copy(
     background = ink, onBackground = paper, surface = card, onSurface = paper,
     primary = silver, onPrimary = ink, secondary = muted, onSecondary = ink,
     tertiary = paper, onTertiary = ink, surfaceTint = silver,
     primaryContainer = raised, secondaryContainer = raised, tertiaryContainer = raised,
     onPrimaryContainer = paper, onSecondaryContainer = paper, onTertiaryContainer = paper,
-    error = paper, onError = ink, errorContainer = Color.DarkGray, onErrorContainer = paper,
+    error = Color(0xFFFF9895), onError = ink, errorContainer = Color(0xFF441A1D), onErrorContainer = Color(0xFFFFDAD8),
     surfaceVariant = raised, onSurfaceVariant = muted, surfaceContainerLowest = ink,
-    surfaceContainerLow = card, surfaceContainer = raised, surfaceContainerHigh = Color(0xFF303030),
-    surfaceContainerHighest = Color(0xFF393939), outline = Color.Gray, outlineVariant = Color.DarkGray,
+    surfaceContainerLow = card, surfaceContainer = raised, surfaceContainerHigh = Color(0xFF282828),
+    surfaceContainerHighest = Color(0xFF353535), outline = Color.Gray, outlineVariant = Color.White.copy(alpha=.19f),
     inverseSurface = silver, inverseOnSurface = ink, inversePrimary = Color.DarkGray,
     surfaceBright = Color.DarkGray, surfaceDim = card
 )
@@ -36,6 +36,15 @@ internal class Appearance(val scheme: ColorScheme) {
     val mono = scheme === SilverScheme
     val artFilter = if (mono) silverFilter else null
     val light = scheme === LightColorScheme
+    val danger = scheme.error
+    val warning = if(light) Color(0xFF805000) else Color(0xFFFFCA68)
+    val success = if(light) Color(0xFF116639) else Color(0xFF75DFA5)
+    val information = if(light) Color(0xFF145DA9) else Color(0xFF90C5FF)
+    fun priority(value:Int) = when(value) {
+        com.azerostudio.kadan.data.Task.PRIORITY_TINGGI -> danger
+        com.azerostudio.kadan.data.Task.PRIORITY_RENDAH -> success
+        else -> warning
+    }
     val Background = scheme.background
     val Surface = scheme.surface
     val Elevated = scheme.surfaceContainerHigh

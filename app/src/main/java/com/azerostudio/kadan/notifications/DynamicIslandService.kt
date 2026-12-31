@@ -48,7 +48,19 @@ import com.azerostudio.kadan.data.Task
  * dengan tombol notifikasi (ReminderActionReceiver), jadi
  * streak/auto-roll/widget ikut ter-update.
  */
+internal enum class PillSample(val label:String,val title:String,val detail:String) {
+    REMINDER("Pengingat","Preview pengingat Kadan","Demo sementara · tidak terkait task"),
+    FOCUS("Fokus","Fokus","Demo sesi fokus"),
+    TIMER("Timer","Timer","Demo hitung mundur"),
+    DONE("Selesai","Tugas selesai","Demo konfirmasi"),
+    UPDATE("Update","Pembaruan Kadan","Demo informasi versi baru"),
+    NOTICE("Notifikasi","Notifikasi","Demo pesan singkat")
+}
+
 class DynamicIslandService : Service() {
+    private var transition:android.animation.ValueAnimator?=null
+    private var sample=PillSample.REMINDER
+    private var collapse:Runnable?=null
     private val handler = Handler(Looper.getMainLooper())
     private var windowManager: WindowManager? = null
     private var pillView: View? = null
@@ -71,6 +83,7 @@ class DynamicIslandService : Service() {
             return START_NOT_STICKY
         }
 
+        sample=PillSample.entries.firstOrNull { it.name==intent?.getStringExtra("sample") } ?: PillSample.REMINDER
         val manager = getSystemService(NotificationManager::class.java)
         manager.createNotificationChannel(
             NotificationChannel(
@@ -132,7 +145,7 @@ class DynamicIslandService : Service() {
             if (android.os.Build.VERSION.SDK_INT >= 28) {
                 layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_NEVER
             }
-            y = dp(6) + (top - dp(28)).coerceAtLeast(0)
+            y = dp(if(android.os.Build.MANUFACTURER.equals("Xiaomi",true)) 22 else 8) + (top - dp(24)).coerceAtLeast(0)
         }
         return try {
             pill.alpha = if (motion) 0f else 1f
@@ -160,7 +173,10 @@ class DynamicIslandService : Service() {
             setPadding(dp(12), dp(2), dp(6), dp(2))
             background = GradientDrawable().apply {
                 cornerRadius = dp(26).toFloat()
-                setColor(appearance().Background.toArgb())
+                if(appearance().mono) {
+                    colors=intArrayOf(0xff292929.toInt(),0xff111111.toInt(),0xff090909.toInt())
+                    orientation=GradientDrawable.Orientation.TL_BR
+                } else setColor(appearance().Background.toArgb())
                 setStroke(dp(1), appearance().scheme.outlineVariant.toArgb())
             }
             elevation = dp(6).toFloat()
@@ -208,8 +224,17 @@ class DynamicIslandService : Service() {
         expanded.addView(actions)
         if (!demo && !openUpdate && !focus) {
             actions.addView(actionButton("Selesai", true) {
-                sendAction(taskId, ReminderActionReceiver.ACTION_COMPLETE)
-                stopSelf()
+                actions.isEnabled=false
+                for(i in 0 until actions.childCount) actions.getChildAt(i).isEnabled=false
+                sendAction(taskId, ReminderActionReceiver.ACTION_COMPLETE, object:android.os.ResultReceiver(handler) {
+                    override fun onReceiveResult(code:Int,data:android.os.Bundle?) {
+                        if(pillView!==pill) return
+                        heading.text=if(code==1) "Tugas selesai" else "Buka Kadan untuk memeriksa tugas"
+                        expanded.visibility=View.GONE
+                        header.setOnClickListener(null)
+                        handler.postDelayed(dismiss,1800)
+                    }
+                })
             })
             actions.addView(actionButton("Tunda 10 menit", false) {
                 sendAction(taskId, ReminderActionReceiver.ACTION_SNOOZE_10)
@@ -224,22 +249,60 @@ class DynamicIslandService : Service() {
             })
         }
         header.contentDescription = "$title · Perluas"
-        header.setOnClickListener {
-            if (motion) {
-                android.transition.TransitionManager.beginDelayedTransition(pill,
-                    android.transition.TransitionSet().apply {
-                        ordering = android.transition.TransitionSet.ORDERING_TOGETHER
-                        addTransition(android.transition.ChangeBounds().apply {
-                            duration = 280
-                            interpolator = com.azerostudio.kadan.experience.pillSpring
-                        })
-                        addTransition(android.transition.Fade().apply { duration=170 })
-                    })
-            }
-            expanded.visibility = if (expanded.visibility == View.GONE) View.VISIBLE else View.GONE
-            header.contentDescription = "$title · " + if(expanded.visibility==View.VISIBLE) "Ciutkan" else "Perluas"
+        var open=false
+        var progress=0f
+        val surface=pill.background as GradientDrawable
+        fun paint(value:Float) {
+            progress=value.coerceIn(0f,1f)
+            expanded.alpha=((progress-.16f)/.84f).coerceIn(0f,1f)
+            expanded.translationY=-dp(10)*(1-progress)
+            surface.cornerRadius=dp(26)-dp(8)*progress
+            val height=header.height+pill.paddingTop+pill.paddingBottom+(expanded.height*progress).toInt()
+            if(pill.width>0 && height>0 && progress<1f)
+                pill.clipBounds=android.graphics.Rect(0,0,pill.width,height)
+            else pill.clipBounds=null
+        }
+        fun toggle(target:Boolean) {
+            transition?.removeAllListeners()
+            transition?.cancel()
+            open=target
+            header.contentDescription="$title · "+if(open)"Ciutkan" else "Perluas"
+            collapse?.let { handler.removeCallbacks(it) }
             handler.removeCallbacks(dismiss)
-            handler.postDelayed(dismiss, AUTO_DISMISS_MS)
+            handler.postDelayed(dismiss,AUTO_DISMISS_MS)
+            if(open) {
+                expanded.visibility=View.VISIBLE
+                collapse?.let { handler.postDelayed(it,12000) }
+            }
+            val end=if(open)1f else 0f
+            fun finish() {
+                paint(end)
+                if(!open) expanded.visibility=View.GONE
+                pill.clipBounds=null
+            }
+            if(!motion || !pill.isAttachedToWindow) { finish();return }
+            paint(progress)
+            transition=android.animation.ValueAnimator.ofFloat(progress,end).apply {
+                interpolator=com.azerostudio.kadan.experience.pillSpring
+                duration=if(open)300 else 230
+                addUpdateListener { paint(it.animatedValue as Float) }
+                addListener(object:android.animation.AnimatorListenerAdapter(){
+                    override fun onAnimationEnd(animation:android.animation.Animator) { finish() }
+                })
+                start()
+            }
+        }
+        collapse=Runnable { if(open)toggle(false) }
+        header.setOnClickListener { toggle(!open) }
+        if(demo && sample in listOf(PillSample.TIMER,PillSample.FOCUS)) {
+            val end=android.os.SystemClock.elapsedRealtime()+30000L
+            handler.post(object:Runnable {
+                override fun run() {
+                    val remain=(end-android.os.SystemClock.elapsedRealtime()).coerceAtLeast(0L)
+                    heading.text="$title · 00:"+((remain+999)/1000).toString().padStart(2,'0')
+                    if(remain>0)handler.postDelayed(this,1000)
+                }
+            })
         }
         if (focus) {
             handler.post(object : Runnable {
@@ -285,10 +348,11 @@ class DynamicIslandService : Service() {
         setOnClickListener { onClick() }
     }
 
-    private fun sendAction(taskId: Long, action: String) {
+    private fun sendAction(taskId: Long, action: String, receipt:android.os.ResultReceiver?=null) {
         sendBroadcast(
             Intent(this, ReminderActionReceiver::class.java).apply {
                 this.action = action
+                if(receipt!=null) putExtra("completionReceipt",receipt)
                 putExtra(NotificationHelper.EXTRA_TASK_ID, taskId)
             }
         )
@@ -297,6 +361,11 @@ class DynamicIslandService : Service() {
     private fun hidePill() {
         val view = pillView ?: return
         pillView = null
+        transition?.removeAllListeners()
+        transition?.cancel()
+        transition=null
+        collapse?.let { handler.removeCallbacks(it) }
+        collapse=null
         view.animate().cancel()
         if(view is android.view.ViewGroup) android.transition.TransitionManager.endTransitions(view)
         try {
@@ -337,12 +406,13 @@ class DynamicIslandService : Service() {
         @Volatile private var activeOverlay = false
         @Volatile private var activeDemo = false
 
-        fun showDemo(context: Context): Boolean {
+        internal fun showDemo(context: Context,sample:PillSample=PillSample.REMINDER): Boolean {
             if (!Settings.canDrawOverlays(context) || activeOverlay) return false
             val intent = Intent(context, DynamicIslandService::class.java).apply {
                 putExtra(EXTRA_TASK_ID, -1L)
-                putExtra(EXTRA_TITLE, "Preview pengingat Kadan")
-                putExtra(EXTRA_DETAIL, "Demo sementara · tidak terkait task")
+                putExtra("sample",sample.name)
+                putExtra(EXTRA_TITLE, sample.title)
+                putExtra(EXTRA_DETAIL, sample.detail)
                 putExtra(EXTRA_DEMO, true)
             }
             return try {

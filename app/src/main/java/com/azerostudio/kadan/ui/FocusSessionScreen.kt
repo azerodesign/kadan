@@ -1,5 +1,8 @@
 package com.azerostudio.kadan.ui
 
+import com.azerostudio.kadan.experience.CompanionView
+import com.azerostudio.kadan.experience.Mood
+
 import com.azerostudio.kadan.ui.theme.LocalAppearance
 
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -468,25 +471,12 @@ fun FocusSessionScreen(
                                     // Maskot kontekstual v3.2.2: fokus =
                                     // headphone, jeda = istirahat kopi,
                                     // selesai = selebrasi, belum mulai = laptop.
-                                    Image(
-                                        colorFilter = LocalAppearance.current.artFilter,
-                                        painter = painterResource(
-                                            when (state) {
-                                                FocusUiState.Running ->
-                                                    R.drawable.kadan_pose_headphone
-                                                FocusUiState.Paused ->
-                                                    R.drawable.kadan_pose_coffee
-                                                FocusUiState.Finished ->
-                                                    R.drawable.kadan_pose_celebration
-                                                FocusUiState.NotStarted ->
-                                                    R.drawable.kadan_pose_laptop
-                                            }
-                                        ),
-                                        contentDescription = "Maskot Kadan sesi fokus",
-                                        modifier = Modifier
-                                            .padding(bottom = 4.dp)
-                                            .size(54.dp)
-                                    )
+                                    CompanionView(when(state) {
+                                        FocusUiState.Running -> Mood.FOCUS
+                                        FocusUiState.Paused -> Mood.REST
+                                        FocusUiState.Finished -> Mood.TARGET
+                                        FocusUiState.NotStarted -> Mood.WORK
+                                    },Modifier.padding(bottom=4.dp).size(54.dp))
                                     Text(
                                         text = stateLabel,
                                         style = MaterialTheme.typography.titleSmall.copy(fontFamily = focusFont),

@@ -69,6 +69,7 @@ import com.azerostudio.kadan.notifications.AlarmActivity
 import com.azerostudio.kadan.ui.guide
 import com.azerostudio.kadan.ui.Tour
 import com.azerostudio.kadan.notifications.DynamicIslandService
+import com.azerostudio.kadan.notifications.PillSample
 import com.azerostudio.kadan.notifications.NotificationHelper
 import com.azerostudio.kadan.notifications.ReminderScheduler
 import com.azerostudio.kadan.ui.KadanLottie
@@ -85,6 +86,7 @@ private const val DEMO_FOCUS_SECONDS = 10 * 60
 
 /** Safe, opt-in smoke tests that call the shipping Android components. */
 @Composable
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 internal fun FeatureDemoPage(onBack: () -> Unit, reduceMotion: Boolean) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -107,6 +109,7 @@ internal fun FeatureDemoPage(onBack: () -> Unit, reduceMotion: Boolean) {
 
     var alarmResult by remember { mutableStateOf("Belum diuji") }
     var notificationResult by remember { mutableStateOf("Belum diuji") }
+    var sample by remember { mutableStateOf(PillSample.REMINDER) }
     var islandResult by remember { mutableStateOf("Belum diuji") }
     var fullscreenResult by remember { mutableStateOf("Belum diuji") }
     var focusResult by remember { mutableStateOf("Belum diuji") }
@@ -226,7 +229,7 @@ internal fun FeatureDemoPage(onBack: () -> Unit, reduceMotion: Boolean) {
                 troubleshooting = "Jika overlay tidak terlihat, izinkan tampil di atas aplikasi lain dan cek pembatasan background HyperOS.",
                 action = "Tampilkan pill demo",
                 onAction = {
-                    islandResult = if (DynamicIslandService.showDemo(context)) "Pill diminta; tutup lewat × atau tombol stop di halaman ini." else "Gagal: overlay belum diizinkan atau pill reminder lain sedang aktif."
+                    islandResult = if (DynamicIslandService.showDemo(context,sample)) "Pill diminta; tutup lewat × atau tombol stop di halaman ini." else "Gagal: overlay belum diizinkan atau pill reminder lain sedang aktif."
                 },
                 stopAction = "Tutup pill demo",
                 onStop = {
@@ -236,6 +239,12 @@ internal fun FeatureDemoPage(onBack: () -> Unit, reduceMotion: Boolean) {
                 settingsAction = if (overlayAllowed) null else "Izin overlay",
                 onSettings = { openOverlaySettings(context) }
             )
+            Text("Pilih tampilan pill, lalu tekan Tampilkan pill demo. Tutup demo sebelumnya untuk mengganti.")
+            FlowRow(horizontalArrangement=Arrangement.spacedBy(6.dp)) {
+                PillSample.entries.forEach { variant ->
+                    FilterChip(sample==variant,{sample=variant},{Text(variant.label)})
+                }
+            }
             DemoCard(
                 title = "Fullscreen Reminder",
                 description = "Coba pengingat layar penuh atau notifikasi jika layar penuh dibatasi.",
@@ -422,6 +431,7 @@ internal fun FeatureDemoPage(onBack: () -> Unit, reduceMotion: Boolean) {
                     }
                 }
             )
+            com.azerostudio.kadan.experience.CompanionPreview(reduceMotion)
         }
     }
     if (previewSplash) {

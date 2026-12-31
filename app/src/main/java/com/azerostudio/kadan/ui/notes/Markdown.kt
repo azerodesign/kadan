@@ -31,6 +31,7 @@ sealed interface MdBlock {
 
 sealed interface MdSegment {
     data class Text(val text: String) : MdSegment
+    data class Underline(val text:String) : MdSegment
     data class Bold(val text: String) : MdSegment
     data class Italic(val text: String) : MdSegment
     data class Code(val text: String) : MdSegment
@@ -186,6 +187,12 @@ fun parseInline(text: String): List<MdSegment> {
     var i = 0
     while (i < text.length) {
         when {
+            text.startsWith("<u>",i) && text.indexOf("</u>",i+3)>i+3 -> {
+                val end=text.indexOf("</u>",i+3)
+                flush()
+                segments+=MdSegment.Underline(text.substring(i+3,end))
+                i=end+4
+            }
             text.startsWith("[[", i) -> {
                 val close = text.indexOf("]]", i + 2)
                 if (close > i + 2) {

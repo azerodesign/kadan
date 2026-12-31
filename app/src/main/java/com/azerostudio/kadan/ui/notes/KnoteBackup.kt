@@ -1,7 +1,7 @@
 package com.azerostudio.kadan.ui.notes
 
 import android.content.Context
-import com.azerostudio.kadan.data.Note
+import com.azerostudio.kadan.data.*
 import com.azerostudio.kadan.data.attachmentList
 import java.io.File
 import java.io.InputStream
@@ -68,6 +68,7 @@ internal object KnoteBackup {
     /** Baca ZIP backup, ekstrak gambar, kembalikan daftar knote. */
     fun read(context: Context, input: InputStream): List<Note> {
         val imageDir = File(context.filesDir, "knote_images").apply { mkdirs() }
+        val remapped=mutableMapOf<String,String>()
         var jsonText: String? = null
         ZipInputStream(input.buffered()).use { zip ->
             var entry = zip.nextEntry
@@ -79,7 +80,40 @@ internal object KnoteBackup {
                         // Hanya basename: cegah path traversal dari ZIP asing.
                         val name = File(entry.name).name
                         if (name.isNotBlank()) {
-                            File(imageDir, name).outputStream().use { zip.copyTo(it) }
+                            require(name!="." && name!=".." && ':' !in name && ',' !in name)
+                            val output=File(imageDir,name)
+                            val staged=File.createTempFile("restore_",".tmp",imageDir)
+                            try {
+                                staged.outputStream().use { stream ->
+                                    val buffer=ByteArray(32768)
+                                    var size=0L
+                                    while(true) {
+                                        val count=zip.read(buffer)
+                                        if(count<0) break
+                                        size+=count
+                                        require(size<=64L*1024*1024)
+                                        stream.write(buffer,0,count)
+                                    }
+                                }
+                                fun hash(file:File):ByteArray {
+                                    val digest=java.security.MessageDigest.getInstance("SHA-256")
+                                    file.inputStream().use { stream ->
+                                        val buffer=ByteArray(32768)
+                                        while(true) {
+                                            val count=stream.read(buffer)
+                                            if(count<0) break
+                                            digest.update(buffer,0,count)
+                                        }
+                                    }
+                                    return digest.digest()
+                                }
+                                if(!output.exists()) check(staged.renameTo(output))
+                                else if(!hash(staged).contentEquals(hash(output))) {
+                                    val unique=File(imageDir,"restore_${java.util.UUID.randomUUID()}.${output.extension}")
+                                    check(staged.renameTo(unique))
+                                    remapped[name]=unique.name
+                                }
+                            } finally { staged.delete() }
                         }
                     }
                     else -> Unit
@@ -92,7 +126,7 @@ internal object KnoteBackup {
         val array = root.optJSONArray("notes") ?: JSONArray()
         return (0 until array.length()).map { index ->
             val item = array.getJSONObject(index)
-            Note(
+            val restored=Note(
                 title = item.optString("title", "Knote"),
                 body = item.optString("body", ""),
                 pinned = item.optBoolean("pinned", false),
@@ -106,6 +140,12 @@ internal object KnoteBackup {
                 reminderAt = item.optLong("reminderAt", 0),
                 imagePath = File(item.optString("imagePath", "")).name,
                 attachments = item.optString("attachments", "")
+            )
+            if(remapped.isEmpty()) restored else restored.copy(
+                imagePath=remapped[restored.imagePath] ?: restored.imagePath,
+                attachments=encodeAttachments(parseAttachments(restored.attachments).map {
+                    it.copy(fileName=remapped[it.fileName] ?: it.fileName)
+                })
             )
         }
     }

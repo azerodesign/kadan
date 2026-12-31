@@ -61,6 +61,8 @@ class EditorAcceptanceTest {
         show(true)
         action("Mode Tulis")
         action("Tebal")
+        compose.onNodeWithContentDescription("Isi Knote").performTextInput("tebal")
+        compose.mainClock.advanceTimeBy(100)
         action("Urungkan")
         compose.mainClock.advanceTimeBy(1700)
         check(saved.none { it.body!=original.body })
@@ -97,5 +99,32 @@ class EditorAcceptanceTest {
         compose.onNodeWithText("Kembali").performClick()
         compose.mainClock.advanceTimeBy(500)
         compose.onNodeWithText("Tampilan").assertExists()
+    }
+
+    @Test fun companionAndCap() {
+        compose.mainClock.autoAdvance=false
+        compose.setContent { KadanTheme(darkTheme=true,monochrome=true) {
+            com.azerostudio.kadan.experience.CompanionPreview(true)
+        } }
+        compose.mainClock.advanceTimeBy(300)
+        compose.onNodeWithText("Topi").performClick()
+        compose.mainClock.advanceTimeBy(400)
+        val dir=File(System.getProperty("kadan.screenshots.dir") ?: "build/screenshots")
+        dir.mkdirs()
+        compose.onRoot().captureRoboImage(File(dir,"companion-cap.png"))
+    }
+
+    @Test fun photoSelection() {
+        val context=org.robolectric.RuntimeEnvironment.getApplication()
+        val dest=File(context.filesDir,"knote_images/pose.webp")
+        dest.parentFile!!.mkdirs()
+        context.resources.openRawResource(R.drawable.kit_mascot_pose_working).use { dest.writeBytes(it.readBytes()) }
+        compose.mainClock.autoAdvance=false
+        compose.setContent { KadanTheme(darkTheme=true) {
+            com.azerostudio.kadan.ui.notes.PhotoControls(
+                com.azerostudio.kadan.data.NoteAttachment("pose.webp",caption="Ruang kerja"),{},{},{},{})
+        } }
+        screen("photo-controls")
+        compose.onNodeWithText("Ruang kerja").assertExists()
     }
 }

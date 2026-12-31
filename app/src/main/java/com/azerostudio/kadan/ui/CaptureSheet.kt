@@ -1039,12 +1039,8 @@ fun CaptureSheet(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun PriorityChip(label: String, value: Int, selected: Int, onSelect: (Int) -> Unit) {
-    val scheme = MaterialTheme.colorScheme
-    val (container, content) = when (value) {
-        Task.PRIORITY_TINGGI -> scheme.errorContainer to scheme.onErrorContainer
-        Task.PRIORITY_RENDAH -> scheme.surfaceContainerHighest to scheme.onSurfaceVariant
-        else -> scheme.primaryContainer to scheme.onPrimaryContainer
-    }
+    val content = com.azerostudio.kadan.ui.theme.LocalAppearance.current.priority(value)
+    val container = content.copy(alpha=.10f)
     FilterChip(
         modifier = Modifier.heightIn(min = 38.dp),
         selected = selected == value,

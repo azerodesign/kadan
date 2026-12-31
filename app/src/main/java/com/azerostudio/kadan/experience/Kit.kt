@@ -41,7 +41,7 @@ internal class Registry(entries:List<Art>) {
     }
 }
 internal val kit by lazy {
-    Registry(listOf(Art("kadan.loading",1,AssetKind.LOADING,R.drawable.kadan_logo_mark,"default",
+    Registry(companionArt()+listOf(Art("kadan.loading",1,AssetKind.LOADING,R.drawable.kadan_logo_mark,"default",
         ThemeMode.entries.toSet(),"Kadan brand artwork · app use only")))
 }
 internal enum class Cue { IDLE, BLINK, BREATHE, REACT, FOCUS, COMPLETE, RANK_UP, SEASONAL, ACCESSORY }

@@ -1,0 +1,3595 @@
+{
+  "version": 1,
+  "source": "https://drive.google.com/drive/folders/1WRaFpfVJ_QHn7F_GXQyAfKi_GI7KaaJQ",
+  "license": "Owner-supplied Kadan artwork, Kadan use only",
+  "sheets": [
+    {
+      "name": "01-expression.png",
+      "sha256": "9db6d09feaf79fa8cdf29cfda007195251f4a606a28119e31d0baba4b10b4392",
+      "bytes": 1895303,
+      "dimensions": [
+        1536,
+        1024
+      ],
+      "transparentPixels": 624296
+    },
+    {
+      "name": "02-poses.png",
+      "sha256": "a1ba9cf668556498209444ece6d9e65efcbb1a1e6e76068412488489258a1467",
+      "bytes": 2243637,
+      "dimensions": [
+        1536,
+        1024
+      ],
+      "transparentPixels": 0,
+      "status": "needs_revision",
+      "reason": "12 labeled poses on merged backdrop. Use the clean sticker sheet instead."
+    },
+    {
+      "name": "03-mascot-stickers.png",
+      "sha256": "aeace222f8b9f3d8e81f08fe290d9649ea5496de78615b3dc1701944c5ba52f2",
+      "bytes": 2223408,
+      "dimensions": [
+        1536,
+        1024
+      ],
+      "transparentPixels": 512269
+    },
+    {
+      "name": "04-item-icons.png",
+      "sha256": "ba0ea97d3f7a8c509c94b624e4de0ff819dbfcb17aa48bbb9c18bca3feec1b89",
+      "bytes": 2437307,
+      "dimensions": [
+        1536,
+        1024
+      ],
+      "transparentPixels": 507892
+    },
+    {
+      "name": "05-accessories.png",
+      "sha256": "8d3cebae01b37af64da55787d159146b6b8cd53eb4398894e8f0df9be977af6a",
+      "bytes": 2343484,
+      "dimensions": [
+        1536,
+        1024
+      ],
+      "transparentPixels": 82015
+    },
+    {
+      "name": "06-rank-badges.png",
+      "sha256": "0add5460d3326f9a36ac7eb804f2ac3ea2c86519b469348186ee0d87736be734",
+      "bytes": 1779468,
+      "dimensions": [
+        2172,
+        724
+      ],
+      "transparentPixels": 676289
+    },
+    {
+      "name": "07-season-identity.png",
+      "sha256": "c9f08729b79c4f8bd90a3b0a35b1af3a4b43a86681cdc25ca0e9206a998681d5",
+      "bytes": 2507111,
+      "dimensions": [
+        1536,
+        1024
+      ],
+      "transparentPixels": 276400
+    },
+    {
+      "name": "08-collectible-cards.png",
+      "sha256": "e25ab21a84e64e76f852bda950675503002b717c52865e1c985ef19d2ca57a20",
+      "bytes": 2378142,
+      "dimensions": [
+        1536,
+        1024
+      ],
+      "transparentPixels": 265634
+    }
+  ],
+  "assets": [
+    {
+      "id": "mascot.expression.calm",
+      "version": 1,
+      "source": "01-expression.png",
+      "box": [
+        46,
+        88,
+        326,
+        330
+      ],
+      "dimensions": [
+        512,
+        512
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "themes": [
+        "dark",
+        "light",
+        "silver"
+      ],
+      "variant": "default",
+      "fallback": null,
+      "status": "reviewed",
+      "sha256": "8663d068ee9c087dba0274f23ccfb532001f325c972cdb367f5fb4c21e7d8c73",
+      "bytes": 175666,
+      "runtime": {
+        "name": "kit_mascot_expression_calm.webp",
+        "dimensions": [
+          256,
+          256
+        ],
+        "sha256": "4a53bc5b6ab201ef6484b712254723058d9cb64485ec2acdfde4243683786ba2",
+        "bytes": 11210
+      }
+    },
+    {
+      "id": "mascot.expression.happy",
+      "version": 1,
+      "source": "01-expression.png",
+      "box": [
+        339,
+        83,
+        630,
+        331
+      ],
+      "dimensions": [
+        512,
+        512
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "themes": [
+        "dark",
+        "light",
+        "silver"
+      ],
+      "variant": "default",
+      "fallback": "mascot.expression.calm",
+      "status": "reviewed",
+      "sha256": "53e3e0c6897fe0d632bfb0b93f57d8d661d1676b4baa1aa69ae3efd1cc71f70a",
+      "bytes": 178507,
+      "runtime": {
+        "name": "kit_mascot_expression_happy.webp",
+        "dimensions": [
+          256,
+          256
+        ],
+        "sha256": "67fd220728bd08670c4fe48282972723458af70b61bb263735c6d5971a7ba5d3",
+        "bytes": 13286
+      }
+    },
+    {
+      "id": "mascot.expression.excited",
+      "version": 1,
+      "source": "01-expression.png",
+      "box": [
+        639,
+        91,
+        913,
+        330
+      ],
+      "dimensions": [
+        512,
+        512
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "themes": [
+        "dark",
+        "light",
+        "silver"
+      ],
+      "variant": "default",
+      "fallback": "mascot.expression.calm",
+      "status": "reviewed",
+      "sha256": "e3a6932dc90db765c998ef60199dbbaf67c9452776bfc661134fdd70fcd5af94",
+      "bytes": 183428,
+      "runtime": {
+        "name": "kit_mascot_expression_excited.webp",
+        "dimensions": [
+          256,
+          256
+        ],
+        "sha256": "9937483de01524179a5cc7d03de2b63c63c4dc6edeac3e7a80aef6782530e6d7",
+        "bytes": 11856
+      }
+    },
+    {
+      "id": "mascot.expression.confident",
+      "version": 1,
+      "source": "01-expression.png",
+      "box": [
+        929,
+        91,
+        1204,
+        329
+      ],
+      "dimensions": [
+        512,
+        512
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "themes": [
+        "dark",
+        "light",
+        "silver"
+      ],
+      "variant": "default",
+      "fallback": null,
+      "status": "reviewed",
+      "sha256": "71bb3dfb320063af886932084c88ee4af049a4bc071c02b475f1e301966a227d",
+      "bytes": 186979
+    },
+    {
+      "id": "mascot.expression.laugh",
+      "version": 1,
+      "source": "01-expression.png",
+      "box": [
+        1221,
+        78,
+        1519,
+        328
+      ],
+      "dimensions": [
+        512,
+        512
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "themes": [
+        "dark",
+        "light",
+        "silver"
+      ],
+      "variant": "default",
+      "fallback": null,
+      "status": "reviewed",
+      "sha256": "d14551228ea73d25cc4cbc0fba361e7b13a5f631b7f502899252bd98241c6507",
+      "bytes": 177767
+    },
+    {
+      "id": "mascot.expression.love",
+      "version": 1,
+      "source": "01-expression.png",
+      "box": [
+        34,
+        387,
+        335,
+        613
+      ],
+      "dimensions": [
+        512,
+        512
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "themes": [
+        "dark",
+        "light",
+        "silver"
+      ],
+      "variant": "default",
+      "fallback": null,
+      "status": "reviewed",
+      "sha256": "a3d80754f45572ea0a8d6d871fa7a750b91c6293979770d729c00b4065ce03ff",
+      "bytes": 170597
+    },
+    {
+      "id": "mascot.expression.surprised",
+      "version": 1,
+      "source": "01-expression.png",
+      "box": [
+        350,
+        366,
+        622,
+        618
+      ],
+      "dimensions": [
+        512,
+        512
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "themes": [
+        "dark",
+        "light",
+        "silver"
+      ],
+      "variant": "default",
+      "fallback": null,
+      "status": "reviewed",
+      "sha256": "9b713d1536cb16f79d6cdd3c8b9653351a93e9897dce69ef03386d73039d0150",
+      "bytes": 185392
+    },
+    {
+      "id": "mascot.expression.crying",
+      "version": 1,
+      "source": "01-expression.png",
+      "box": [
+        640,
+        395,
+        914,
+        616
+      ],
+      "dimensions": [
+        512,
+        512
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "themes": [
+        "dark",
+        "light",
+        "silver"
+      ],
+      "variant": "default",
+      "fallback": null,
+      "status": "reviewed",
+      "sha256": "beb951fd4e5d934cd4ab5d672538bce400e9e3c3d2be3e2e7cd37346a1aa15e5",
+      "bytes": 171686
+    },
+    {
+      "id": "mascot.expression.sleepy",
+      "version": 1,
+      "source": "01-expression.png",
+      "box": [
+        933,
+        375,
+        1205,
+        619
+      ],
+      "dimensions": [
+        512,
+        512
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "themes": [
+        "dark",
+        "light",
+        "silver"
+      ],
+      "variant": "default",
+      "fallback": "mascot.expression.calm",
+      "status": "reviewed",
+      "sha256": "208191129b354a1d3f992abe3da0e9f63da94f7df8a19f1bdbe95ee0060068e2",
+      "bytes": 183278,
+      "runtime": {
+        "name": "kit_mascot_expression_sleepy.webp",
+        "dimensions": [
+          256,
+          256
+        ],
+        "sha256": "9d5e0ac6388cf72503e90c2fc6bd766fa531394632af0e25161729e646c1d1c1",
+        "bytes": 13686
+      }
+    },
+    {
+      "id": "mascot.expression.curious",
+      "version": 1,
+      "source": "01-expression.png",
+      "box": [
+        1229,
+        373,
+        1504,
+        627
+      ],
+      "dimensions": [
+        512,
+        512
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "themes": [
+        "dark",
+        "light",
+        "silver"
+      ],
+      "variant": "default",
+      "fallback": null,
+      "status": "reviewed",
+      "sha256": "e9193ccd919aaeb090841b98588be79f4f3b79365ceb63cfd1caf7dbbfa4ed36",
+      "bytes": 192978
+    },
+    {
+      "id": "mascot.expression.determined",
+      "version": 1,
+      "source": "01-expression.png",
+      "box": [
+        18,
+        684,
+        276,
+        920
+      ],
+      "dimensions": [
+        512,
+        512
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "themes": [
+        "dark",
+        "light",
+        "silver"
+      ],
+      "variant": "default",
+      "fallback": null,
+      "status": "reviewed",
+      "sha256": "3776ce5093aa6eadf93068e439524fa1ca9ba46b6bd62baae0818af5d9b7866c",
+      "bytes": 185705
+    },
+    {
+      "id": "mascot.expression.annoyed",
+      "version": 1,
+      "source": "01-expression.png",
+      "box": [
+        280,
+        698,
+        526,
+        925
+      ],
+      "dimensions": [
+        512,
+        512
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "themes": [
+        "dark",
+        "light",
+        "silver"
+      ],
+      "variant": "default",
+      "fallback": null,
+      "status": "reviewed",
+      "sha256": "c225b908367908ea65946129820223ad2a3c49c34cf9ace1c70230b1e4f73f98",
+      "bytes": 174980
+    },
+    {
+      "id": "mascot.expression.nervous",
+      "version": 1,
+      "source": "01-expression.png",
+      "box": [
+        524,
+        693,
+        767,
+        917
+      ],
+      "dimensions": [
+        512,
+        512
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "themes": [
+        "dark",
+        "light",
+        "silver"
+      ],
+      "variant": "default",
+      "fallback": null,
+      "status": "reviewed",
+      "sha256": "4100d00896847da572dd31eff99f6658dc57c2ba25e20dd9c8e1bb4de9823500",
+      "bytes": 180858
+    },
+    {
+      "id": "mascot.expression.dizzy",
+      "version": 1,
+      "source": "01-expression.png",
+      "box": [
+        769,
+        698,
+        1014,
+        916
+      ],
+      "dimensions": [
+        512,
+        512
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "themes": [
+        "dark",
+        "light",
+        "silver"
+      ],
+      "variant": "default",
+      "fallback": null,
+      "status": "reviewed",
+      "sha256": "bdd7915e736707ad283249eaacd3e64e09eb58906c6998dd87f84c6f3aaf6290",
+      "bytes": 199189
+    },
+    {
+      "id": "mascot.expression.cool",
+      "version": 1,
+      "source": "01-expression.png",
+      "box": [
+        1014,
+        696,
+        1269,
+        917
+      ],
+      "dimensions": [
+        512,
+        512
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "themes": [
+        "dark",
+        "light",
+        "silver"
+      ],
+      "variant": "default",
+      "fallback": null,
+      "status": "reviewed",
+      "sha256": "9c0ec30030edfa8a77b9cb0bbf2d0d52ccda442fa6db874e97bac105f8650bd5",
+      "bytes": 194956
+    },
+    {
+      "id": "mascot.expression.kiss",
+      "version": 1,
+      "source": "01-expression.png",
+      "box": [
+        1269,
+        699,
+        1532,
+        914
+      ],
+      "dimensions": [
+        512,
+        512
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "themes": [
+        "dark",
+        "light",
+        "silver"
+      ],
+      "variant": "default",
+      "fallback": null,
+      "status": "reviewed",
+      "sha256": "5da060517a399f41edc2938806dc3b2e89b1a0887aa523200c8a83386e2dbea4",
+      "bytes": 164376
+    },
+    {
+      "id": "mascot.pose.working",
+      "version": 1,
+      "source": "03-mascot-stickers.png",
+      "box": [
+        19,
+        19,
+        400,
+        342
+      ],
+      "dimensions": [
+        512,
+        512
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "themes": [
+        "dark",
+        "light",
+        "silver"
+      ],
+      "variant": "default",
+      "fallback": "mascot.expression.calm",
+      "status": "reviewed",
+      "sha256": "4f707046359d141695beb007a8aca73de5e5a77d52658a2e8277422a2c6e2cea",
+      "bytes": 199585,
+      "runtime": {
+        "name": "kit_mascot_pose_working.webp",
+        "dimensions": [
+          256,
+          256
+        ],
+        "sha256": "556da52caf85bd218cfa35ec0d5aebffffc8d25540c081eed48c933b5a2f9217",
+        "bytes": 13386
+      }
+    },
+    {
+      "id": "mascot.pose.studying",
+      "version": 1,
+      "source": "03-mascot-stickers.png",
+      "box": [
+        435,
+        24,
+        757,
+        342
+      ],
+      "dimensions": [
+        512,
+        512
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "themes": [
+        "dark",
+        "light",
+        "silver"
+      ],
+      "variant": "default",
+      "fallback": "mascot.expression.calm",
+      "status": "reviewed",
+      "sha256": "9bb206cca153c38becd5c2c881c4836cc4f5bb38e394191304108dca78da4973",
+      "bytes": 234239,
+      "runtime": {
+        "name": "kit_mascot_pose_studying.webp",
+        "dimensions": [
+          256,
+          256
+        ],
+        "sha256": "8b36607c069bcdd024f5a58358b3e6d01b8be7ff4a36acdb26f1411b9441209a",
+        "bytes": 14968
+      }
+    },
+    {
+      "id": "mascot.pose.focused",
+      "version": 1,
+      "source": "03-mascot-stickers.png",
+      "box": [
+        788,
+        33,
+        1119,
+        339
+      ],
+      "dimensions": [
+        512,
+        512
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "themes": [
+        "dark",
+        "light",
+        "silver"
+      ],
+      "variant": "default",
+      "fallback": "mascot.expression.calm",
+      "status": "reviewed",
+      "sha256": "fa7f7a1f702a2bc32c00d99101157d3701509b5ff088ee482f1672ebc1778b9a",
+      "bytes": 247519,
+      "runtime": {
+        "name": "kit_mascot_pose_focused.webp",
+        "dimensions": [
+          256,
+          256
+        ],
+        "sha256": "c8062032cba788b2ff641065c326b8934da819d904348a1588cc89d0b7ff449c",
+        "bytes": 16876
+      }
+    },
+    {
+      "id": "mascot.pose.planning",
+      "version": 1,
+      "source": "03-mascot-stickers.png",
+      "box": [
+        1162,
+        22,
+        1521,
+        340
+      ],
+      "dimensions": [
+        512,
+        512
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "themes": [
+        "dark",
+        "light",
+        "silver"
+      ],
+      "variant": "default",
+      "fallback": null,
+      "status": "reviewed",
+      "sha256": "f9daf990164127d3e6426faea4cc97e931341df24a33514295c923e828942587",
+      "bytes": 232352
+    },
+    {
+      "id": "mascot.pose.drinking",
+      "version": 1,
+      "source": "03-mascot-stickers.png",
+      "box": [
+        48,
+        353,
+        349,
+        669
+      ],
+      "dimensions": [
+        512,
+        512
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "themes": [
+        "dark",
+        "light",
+        "silver"
+      ],
+      "variant": "default",
+      "fallback": null,
+      "status": "reviewed",
+      "sha256": "9187e5351ff112de25af2cdfc75f030da14eecaaa95221488a5db52e6977a724",
+      "bytes": 237859
+    },
+    {
+      "id": "mascot.pose.resting",
+      "version": 1,
+      "source": "03-mascot-stickers.png",
+      "box": [
+        365,
+        368,
+        753,
+        664
+      ],
+      "dimensions": [
+        512,
+        512
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "themes": [
+        "dark",
+        "light",
+        "silver"
+      ],
+      "variant": "default",
+      "fallback": "mascot.expression.calm",
+      "status": "reviewed",
+      "sha256": "f5e074d3c869678aea72e374948555022451914807301902949bc1a04b5e28c4",
+      "bytes": 175340,
+      "runtime": {
+        "name": "kit_mascot_pose_resting.webp",
+        "dimensions": [
+          256,
+          256
+        ],
+        "sha256": "a7b53cc9e38e5d4e98af6f33c8ef77f4c266e02dc80b144bfd6f9d1ea14aa98e",
+        "bytes": 12538
+      }
+    },
+    {
+      "id": "mascot.pose.cheering",
+      "version": 1,
+      "source": "03-mascot-stickers.png",
+      "box": [
+        761,
+        350,
+        1136,
+        669
+      ],
+      "dimensions": [
+        512,
+        512
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "themes": [
+        "dark",
+        "light",
+        "silver"
+      ],
+      "variant": "default",
+      "fallback": null,
+      "status": "reviewed",
+      "sha256": "99a619b610b5cbc7c28f44f282f666221ce93fd7c44a5f3fe243233043bc77d7",
+      "bytes": 228524
+    },
+    {
+      "id": "mascot.pose.running",
+      "version": 1,
+      "source": "03-mascot-stickers.png",
+      "box": [
+        1150,
+        362,
+        1496,
+        656
+      ],
+      "dimensions": [
+        512,
+        512
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "themes": [
+        "dark",
+        "light",
+        "silver"
+      ],
+      "variant": "default",
+      "fallback": null,
+      "status": "reviewed",
+      "sha256": "ea0c0837e14e1df06f8f5271ff94b77d223a072cb819eec25861b24c60b7b87a",
+      "bytes": 208164
+    },
+    {
+      "id": "mascot.pose.celebrating",
+      "version": 1,
+      "source": "03-mascot-stickers.png",
+      "box": [
+        14,
+        676,
+        351,
+        990
+      ],
+      "dimensions": [
+        512,
+        512
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "themes": [
+        "dark",
+        "light",
+        "silver"
+      ],
+      "variant": "default",
+      "fallback": "mascot.expression.calm",
+      "status": "reviewed",
+      "sha256": "5892e7fd9cd4a599746d770b6a98281153b5ac1a37c9ecfb968103045a3472d2",
+      "bytes": 228020,
+      "runtime": {
+        "name": "kit_mascot_pose_celebrating.webp",
+        "dimensions": [
+          256,
+          256
+        ],
+        "sha256": "49512416bfa26e116b5e0c3800142c0c99b9254a5c86ac269db80b09bf046244",
+        "bytes": 16752
+      }
+    },
+    {
+      "id": "mascot.pose.sitting",
+      "version": 1,
+      "source": "03-mascot-stickers.png",
+      "box": [
+        419,
+        691,
+        705,
+        996
+      ],
+      "dimensions": [
+        512,
+        512
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "themes": [
+        "dark",
+        "light",
+        "silver"
+      ],
+      "variant": "default",
+      "fallback": "mascot.expression.calm",
+      "status": "reviewed",
+      "sha256": "2319cc7e6702f103fb08e8ea7c84cf374181b55c14790f40bd9c53828de7a9e3",
+      "bytes": 229280,
+      "runtime": {
+        "name": "kit_mascot_pose_sitting.webp",
+        "dimensions": [
+          256,
+          256
+        ],
+        "sha256": "87cbb9099701ff219305aa426f47213b06acc3d0b9a84a1df9712645a13f2800",
+        "bytes": 15748
+      }
+    },
+    {
+      "id": "mascot.pose.thinking",
+      "version": 1,
+      "source": "03-mascot-stickers.png",
+      "box": [
+        766,
+        673,
+        1103,
+        989
+      ],
+      "dimensions": [
+        512,
+        512
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "themes": [
+        "dark",
+        "light",
+        "silver"
+      ],
+      "variant": "default",
+      "fallback": null,
+      "status": "reviewed",
+      "sha256": "1668e29e90193f0b4f984be289f820f93f3f29ac75931d743f2f9498ee8f829d",
+      "bytes": 219205
+    },
+    {
+      "id": "mascot.pose.relaxing",
+      "version": 1,
+      "source": "03-mascot-stickers.png",
+      "box": [
+        1115,
+        675,
+        1522,
+        993
+      ],
+      "dimensions": [
+        512,
+        512
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "themes": [
+        "dark",
+        "light",
+        "silver"
+      ],
+      "variant": "default",
+      "fallback": null,
+      "status": "reviewed",
+      "sha256": "cee3edc12936d5500e30ad422c6e3bc5e24d36eca2d03dc3c30448c9ce056050",
+      "bytes": 211415
+    },
+    {
+      "id": "item.currency.crystal",
+      "version": 1,
+      "source": "04-item-icons.png",
+      "box": [
+        5,
+        8,
+        289,
+        274
+      ],
+      "dimensions": [
+        512,
+        512
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "themes": [
+        "dark",
+        "light",
+        "silver"
+      ],
+      "variant": "default",
+      "fallback": null,
+      "status": "needs_revision",
+      "sha256": "393563812ffe473807635eff72436446f82ded80e510df9b483ffdb89befffe1",
+      "bytes": 178612,
+      "reason": "Cat glyph instead of official K mark. Not mapped to Sparks."
+    },
+    {
+      "id": "item.currency.xp",
+      "version": 1,
+      "source": "04-item-icons.png",
+      "box": [
+        300,
+        8,
+        544,
+        263
+      ],
+      "dimensions": [
+        512,
+        512
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "themes": [
+        "dark",
+        "light",
+        "silver"
+      ],
+      "variant": "default",
+      "fallback": null,
+      "status": "needs_revision",
+      "sha256": "01a8192c0808ca6b3b48edb2c365515c8cbca880d7a8c6e9cb49fa8fd47d0cce",
+      "bytes": 234346,
+      "reason": "Blue gem with XP text, not approved as a glass token."
+    },
+    {
+      "id": "item.reward.prism",
+      "version": 1,
+      "source": "04-item-icons.png",
+      "box": [
+        561,
+        17,
+        799,
+        261
+      ],
+      "dimensions": [
+        512,
+        512
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "themes": [
+        "dark",
+        "light",
+        "silver"
+      ],
+      "variant": "default",
+      "fallback": null,
+      "status": "reviewed",
+      "sha256": "ad6ecbcbaa56fe03e618c91b300368751037db43993f831dbb3be425ab7ae5e9",
+      "bytes": 194370
+    },
+    {
+      "id": "item.reward.coin",
+      "version": 1,
+      "source": "04-item-icons.png",
+      "box": [
+        823,
+        34,
+        1040,
+        257
+      ],
+      "dimensions": [
+        512,
+        512
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "themes": [
+        "dark",
+        "light",
+        "silver"
+      ],
+      "variant": "default",
+      "fallback": null,
+      "status": "reviewed",
+      "sha256": "a130951adb59622fe5a3facc059deb7107fd41beebd3307b16451aa282e7ff4b",
+      "bytes": 232667
+    },
+    {
+      "id": "item.reward.gift",
+      "version": 1,
+      "source": "04-item-icons.png",
+      "box": [
+        1067,
+        25,
+        1295,
+        252
+      ],
+      "dimensions": [
+        512,
+        512
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "themes": [
+        "dark",
+        "light",
+        "silver"
+      ],
+      "variant": "default",
+      "fallback": null,
+      "status": "reviewed",
+      "sha256": "6785aa6b6f268dc11b3d61a6746582173b12dd274a9a649049a77acdef8628cd",
+      "bytes": 230354
+    },
+    {
+      "id": "item.reward.ticket",
+      "version": 1,
+      "source": "04-item-icons.png",
+      "box": [
+        1309,
+        38,
+        1535,
+        236
+      ],
+      "dimensions": [
+        512,
+        512
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "themes": [
+        "dark",
+        "light",
+        "silver"
+      ],
+      "variant": "default",
+      "fallback": null,
+      "status": "reviewed",
+      "sha256": "7ceed34623c4f22477beed5d9b6792f54e1e783b7e76d83a37e03543ba0de8af",
+      "bytes": 190066
+    },
+    {
+      "id": "item.productivity.calendar",
+      "version": 1,
+      "source": "04-item-icons.png",
+      "box": [
+        20,
+        284,
+        278,
+        511
+      ],
+      "dimensions": [
+        512,
+        512
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "themes": [
+        "dark",
+        "light",
+        "silver"
+      ],
+      "variant": "default",
+      "fallback": null,
+      "status": "reviewed",
+      "sha256": "e241c07cff4fb2e169ba0bcf98b37e0c5692b0f7aeba0097508dd92b20ecb508",
+      "bytes": 208562
+    },
+    {
+      "id": "item.productivity.checklist",
+      "version": 1,
+      "source": "04-item-icons.png",
+      "box": [
+        292,
+        279,
+        511,
+        511
+      ],
+      "dimensions": [
+        512,
+        512
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "themes": [
+        "dark",
+        "light",
+        "silver"
+      ],
+      "variant": "default",
+      "fallback": null,
+      "status": "reviewed",
+      "sha256": "a9a566315bc4f245d4c092ae4116f205a262dce346c58279a1fea14c2b615477",
+      "bytes": 213324
+    },
+    {
+      "id": "item.productivity.books",
+      "version": 1,
+      "source": "04-item-icons.png",
+      "box": [
+        522,
+        293,
+        794,
+        513
+      ],
+      "dimensions": [
+        512,
+        512
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "themes": [
+        "dark",
+        "light",
+        "silver"
+      ],
+      "variant": "default",
+      "fallback": null,
+      "status": "reviewed",
+      "sha256": "7a7b8967a7284a2683a674f378fd11b056c5b54dc14d9ffaad6566d64006da69",
+      "bytes": 216619
+    },
+    {
+      "id": "item.productivity.flame",
+      "version": 1,
+      "source": "04-item-icons.png",
+      "box": [
+        814,
+        281,
+        1041,
+        515
+      ],
+      "dimensions": [
+        512,
+        512
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "themes": [
+        "dark",
+        "light",
+        "silver"
+      ],
+      "variant": "default",
+      "fallback": null,
+      "status": "reviewed",
+      "sha256": "567ac7e00ecae4e12112ac581a4aea983d218a18cdc6ef4756f5ab5136ea05c0",
+      "bytes": 165025
+    },
+    {
+      "id": "item.productivity.lightning",
+      "version": 1,
+      "source": "04-item-icons.png",
+      "box": [
+        1075,
+        286,
+        1266,
+        514
+      ],
+      "dimensions": [
+        512,
+        512
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "themes": [
+        "dark",
+        "light",
+        "silver"
+      ],
+      "variant": "default",
+      "fallback": null,
+      "status": "reviewed",
+      "sha256": "aa3ebaf72df501ba42f173e999b071082b642318b64d6659c883663a54182f83",
+      "bytes": 164645
+    },
+    {
+      "id": "item.productivity.target",
+      "version": 1,
+      "source": "04-item-icons.png",
+      "box": [
+        1290,
+        281,
+        1523,
+        519
+      ],
+      "dimensions": [
+        512,
+        512
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "themes": [
+        "dark",
+        "light",
+        "silver"
+      ],
+      "variant": "default",
+      "fallback": null,
+      "status": "reviewed",
+      "sha256": "64c2fda34c898b6a58bc776084e97f7f60d6793d0bbceb9818e1dfdb60cdee33",
+      "bytes": 248378
+    },
+    {
+      "id": "item.productivity.hourglass",
+      "version": 1,
+      "source": "04-item-icons.png",
+      "box": [
+        17,
+        529,
+        229,
+        766
+      ],
+      "dimensions": [
+        512,
+        512
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "themes": [
+        "dark",
+        "light",
+        "silver"
+      ],
+      "variant": "default",
+      "fallback": null,
+      "status": "reviewed",
+      "sha256": "791eac1af64a5c176f5d7845e7bc8eca00164325ef7ececde7dbd8161180d28c",
+      "bytes": 196915
+    },
+    {
+      "id": "item.productivity.seedling",
+      "version": 1,
+      "source": "04-item-icons.png",
+      "box": [
+        266,
+        537,
+        475,
+        765
+      ],
+      "dimensions": [
+        512,
+        512
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "themes": [
+        "dark",
+        "light",
+        "silver"
+      ],
+      "variant": "default",
+      "fallback": null,
+      "status": "reviewed",
+      "sha256": "729126fc0ee606be4ecce79df8ed246acd058aae70b20cd97a5e29d06948fd7e",
+      "bytes": 204609
+    },
+    {
+      "id": "item.productivity.dumbbell",
+      "version": 1,
+      "source": "04-item-icons.png",
+      "box": [
+        483,
+        559,
+        752,
+        747
+      ],
+      "dimensions": [
+        512,
+        512
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "themes": [
+        "dark",
+        "light",
+        "silver"
+      ],
+      "variant": "default",
+      "fallback": null,
+      "status": "reviewed",
+      "sha256": "c26220816f0e34c80ab08d8f2e275f9a961cadb39ea13162a63589347ad69de0",
+      "bytes": 177234
+    },
+    {
+      "id": "item.reward.trophy",
+      "version": 1,
+      "source": "04-item-icons.png",
+      "box": [
+        762,
+        537,
+        1027,
+        765
+      ],
+      "dimensions": [
+        512,
+        512
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "themes": [
+        "dark",
+        "light",
+        "silver"
+      ],
+      "variant": "default",
+      "fallback": null,
+      "status": "reviewed",
+      "sha256": "c76fa4f41e1d1d2f7e942077dd7f5b50edf063b5e16420634e487c06e668505a",
+      "bytes": 219331
+    },
+    {
+      "id": "item.reward.shield",
+      "version": 1,
+      "source": "04-item-icons.png",
+      "box": [
+        1047,
+        534,
+        1261,
+        761
+      ],
+      "dimensions": [
+        512,
+        512
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "themes": [
+        "dark",
+        "light",
+        "silver"
+      ],
+      "variant": "default",
+      "fallback": null,
+      "status": "reviewed",
+      "sha256": "a04df1036506089583beeebe4c41ef6f0c06a893729617c2a1788e01ed36ae9a",
+      "bytes": 219943
+    },
+    {
+      "id": "item.reward.flag",
+      "version": 1,
+      "source": "04-item-icons.png",
+      "box": [
+        1268,
+        544,
+        1516,
+        757
+      ],
+      "dimensions": [
+        512,
+        512
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "themes": [
+        "dark",
+        "light",
+        "silver"
+      ],
+      "variant": "default",
+      "fallback": null,
+      "status": "reviewed",
+      "sha256": "a3b34fdb66c638c46c336fd4a6f8fd4c371515d09c6c828c04b39ecdf5b5c1d0",
+      "bytes": 177299
+    },
+    {
+      "id": "item.productivity.alarm",
+      "version": 1,
+      "source": "04-item-icons.png",
+      "box": [
+        11,
+        773,
+        246,
+        1019
+      ],
+      "dimensions": [
+        512,
+        512
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "themes": [
+        "dark",
+        "light",
+        "silver"
+      ],
+      "variant": "default",
+      "fallback": null,
+      "status": "reviewed",
+      "sha256": "8749d2997de64334f48f4f1e80eef5b514c89cc45c3ea131c9a1898089d5e164",
+      "bytes": 267691
+    },
+    {
+      "id": "item.productivity.bell",
+      "version": 1,
+      "source": "04-item-icons.png",
+      "box": [
+        249,
+        780,
+        465,
+        1004
+      ],
+      "dimensions": [
+        512,
+        512
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "themes": [
+        "dark",
+        "light",
+        "silver"
+      ],
+      "variant": "default",
+      "fallback": null,
+      "status": "reviewed",
+      "sha256": "c69b3c945c56cd30f3ee0d1fd720cd23f5d949cc507916e72f27df8ed08ead2a",
+      "bytes": 204575
+    },
+    {
+      "id": "item.productivity.backpack",
+      "version": 1,
+      "source": "04-item-icons.png",
+      "box": [
+        486,
+        769,
+        749,
+        1014
+      ],
+      "dimensions": [
+        512,
+        512
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "themes": [
+        "dark",
+        "light",
+        "silver"
+      ],
+      "variant": "default",
+      "fallback": null,
+      "status": "reviewed",
+      "sha256": "16fc55349fe4b698715f67258ba089bb64692a10574861f8219b82e030849155",
+      "bytes": 247129
+    },
+    {
+      "id": "item.productivity.rocket",
+      "version": 1,
+      "source": "04-item-icons.png",
+      "box": [
+        766,
+        771,
+        1025,
+        1015
+      ],
+      "dimensions": [
+        512,
+        512
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "themes": [
+        "dark",
+        "light",
+        "silver"
+      ],
+      "variant": "default",
+      "fallback": null,
+      "status": "reviewed",
+      "sha256": "de0849fa3126d4c2e6a90f5f72b6eaf04e9c0f4328b9c7c6dd1fd7a938a52003",
+      "bytes": 204206
+    },
+    {
+      "id": "item.productivity.memo",
+      "version": 1,
+      "source": "04-item-icons.png",
+      "box": [
+        1015,
+        779,
+        1268,
+        1013
+      ],
+      "dimensions": [
+        512,
+        512
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "themes": [
+        "dark",
+        "light",
+        "silver"
+      ],
+      "variant": "default",
+      "fallback": null,
+      "status": "reviewed",
+      "sha256": "664044b1edead269d94c22705e76a79aa4b8158ad143b1396efd36f9704b3ac6",
+      "bytes": 201352
+    },
+    {
+      "id": "item.productivity.idea",
+      "version": 1,
+      "source": "04-item-icons.png",
+      "box": [
+        1298,
+        762,
+        1527,
+        1015
+      ],
+      "dimensions": [
+        512,
+        512
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "themes": [
+        "dark",
+        "light",
+        "silver"
+      ],
+      "variant": "default",
+      "fallback": null,
+      "status": "reviewed",
+      "sha256": "bac5f324b28731d37b9ae9fb49fe4207b54d8532f1e02ff975b751aa8a125d85",
+      "bytes": 171921
+    },
+    {
+      "id": "mascot.accessory.headphones",
+      "version": 1,
+      "source": "05-accessories.png",
+      "box": [
+        19,
+        19,
+        370,
+        311
+      ],
+      "dimensions": [
+        512,
+        512
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "themes": [
+        "dark",
+        "light",
+        "silver"
+      ],
+      "variant": "default",
+      "fallback": null,
+      "status": "reviewed",
+      "sha256": "1221085e9f846db3b2c7d9111663b26966ac2d2702585545272821d3da01f6f9",
+      "bytes": 205127
+    },
+    {
+      "id": "mascot.accessory.cap",
+      "version": 1,
+      "source": "05-accessories.png",
+      "box": [
+        381,
+        32,
+        691,
+        245
+      ],
+      "dimensions": [
+        512,
+        512
+      ],
+      "anchor": [
+        0.5,
+        0.74
+      ],
+      "themes": [
+        "dark",
+        "light",
+        "silver"
+      ],
+      "variant": "default",
+      "fallback": null,
+      "status": "reviewed",
+      "sha256": "bb5e19c71ec82743c3e1cf17b143e234da0e2d25a4f35f85ce624fba6678f72e",
+      "bytes": 164933,
+      "compatible": [
+        "mascot.expression.calm",
+        "mascot.expression.happy"
+      ],
+      "runtime": {
+        "name": "kit_mascot_accessory_cap.webp",
+        "dimensions": [
+          256,
+          256
+        ],
+        "sha256": "304c672ea78c94d60e1bd0919061ec184b053073733cabfeb964e80fac32bfa2",
+        "bytes": 9842
+      }
+    },
+    {
+      "id": "mascot.accessory.glasses",
+      "version": 1,
+      "source": "05-accessories.png",
+      "box": [
+        694,
+        123,
+        987,
+        255
+      ],
+      "dimensions": [
+        512,
+        512
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "themes": [
+        "dark",
+        "light",
+        "silver"
+      ],
+      "variant": "default",
+      "fallback": null,
+      "status": "reviewed",
+      "sha256": "96492690a0b9b79444b1c7759665564fe38eda94ba266419ffd3cf09cfbf1b49",
+      "bytes": 116803
+    },
+    {
+      "id": "mascot.accessory.goggles",
+      "version": 1,
+      "source": "05-accessories.png",
+      "box": [
+        991,
+        97,
+        1249,
+        280
+      ],
+      "dimensions": [
+        512,
+        512
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "themes": [
+        "dark",
+        "light",
+        "silver"
+      ],
+      "variant": "default",
+      "fallback": null,
+      "status": "reviewed",
+      "sha256": "efeb7a237d239aa862a85883e9345ed76db9239c178b56c85e8d793a9e81c0ee",
+      "bytes": 186638
+    },
+    {
+      "id": "mascot.accessory.hood",
+      "version": 1,
+      "source": "05-accessories.png",
+      "box": [
+        1250,
+        18,
+        1528,
+        334
+      ],
+      "dimensions": [
+        512,
+        512
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "themes": [
+        "dark",
+        "light",
+        "silver"
+      ],
+      "variant": "default",
+      "fallback": null,
+      "status": "reviewed",
+      "sha256": "11aab1777c3e36789b48e44c7d00c82e11bf1a4ed93a6ef8a389a757f205dd4e",
+      "bytes": 210856
+    },
+    {
+      "id": "mascot.accessory.scarf",
+      "version": 1,
+      "source": "05-accessories.png",
+      "box": [
+        13,
+        345,
+        315,
+        571
+      ],
+      "dimensions": [
+        512,
+        512
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "themes": [
+        "dark",
+        "light",
+        "silver"
+      ],
+      "variant": "default",
+      "fallback": null,
+      "status": "reviewed",
+      "sha256": "ed088c3e66c74a3c16da189d654f165979790832f1b6a93e3c3c3e484194510b",
+      "bytes": 198361
+    },
+    {
+      "id": "mascot.accessory.hoodie",
+      "version": 1,
+      "source": "05-accessories.png",
+      "box": [
+        332,
+        321,
+        682,
+        576
+      ],
+      "dimensions": [
+        512,
+        512
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "themes": [
+        "dark",
+        "light",
+        "silver"
+      ],
+      "variant": "default",
+      "fallback": null,
+      "status": "reviewed",
+      "sha256": "d623522be203d75e7ffdbf9d232dda0f4a30750701b0169351545f652232ca60",
+      "bytes": 200515
+    },
+    {
+      "id": "mascot.accessory.crown",
+      "version": 1,
+      "source": "05-accessories.png",
+      "box": [
+        683,
+        329,
+        941,
+        567
+      ],
+      "dimensions": [
+        512,
+        512
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "themes": [
+        "dark",
+        "light",
+        "silver"
+      ],
+      "variant": "default",
+      "fallback": null,
+      "status": "reviewed",
+      "sha256": "a2f952fab10dd4cb2d3fc0196bb07d5c24764938f13b1ef56c3c89b5aed5e7ec",
+      "bytes": 204649
+    },
+    {
+      "id": "mascot.accessory.wings",
+      "version": 1,
+      "source": "05-accessories.png",
+      "box": [
+        953,
+        324,
+        1264,
+        547
+      ],
+      "dimensions": [
+        512,
+        512
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "themes": [
+        "dark",
+        "light",
+        "silver"
+      ],
+      "variant": "default",
+      "fallback": null,
+      "status": "reviewed",
+      "sha256": "a2352ea65f0bd11ec70c4b4fdfb3eed76713dfe8b4a1d1c34dfd990fc1e92e1f",
+      "bytes": 160464
+    },
+    {
+      "id": "mascot.accessory.cape",
+      "version": 1,
+      "source": "05-accessories.png",
+      "box": [
+        1247,
+        355,
+        1522,
+        594
+      ],
+      "dimensions": [
+        512,
+        512
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "themes": [
+        "dark",
+        "light",
+        "silver"
+      ],
+      "variant": "default",
+      "fallback": null,
+      "status": "reviewed",
+      "sha256": "76feaf1eea8ad3b086836919582710fab492606af7c12e538da7ca9b8f2f0fbd",
+      "bytes": 222618
+    },
+    {
+      "id": "mascot.accessory.backpack",
+      "version": 1,
+      "source": "05-accessories.png",
+      "box": [
+        14,
+        590,
+        304,
+        833
+      ],
+      "dimensions": [
+        512,
+        512
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "themes": [
+        "dark",
+        "light",
+        "silver"
+      ],
+      "variant": "default",
+      "fallback": null,
+      "status": "reviewed",
+      "sha256": "6f69f617912e219c9e862a8c682c15c3957a878237365f3d8d2ff5d2a85bf4a6",
+      "bytes": 226026
+    },
+    {
+      "id": "mascot.accessory.pouch",
+      "version": 1,
+      "source": "05-accessories.png",
+      "box": [
+        327,
+        613,
+        609,
+        815
+      ],
+      "dimensions": [
+        512,
+        512
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "themes": [
+        "dark",
+        "light",
+        "silver"
+      ],
+      "variant": "default",
+      "fallback": null,
+      "status": "reviewed",
+      "sha256": "310311ab7748b84c34bc071db4010a5e5a247b0bd2b1aea2dc44f63dc667502d",
+      "bytes": 205526
+    },
+    {
+      "id": "mascot.accessory.visor",
+      "version": 1,
+      "source": "05-accessories.png",
+      "box": [
+        627,
+        630,
+        941,
+        812
+      ],
+      "dimensions": [
+        512,
+        512
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "themes": [
+        "dark",
+        "light",
+        "silver"
+      ],
+      "variant": "default",
+      "fallback": null,
+      "status": "reviewed",
+      "sha256": "589690c84fe737f571ef34f43dac41d7e4ef07e231c2a1168e77a7182bdd1f8f",
+      "bytes": 149755
+    },
+    {
+      "id": "mascot.accessory.halo",
+      "version": 1,
+      "source": "05-accessories.png",
+      "box": [
+        954,
+        618,
+        1191,
+        754
+      ],
+      "dimensions": [
+        512,
+        512
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "themes": [
+        "dark",
+        "light",
+        "silver"
+      ],
+      "variant": "default",
+      "fallback": null,
+      "status": "reviewed",
+      "sha256": "c230ca3573cb31d7efdf51afc36b06a27bb1556849edc29cbd94d45bc4dc472a",
+      "bytes": 135105
+    },
+    {
+      "id": "mascot.accessory.ears",
+      "version": 1,
+      "source": "05-accessories.png",
+      "box": [
+        1204,
+        621,
+        1518,
+        807
+      ],
+      "dimensions": [
+        512,
+        512
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "themes": [
+        "dark",
+        "light",
+        "silver"
+      ],
+      "variant": "default",
+      "fallback": null,
+      "status": "reviewed",
+      "sha256": "86a988fa0356d23ea4005c17608958cef8439ba83ba6c487c911896932f5461c",
+      "bytes": 124197
+    },
+    {
+      "id": "mascot.accessory.spectacles",
+      "version": 1,
+      "source": "05-accessories.png",
+      "box": [
+        19,
+        853,
+        352,
+        1000
+      ],
+      "dimensions": [
+        512,
+        512
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "themes": [
+        "dark",
+        "light",
+        "silver"
+      ],
+      "variant": "default",
+      "fallback": null,
+      "status": "reviewed",
+      "sha256": "ae93f3f0040bbe6bd7ef1194038f7909fc544cf07e5a930ff2ba88866f383ab8",
+      "bytes": 141423
+    },
+    {
+      "id": "mascot.accessory.bandage",
+      "version": 1,
+      "source": "05-accessories.png",
+      "box": [
+        385,
+        843,
+        605,
+        994
+      ],
+      "dimensions": [
+        512,
+        512
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "themes": [
+        "dark",
+        "light",
+        "silver"
+      ],
+      "variant": "default",
+      "fallback": null,
+      "status": "reviewed",
+      "sha256": "c7b11300807f5f56b44124955dcb91b27fb113a4c6c72b81b21e7578d303b416",
+      "bytes": 126013
+    },
+    {
+      "id": "mascot.accessory.star",
+      "version": 1,
+      "source": "05-accessories.png",
+      "box": [
+        624,
+        832,
+        814,
+        971
+      ],
+      "dimensions": [
+        512,
+        512
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "themes": [
+        "dark",
+        "light",
+        "silver"
+      ],
+      "variant": "default",
+      "fallback": null,
+      "status": "reviewed",
+      "sha256": "f14aa7ed46abb9a5b01bf1f3506bf39b0b6f535422cb7c37d78c06741fd5d8e7",
+      "bytes": 142233
+    },
+    {
+      "id": "mascot.accessory.paw",
+      "version": 1,
+      "source": "05-accessories.png",
+      "box": [
+        848,
+        839,
+        1008,
+        991
+      ],
+      "dimensions": [
+        512,
+        512
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "themes": [
+        "dark",
+        "light",
+        "silver"
+      ],
+      "variant": "default",
+      "fallback": null,
+      "status": "reviewed",
+      "sha256": "1a2f4394609a46497c8c25d1ecd708d18068ef210816aaf8a6fa9b1ff7684655",
+      "bytes": 176478
+    },
+    {
+      "id": "mascot.accessory.bow",
+      "version": 1,
+      "source": "05-accessories.png",
+      "box": [
+        1051,
+        820,
+        1286,
+        993
+      ],
+      "dimensions": [
+        512,
+        512
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "themes": [
+        "dark",
+        "light",
+        "silver"
+      ],
+      "variant": "default",
+      "fallback": null,
+      "status": "reviewed",
+      "sha256": "303fd0969758036effe6af1c410a4c028d84c3d432fb7ec0054f7e44d07d7ce7",
+      "bytes": 178482
+    },
+    {
+      "id": "mascot.accessory.tag",
+      "version": 1,
+      "source": "05-accessories.png",
+      "box": [
+        1311,
+        779,
+        1499,
+        999
+      ],
+      "dimensions": [
+        512,
+        512
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "themes": [
+        "dark",
+        "light",
+        "silver"
+      ],
+      "variant": "default",
+      "fallback": null,
+      "status": "reviewed",
+      "sha256": "fb518360953206ffae0d995e706d43e0d75d52b9179a1abc3a2b70125d6eb5d7",
+      "bytes": 162793
+    },
+    {
+      "id": "rank.badge.graphite",
+      "version": 1,
+      "source": "06-rank-badges.png",
+      "box": [
+        43,
+        40,
+        399,
+        323
+      ],
+      "dimensions": [
+        512,
+        512
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "themes": [
+        "dark",
+        "light",
+        "silver"
+      ],
+      "variant": "default",
+      "fallback": null,
+      "status": "reviewed",
+      "sha256": "31cbfcd9fdcf56f9daaafe8c3d57314c6b7896d9ce3845cb03570513a6e18db0",
+      "bytes": 174877
+    },
+    {
+      "id": "rank.badge.silver",
+      "version": 1,
+      "source": "06-rank-badges.png",
+      "box": [
+        461,
+        33,
+        834,
+        334
+      ],
+      "dimensions": [
+        512,
+        512
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "themes": [
+        "dark",
+        "light",
+        "silver"
+      ],
+      "variant": "default",
+      "fallback": null,
+      "status": "reviewed",
+      "sha256": "33c5125a4d080cbbcba06471f0eb0758ae506c6996fa14074de4c9cba530deb0",
+      "bytes": 182888
+    },
+    {
+      "id": "rank.badge.bronze",
+      "version": 1,
+      "source": "06-rank-badges.png",
+      "box": [
+        895,
+        33,
+        1281,
+        334
+      ],
+      "dimensions": [
+        512,
+        512
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "themes": [
+        "dark",
+        "light",
+        "silver"
+      ],
+      "variant": "default",
+      "fallback": null,
+      "status": "reviewed",
+      "sha256": "1dc61923f619e491d41eb9392c49ca9a62546c3918db48adc5be7120e94b253f",
+      "bytes": 187412
+    },
+    {
+      "id": "rank.badge.gold",
+      "version": 1,
+      "source": "06-rank-badges.png",
+      "box": [
+        1328,
+        26,
+        1698,
+        335
+      ],
+      "dimensions": [
+        512,
+        512
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "themes": [
+        "dark",
+        "light",
+        "silver"
+      ],
+      "variant": "default",
+      "fallback": null,
+      "status": "reviewed",
+      "sha256": "3ca2b88d4f1bdaab86ae4d1c7e756fbdbfbb8a6bc22db847296a5b66f266cb4d",
+      "bytes": 215773
+    },
+    {
+      "id": "rank.badge.crown",
+      "version": 1,
+      "source": "06-rank-badges.png",
+      "box": [
+        1745,
+        7,
+        2144,
+        335
+      ],
+      "dimensions": [
+        512,
+        512
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "themes": [
+        "dark",
+        "light",
+        "silver"
+      ],
+      "variant": "default",
+      "fallback": null,
+      "status": "reviewed",
+      "sha256": "569b7c97a1ca3b4e55c0845a8921f0b4d53b4bb9edd328f764e6b8d2c6165f70",
+      "bytes": 219643
+    },
+    {
+      "id": "rank.badge.emerald",
+      "version": 1,
+      "source": "06-rank-badges.png",
+      "box": [
+        35,
+        377,
+        407,
+        700
+      ],
+      "dimensions": [
+        512,
+        512
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "themes": [
+        "dark",
+        "light",
+        "silver"
+      ],
+      "variant": "default",
+      "fallback": null,
+      "status": "reviewed",
+      "sha256": "18ea4adba6919e6869075ab4a43a8138cd50111767bafbea4e05fc82c8528017",
+      "bytes": 227916
+    },
+    {
+      "id": "rank.badge.sapphire",
+      "version": 1,
+      "source": "06-rank-badges.png",
+      "box": [
+        447,
+        370,
+        820,
+        700
+      ],
+      "dimensions": [
+        512,
+        512
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "themes": [
+        "dark",
+        "light",
+        "silver"
+      ],
+      "variant": "default",
+      "fallback": null,
+      "status": "reviewed",
+      "sha256": "4491191be59993568ea68984ab62b0fbfc8bcd991145fdf4b65561b51df6017f",
+      "bytes": 229854
+    },
+    {
+      "id": "rank.badge.diamond",
+      "version": 1,
+      "source": "06-rank-badges.png",
+      "box": [
+        852,
+        353,
+        1244,
+        703
+      ],
+      "dimensions": [
+        512,
+        512
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "themes": [
+        "dark",
+        "light",
+        "silver"
+      ],
+      "variant": "default",
+      "fallback": null,
+      "status": "reviewed",
+      "sha256": "3f0a97fb5aa540d9647b24690fda61ef15cb088c28aa62a98d35e4f93902a807",
+      "bytes": 243078
+    },
+    {
+      "id": "rank.badge.amethyst",
+      "version": 1,
+      "source": "06-rank-badges.png",
+      "box": [
+        1278,
+        354,
+        1685,
+        700
+      ],
+      "dimensions": [
+        512,
+        512
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "themes": [
+        "dark",
+        "light",
+        "silver"
+      ],
+      "variant": "default",
+      "fallback": null,
+      "status": "reviewed",
+      "sha256": "e2c976219da8c71bb6f4f7af843a08cc7697f7a16472666ba03287ef06553347",
+      "bytes": 239294
+    },
+    {
+      "id": "rank.badge.aurora",
+      "version": 1,
+      "source": "06-rank-badges.png",
+      "box": [
+        1711,
+        346,
+        2148,
+        709
+      ],
+      "dimensions": [
+        512,
+        512
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "themes": [
+        "dark",
+        "light",
+        "silver"
+      ],
+      "variant": "default",
+      "fallback": null,
+      "status": "reviewed",
+      "sha256": "cde552308100a912c0a20e4cf3e9215a49005cd5b96a8a4fded9264ea7c59648",
+      "bytes": 252996
+    },
+    {
+      "id": "season.snowflake",
+      "version": 1,
+      "source": "07-season-identity.png",
+      "box": [
+        54,
+        26,
+        278,
+        257
+      ],
+      "dimensions": [
+        512,
+        512
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "themes": [
+        "dark",
+        "light",
+        "silver"
+      ],
+      "variant": "default",
+      "fallback": null,
+      "status": "reviewed",
+      "sha256": "b965b305a5fe24de24d86c662d1f20b789a5e48e647955031222469402d08017",
+      "bytes": 244667
+    },
+    {
+      "id": "season.blossom",
+      "version": 1,
+      "source": "07-season-identity.png",
+      "box": [
+        306,
+        32,
+        530,
+        249
+      ],
+      "dimensions": [
+        512,
+        512
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "themes": [
+        "dark",
+        "light",
+        "silver"
+      ],
+      "variant": "default",
+      "fallback": null,
+      "status": "reviewed",
+      "sha256": "3fda43524c844bdb2d4ec5802e6e824a24e3eae1c8859f30d528f202840a931d",
+      "bytes": 210145
+    },
+    {
+      "id": "season.sunflower",
+      "version": 1,
+      "source": "07-season-identity.png",
+      "box": [
+        538,
+        21,
+        764,
+        259
+      ],
+      "dimensions": [
+        512,
+        512
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "themes": [
+        "dark",
+        "light",
+        "silver"
+      ],
+      "variant": "default",
+      "fallback": null,
+      "status": "reviewed",
+      "sha256": "eb01631544e4a50cfa3beb2842b21d6edce676e195bdef34c968ce6d2099b8be",
+      "bytes": 228897
+    },
+    {
+      "id": "season.maple",
+      "version": 1,
+      "source": "07-season-identity.png",
+      "box": [
+        766,
+        27,
+        1003,
+        247
+      ],
+      "dimensions": [
+        512,
+        512
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "themes": [
+        "dark",
+        "light",
+        "silver"
+      ],
+      "variant": "default",
+      "fallback": null,
+      "status": "reviewed",
+      "sha256": "d2e5ad27ddca3c5f66ea96f4b9d33393865f73d87e6c4642b29bae4fac842f75",
+      "bytes": 185862
+    },
+    {
+      "id": "season.pearl",
+      "version": 1,
+      "source": "07-season-identity.png",
+      "box": [
+        1000,
+        31,
+        1248,
+        260
+      ],
+      "dimensions": [
+        512,
+        512
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "themes": [
+        "dark",
+        "light",
+        "silver"
+      ],
+      "variant": "default",
+      "fallback": null,
+      "status": "reviewed",
+      "sha256": "2080ec17c81d31bff2d13d0d4e713acd12de6f5e6f768b40b257a0a4ec32dcc2",
+      "bytes": 200759
+    },
+    {
+      "id": "season.moon",
+      "version": 1,
+      "source": "07-season-identity.png",
+      "box": [
+        1249,
+        29,
+        1491,
+        247
+      ],
+      "dimensions": [
+        512,
+        512
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "themes": [
+        "dark",
+        "light",
+        "silver"
+      ],
+      "variant": "default",
+      "fallback": null,
+      "status": "reviewed",
+      "sha256": "e88d0b214d695165e1ad921757ffb15bab7e84ec488705d276a566e8d7e15b10",
+      "bytes": 214817
+    },
+    {
+      "id": "season.snowman",
+      "version": 1,
+      "source": "07-season-identity.png",
+      "box": [
+        34,
+        277,
+        251,
+        526
+      ],
+      "dimensions": [
+        512,
+        512
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "themes": [
+        "dark",
+        "light",
+        "silver"
+      ],
+      "variant": "default",
+      "fallback": null,
+      "status": "reviewed",
+      "sha256": "5ac6059b3580c26131e1fcff59df2d371c860b6e66a89ef0b1b8fa7b8c7a3e6a",
+      "bytes": 215608
+    },
+    {
+      "id": "season.cherry",
+      "version": 1,
+      "source": "07-season-identity.png",
+      "box": [
+        250,
+        260,
+        492,
+        524
+      ],
+      "dimensions": [
+        512,
+        512
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "themes": [
+        "dark",
+        "light",
+        "silver"
+      ],
+      "variant": "default",
+      "fallback": null,
+      "status": "reviewed",
+      "sha256": "0964b3eedb1d776c83280663ee2fc6fd418e1da7956dd166f888433672a02702",
+      "bytes": 238056
+    },
+    {
+      "id": "season.umbrella",
+      "version": 1,
+      "source": "07-season-identity.png",
+      "box": [
+        483,
+        271,
+        745,
+        526
+      ],
+      "dimensions": [
+        512,
+        512
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "themes": [
+        "dark",
+        "light",
+        "silver"
+      ],
+      "variant": "default",
+      "fallback": null,
+      "status": "reviewed",
+      "sha256": "befbd9139710b6a5bc54eec1d450a6fe6f1322a4062dbc73bd1c5473e170a582",
+      "bytes": 230617
+    },
+    {
+      "id": "season.pumpkin",
+      "version": 1,
+      "source": "07-season-identity.png",
+      "box": [
+        749,
+        259,
+        1021,
+        529
+      ],
+      "dimensions": [
+        512,
+        512
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "themes": [
+        "dark",
+        "light",
+        "silver"
+      ],
+      "variant": "default",
+      "fallback": null,
+      "status": "reviewed",
+      "sha256": "b51429a7b208713b67cc5edb5473b36e66b8142fb9d692b5eb5e86f491bab681",
+      "bytes": 260353
+    },
+    {
+      "id": "season.lantern",
+      "version": 1,
+      "source": "07-season-identity.png",
+      "box": [
+        1040,
+        273,
+        1239,
+        525
+      ],
+      "dimensions": [
+        512,
+        512
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "themes": [
+        "dark",
+        "light",
+        "silver"
+      ],
+      "variant": "default",
+      "fallback": null,
+      "status": "reviewed",
+      "sha256": "cefb502116c2313141472ba4a1036507506a6095c72bee132304be44ec2aa764",
+      "bytes": 206182
+    },
+    {
+      "id": "season.globe",
+      "version": 1,
+      "source": "07-season-identity.png",
+      "box": [
+        1259,
+        268,
+        1488,
+        525
+      ],
+      "dimensions": [
+        512,
+        512
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "themes": [
+        "dark",
+        "light",
+        "silver"
+      ],
+      "variant": "default",
+      "fallback": null,
+      "status": "reviewed",
+      "sha256": "9b64f21200d190503f6c292425d3e86d3ae3b43ccec30dafbe10134a8736c608",
+      "bytes": 260152
+    },
+    {
+      "id": "season.cocoa",
+      "version": 1,
+      "source": "07-season-identity.png",
+      "box": [
+        52,
+        538,
+        281,
+        739
+      ],
+      "dimensions": [
+        512,
+        512
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "themes": [
+        "dark",
+        "light",
+        "silver"
+      ],
+      "variant": "default",
+      "fallback": null,
+      "status": "reviewed",
+      "sha256": "c753e216f4f0e0b310a0f264ec04c000e7dfd7254195e58ca81c06c27296b37c",
+      "bytes": 198250
+    },
+    {
+      "id": "season.ice",
+      "version": 1,
+      "source": "07-season-identity.png",
+      "box": [
+        295,
+        537,
+        500,
+        739
+      ],
+      "dimensions": [
+        512,
+        512
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "themes": [
+        "dark",
+        "light",
+        "silver"
+      ],
+      "variant": "default",
+      "fallback": null,
+      "status": "reviewed",
+      "sha256": "388b801d4b0559bd2c2ae2752120d953dfd8a76e5b15a65951580648ab4daf95",
+      "bytes": 214191
+    },
+    {
+      "id": "season.dango",
+      "version": 1,
+      "source": "07-season-identity.png",
+      "box": [
+        521,
+        538,
+        753,
+        739
+      ],
+      "dimensions": [
+        512,
+        512
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "themes": [
+        "dark",
+        "light",
+        "silver"
+      ],
+      "variant": "default",
+      "fallback": null,
+      "status": "reviewed",
+      "sha256": "6acba41ae2bca02fd95ce807406a688a1a2f7b56177c472d58e30459f986bb37",
+      "bytes": 143607
+    },
+    {
+      "id": "season.melon",
+      "version": 1,
+      "source": "07-season-identity.png",
+      "box": [
+        756,
+        547,
+        1005,
+        746
+      ],
+      "dimensions": [
+        512,
+        512
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "themes": [
+        "dark",
+        "light",
+        "silver"
+      ],
+      "variant": "default",
+      "fallback": null,
+      "status": "reviewed",
+      "sha256": "75890167bafe406bcbd61b87e4412c5fee7bc42db7aa55fbfba880c44c5d9b9d",
+      "bytes": 184143
+    },
+    {
+      "id": "season.scroll",
+      "version": 1,
+      "source": "07-season-identity.png",
+      "box": [
+        1024,
+        541,
+        1263,
+        737
+      ],
+      "dimensions": [
+        512,
+        512
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "themes": [
+        "dark",
+        "light",
+        "silver"
+      ],
+      "variant": "default",
+      "fallback": null,
+      "status": "reviewed",
+      "sha256": "15fa6065fcb6782e0460c720574b5efb3e1de6f7651eab86c918cbec6a3a9b8d",
+      "bytes": 182011
+    },
+    {
+      "id": "season.fan",
+      "version": 1,
+      "source": "07-season-identity.png",
+      "box": [
+        1296,
+        536,
+        1506,
+        748
+      ],
+      "dimensions": [
+        512,
+        512
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "themes": [
+        "dark",
+        "light",
+        "silver"
+      ],
+      "variant": "default",
+      "fallback": null,
+      "status": "reviewed",
+      "sha256": "b9fa6f2a88ba1d9af46db9f85ea874d371cc147a30e152d2f87327be8e0cb1ff",
+      "bytes": 218939
+    },
+    {
+      "id": "season.bell",
+      "version": 1,
+      "source": "07-season-identity.png",
+      "box": [
+        42,
+        750,
+        231,
+        1003
+      ],
+      "dimensions": [
+        512,
+        512
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "themes": [
+        "dark",
+        "light",
+        "silver"
+      ],
+      "variant": "default",
+      "fallback": null,
+      "status": "reviewed",
+      "sha256": "de824eea04a1fd03f1c512503bd79a8da9e7c1d99121a052e4cd4cc47ae2bf8b",
+      "bytes": 152106
+    },
+    {
+      "id": "season.carp",
+      "version": 1,
+      "source": "07-season-identity.png",
+      "box": [
+        209,
+        766,
+        481,
+        1001
+      ],
+      "dimensions": [
+        512,
+        512
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "themes": [
+        "dark",
+        "light",
+        "silver"
+      ],
+      "variant": "default",
+      "fallback": null,
+      "status": "reviewed",
+      "sha256": "919b87292fe02606eac7962e3cf9150d484afe3e68c52eecb980dd2f6f098e11",
+      "bytes": 214201
+    },
+    {
+      "id": "season.fireworks",
+      "version": 1,
+      "source": "07-season-identity.png",
+      "box": [
+        481,
+        746,
+        702,
+        1001
+      ],
+      "dimensions": [
+        512,
+        512
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "themes": [
+        "dark",
+        "light",
+        "silver"
+      ],
+      "variant": "default",
+      "fallback": null,
+      "status": "reviewed",
+      "sha256": "614c374f4b7a2def8f67f7a89380a2dda1e9ed3ea2c346cf27961783cc3a957e",
+      "bytes": 211735
+    },
+    {
+      "id": "season.gift",
+      "version": 1,
+      "source": "07-season-identity.png",
+      "box": [
+        715,
+        756,
+        950,
+        998
+      ],
+      "dimensions": [
+        512,
+        512
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "themes": [
+        "dark",
+        "light",
+        "silver"
+      ],
+      "variant": "default",
+      "fallback": null,
+      "status": "reviewed",
+      "sha256": "20a23dd647d4c44fb623978b4723e015a169da0952be874a579006cfe437a698",
+      "bytes": 227046
+    },
+    {
+      "id": "season.cone",
+      "version": 1,
+      "source": "07-season-identity.png",
+      "box": [
+        968,
+        754,
+        1143,
+        996
+      ],
+      "dimensions": [
+        512,
+        512
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "themes": [
+        "dark",
+        "light",
+        "silver"
+      ],
+      "variant": "default",
+      "fallback": null,
+      "status": "reviewed",
+      "sha256": "99a0eac06aa1ed57bf8a6e723932986c10ebafafac7e4f779712fbc2dc27835a",
+      "bytes": 167054
+    },
+    {
+      "id": "season.lanterns",
+      "version": 1,
+      "source": "07-season-identity.png",
+      "box": [
+        1172,
+        748,
+        1497,
+        992
+      ],
+      "dimensions": [
+        512,
+        512
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "themes": [
+        "dark",
+        "light",
+        "silver"
+      ],
+      "variant": "default",
+      "fallback": null,
+      "status": "reviewed",
+      "sha256": "7ce8aa2cb19e2c7f85c645b91008d48d3e6a4aee4bf210a447b058c8bb4225d7",
+      "bytes": 160217
+    },
+    {
+      "id": "collection.card.001",
+      "version": 1,
+      "source": "08-collectible-cards.png",
+      "box": [
+        20,
+        10,
+        399,
+        501
+      ],
+      "dimensions": [
+        512,
+        512
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "themes": [
+        "dark",
+        "light",
+        "silver"
+      ],
+      "variant": "default",
+      "fallback": null,
+      "status": "reviewed",
+      "sha256": "0ce713f77b0abf9bc818ab93bcc62f4fd68f1bb9d1fe7e1e60345b5342636e58",
+      "bytes": 252077,
+      "portrait": {
+        "dimensions": [
+          379,
+          491
+        ],
+        "sha256": "bcf9bf763360ae894ffb507d1503470489a16e7f685abc065af3ffad61b71141",
+        "bytes": 251354
+      }
+    },
+    {
+      "id": "collection.card.002",
+      "version": 1,
+      "source": "08-collectible-cards.png",
+      "box": [
+        407,
+        9,
+        772,
+        490
+      ],
+      "dimensions": [
+        512,
+        512
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "themes": [
+        "dark",
+        "light",
+        "silver"
+      ],
+      "variant": "default",
+      "fallback": null,
+      "status": "reviewed",
+      "sha256": "4a96971d5d475cf03ba213a0703dd3751b157f877a092593d506b72b0a477630",
+      "bytes": 241463,
+      "portrait": {
+        "dimensions": [
+          365,
+          481
+        ],
+        "sha256": "1d13ab1f67a979e70789a7956e1adc17c451d9a952b391bcf61abfebcd45a8df",
+        "bytes": 234587
+      }
+    },
+    {
+      "id": "collection.card.003",
+      "version": 1,
+      "source": "08-collectible-cards.png",
+      "box": [
+        771,
+        13,
+        1139,
+        494
+      ],
+      "dimensions": [
+        512,
+        512
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "themes": [
+        "dark",
+        "light",
+        "silver"
+      ],
+      "variant": "default",
+      "fallback": null,
+      "status": "reviewed",
+      "sha256": "498d99b313be107bfed80e7fa57fed4dc9b38736570032c64e0525823ec203d3",
+      "bytes": 233346,
+      "portrait": {
+        "dimensions": [
+          368,
+          481
+        ],
+        "sha256": "83d6dae03ecf049b3051183cc7fb23c9cc1cf4163737efca7bfeafdf1b4adbb6",
+        "bytes": 226172
+      }
+    },
+    {
+      "id": "collection.card.004",
+      "version": 1,
+      "source": "08-collectible-cards.png",
+      "box": [
+        1142,
+        7,
+        1511,
+        491
+      ],
+      "dimensions": [
+        512,
+        512
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "themes": [
+        "dark",
+        "light",
+        "silver"
+      ],
+      "variant": "default",
+      "fallback": null,
+      "status": "reviewed",
+      "sha256": "bb1c9a90564eef3fd9fecd9b81ceb35990427eae4295308ad40d90cdb94b4514",
+      "bytes": 238326,
+      "portrait": {
+        "dimensions": [
+          369,
+          484
+        ],
+        "sha256": "89f3279ed984733a8304efd1c17ce85b86649bd7928a6b242d0dd970b4dad8b1",
+        "bytes": 233241
+      }
+    },
+    {
+      "id": "collection.card.005",
+      "version": 1,
+      "source": "08-collectible-cards.png",
+      "box": [
+        19,
+        509,
+        400,
+        997
+      ],
+      "dimensions": [
+        512,
+        512
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "themes": [
+        "dark",
+        "light",
+        "silver"
+      ],
+      "variant": "default",
+      "fallback": null,
+      "status": "reviewed",
+      "sha256": "03b2a55506c24ce5a9b4161b35133de927273c70413a7bf600b815d7001479a8",
+      "bytes": 262415,
+      "portrait": {
+        "dimensions": [
+          381,
+          488
+        ],
+        "sha256": "c2c651393274d11a1bf53ce922ff6754098dd873475093f9f78563b96b02c83b",
+        "bytes": 260183
+      }
+    },
+    {
+      "id": "collection.card.006",
+      "version": 1,
+      "source": "08-collectible-cards.png",
+      "box": [
+        397,
+        512,
+        770,
+        996
+      ],
+      "dimensions": [
+        512,
+        512
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "themes": [
+        "dark",
+        "light",
+        "silver"
+      ],
+      "variant": "default",
+      "fallback": null,
+      "status": "reviewed",
+      "sha256": "304ffbd11c1320392388c7ff8c466bfde00c4f9bcdfed60d62862debb0d21c59",
+      "bytes": 235633,
+      "portrait": {
+        "dimensions": [
+          373,
+          484
+        ],
+        "sha256": "18342c72a8b5e86a249b55912f4092e4364c8b4115e405b40cd0eef18bb5bd24",
+        "bytes": 230463
+      }
+    },
+    {
+      "id": "collection.card.007",
+      "version": 1,
+      "source": "08-collectible-cards.png",
+      "box": [
+        765,
+        512,
+        1140,
+        997
+      ],
+      "dimensions": [
+        512,
+        512
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "themes": [
+        "dark",
+        "light",
+        "silver"
+      ],
+      "variant": "default",
+      "fallback": null,
+      "status": "reviewed",
+      "sha256": "10858979ae141c050ef9ad6c058e769c85f899817c0481b0a4964126f9fada06",
+      "bytes": 240315,
+      "portrait": {
+        "dimensions": [
+          375,
+          485
+        ],
+        "sha256": "acb28f87b60708bdaf1162c23ba5d158a976b9829ee0c39375976cc3444b1140",
+        "bytes": 234826
+      }
+    },
+    {
+      "id": "collection.card.008",
+      "version": 1,
+      "source": "08-collectible-cards.png",
+      "box": [
+        1134,
+        501,
+        1514,
+        997
+      ],
+      "dimensions": [
+        512,
+        512
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "themes": [
+        "dark",
+        "light",
+        "silver"
+      ],
+      "variant": "default",
+      "fallback": null,
+      "status": "reviewed",
+      "sha256": "1d399ca2e100b352dba69a4013cf1253a7993496f2af8262f91d4a0d43ec4327",
+      "bytes": 271897,
+      "portrait": {
+        "dimensions": [
+          380,
+          496
+        ],
+        "sha256": "2d89a70ea97718faf726d4710b2fdc7c2c74880bee9533b606f7c435e8ab73ad",
+        "bytes": 275788
+      }
+    }
+  ]
+}

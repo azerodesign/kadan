@@ -40,6 +40,12 @@ def find(text, tap=False, scroll=False, exact=False):
         try:
             shell("uiautomator", "dump", "/sdcard/kadan-ci.xml")
             tree = ET.fromstring(adb("exec-out", "cat", "/sdcard/kadan-ci.xml"))
+            if any("Pixel Launcher isn" in n.get("text", "") for n in tree.iter("node")):
+                button=next((n for n in tree.iter("node") if n.get("text")=="Wait"),None)
+                if button is not None:
+                    shell("input","tap",*map(str,bounds(button)))
+                    time.sleep(2)
+                    continue
             for node in tree.iter("node"):
                 if any(
                     (text == node.get(attr, "")) if exact else (text in node.get(attr, ""))
@@ -63,6 +69,12 @@ def maybe_find(text, tap=False, exact=False, timeout=8):
         try:
             shell("uiautomator", "dump", "/sdcard/kadan-ci.xml")
             tree = ET.fromstring(adb("exec-out", "cat", "/sdcard/kadan-ci.xml"))
+            if any("Pixel Launcher isn" in n.get("text", "") for n in tree.iter("node")):
+                button=next((n for n in tree.iter("node") if n.get("text")=="Wait"),None)
+                if button is not None:
+                    shell("input","tap",*map(str,bounds(button)))
+                    time.sleep(2)
+                    continue
             for node in tree.iter("node"):
                 if any(
                     (text == node.get(attr, "")) if exact else (text in node.get(attr, ""))
@@ -178,11 +190,11 @@ def main(baseline, candidate):
     shell("wm", "density", "360")
     adb("install", str(baseline))
     baseline_version = re.search(r"\bversionCode=(\d+)", shell("dumpsys", "package", PACKAGE))
-    assert baseline_version and baseline_version[1] in ("63", "64", "68", "69", "70", "71", "72", "79", "80", "81", "82", "83", "84", "87", "88")
+    assert baseline_version and baseline_version[1] in ("63", "64", "68", "69", "70", "71", "72", "79", "80", "81", "82", "83", "84", "87", "88", "89")
     launch()
-    if baseline_version[1] in ("83", "84", "87", "88"):
+    if baseline_version[1] in ("83", "84", "87", "88", "89"):
         find("Lewati", tap=True)
-        if baseline_version[1] in ("84", "87", "88"):
+        if baseline_version[1] in ("84", "87", "88", "89"):
             find("1 / 2", exact=True)
             find("Lewati", tap=True, exact=True)
             find("Belum ada tugas", exact=True)
@@ -207,7 +219,7 @@ def main(baseline, candidate):
         folder = Path(directory)
         fixture = copy_database(folder / "before")
         seed(fixture)
-        if baseline_version[1] in ("83", "84", "87", "88"):
+        if baseline_version[1] in ("83", "84", "87", "88", "89"):
             with closing(sqlite3.connect(fixture)) as db, db:
                 db.execute("UPDATE notes SET attachments='fixture.png:half' WHERE title='Ember fixture note'")
             image = f"{DATA}/files/knote_images/fixture.png"
@@ -218,8 +230,8 @@ def main(baseline, candidate):
         adb("push", str(fixture), "/data/local/tmp/kadan-ember-fixture.db")
         db = f"{DATA}/databases/kadan.db"
         shell(f"cat /data/local/tmp/kadan-ember-fixture.db > {db} && rm -f {db}-wal {db}-shm")
-        if baseline_version[1] == "88":
-            benchmark(88)
+        if baseline_version[1] == "89":
+            benchmark(89)
         adb("install", "-r", str(candidate))
         # Candidate versionCode is whatever CI built; read it from the
         # APK so the snapshot pipeline never has to edit this script.
@@ -233,13 +245,13 @@ def main(baseline, candidate):
         launch()
         time.sleep(8)
         shell("am", "force-stop", PACKAGE)
-        if baseline_version[1] == "88":
+        if baseline_version[1] == "89":
             benchmark(expected_code)
         if had_preference:
             assert original_pref == adb("exec-out", "cat", preference)
         else:
             assert shell(f"if test -f {preference}; then echo yes; fi") != "yes"
-        if baseline_version[1] in ("83", "84", "87", "88"):
+        if baseline_version[1] in ("83", "84", "87", "88", "89"):
             assert shell("sha256sum", image) == digest
         after = snapshot(copy_database(folder / "after"))
         # v3.2.2: Room 7 -> 8 menambah notes.attachments default ''.
@@ -263,7 +275,7 @@ def main(baseline, candidate):
         maybe_find("Mulai pakai Kadan", tap=True, timeout=5)
     def guide(name):
         find("Lewati", exact=True)
-        if baseline_version[1] in ("83", "84", "87", "88"):
+        if baseline_version[1] in ("83", "84", "87", "88", "89"):
             screenshot("guide-" + name)
             find("Lanjut", tap=True, exact=True)
             find("2 / 2", exact=True)
@@ -273,7 +285,7 @@ def main(baseline, candidate):
         else:
             find("Lewati", tap=True, exact=True)
         time.sleep(1)
-    if baseline_version[1] in ("84", "87", "88"):
+    if baseline_version[1] in ("84", "87", "88", "89"):
         assert tutorial_before == shell("cat", f"{DATA}/shared_prefs/kadan_tutorials.xml")
         assert not maybe_find("Lewati", exact=True, timeout=4)
     else:
@@ -301,14 +313,14 @@ def main(baseline, candidate):
     swipe_left(); guide("tasks"); find("Daftar tugas", exact=True); screenshot("swipe-tasks")
     swipe_left(); guide("calendar"); find("Tugas terjadwal", exact=True); screenshot("swipe-calendar")
     swipe_left(); guide("knote"); find("Harian hari ini"); screenshot("swipe-knote")
-    if baseline_version[1] in ("81", "82", "83", "84", "87", "88"):
+    if baseline_version[1] in ("81", "82", "83", "84", "87", "88", "89"):
         shell("settings", "put", "secure", "show_ime_with_hard_keyboard", "1")
         find("Ember fixture note", tap=True, scroll=True)
         find("Mode Tulis", tap=True)
         find("Tebal", exact=True)
         time.sleep(2)
         guide("editor")
-        if baseline_version[1] in ("83", "84", "87", "88"):
+        if baseline_version[1] in ("83", "84", "87", "88", "89"):
             # The attachment step scrolls the horizontal toolbar to the image action.
             find("Gambar", exact=True)
             tree = ET.fromstring(adb("exec-out", "cat", "/sdcard/kadan-ci.xml"))
@@ -376,7 +388,7 @@ def main(baseline, candidate):
     if missing:
         screenshot("missing-demo")
         raise AssertionError(f"Missing demo headings: {sorted(missing)}")
-    if baseline_version[1] in ("83", "84", "87", "88"):
+    if baseline_version[1] in ("83", "84", "87", "88", "89"):
         if maybe_find("Lewati", timeout=3):
             guide("widget")
         states = shell("cat", f"{DATA}/shared_prefs/kadan_tutorials.xml")
@@ -397,7 +409,7 @@ def main(baseline, candidate):
     find("Snapshot", exact=True, scroll=True)
     find("Periksa update di latar belakang", exact=True, scroll=True)
     screenshot("updates-dark")
-    if baseline_version[1] == "88":
+    if baseline_version[1] == "89":
         shell("am", "force-stop", PACKAGE)
         shell("appops", "set", PACKAGE, "SYSTEM_ALERT_WINDOW", "allow")
         shell("settings", "put", "global", "animator_duration_scale", "1")
@@ -424,6 +436,12 @@ def main(baseline, candidate):
             raise AssertionError("Missing demo overlay frame")
         x, y, right, bottom = pill()
         screenshot("island-closed")
+        def usage():
+            pid=shell("pidof", "-s", PACKAGE)
+            fields=shell("cat",f"/proc/{pid}/stat").rsplit(")",1)[1].split()
+            return [time.monotonic(), int(fields[11])+int(fields[12])]
+        ticks=int(shell("getconf CLK_TCK 2>/dev/null || echo 100"))
+        begin=usage()
         shell("dumpsys", "gfxinfo", PACKAGE, "reset")
         shell("input", "tap", str((x+right)//2), str((y+bottom)//2))
         expanded = pill()
@@ -431,6 +449,11 @@ def main(baseline, candidate):
         assert expanded[3] > bottom, (expanded, bottom)
         shell("input", "tap", str((x+right)//2), str((y+bottom)//2))
         assert pill()[3] == bottom
+        end=usage()
+        info=shell("dumpsys","meminfo",PACKAGE)
+        (REPORT / "island-usage.json").write_text(json.dumps(dict(
+            processCorePercent=100*(end[1]-begin[1])/ticks/(end[0]-begin[0]),
+            seconds=end[0]-begin[0],pssKiB=int(re.search(r"TOTAL PSS:\s*(\d+)",info)[1]))))
         (REPORT / "island-frames.txt").write_text(shell("dumpsys", "gfxinfo", PACKAGE, "framestats"))
     (REPORT / "result.json").write_text(json.dumps({
         "baselineVersionCode": int(baseline_version[1]),
