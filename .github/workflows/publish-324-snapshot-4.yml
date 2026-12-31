@@ -1,0 +1,88 @@
+name: Publish verified 3.2.4 Snapshot 4
+on:
+  workflow_dispatch:
+    inputs:
+      verified_production:
+        description: Both reader paths, owner permissions, image upload, expiry and revoke verified in production
+        type: boolean
+        required: true
+        default: false
+permissions:
+  contents: read
+  actions: read
+concurrency: publish-324-snapshot-4
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main' && inputs.verified_production
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_REPO: azerodesign/kadan
+      SOURCE: d201c72bf0cac0091cb83805ece8ead04dcf36b7
+      TAG: v3.2.4-snapshot.4
+      APK: Kadan-v3.2.4-snapshot.4.apk
+      SHA: fe63fc424a5b3c3f558558162946d2e85ae25ad9e49ec4658813bde8c7aaa481
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: kadan-signed-apk
+          run-id: 52904643828
+          github-token: ${{ github.token }}
+          path: candidate
+      - name: Require production service, successful tests and official signing
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for run in 52904643828 52904641870 52904641835; do
+            gh api "repos/$GH_REPO/actions/runs/$run" | jq -e --arg sha "$SOURCE" '.head_sha==$sha and .conclusion=="success"'
+          done
+          gh api "repos/$GH_REPO/actions/runs/52904643828/jobs" | jq -e '[.jobs[]|select(.conclusion=="success")|.name] | (map(select(startswith("upgrade (")))|length)==15 and (map(select(startswith("welcome (")))|length)==2'
+          token=$(openssl rand -hex 16)
+          for route in s note api/share; do
+            status=$(curl -sS --max-time 12 -D headers -o reply -w '%{http_code}' "https://kadan.my.id/$route/$token")
+            test "$status" = 404
+            grep -iq '^cache-control:.*no-store' headers
+            grep -iq '^x-robots-tag:.*noindex' headers
+            if [ "$route" = api/share ]; then jq -e '.error=="tidak ditemukan"' reply; else grep -q 'Link ini sudah tidak aktif' reply; fi
+          done
+          test -s docs/snapshot-324-4/visual-note.png
+          python tools/experience/verify.py --apk "candidate/$APK"
+          echo "$SHA  candidate/$APK" | sha256sum -c -
+          tools=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
+          "$tools" verify --print-certs "candidate/$APK" | grep -F 'certificate SHA-256 digest: 13c191350bfaa8f3dda238a327952a2552ceeca2c175374a323218bee6184c20'
+          metadata="$("$(dirname "$tools")/aapt" dump badging "candidate/$APK")"
+          grep -F "package: name='com.azerostudio.kadan' versionCode='90' versionName='3.2.4-snapshot.4'" <<< "$metadata"
+      - name: Publish prerelease without changing Latest
+        env:
+          GH_TOKEN: ${{ secrets.KADAN_RELEASE_TOKEN }}
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GH_REPO/releases/latest" --jq .tag_name)" = v3.2.3
+          gh api "repos/$GH_REPO/git/matching-refs/tags/$TAG" | jq -e --arg ref "refs/tags/$TAG" --arg sha "$SOURCE" 'all(.[]; .ref != $ref or .object.sha==$sha)'
+          cat > notes.md <<NOTES
+          **Visual Refinement & Asset Integration** · Pratinjau eksperimental untuk channel Snapshot
+
+          - Monochrome Silver memakai permukaan grafit dan aksen status. Navigasi mengambang kini lebih ringkas.
+          - Knote mendukung pengetikan visual dengan format aktif, daftar berlanjut, tabel serta mode Markdown. Simpan cadangan sebelum menguji.
+          - Ketuk lampiran untuk mengatur lebar, perataan dan keterangan, mengganti gambar atau membuka layar penuh. Pengaturan tampilan foto bersifat lokal. Web Reader dapat menampilkan format kompleks secara berbeda.
+          - Dynamic Island memiliki transisi baru dan beberapa simulasi di Pusat Uji Fitur. Uji respons sentuhan dan posisi dekat kamera di perangkat nyata.
+          - Dalam uji emulator dengan rendering perangkat lunak, 15 dari 16 frame terlambat. Performa pada perangkat fisik belum diuji.
+          - Ekspresi dan pose Ember tersedia offline. Coba aksesori pada ekspresi yang didukung. Fitur akun, sinkronisasi dan League tetap nonaktif.
+          - [Catatan dan bukti pengujian](https://github.com/azerodesign/kadan/tree/main/docs/snapshot-324-4)
+          - [Hasil pengujian upgrade](https://github.com/azerodesign/kadan/actions/runs/52904643828). Pengujian perangkat fisik masih menunggu owner.
+
+          - code=90
+          - versionName=3.2.4-snapshot.4
+          - size=3958576
+          - sha256=$SHA
+          NOTES
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" "candidate/$APK" docs/snapshot-324-4/visual-note.png --target "$SOURCE" --prerelease --latest=false --title 'Kadan v3.2.4 Snapshot 4 — Visual Refinement & Asset Integration' --notes-file notes.md
+          fi
+          gh api "repos/$GH_REPO/releases/tags/$TAG" | jq -e --arg name "$APK" --arg hash "sha256:$SHA" '.prerelease and (.draft|not) and any(.assets[]; .name==$name and .digest==$hash and .size==3958576)'
+          test "$(gh api "repos/$GH_REPO/git/ref/tags/$TAG" --jq .object.sha)" = "$SOURCE"
+          test "$(gh api "repos/$GH_REPO/releases/latest" --jq .tag_name)" = v3.2.3
