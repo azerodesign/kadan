@@ -59,3 +59,13 @@ Di satu emulator API 34 dengan data pengujian sama sebelum dan sesudah instalasi
 Pengujian overlay mengukur perubahan tinggi jendela ketika membuka dan menutup pill. [gfxinfo](island-measurement.txt) mencatat 10 dari 11 frame terlambat selama interaksi, median 150 ms pada emulator dengan GPU perangkat lunak lavapipe. Angka mencakup proses aplikasi, sehingga tidak mengisolasi animasi saja. Ini risiko performa yang perlu diperiksa pada perangkat fisik. Kelancaran animasi belum terbukti.
 
 [Dynamic Island ringkas](island-closed.png) · [Diperluas](island-open.png) · [Editor dengan keyboard](knote-editor-ime.png) · [Tanpa keyboard](knote-editor-no-ime.png) · [Suara dan notifikasi](sounds.png)
+
+## Hasil akhir publikasi
+
+[Pre-release](https://github.com/azerodesign/kadan/releases/tag/v3.2.4-snapshot.3) · [APK](https://github.com/azerodesign/kadan/releases/download/v3.2.4-snapshot.3/Kadan-v3.2.4-snapshot.3.apk) · [Publikasi](https://github.com/azerodesign/kadan/actions/runs/52886266056) · [109 tes dan emulator](https://github.com/azerodesign/kadan/actions/runs/52885684179)
+
+Seluruh 14 upgrade bertanda tangan dan kedua jalur instalasi baru lulus. Jalur 3.2.1 diulang karena Pixel Launcher emulator berhenti merespons sebelum instalasi kandidat. Berkas publik identik byte demi byte dengan artefak signing. Tag mengarah ke 2584b33. Latest Stable tetap v3.2.3.
+
+[Uji updater API 34](https://github.com/azerodesign/kadan/actions/runs/52887942969) lulus setelah gangguan resolusi alamat GitHub, dialog launcher dan batas waktu scroll pada percobaan sebelumnya. Uji akhir memakai APK publik build 88 dan metadata GitHub sesungguhnya. Updater mendeteksi dan mengunduh build 89. Setelah konfirmasi installer Android, package manager melaporkan versionCode 89. Pada build 88, pemilih versi hanya menawarkan pembaruan ini ke channel Snapshot.
+
+[Deteksi](updater/snapshot-2-detected-3.png) · [Konfirmasi](updater/android-confirmation.png) · [Proses instalasi](updater/snapshot-2-installed-3.png)
