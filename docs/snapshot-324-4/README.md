@@ -26,3 +26,9 @@ Both fresh installation paths and all 15 signed upgrades passed. Snapshot 2 need
 Paired force-stop launches on one emulator after one discarded warmup per version, three samples each. Median Android TotalTime was 1,375 ms on [89](benchmark-89.json) and 1,108 ms on [90](benchmark-90.json). Median PSS was 35,415 and 35,359 KiB respectively. The sample is small and variable.
 
 [Dynamic Island](island-open.png) on software rendering still showed [15/16 janky frames](island-measurement.txt) at p50 129 ms vs 10/11 at 150 ms in the previous run. [Process CPU](island-usage.json) averaged 15.28% of one core over 3.08 seconds and post-interaction PSS was 52,259 KiB. Different runner conditions and few frames limit comparisons. This is an open performance issue.
+
+## Public verification
+
+[Publication](https://github.com/azerodesign/kadan/actions/runs/52978559378) reused the signed candidate. The [public pre-release](https://github.com/azerodesign/kadan/releases/tag/v3.2.4-snapshot.4) points to d201c72. A fresh public download matched the signed artifact byte for byte. Latest remained v3.2.3. The Snapshot 3 selector offered 90 only to Snapshot users.
+
+[Updater acceptance](https://github.com/azerodesign/kadan/actions/runs/52978658396) passed from signed code 89 through [detection](snapshot-3-detected-4.png), download and [Android confirmation](android-confirmation.png). The assertion checked installed package code 90 via dumpsys. The [last screenshot](snapshot-3-installed-4.png) still shows the installer during its transition.
