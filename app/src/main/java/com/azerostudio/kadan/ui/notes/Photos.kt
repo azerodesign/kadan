@@ -13,7 +13,7 @@ import androidx.compose.ui.unit.dp
 import com.azerostudio.kadan.data.*
 
 @Composable
-internal fun NotePhoto(photo:NoteAttachment, onSelect:()->Unit) {
+internal fun NotePhoto(photo:NoteAttachment, compact:Boolean=false, onSelect:()->Unit) {
     val image=rememberNoteBitmap(photo.fileName,1024)
     Column(Modifier.fillMaxWidth(),horizontalAlignment=when(photo.align) {
         PhotoAlign.START -> Alignment.Start
@@ -21,7 +21,7 @@ internal fun NotePhoto(photo:NoteAttachment, onSelect:()->Unit) {
         PhotoAlign.END -> Alignment.End
     }) {
         if(image!=null) Image(image,photo.caption.ifBlank{"Gambar lampiran knote"},
-            Modifier.fillMaxWidth(photo.width.fraction).aspectRatio(image.width.toFloat()/image.height)
+            Modifier.fillMaxWidth(photo.width.fraction).then(if(compact) Modifier.height(120.dp) else Modifier.aspectRatio(image.width.toFloat()/image.height))
                 .clip(RoundedCornerShape(12.dp)).clickable(onClick=onSelect),contentScale=ContentScale.Fit)
         else TextButton(onSelect) { Text("Buka lampiran") }
         if(photo.caption.isNotEmpty()) Text(photo.caption,style=MaterialTheme.typography.bodySmall,
@@ -35,10 +35,17 @@ internal fun PhotoControls(original:NoteAttachment,dismiss:()->Unit,zoom:()->Uni
     save:(NoteAttachment?)->Unit) {
     var photo by remember(original){mutableStateOf(original)}
     var remove by remember{mutableStateOf(false)}
-    AlertDialog(onDismissRequest=dismiss,title={Text(if(remove)"Lepas gambar?" else "Gambar")},text={
+    androidx.compose.ui.window.Dialog(onDismissRequest=dismiss,
+        properties=androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth=false)) {
+     Box(Modifier.fillMaxSize().imePadding().padding(16.dp),contentAlignment=Alignment.Center) {
+      Surface(Modifier.widthIn(max=420.dp).fillMaxWidth(),shape=MaterialTheme.shapes.extraLarge,
+          color=MaterialTheme.colorScheme.surfaceContainerHigh) {
+       Column(Modifier.padding(16.dp)) {
+        Text(if(remove)"Lepas gambar?" else "Gambar",style=MaterialTheme.typography.titleLarge)
+        Spacer(Modifier.height(8.dp))
         if(remove) Text("Gambar dilepas dari catatan ini. Berkas asli tetap tersimpan.")
-        else Column(Modifier.verticalScroll(rememberScrollState())) {
-            Box(Modifier.heightIn(max=120.dp)) { NotePhoto(photo,zoom) }
+        else Column(Modifier.weight(1f,fill=false).fillMaxWidth().verticalScroll(rememberScrollState())) {
+            Box(Modifier.fillMaxWidth().height(120.dp)) { NotePhoto(photo.copy(caption=""),compact=true,onSelect=zoom) }
             FlowRow(horizontalArrangement=Arrangement.spacedBy(6.dp)) {
                 PhotoWidth.entries.forEach { size ->
                     FilterChip(photo.width==size,{photo=photo.copy(width=size,half=size==PhotoWidth.MEDIUM)},{Text(size.label)})
@@ -56,6 +63,12 @@ internal fun PhotoControls(original:NoteAttachment,dismiss:()->Unit,zoom:()->Uni
                 TextButton({remove=true}){Text("Lepas",color=MaterialTheme.colorScheme.error)}
             }
         }
-    }, confirmButton={TextButton({save(if(remove)null else photo)}){Text(if(remove)"Lepas" else "Simpan")}},
-       dismissButton={TextButton({if(remove)remove=false else dismiss()}){Text("Batal")}})
+        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.End) {
+            TextButton({if(remove)remove=false else dismiss()}){Text("Batal")}
+            TextButton({save(if(remove)null else photo)}){Text(if(remove)"Lepas" else "Simpan")}
+        }
+       }
+      }
+     }
+    }
 }

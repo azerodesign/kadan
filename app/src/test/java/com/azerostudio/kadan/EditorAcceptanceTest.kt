@@ -119,12 +119,19 @@ class EditorAcceptanceTest {
         val dest=File(context.filesDir,"knote_images/pose.webp")
         dest.parentFile!!.mkdirs()
         context.resources.openRawResource(R.drawable.kit_mascot_pose_working).use { dest.writeBytes(it.readBytes()) }
-        compose.mainClock.autoAdvance=false
+        compose.mainClock.autoAdvance=true
+        val opened=androidx.compose.runtime.mutableStateOf(false)
         compose.setContent { KadanTheme(darkTheme=true) {
-            com.azerostudio.kadan.ui.notes.PhotoControls(
+            androidx.compose.material3.Button({opened.value=true}) { androidx.compose.material3.Text("Lampiran") }
+            if(opened.value) com.azerostudio.kadan.ui.notes.PhotoControls(
                 com.azerostudio.kadan.data.NoteAttachment("pose.webp",caption="Ruang kerja"),{},{},{},{})
         } }
+        compose.onNodeWithText("Lampiran").performClick()
+        compose.waitUntil(5000) { compose.onAllNodesWithContentDescription("Gambar lampiran knote").fetchSemanticsNodes().isNotEmpty() }
         screen("photo-controls")
-        compose.onNodeWithText("Ruang kerja").assertExists()
+        compose.onNodeWithText("Keterangan").assertExists()
+        val image=compose.onNodeWithContentDescription("Gambar lampiran knote").fetchSemanticsNode().boundsInRoot
+        val options=compose.onNodeWithText("Kecil").fetchSemanticsNode().boundsInRoot
+        check(image.height>0 && image.bottom<=options.top)
     }
 }
