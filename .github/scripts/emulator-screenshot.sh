@@ -68,6 +68,24 @@ close_tour() {
 close_tour
 adb exec-out screencap -p > emulator-screenshots/02-home.png
 
+# Only the opt-in source harness exposes the unfinished account flow.
+if [ "${VERIFY_IDENTITY_ENTRY:-}" = true ]; then
+  tap_text "Pengaturan" || exit 1
+  sleep 2
+  tap_text "Akun" || exit 1
+  sleep 2
+  adb exec-out screencap -p > emulator-screenshots/identity-login.png
+  tap_text "Buat akun" || exit 1
+  sleep 1
+  adb shell uiautomator dump /sdcard/identity.xml >/dev/null || exit 1
+  adb exec-out cat /sdcard/identity.xml | grep -q 'Buat akun · Kirim kode' || exit 1
+  adb exec-out screencap -p > emulator-screenshots/identity-register.png
+  tap_text "Kembali" || exit 1
+  sleep 2
+  adb shell input keyevent 4
+  sleep 2
+fi
+
 # Open before the pager tour while Home is still the active page.
 if tap_text " 0 hari ›" "0 hari ›" "🔥 0 hari ›" "0 hari"; then
   sleep 3

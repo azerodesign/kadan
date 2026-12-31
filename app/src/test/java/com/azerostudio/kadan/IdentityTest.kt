@@ -6,6 +6,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
 import com.azerostudio.kadan.ecosystem.applyCookies
+import com.azerostudio.kadan.ecosystem.expireCookies
 import com.azerostudio.kadan.ui.IdentityPanel
 import com.azerostudio.kadan.ui.theme.KadanTheme
 import com.github.takahirom.roborazzi.captureRoboImage
@@ -24,9 +25,14 @@ class IdentityTest {
     @Test fun cookiesAreScopedAndRemoved() {
         val jar=JSONObject()
         applyCookies(jar,listOf("other=sample","__Host-kadan-pending=a%40example.test; Secure; HttpOnly","__Host-kadan-access=x\ry"))
-        check(jar.length()==1 && jar.has("__Host-kadan-pending"))
+        check(jar.length()==2 && jar.has("__Host-kadan-pending"))
         applyCookies(jar,listOf("__Host-kadan-pending=; Max-Age=0"))
         check(jar.length()==0)
+        applyCookies(jar,listOf("__Host-kadan-pending=a%40example.test; Max-Age=600","__Host-kadan-refresh=stored; Max-Age=5000000"),0)
+        check(!expireCookies(jar,599999))
+        check(expireCookies(jar,600000) && !jar.has("__Host-kadan-pending"))
+        check(jar.has("__Host-kadan-refresh"))
+        check(expireCookies(jar,2592000000L) && jar.length()==0)
     }
     private fun screen(name:String){
         val out=File(System.getProperty("kadan.screenshots.dir")?:"build/screenshots")

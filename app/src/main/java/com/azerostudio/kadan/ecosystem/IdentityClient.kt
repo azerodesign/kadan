@@ -13,6 +13,7 @@ import java.io.File
 import java.net.URL
 import java.security.KeyStore
 import javax.crypto.Cipher
+import android.security.keystore.KeyPermanentlyInvalidatedException
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
@@ -36,10 +37,15 @@ private class IdentityVault(context:Context) {
         if(!file.baseFile.exists()) return JSONObject()
         return try {
             val data=file.readFully()
+            if (data.size < 28) { file.delete(); return JSONObject() }
             val cipher=Cipher.getInstance("AES/GCM/NoPadding")
             cipher.init(Cipher.DECRYPT_MODE,key(),GCMParameterSpec(128,data,0,12))
             JSONObject(String(cipher.doFinal(data,12,data.size-12),Charsets.UTF_8))
-        } catch(e:java.security.GeneralSecurityException) { file.delete(); JSONObject() }
+        } catch (_:KeyPermanentlyInvalidatedException) {
+            file.delete()
+            KeyStore.getInstance("AndroidKeyStore").apply { load(null); deleteEntry(alias) }
+            JSONObject()
+        } catch (_:javax.crypto.AEADBadTagException) { file.delete(); JSONObject() }
     }
     fun write(jar:JSONObject) {
         if(jar.length()==0){ file.delete();return }
@@ -52,13 +58,28 @@ private class IdentityVault(context:Context) {
     }
 }
 
-internal fun applyCookies(jar:JSONObject,headers:List<String>) {
+internal fun expireCookies(jar:JSONObject, now:Long):Boolean {
+    var changed=false
+    for(name in allowed) if(jar.has(name) && now >= jar.optLong(name+".until",0)) {
+        jar.remove(name);jar.remove(name+".until")
+        changed=true
+    }
+    return changed
+}
+
+internal fun applyCookies(jar:JSONObject,headers:List<String>,now:Long=System.currentTimeMillis()) {
     for(line in headers) {
         val name=line.substringBefore('=')
         if(name !in allowed) continue
         val value=line.substringAfter('=').substringBefore(';')
-        if(value.isEmpty()) jar.remove(name)
-        else if(value.length<=8192 && value.all { it.code in 33..126 })jar.put(name,value)
+        val limit=if(name.endsWith("-pending"))600L else 2592000L
+        val age=line.split(';').map{it.trim()}.firstOrNull{it.startsWith("Max-Age=",true)}
+            ?.substringAfter('=')?.toLongOrNull()?.coerceIn(0,limit)?:limit
+        if(value.isEmpty()||age==0L) {
+            jar.remove(name); jar.remove(name+".until")
+        } else if(value.length<=8192 && value.all { it.code in 33..126 }) {
+            jar.put(name,value).put(name+".until",now+age*1000L)
+        }
     }
 }
 
@@ -68,6 +89,7 @@ internal class IdentityClient(context:Context) {
         serial.withLock {
             try {
                 val jar=vault.read()
+                if(expireCookies(jar,System.currentTimeMillis()))vault.write(jar)
                 if(op=="read"&&jar.length()==0) return@withLock JSONObject()
                 val connection=URL("https://kadan.my.id/api/identity").openConnection() as HttpsURLConnection
                 try {

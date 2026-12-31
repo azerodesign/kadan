@@ -145,6 +145,8 @@ jobs:
           sudo udevadm trigger --name-match=kvm
 
       - name: Install + launch + screenshot on emulator
+        env:
+          VERIFY_IDENTITY_ENTRY: ${{ github.event_name != 'release' && inputs.apk_source != 'release-latest' }}
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
