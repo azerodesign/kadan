@@ -1,0 +1,93 @@
+package com.azerostudio.kadan.ecosystem
+
+import android.content.Context
+import android.security.keystore.KeyGenParameterSpec
+import android.security.keystore.KeyProperties
+import android.util.AtomicFile
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import org.json.JSONObject
+import java.io.File
+import java.net.URL
+import java.security.KeyStore
+import javax.crypto.Cipher
+import javax.crypto.KeyGenerator
+import javax.crypto.SecretKey
+import javax.crypto.spec.GCMParameterSpec
+import javax.net.ssl.HttpsURLConnection
+
+private const val alias="kadan.identity.v1"
+private val serial=Mutex()
+private val allowed=setOf("__Host-kadan-access","__Host-kadan-refresh","__Host-kadan-pending")
+
+/** Store only host-scoped cookie values. The AndroidKeyStore key never leaves the device. */
+private class IdentityVault(context:Context) {
+    private val file=AtomicFile(File(context.noBackupFilesDir,alias))
+    private fun key():SecretKey {
+        val keys=KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+        return keys.getKey(alias,null) as? SecretKey ?: KeyGenerator.getInstance("AES","AndroidKeyStore").apply {
+            init(KeyGenParameterSpec.Builder(alias,KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
+                .setKeySize(256).setBlockModes("GCM").setEncryptionPaddings("NoPadding").build())
+        }.generateKey()
+    }
+    fun read():JSONObject {
+        if(!file.baseFile.exists()) return JSONObject()
+        return try {
+            val data=file.readFully()
+            val cipher=Cipher.getInstance("AES/GCM/NoPadding")
+            cipher.init(Cipher.DECRYPT_MODE,key(),GCMParameterSpec(128,data,0,12))
+            JSONObject(String(cipher.doFinal(data,12,data.size-12),Charsets.UTF_8))
+        } catch(e:java.security.GeneralSecurityException) { file.delete(); JSONObject() }
+    }
+    fun write(jar:JSONObject) {
+        if(jar.length()==0){ file.delete();return }
+        val cipher=Cipher.getInstance("AES/GCM/NoPadding")
+        cipher.init(Cipher.ENCRYPT_MODE,key())
+        require(cipher.iv.size==12)
+        val bytes=cipher.iv+cipher.doFinal(jar.toString().toByteArray())
+        val out=file.startWrite()
+        try {out.write(bytes);file.finishWrite(out)}catch(e:Exception){file.failWrite(out);throw e}
+    }
+}
+
+internal fun applyCookies(jar:JSONObject,headers:List<String>) {
+    for(line in headers) {
+        val name=line.substringBefore('=')
+        if(name !in allowed) continue
+        val value=line.substringAfter('=').substringBefore(';')
+        if(value.isEmpty()) jar.remove(name)
+        else if(value.length<=8192 && value.all { it.code in 33..126 })jar.put(name,value)
+    }
+}
+
+internal class IdentityClient(context:Context) {
+    private val vault=IdentityVault(context.applicationContext)
+    suspend fun request(op:String,body:JSONObject=JSONObject()):JSONObject=withContext(Dispatchers.IO) {
+        serial.withLock {
+            try {
+                val jar=vault.read()
+                if(op=="read"&&jar.length()==0) return@withLock JSONObject()
+                val connection=URL("https://kadan.my.id/api/identity").openConnection() as HttpsURLConnection
+                try {
+                    connection.apply {
+                        instanceFollowRedirects=false
+                        connectTimeout=10000;readTimeout=30000;useCaches=false
+                        requestMethod="POST";doOutput=true
+                        setRequestProperty("Content-Type","application/json")
+                        setRequestProperty("X-Kadan-Client","android")
+                        if(jar.length()>0)setRequestProperty("Cookie",allowed.filter(jar::has).joinToString("; ") { it+"="+jar.getString(it) })
+                        outputStream.use{it.write(body.put("op",op).toString().toByteArray())}
+                    }
+                    val status=connection.responseCode
+                    val headers=connection.headerFields.entries.filter{it.key.equals("Set-Cookie",true)}.flatMap{it.value}
+                    if(headers.isNotEmpty()) {applyCookies(jar,headers);vault.write(jar)}
+                    val stream=if(status in 200..299)connection.inputStream else connection.errorStream
+                    JSONObject(requireNotNull(stream).bufferedReader().use{it.readText()})
+                } finally { connection.disconnect() }
+            } catch(e:kotlinx.coroutines.CancellationException){ throw e }
+            catch(_:Exception){JSONObject().put("error","offline")}
+        }
+    }
+}

@@ -69,7 +69,8 @@ class Snapshot3Test {
     @Test fun noRemoteFeaturesEvenWithConsent() {
         val id=UUID.randomUUID()
         assertFalse(maySync(Session.SignedIn(Identity(id,id),Instant.MAX),true,Instant.now()))
-        assertFalse(Features.accounts || Features.sync || Features.publicProfiles || Features.league || Features.rewards)
+        assertEquals(BuildConfig.IDENTITY_ENABLED, Features.accounts)
+        assertFalse(Features.sync || Features.publicProfiles || Features.league || Features.rewards)
     }
 
     @Test fun settlementBoundaries() {

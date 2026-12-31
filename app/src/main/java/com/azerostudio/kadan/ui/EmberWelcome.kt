@@ -47,6 +47,16 @@ internal fun EmberWelcome(
         step = to.coerceIn(welcomePages.indices)
         setup?.edit()?.putInt("welcome_step", step)?.apply()
     }
+    var account by remember { mutableStateOf("") }
+    if(account.isNotEmpty()){
+        BackHandler { account="" }
+        Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).safeDrawingPadding().verticalScroll(rememberScrollState())){
+            TextButton({account=""}) { Text("Kembali") }
+            IdentityPanel(initial=account)
+            Button({onFinish(goal)},Modifier.padding(16.dp).fillMaxWidth()){Text("Lanjut ke Kadan")}
+        }
+        return
+    }
     BackHandler(step > 0) { move(step - 1) }
     val compact = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp < 700
     val colors = MaterialTheme.colorScheme
@@ -101,6 +111,11 @@ internal fun EmberWelcome(
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Text("Kurangi animasi", Modifier.weight(1f), color = colors.onBackground)
                         Switch(reduceMotion, onMotion, Modifier.semantics { contentDescription = "Kurangi animasi" })
+                    }
+                    if(setup!=null && com.azerostudio.kadan.ecosystem.Features.accounts) {
+                        Text("Profil opsional untuk Android dan web. Tugas dan Knote tetap lokal.")
+                        Row { TextButton({account="signup"}){Text("Buat akun")};TextButton({account="signin"}){Text("Masuk")} }
+                        TextButton({onFinish(goal)}){Text("Lanjutkan tanpa akun")}
                     }
                 } else WelcomeScene(page, reduceMotion)
             }

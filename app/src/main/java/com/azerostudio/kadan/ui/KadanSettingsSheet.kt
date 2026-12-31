@@ -146,6 +146,8 @@ internal fun KadanSettingsSheet(
                 if (section.isEmpty()) {
                     SettingsIdentityHeader(onOpenAbout = { section = "Tentang Kadan" })
                     SettingsGroup {
+                        if (com.azerostudio.kadan.ecosystem.Features.accounts)
+                            SettingsNavRow(KadanIcons.User.solid,"Akun","Profil privat dan sesi") { section="Akun" }
                         SettingsNavRow(KadanIcons.Eye.solid, "Tampilan", themeLabel) { section = "Tampilan" }
                         SettingsNavRow(KadanIcons.Layers.solid, "Widget", if (widgetPixelStyle) "Ember Pixel" else "Ember Glow") { section = "Widget" }
                         SettingsNavRow(KadanIcons.Flame.solid, "Personalisasi", if (reduceMotion) "Gerakan dikurangi" else "Gerakan penuh") { section = "Personalisasi" }
@@ -165,6 +167,7 @@ internal fun KadanSettingsSheet(
                     Text(section, style = MaterialTheme.typography.headlineSmall)
                     SettingsGroup {
                         when(section) {
+                            "Akun" -> IdentityPanel()
                             "Tampilan" -> ThemePicker(themeMode, onThemeModeChange, reduceMotion)
                             "Widget" -> {
                                 WidgetThemePicker()
@@ -216,6 +219,7 @@ internal fun KadanSettingsSheet(
                             }
                             "Suara & Notifikasi" -> SoundSettings(tasks)
                             "Privasi & Keamanan" -> {
+                                Text("Akun opsional memakai email dan kode verifikasi. Supabase menyimpan profil privat, peran, lencana dan preferensi sampai akun dihapus. Sesi dilindungi Android Keystore. Menghapus akun tidak menghapus tugas, Knote, tautan berbagi atau statistik.", Modifier.padding(16.dp))
                                 Text("Statistik bersifat sukarela. Judul, isi catatan, dan tugas tidak dikirim. Siapa pun dengan tautan aktif dapat membaca Knote yang dibagikan.", Modifier.padding(16.dp))
                                 SettingsNavRow(KadanIcons.Chart.solid, "Statistik komunitas", "Atur persetujuan atau hapus riwayat", onClick = onOpenCommunity)
                             }

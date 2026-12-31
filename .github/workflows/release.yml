@@ -12,7 +12,7 @@ name: Kadan signed release
 
 on:
   push:
-    tags: ['v*', '!v3.3.4', '!v3.2.4-snapshot.1', '!v3.2.4-snapshot.2', '!v3.2.4-snapshot.3', '!v3.2.4-snapshot.4', '!v3.2.3-snapshot.8', '!v3.2.3-snapshot.9', '!v3.2.3-snapshot.10']
+    tags: ['v*', '!v3.3.4', '!v3.2.4-snapshot.1', '!v3.2.4-snapshot.2', '!v3.2.4-snapshot.3', '!v3.2.4-snapshot.4', '!v3.2.4-snapshot.5', '!v3.2.3-snapshot.8', '!v3.2.3-snapshot.9', '!v3.2.3-snapshot.10']
   workflow_dispatch:
     inputs:
       version_name:
@@ -39,6 +39,10 @@ on:
         description: 'Pre-release title suffix'
         required: false
         default: 'Ember Polish'
+      identity_verified:
+        description: 'Snapshot 5 only. Live OTP delivery, authorization and Android/Web tests passed for this revision'
+        type: boolean
+        default: false
       reuse_run_id:
         description: 'Optional signed APK artifact run ID to reuse after test-only fixes'
         required: false
@@ -110,6 +114,14 @@ jobs:
           echo "name=$name" >> "$GITHUB_OUTPUT"
           echo "code=$code" >> "$GITHUB_OUTPUT"
           echo "Building $name (versionCode $code)"
+      - name: Require live Identity acceptance before signing Snapshot 5
+        if: steps.meta.outputs.name == '3.2.4-snapshot.5'
+        env:
+          VERIFIED: ${{ inputs.identity_verified }}
+        run: |
+          test "$VERIFIED" = true
+          test "${{ steps.meta.outputs.code }}" = 91
+          echo "ORG_GRADLE_PROJECT_identityEnabled=true" >> "$GITHUB_ENV"
       - name: Apply version to build config
         run: |
           python3 - "${{ steps.meta.outputs.name }}" "${{ steps.meta.outputs.code }}" <<'EOF'
@@ -284,6 +296,8 @@ jobs:
             asset: Kadan-v3.2.1.apk
           - baseline: v3.2.2
             asset: Kadan-v3.2.2.apk
+          - baseline: v3.2.4-snapshot.4
+            asset: Kadan-v3.2.4-snapshot.4.apk
           - baseline: v3.2.4-snapshot.3
             asset: Kadan-v3.2.4-snapshot.3.apk
           - baseline: v3.2.4-snapshot.2
@@ -381,7 +395,7 @@ jobs:
   publish:
     # Publish only after the signed candidate and every upgrade baseline pass.
     needs: [candidate, upgrade, welcome]
-    if: ${{ github.event_name == 'push' || (inputs.publish && inputs.version_name != '3.3.4' && inputs.version_name != '3.2.4-snapshot.1' && inputs.version_name != '3.2.4-snapshot.2' && inputs.version_name != '3.2.4-snapshot.3' && inputs.version_name != '3.2.4-snapshot.4') }}
+    if: ${{ github.event_name == 'push' || (inputs.publish && inputs.version_name != '3.3.4' && inputs.version_name != '3.2.4-snapshot.1' && inputs.version_name != '3.2.4-snapshot.2' && inputs.version_name != '3.2.4-snapshot.3' && inputs.version_name != '3.2.4-snapshot.4' && inputs.version_name != '3.2.4-snapshot.5') }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:

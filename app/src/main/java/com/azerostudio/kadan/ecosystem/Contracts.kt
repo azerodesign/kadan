@@ -3,9 +3,9 @@ package com.azerostudio.kadan.ecosystem
 import java.time.Instant
 import java.util.UUID
 
-/** No remote switches, token fields, deep links, or providers in this build. */
+/** Only the private identity client may be enabled in this snapshot. */
 internal object Features {
-    const val accounts = false
+    val accounts = com.azerostudio.kadan.BuildConfig.IDENTITY_ENABLED
     const val sync = false
     const val publicProfiles = false
     const val league = false

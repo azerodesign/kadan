@@ -1,5 +1,12 @@
 # Changelog Kadan
 
+## 3.2.4-snapshot.5 · Kadan Identity · belum dirilis
+
+- Akun pribadi opsional melalui kode email. Pilihan penggunaan lokal tetap tersedia.
+- Avatar Ember, username, bio, preferensi, sesi dan penghapusan akun.
+- Identitas lintas platform tidak menyinkronkan tugas atau Knote.
+- Akses produksi ditahan sampai verifikasi email dan pengujian lintas perangkat selesai.
+
 ## v3.2.4-snapshot.4 (versionCode 90) — Visual Refinement & Asset Integration
 
 - Monochrome Silver dengan permukaan grafit, indikator semantik dan navigasi mengambang yang lebih ringkas.

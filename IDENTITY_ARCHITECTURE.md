@@ -1,0 +1,17 @@
+# Kadan Identity v1
+
+Android and the web use the same HTTPS POST endpoint at kadan.my.id/api/identity. The Next.js server calls Supabase Auth and PostgREST with a publishable key and, for user operations, the access token of that session. The server has no administrative database or Auth key. An independent gateway secret authorizes only the rate counter. The browser never receives the secret. Supabase Auth owns the immutable UUID. Never join by mutable username or email.
+
+The session cookie family is host-only, Secure, HttpOnly, SameSite Strict. Separate hosts and devices must authenticate independently. Android stores the same cookie values with AES-GCM under a non-exportable Android Keystore key and an atomic no-backup file. The HTTP client serializes calls, refuses redirects and does not log responses. Pending verification restores the email, never the OTP. An authenticated user without a profile resumes profile creation. Explicit reload fetches server changes. The gateway refreshes on authenticated demand, without polling or a startup dependency. Network errors keep local functions available. No offline cache of profile fields is required. Log out while online.
+
+## Boundaries
+
+The UI uses Settings and optional onboarding entry points only. Room, attachments, local preferences, sharing owner keys and random telemetry identifiers remain independent. Account deletion requires a new email code and typing DELETE. The server compares UUIDs and requires a live OTP session less than five minutes old. Account deletion cascades identity records and sessions. Role audit subjects are unlinked. Local storage deletion is a separate Android system action and will also erase unsynced work, so back up first. There is no web copy of local productivity data.
+
+Future devices, backup objects, optional sync cursors, League enrollment, progression, wallet entries, seasonal inventory, Collection and Contributor Pass must each reference the account UUID, carry an independent schema version and enforce separate opt-in and authorization. Use separate device IDs for revocation and separate idempotency keys for transactions. Never treat a badge, handle or current session ID as an entitlement. The provider adapter can be replaced using a private immutable UUID mapping. No client routes or jobs for these systems are enabled.
+
+## Data operations
+
+The versioned migration is supabase/migrations/202612310091_identity.sql. Apply as postgres on the existing project. The private schema is excluded from PostgREST, with RLS and no direct client policies. Functions use a fixed empty search path. The unique lower-case index arbitrates concurrent username changes. First reservation and role insert share a transaction. Successful renames have a 24-hour cooldown. Length bounds live in kadan_identity.policy, within the database syntax bounds. Update mobile and web validation when changing limits. The denylist supplements email verification and throttling. Maintain it in kadan_identity.disposable.
+
+For incident rollback, disable the web flag, clear only the gateway_hash column of kadan_identity.policy, and ship the local-only Android flag. Disable the Auth signup hook only if the hook itself needs repair. Keep tables and keys intact. Preserve a database backup and use forward corrections. Never restore the entire project over newer telemetry or shared notes. Run supabase/tests/identity.sql only as an isolated rollback transaction. A non-null gateway hash enables authenticated profile RPC access. Set it only as part of controlled activation.
