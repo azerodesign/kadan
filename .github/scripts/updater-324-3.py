@@ -47,8 +47,8 @@ def find(text, tap=False, timeout=30, scroll=False):
                         x1, y1, x2, y2 = map(int, re.findall(r"\d+", node.attrib["bounds"]))
                         shell("input", "tap", str((x1 + x2) // 2), str((y1 + y2) // 2))
                     return node
-            if scroll and attempts in (1, 4, 7, 10, 13, 16, 19):
-                shell("input", "swipe", "530", "1550", "530", "720", "350")
+            if scroll and attempts >= 1:
+                shell("input", "swipe", "530", "1540", "530", "820", "530")
         except (subprocess.SubprocessError, ET.ParseError):
             pass
         attempts += 1
@@ -87,7 +87,7 @@ def main(baseline):
     find("1 / 2")
     find("Lewati", tap=True)
     find("Pengaturan", tap=True, timeout=40, scroll=True)
-    find("Pembaruan aplikasi", tap=True, scroll=True)
+    find("Pembaruan aplikasi", tap=True, scroll=True, timeout=100)
     find("Pembaruan Kadan", scroll=True)
     find("Snapshot", tap=True, scroll=True)
     time.sleep(4)
