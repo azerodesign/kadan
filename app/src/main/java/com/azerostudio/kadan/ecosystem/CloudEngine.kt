@@ -218,7 +218,24 @@ internal class CloudEngine(private val ctx:Context,private val db:KadanDatabase,
             if(s.has("pending"))throw Conflict()
             val local=rows()
             val present=local.map{it.hash}.toMutableSet()
-            val add=data.filter{(it.kind!="preference" || local.none{r->r.kind=="preference"}) && present.add(it.hash)}
+            // Reserve names for this whole batch, including rows not yet inserted.
+            val titles=local.filter{it.kind=="note"}.map{it.body.getString("title").lowercase()}.toMutableSet()
+            val add=data.mapNotNull { row ->
+                if(row.kind=="preference" && local.any{it.kind=="preference"}) return@mapNotNull null
+                if(row.hash in present) return@mapNotNull null
+                var candidate=row
+                if(row.kind=="note"){
+                    val title=row.body.getString("title")
+                    if(!titles.add(title.lowercase())){
+                        val copy="$title · Salinan ${row.hash.take(12)}"
+                        candidate=LocalRow(row.key,JSONObject(row.body.toString()).put("title",copy))
+                        if(candidate.hash in present) return@mapNotNull null
+                        if(!titles.add(copy.lowercase())) throw Conflict()
+                    }
+                }
+                present.add(candidate.hash)
+                candidate
+            }
             if(confirm && add.isNotEmpty()){
                 // Keep the original recovery file if validation of any row fails.
                 val before=local.toList()

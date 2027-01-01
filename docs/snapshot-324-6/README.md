@@ -35,3 +35,21 @@ A second QA run used a persistent Room database on side B. It verified close and
 - Confirm available organization transfer and storage budgets. Disk utilization was readable but the organization entitlements request returned HTTP 403. Do not interpret QA caps as a budget for the public release.
 - Exercise independent Android installations including background recovery, device switching, token expiry, deletion and attachment recovery under interruption. The browser currently leaves the final restore step to Android.
 - Check cold launch, PSS, jank and battery against build 91. Verify the official certificate and in-place upgrade, including a full-cache scenario on HyperOS. The prior client can still fail before installation.
+
+## Follow-up verification · Android 97358e9 and Web b305187
+
+[Same-emulator comparison](https://github.com/azerodesign/kadan/actions/runs/53160015872) measured optimized debug builds on API 34. From Snapshot 5 to 6 the median of three cold starts after warmup changed from 1,844 to 1,326 ms. PSS changed from 28,024 to 28,315 KiB. APK size changed from 3,987,947 to 3,878,983 bytes. These are lab measurements. Production signing and upgrade remain separate gates.
+
+The web directory holds local browser captures for Dark, Light and Monochrome at 390 and 1440 px. Each selection persisted after reload. [Protected preview](https://kadan-aydl5ue27-azeros-projects-40802f60.vercel.app) is isolated from production.
+
+The owner supplied project usage for 22 December 2026 through 22 January 2027. The 12 MAU may include QA. Organization-wide usage across five projects remains unknown. The 32 UTC date response budget limits ecosystem RPC output only. It does not measure all billed traffic. Cloud remains restricted to QA.
+
+### Independent-installation lab
+
+Two distinct API 34 AVDs ran separate debug installs from ca908ea with a lab-only activity, QA session injection, and adb reverse to an isolated local Web build. Only the lab allowed HTTP loopback. The allowlisted accounts used the live restricted Supabase RPC. No production APK was used.
+
+- A created a completed task, two notes and a WebP attachment, synchronized and created a backup. Chromium read the dataset, edited the diary and added a task. After forcing Android JobScheduler job 3249201, inspection of A's Room database found the exact edited body once and the new task once. This proves the forced path only. Background scheduling after interruption remains unverified.
+- B registered independently but system_server restarted repeatedly under software emulation. With an extended diagnostic watchdog timeout, the QA activity still returned DeadSystemRuntimeException during AppWidgetManager refresh via KadanExtraWidgets.kt:60 and KadanWidgetProvider.kt:321. No pass for Android-to-Android transfer, offline conflict or attachment recovery on two installations. Retest with standard watchdog settings and hardware acceleration.
+- A renamed and disconnected B. Its devices request then returned 403 and refresh returned 400. A retained access. A different account could not restore A's backup (404). No real customer data was used. Account captures show synthetic QA fixtures.
+
+A's account-switch test rejected enabling the second account over the first account's dataset. Cleanup verified zero QA accounts, allowlist entries and media for the test subjects. Restoring the older backup on A after the Web edit exposed a title conflict that aborted the transaction. The new restore logic preserves both versions and needs a repeat on two healthy independent installations before release.

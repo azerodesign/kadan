@@ -173,6 +173,24 @@ class ExchangeTest {
         assertTrue(runCatching{client.restore(id,hash,true,true)}.isFailure)
     }
 
+    @Test fun restoreKeepsEditedDiaryAndAddsOlderCopyOnlyOnce()=runBlocking {
+        val server=Server()
+        val a=database()
+        val engine=CloudEngine(ctx,a,owner,server)
+        a.noteDao().insert(Note(title="Diary",body="web edit"))
+        server.backup=Recovery.point(listOf(Note(title="DIARY",body="older").row(),Note(title="Other").row()))
+        val id=server.backup.getString("id")
+        val hash=server.backup.getString("hash")
+        assertEquals(2,engine.restore(id,hash,false))
+        assertEquals(1,a.noteDao().getAll().size)
+        assertEquals(2,engine.restore(id,hash,true))
+        assertEquals(0,engine.restore(id,hash,true))
+        assertEquals("web edit",a.noteDao().findByTitle("Diary")!!.body)
+        assertTrue(a.noteDao().getAll().single{it.body=="older"}.title.startsWith("DIARY · Salinan "))
+        assertEquals(3,a.noteDao().getAll().size)
+        a.close()
+    }
+
     @Test fun invalidTailRollsBackEarlierRowsAndKeepsPreviousCheckpoint()=runBlocking {
         val server=Server()
         val a=database()
