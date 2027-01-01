@@ -1,0 +1,12 @@
+        if (op=="read" || op=="cloud") {
+            val port=File(app.filesDir,"port").readText()
+            return@withContext try {
+                val conn=URL("http://127.0.0.1:"+port+"/"+op).openConnection() as java.net.HttpURLConnection
+                conn.doOutput=true
+                conn.connectTimeout=5000
+                conn.readTimeout=10000
+                conn.outputStream.use{it.write(body.toString().toByteArray())}
+                JSONObject(conn.inputStream.bufferedReader().use{it.readText()})
+            } catch(_:java.io.IOException){JSONObject().put("error","offline")}
+        }
+        error("Unexpected QA operation")

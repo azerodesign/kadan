@@ -32,7 +32,7 @@ A second QA run used a persistent Room database on side B. It verified close and
 
 ### Before widening access
 
-- Confirm available organization transfer and storage budgets. Disk utilization was readable but the organization entitlements request returned HTTP 403. Do not interpret QA caps as a budget for the public release.
+- Continue monitoring the verified organization transfer and storage budgets. Disk utilization was readable but the organization entitlements request returned HTTP 403. Do not interpret QA caps as a budget for the public release.
 - Exercise independent Android installations including background recovery, device switching, token expiry, deletion and attachment recovery under interruption. The browser currently leaves the final restore step to Android.
 - Check cold launch, PSS, jank and battery against build 91. Verify the official certificate and in-place upgrade, including a full-cache scenario on HyperOS. The prior client can still fail before installation.
 
@@ -42,7 +42,7 @@ A second QA run used a persistent Room database on side B. It verified close and
 
 The web directory holds local browser captures for Dark, Light and Monochrome at 390 and 1440 px. Each selection persisted after reload. [Protected preview](https://kadan-aydl5ue27-azeros-projects-40802f60.vercel.app) is isolated from production.
 
-The owner supplied project usage for 22 December 2026 through 22 January 2027. The 12 MAU may include QA. Organization-wide usage across five projects remains unknown. The 32 UTC date response budget limits ecosystem RPC output only. It does not measure all billed traffic. Cloud remains restricted to QA.
+The owner supplied project usage for 22 December 2026 through 22 January 2027. The 12 MAU may include QA. The subsequent All projects dashboard check passed for this cycle (see BACKUP_RESTORE.md). The 32 UTC date response budget limits ecosystem RPC output only. It does not measure all billed traffic. Cloud remains restricted to QA.
 
 ### Independent-installation lab
 
