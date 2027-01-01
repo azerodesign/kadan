@@ -151,4 +151,41 @@ class ExchangeTest {
         assertEquals("LIGHT",prefs.rows().single{it.kind=="preference"}.body.getString("theme"))
         assertEquals(1,prefs.rows().count{it.key=="streak:20123"})
     }
+
+    @Test fun offlineCheckpointSurvivesOriginalFileRemoval()=runBlocking {
+        val a=database()
+        val file=java.io.File(ctx.filesDir,"knote_images/original.webp")
+        file.parentFile!!.mkdirs()
+        val bytes=ctx.resources.openRawResource(com.azerostudio.kadan.R.drawable.kit_mascot_pose_working).use{it.readBytes()}
+        file.writeBytes(bytes)
+        a.noteDao().insert(Note(title="Local",imagePath=file.name,attachments=encodeAttachments(listOf(NoteAttachment(file.name)))))
+        val client=CloudEngine(ctx,a,owner,CloudTransport{error("Recovery must not use network")})
+        client.enable()
+        val p=client.recoveryPoint()!!
+        a.noteDao().delete(a.noteDao().getAll().single())
+        assertTrue(file.delete())
+        val id=p.getString("id");val hash=p.getString("hash")
+        assertEquals(1,client.restore(id,hash,false,true))
+        assertTrue(a.noteDao().getAll().isEmpty())
+        assertEquals(1,client.restore(id,hash,true,true))
+        val received=a.noteDao().getAll().single()
+        assertArrayEquals(bytes,java.io.File(file.parentFile,received.imagePath).readBytes())
+        assertTrue(runCatching{client.restore(id,hash,true,true)}.isFailure)
+    }
+
+    @Test fun invalidTailRollsBackEarlierRowsAndKeepsPreviousCheckpoint()=runBlocking {
+        val server=Server()
+        val a=database()
+        val engine=CloudEngine(ctx,a,owner,server)
+        a.noteDao().insert(Note(title="Local"))
+        engine.enable()
+        val original=engine.recoveryPoint()!!.getString("hash")
+        server.backup=Recovery.point(listOf(Note(title="First").row(),LocalRow("task:10",JSONObject())))
+        val id=server.backup.getString("id");val hash=server.backup.getString("hash")
+        assertTrue(runCatching{engine.restore(id,hash,true)}.isFailure)
+        assertEquals(original,engine.recoveryPoint()!!.getString("hash"))
+        assertEquals("Local",a.noteDao().getAll().single().title)
+        server.backup.put("version",2)
+        assertTrue(runCatching{engine.restore(id,hash,true)}.exceptionOrNull() is InvalidSnapshot)
+    }
 }

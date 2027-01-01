@@ -57,6 +57,28 @@ internal class CloudMedia(context:Context,private val rpc:suspend(JSONObject)->J
         require(pattern.matches(hash))
         return File(directory,"cloud_$hash.img")
     }
+    /** Pin immutable bytes before committing a checkpoint/outbox. A later edit can remove the
+     * original reference while the process is offline. Never replace an original attachment. */
+    fun pin(bodies: List<JSONObject>){
+        val photos=bodies.flatMap{it.optJSONArray("photos")?.objects().orEmpty()}.distinctBy{it.getString("hash")}
+        for(photo in photos){
+            val hash=photo.getString("hash")
+            val dst=file(hash)
+            if(dst.isFile){
+                if(digest(dst)!=hash)throw AttachmentRequired()
+                continue
+            }
+            val src=sources[hash]?:throw AttachmentRequired()
+            require(directory.usableSpace>src.length()+1024*1024)
+            val tmp=File.createTempFile("checkpoint_",".part",directory)
+            try{
+                src.inputStream().use{input->tmp.outputStream().use{out->input.copyTo(out);out.fd.sync()}}
+                if(digest(tmp)!=hash)throw AttachmentRequired()
+                Files.move(tmp.toPath(),dst.toPath(),StandardCopyOption.ATOMIC_MOVE)
+            }finally{tmp.delete()}
+        }
+    }
+
     fun note(body:JSONObject,id:Long):Note{
         if(!body.has("photos"))return body.note(id)
         val photos=body.getJSONArray("photos").objects().map{p->
@@ -82,7 +104,7 @@ internal class CloudMedia(context:Context,private val rpc:suspend(JSONObject)->J
             if(upload){
                 val present=rpc(request("parts")).getJSONArray("parts")
                 val parts=(0 until present.length()).map{present.getInt(it)}
-                val source=sources[hash]?:throw AttachmentRequired()
+                val source=dest.takeIf{it.isFile}?:sources[hash]?:throw AttachmentRequired()
                 require(digest(source)==hash)
                 source.inputStream().use { input->
                     var count=0

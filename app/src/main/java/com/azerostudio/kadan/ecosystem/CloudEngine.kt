@@ -60,10 +60,11 @@ internal class CloudEngine(private val ctx:Context,private val db:KadanDatabase,
         return n to incoming.getLong("head")
     }
 
-    private suspend fun checkpoint() {
-        val value=Recovery.point(rows()).toString()
+    private suspend fun checkpoint(data:List<LocalRow>) {
+        media.pin(data.map{it.body})
+        val value=Recovery.point(data).toString()
         require(value.toByteArray().size<=16*1024*1024)
-        val file=android.util.AtomicFile(java.io.File(ctx.noBackupFilesDir,"recovery-$owner.json"))
+        val file=localFile()
         val stream=file.startWrite()
         try {stream.write(value.toByteArray());file.finishWrite(stream)}
         catch(e:Exception){file.failWrite(stream);throw e}
@@ -73,8 +74,8 @@ internal class CloudEngine(private val ctx:Context,private val db:KadanDatabase,
     suspend fun enable()=withContext(Dispatchers.IO){serial.withLock{
         db.withTransaction{
             val s=state()
+            if(!s.optBoolean("enabled"))checkpoint(rows())
             if(!s.has("owner")){
-                checkpoint()
                 Exchange(owner,s)
                 s.put("initial",true)
             }
@@ -143,7 +144,7 @@ internal class CloudEngine(private val ctx:Context,private val db:KadanDatabase,
 
     suspend fun sync(preserveBoth:Boolean=false)=withContext(Dispatchers.IO){serial.withLock{
         project()
-        if(preserveBoth)db.withTransaction{check(state().optBoolean("enabled"));checkpoint()}
+        if(preserveBoth)db.withTransaction{check(state().optBoolean("enabled"));checkpoint(rows())}
         repeat(32){
             val pending=db.withTransaction{
                 val s=state()
@@ -151,6 +152,7 @@ internal class CloudEngine(private val ctx:Context,private val db:KadanDatabase,
                 val x=Exchange(owner,s)
                 // Pull before assigning new IDs. Identical records on another device share the same ID.
                 val batch=x.prepare(rows(),s.optBoolean("initial") || s.optBoolean("recovering"))
+                media.pin(batch.getJSONArray("changes").objects().mapNotNull{it.optJSONObject("body")})
                 store(s)
                 batch
             }
@@ -190,13 +192,26 @@ internal class CloudEngine(private val ctx:Context,private val db:KadanDatabase,
         call(point.put("action","backup"))
     }}
 
-    suspend fun restore(id:String,hash:String,confirm:Boolean):Int=withContext(Dispatchers.IO){serial.withLock{
+    private fun localFile()=android.util.AtomicFile(java.io.File(ctx.noBackupFilesDir,"recovery-$owner.json"))
+
+    suspend fun recoveryPoint():JSONObject?=withContext(Dispatchers.IO){serial.withLock{
+        db.withTransaction{state()}
+        val file=localFile()
+        if(!file.baseFile.isFile)return@withLock null
+        val point=JSONObject(String(file.readFully()))
+        val entries=Recovery.decode(point)
+        JSONObject().put("id",point.getString("id")).put("hash",point.getString("hash"))
+            .put("local",true).put("entries",entries.size).put("time",file.baseFile.lastModified())
+    }}
+
+    suspend fun restore(id:String,hash:String,confirm:Boolean,localOnly:Boolean=false):Int=withContext(Dispatchers.IO){serial.withLock{
         project()
-        val point=call(JSONObject().put("action","restore").put("id",id))
+        val point=if(localOnly)JSONObject(String(localFile().readFully()))
+            else call(JSONObject().put("action","restore").put("id",id))
         require(point.getString("id")==id && point.getString("hash")==hash)
         val data=Recovery.decode(point)
         db.withTransaction{state()}
-        if(confirm)media.transfer(data.map{it.body},false)
+        if(confirm && !localOnly)media.transfer(data.map{it.body},false)
         val after=mutableListOf<()->Unit>()
         val n=db.withTransaction{
             val s=state()
@@ -205,8 +220,10 @@ internal class CloudEngine(private val ctx:Context,private val db:KadanDatabase,
             val present=local.map{it.hash}.toMutableSet()
             val add=data.filter{(it.kind!="preference" || local.none{r->r.kind=="preference"}) && present.add(it.hash)}
             if(confirm && add.isNotEmpty()){
-                checkpoint()
+                // Keep the original recovery file if validation of any row fails.
+                val before=local.toList()
                 add.forEach{apply(it.kind,null,it.body,after,s)}
+                checkpoint(before)
                 store(s.put("owner",owner).put("schema",1).apply {
                     if(!has("index"))put("index",JSONObject()).put("cursor",0).put("initial",true)
                 })

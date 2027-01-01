@@ -15,3 +15,9 @@ Code 92. No public rollout, signed artifact or updater publication. Latest v3.2.
 ## Release holds
 
 Run independent-device conflict, fault, missing photo, account-switch, backup and interrupted restore tests. Validate cloud recovery, capacity, Web production, OTP, revocation and retention. Compare cold start, PSS, frame timing, battery and signed size against Snapshot 5 under the same conditions. Verify signing and signed upgrade on stable and Snapshot 5, then stage the exact candidate for prerelease. No public release or automated stable promotion is authorized while those checks remain open.
+
+## Recovery and regression follow-up
+
+The feature-enabled Android suite passed 129 tests locally with no errors, failures or skips. It includes stale restore confirmation rejection, missing originals, rollback of an invalid final row, theme projection replay, two-sided edits, delete versus edit, and channel filtering. The updater version test accepts code 92 from 91 for Snapshot only. This is not an installer run. CI for the earlier revision is recorded in [Test Harness](https://github.com/azerodesign/kadan/actions/runs/53111956181).
+
+Web revision 89f2e75 is a local main checkpoint. TypeScript, lint and seven tests passed. Production npm audit returned zero advisories. The isolated sharing suite passed import, access control, expiry, revocation and responsive themes. On the existing production deployment, create and update worked across apex and www, both /s and /note rendered the changes with no-store and noindex, and both hosts returned 404 after revoke. This does not verify a new production deployment.

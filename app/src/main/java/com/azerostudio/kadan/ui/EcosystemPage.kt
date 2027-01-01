@@ -27,6 +27,7 @@ internal fun EcosystemPage(page:String){
     var conflict by remember{mutableStateOf(false)}
     var enabled by remember{mutableStateOf(false)}
     var preview by remember{mutableStateOf<Pair<Int,Long>?>(null)}
+    var recovery by remember{mutableStateOf<JSONObject?>(null)}
     var target by remember{mutableStateOf<JSONObject?>(null)}
     var confirmation by remember{mutableStateOf("")}
     var rename by remember{mutableStateOf("")}
@@ -60,6 +61,7 @@ internal fun EcosystemPage(page:String){
     }
     suspend fun refresh(c:CloudClient) {
         scheduled=CloudJob.active(ctx,c.owner,job)
+        if(page=="Backup & Restore")recovery=c.engine.recoveryPoint()
         info=c.call(if(page=="Backup & Restore")"history" else "devices")
         if(page=="Cloud Sync")enabled=c.engine.enabled()
     }
@@ -78,6 +80,14 @@ internal fun EcosystemPage(page:String){
         if(busy)LinearProgressIndicator(Modifier.fillMaxWidth())
         if(status.isNotEmpty())Text(status)
         val c=client
+        if(c!=null && page=="Backup & Restore")recovery?.let{point->
+            val time=localTime(Instant.ofEpochMilli(point.getLong("time")).toString())
+            KadanButton("Titik pemulihan lokal · $time",enabled=!busy){run{
+                val count=c.engine.restore(point.getString("id"),point.getString("hash"),false,true)
+                target=point
+                confirmation="Tambahkan $count entri dari titik pemulihan lokal? Data saat ini menjadi titik pemulihan berikutnya."
+            }}
+        }
         if(c==null)KadanButton("Coba lagi",enabled=!busy){load()}
         else if(!info.has("used")){
             Text("Hubungkan sesi ini untuk mengelola perangkat. Sinkronisasi dan cadangan tetap opsional.")
@@ -149,7 +159,7 @@ internal fun EcosystemPage(page:String){
                     run{
                         val id=selected.getString("id")
                         if(page=="Backup & Restore"){
-                            val n=c.engine.restore(id,selected.getString("hash"),true)
+                            val n=c.engine.restore(id,selected.getString("hash"),true,selected.optBoolean("local"))
                             status="$n entri dipulihkan."
                         }else c.call(if(editing)"rename" else "disconnect",JSONObject().put("id",id).put("label",rename))
                         refresh(c)
