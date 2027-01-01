@@ -1,6 +1,26 @@
-# Kadan Identity · Snapshot 5 verification
+# Kadan Identity · 3.2.4-snapshot.5
 
-**Release held.** Version 3.2.4-snapshot.5, code 91 reserved in source. No public artifact, tag or channel change. Stable remains v3.2.3, latest published preview v3.2.4-snapshot.4. No physical tests. The Android account UI and web API default to disabled. Product data stays local and guest mode remains available.
+Private, optional identity for Android and Web. All productivity features remain local. Guest access requires no account. No sync, public discovery, League, or device inventory is enabled.
+
+## Signed release candidate
+
+- Source [91dc859](https://github.com/azerodesign/kadan/commit/91dc8593fea52d63a7930497ff7d24f4534b2431) on main. The only change after live client verification was fixing a CI assumption about adjacent Gradle fields. The first run stopped before signing.
+- [Tests and emulator](https://github.com/azerodesign/kadan/actions/runs/53078050331) passed, with 118 unit and Robolectric tests across 23 reports, zero failures, errors or skips. [Debug CI](https://github.com/azerodesign/kadan/actions/runs/53078050258) passed.
+- [Signing and upgrade matrix](https://github.com/azerodesign/kadan/actions/runs/53078050796) produced artifact 18376937821. Package com.azerostudio.kadan, code 91, 3,974,960 bytes (+16,384 bytes over Snapshot 4).
+- APK SHA-256 `e1a69973de21c8f024cdca84f5c9b4c8d9beaecff7886a8a60e7a6574bde8301`.
+- Production signer SHA-256 `13c191350bfaa8f3dda238a327952a2552ceeca2c175374a323218bee6184c20`. Verified with apksigner. Checked ZIP integrity, package metadata, 14 fonts, five animation files, 115 registry IDs and 11 WebP resources. No matches in a pattern and known-secret scan of changed source and 535 signed package entries.
+
+## Upgrade and performance
+
+All 16 signed upgrades and both fresh installation paths passed. [Snapshot 4 fixture results](result.json) include tasks, notes, attachments, categories and onboarding. In the same emulator, after a discarded warmup and three measured launches per build, median TotalTime changed from [2,914 ms](benchmark-90.json) to [2,183 ms](benchmark-91.json). Median PSS changed from 34,145 to 35,467 KiB. The small sample does not establish a general performance change. The software-rendered [Island sample](island-frames.txt) had 19 of 21 janky frames. Check animation timing on hardware.
+
+## Authentication acceptance
+
+Two dedicated QA accounts exercised three Gmail aliases in one mailbox. Seven real messages arrived with SPF and DKIM passing. Tests covered browser registration, profile persistence, secure two-code address change, Android login at the changed address and profile refresh in Chromium. In reverse, Android registered a user and restored the session after process restart. Production Web logged in independently, read and edited that profile. Android saw the change. Web deletion with a fresh OTP left the Android session expired. Both test identities were removed. The final query found no matching accounts.
+
+The Android integration harness ran the Android client and Keystore on an API 34 software emulator. A test-only activity and local trusted TLS bridge forwarded requests to production. No harness or test certificate is shipped. The first browser used local Next.js with live Auth, and the reverse flow used the deployed site. CI screenshots cover account entry. This does not establish physical-device behavior or independent deliverability at other email providers.
+
+Owner checks include offline guest access, on-device OTP autofill and keyboard behavior, app restart, profile refresh, revocation across devices and preservation of local data. The project allows twelve emails per hour. Monitor capacity and delivery before wider deployment. No DNS changes were made.
 
 ## Production activation
 
@@ -11,7 +31,6 @@ Resend SMTP delivered a sign-up code and two secure address change codes with SP
 ## Pre-activation evidence (historical)
 
 - Android 3c13e71 implemented the client and database migration. 44f85ea adds encrypted-jar expiry and emulator checks. [Test harness](https://github.com/azerodesign/kadan/actions/runs/53000240604) · [debug only](https://github.com/azerodesign/kadan/actions/runs/53000240534).
-- Web 7b06d05 on local main. Production still serves af0fdc9. No Git deployment of Identity before provider verification.
 - [Architecture and migration](../../IDENTITY_ARCHITECTURE.md) · [activation and Resend](../../AUTHENTICATION.md) · [permissions](../../SECURITY.md) · [rollback test](../../supabase/tests/identity.sql).
 - No Google, Facebook or phone login. No active cloud productivity, device inventory, economy, season, public profiles or league services.
 
@@ -31,7 +50,6 @@ Published Kotlin selectors tested against staged code 91 offered the update only
 
 - Android Robolectric [sign-up](identity-signup.png), [login](identity-signin.png), [empty OTP](identity-otp-empty.png), [profile form](identity-edit-empty.png).
 - Local web [sign-up](signup-390.png), [Monochrome](signin-320.png), [desktop](signin-1440.png), [tablet](signup-768.png), [verification](verify.png), [editor](edit.png), [profile](profile.png), [email change form](change.png). The QA profile is a deleted test identity. Email is masked.
-- The mail template cannot yet be customized under Supabase Free with default SMTP. Authorize Resend sender records manually and provide the restricted sending key via secure configuration. Recheck template rendering and actual delivery, confirmation on both mailboxes, enumeration behavior and forwarded IP limits before promoting any client.
 
 [Account entry](settings.png) · [Onboarding](welcome-6.png) · [initial screenshot differences](screens.csv). QA found insufficient contrast in the explanatory onboarding paragraph and corrected both the paragraph and the account panel's inherited foreground. The final local screenshot replaces that earlier render. The pre-contrast unsigned identity build was 3,963,020 bytes with package com.azerostudio.kadan, version code 91, 0 lint errors and 247 warnings. This is not the size of a signed release. No release download is available.
 
