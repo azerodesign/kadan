@@ -26,3 +26,5 @@ cp .github/lab92/QaActivity.kt "$d/"
 sed -i '/<application$/a\        android:usesCleartextTraffic="true"' app/src/main/AndroidManifest.xml
 sed -i '/<\/application>/i\        <activity android:name=".ecosystem.QaActivity" android:exported="true"/>' app/src/main/AndroidManifest.xml
 sed -i '/suspend fun request(op:String,body:JSONObject=/r .github/lab92/transport.txt' "$d/IdentityClient.kt"
+# run-as must be available to read test results. Never change release settings.
+sed -i '/^        debug {/,/^        }/ {s/isDebuggable = false/isDebuggable = true/;s/isMinifyEnabled = true/isMinifyEnabled = false/;s/isShrinkResources = true/isShrinkResources = false/;}' app/build.gradle.kts
