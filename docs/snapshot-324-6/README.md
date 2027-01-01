@@ -12,6 +12,12 @@ Code 92, production package com.azerostudio.kadan. Stable stays v3.2.3. The date
 
 Web b305187 deployed directly to the existing Vercel project after Git author matching blocked automatic deployment. Both domains served the account, privacy and home pages. Live create, update, read and revoke passed for sharing. Production API tests with isolated Supabase accounts passed before and after enabling capped opt-in access without the allowlist. Native-format HTTP and browser-origin requests shared one note revision, rejected a conflicting write, deduplicated a replay and restored a backup. Foreign restore returned 404. Cleanup confirmed zero QA accounts, grants or media. These tests used admin-generated QA sessions, not new email delivery or a physical Android client.
 
+## Published evidence
+
+- [Pre-release](https://github.com/azerodesign/kadan/releases/tag/v3.2.4-snapshot.6), [publication](https://github.com/azerodesign/kadan/actions/runs/53188412867), [public APK smoke tests](https://github.com/azerodesign/kadan/actions/runs/53188455632) and [Snapshot 5 updater through Android installer](https://github.com/azerodesign/kadan/actions/runs/53188533380) passed. A separate download matched the tested SHA-256, APK signing certificate, package and build 92. The Experience Kit validator checked 115 IDs and 11 WebP files.
+- [Production browser captures](production) show signup at 390 and 1440 px after theme persistence checks in Chromium. Both hostnames served the account, home and privacy routes. [Vercel](https://kadan-6bprm0hcd-azeros-projects-40802f60.vercel.app) runs Web commit b305187.
+- Web now supports the optional cloud API. Snapshot 6 does not enable League. No physical-device testing is claimed.
+
 ## Earlier diagnostic checkpoints
 
 ## Evidence
