@@ -1,0 +1,89 @@
+name: Publish verified 3.2.4 Snapshot 6
+on:
+  workflow_dispatch:
+    inputs:
+      verified_production:
+        description: Production Web, optional cloud service and isolation verified
+        type: boolean
+        required: true
+        default: false
+permissions:
+  contents: read
+  actions: read
+concurrency: publish-324-snapshot-6
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main' && inputs.verified_production
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_REPO: azerodesign/kadan
+      SOURCE: 09605bce8da383458fcb2e9cbce91a001da661ac
+      HARNESS: 842cffe3d2ff8cb4d2bbe4e2ad85a50fd0df30d0
+      TAG: v3.2.4-snapshot.6
+      APK: Kadan-v3.2.4-snapshot.6.apk
+      SHA: 57261d92d996394af8af28acd78e4e15ecf37c013d780cd524fcb1b367c3c2dd
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: kadan-signed-apk
+          run-id: 53186016131
+          github-token: ${{ github.token }}
+          path: candidate
+      - name: Require production service, successful tests and official signing
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$GH_REPO/actions/runs/53186016131" | jq -e --arg sha "$HARNESS" '.head_sha==$sha and .conclusion=="success"'
+          gh api "repos/$GH_REPO/compare/$SOURCE...$HARNESS" | jq -e '[.files[].filename]==[".github/scripts/ember-upgrade-smoke.py"]'
+          for run in 53183233563 53183234461 53183233644; do
+            gh api "repos/$GH_REPO/actions/runs/$run" | jq -e --arg sha "$SOURCE" '.head_sha==$sha and .conclusion=="success"'
+          done
+          gh api "repos/$GH_REPO/actions/runs/53186016131/jobs" | jq -e '[.jobs[]|select(.conclusion=="success")|.name] | (map(select(startswith("upgrade (")))|length)==17 and (map(select(startswith("welcome (")))|length)==2'
+          token=$(openssl rand -hex 16)
+          for route in s note api/share; do
+            status=$(curl -sS --max-time 12 -D headers -o reply -w '%{http_code}' "https://kadan.my.id/$route/$token")
+            test "$status" = 404
+            grep -iq '^cache-control:.*no-store' headers
+            grep -iq '^x-robots-tag:.*noindex' headers
+            if [ "$route" = api/share ]; then jq -e '.error=="tidak ditemukan"' reply; else grep -q 'Link ini sudah tidak aktif' reply; fi
+          done
+          test -s docs/snapshot-324-6/profile-92.png
+          python tools/experience/verify.py --apk "candidate/$APK"
+          echo "$SHA  candidate/$APK" | sha256sum -c -
+          tools=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
+          "$tools" verify --print-certs "candidate/$APK" | grep -F 'certificate SHA-256 digest: 13c191350bfaa8f3dda238a327952a2552ceeca2c175374a323218bee6184c20'
+          metadata="$("$(dirname "$tools")/aapt" dump badging "candidate/$APK")"
+          grep -F "package: name='com.azerostudio.kadan' versionCode='92' versionName='3.2.4-snapshot.6'" <<< "$metadata"
+      - name: Publish prerelease without changing Latest
+        env:
+          GH_TOKEN: ${{ secrets.KADAN_RELEASE_TOKEN }}
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GH_REPO/releases/latest" --jq .tag_name)" = v3.2.3
+          gh api "repos/$GH_REPO/git/matching-refs/tags/$TAG" | jq -e --arg ref "refs/tags/$TAG" --arg sha "$SOURCE" 'all(.[]; .ref != $ref or .object.sha==$sha)'
+          cat > notes.md <<NOTES
+          **Kadan Ecosystem & Design Evolution** · Pratinjau untuk channel Snapshot
+
+          - Pengaturan layar penuh, profil terpisah dari pengaturan akun, pratinjau tampilan dan galeri widget.
+          - Sinkronisasi opsional untuk tugas, kategori, Knote beserta gambar, riwayat streak dan preferensi yang didukung. Aplikasi tetap bisa dipakai tanpa akun.
+          - Kelola perangkat, buat cadangan dan pulihkan salinan di Android. Periksa konflik sebelum menggabungkan. Gunakan ekspor lokal sebelum pengujian.
+          - Batas awal 8 MiB per akun, gambar maksimum 5 MiB, tiga titik pemulihan. Cadangan berisi teks yang besar bisa mencapai batas permintaan lebih dahulu. Kapasitas bersama terbatas.
+          - Unduhan pembaruan lebih tahan terhadap pembersihan cache. Jika updater lama gagal, pasang APK dari rilis ini tanpa mencopot aplikasi.
+          - [Uji dua emulator](https://github.com/azerodesign/kadan/actions/runs/53183234461) · [Uji upgrade](https://github.com/azerodesign/kadan/actions/runs/53186016131). Pengujian fisik HyperOS masih menunggu owner.
+
+          - code=92
+          - versionName=3.2.4-snapshot.6
+          - size=4026900
+          - sha256=$SHA
+          NOTES
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" "candidate/$APK" docs/snapshot-324-6/profile-92.png --target "$SOURCE" --prerelease --latest=false --title 'Kadan v3.2.4 Snapshot 6 — Kadan Ecosystem & Design Evolution' --notes-file notes.md
+          fi
+          gh api "repos/$GH_REPO/releases/tags/$TAG" | jq -e --arg name "$APK" --arg hash "sha256:$SHA" '.prerelease and (.draft|not) and any(.assets[]; .name==$name and .digest==$hash and .size==4026900)'
+          test "$(gh api "repos/$GH_REPO/git/ref/tags/$TAG" --jq .object.sha)" = "$SOURCE"
+          test "$(gh api "repos/$GH_REPO/releases/latest" --jq .tag_name)" = v3.2.3

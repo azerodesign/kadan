@@ -1,6 +1,18 @@
-# 3.2.4-snapshot.6 · restricted verification
+# 3.2.4-snapshot.6 · Ecosystem & Design Evolution
 
-Code 92. No public rollout, signed artifact or updater publication. Latest v3.2.3 stays unchanged. The Android test harness explicitly exercises both feature flags. Public access remains closed in Supabase.
+Code 92, production package com.azerostudio.kadan. Stable stays v3.2.3. The dated lab notes below document earlier failures and are superseded by these results.
+
+- [Build source 09605bc](https://github.com/azerodesign/kadan/commit/09605bc) and [test harness](https://github.com/azerodesign/kadan/actions/runs/53183233563). The first candidate lost the old header logo under R8. The corrected candidate retained all 55 required resources.
+- [Independent Android API 34 installations](https://github.com/azerodesign/kadan/actions/runs/53183234461) passed task, image, note, offline concurrent editing, recovery after process stop, merge and repeated restore. Android JobScheduler recovered after the first offline response without a forced job. Two separate AVD writable overlays used a debug-only transport with local PostgreSQL, migrations 092/093 and stub identities. Production auth and authorization are separate tests.
+- [Signed matrix](https://github.com/azerodesign/kadan/actions/runs/53186016131) passed 17 in-place upgrades and two onboarding paths. Only the test driver changed in 842cffe to admit build 91, extend its preservation assertions and wait longer for UI. The APK from the first matrix run was reused. 4,026,900 bytes. SHA-256 57261d92d996394af8af28acd78e4e15ecf37c013d780cd524fcb1b367c3c2dd.
+- Signed build 91 to 92 on one API 34 runner, median of three measured process cold starts after warmup, 1,865 to 3,020 ms. Median PSS 34,426 to 36,508 KiB. A separate build 90 upgrade measured 1,768 ms for 92. Retest the slower 91 upgrade on physical hardware. Do not substitute optimized debug results for these observations.
+- HyperOS, long-running battery use and high-volume datasets remain unverified. Before testing, export a local backup. Verify the update with no uninstall, airplane mode edits on two devices, reconnect and keep both revisions, check photos and restore, revoke a device, and check widget refresh after reboot.
+
+## Production verification
+
+Web b305187 deployed directly to the existing Vercel project after Git author matching blocked automatic deployment. Both domains served the account, privacy and home pages. Live create, update, read and revoke passed for sharing. Production API tests with isolated Supabase accounts passed before and after enabling capped opt-in access without the allowlist. Native-format HTTP and browser-origin requests shared one note revision, rejected a conflicting write, deduplicated a replay and restored a backup. Foreign restore returned 404. Cleanup confirmed zero QA accounts, grants or media. These tests used admin-generated QA sessions, not new email delivery or a physical Android client.
+
+## Earlier diagnostic checkpoints
 
 ## Evidence
 
