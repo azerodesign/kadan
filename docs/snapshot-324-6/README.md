@@ -21,3 +21,17 @@ Run independent-device conflict, fault, missing photo, account-switch, backup an
 The feature-enabled Android suite passed 129 tests locally with no errors, failures or skips. It includes stale restore confirmation rejection, missing originals, rollback of an invalid final row, theme projection replay, two-sided edits, delete versus edit, and channel filtering. The updater version test accepts code 92 from 91 for Snapshot only. This is not an installer run. CI for the earlier revision is recorded in [Test Harness](https://github.com/azerodesign/kadan/actions/runs/53111956181).
 
 Web revision 89f2e75 is a local main checkpoint. TypeScript, lint and seven tests passed. Production npm audit returned zero advisories. The isolated sharing suite passed import, access control, expiry, revocation and responsive themes. On the existing production deployment, create and update worked across apex and www, both /s and /note rendered the changes with no-store and noindex, and both hosts returned 404 after revoke. This does not verify a new production deployment.
+
+## Final local verification · ca908ea
+
+[Android build](https://github.com/azerodesign/kadan/actions/runs/53112388562) and [Robolectric, screenshot and API 34 emulator harness](https://github.com/azerodesign/kadan/actions/runs/53112388597) succeeded. Local lint produced 0 errors and 251 warnings. The previous reference is 247 warnings, with different variant settings. No production signing or speed comparison was attempted.
+
+A second QA run used a persistent Room database on side B. It verified close and reopen with a pending local edit, detection of the competing Web edit, explicit retention of both bodies, and propagation of a newly created browser task to side A. A separate empty database previewed and restored three original rows. Repeating restore added zero rows. The shell ran 20 engine requests with 24,488 bytes of JSON sent and 10,738 received, median 727 ms. This included cache hits in a shared test sandbox. The one live transport test used ephemeral credentials outside the repository and is separate from the 129 repeatable local tests. The two temporary Auth accounts were removed again. The rollout and media tables returned to zero entries.
+
+[Web editor](editor2.png) and [device and backup list](cloud2.png) show the second run at 390 px. Web checks covered 1,320 layout combinations, 220 pages and 33 additional paths, reserved paths and interactive flows. These ran locally. The preview deployment uses no copied production secrets.
+
+### Before widening access
+
+- Confirm available organization transfer and storage budgets. Disk utilization was readable but the organization entitlements request returned HTTP 403. Do not interpret QA caps as a budget for the public release.
+- Exercise independent Android installations including background recovery, device switching, token expiry, deletion and attachment recovery under interruption. The browser currently leaves the final restore step to Android.
+- Check cold launch, PSS, jank and battery against build 91. Verify the official certificate and in-place upgrade, including a full-cache scenario on HyperOS. The prior client can still fail before installation.
