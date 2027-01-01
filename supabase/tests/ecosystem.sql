@@ -1,4 +1,4 @@
--- Append after the migration without its final COMMIT. Never persist fixtures.
+-- Append after migration 093 (omit final commit) on a project with migration 092 installed. Roll back all fixtures.
 set local search_path=kadan_cloud,pg_catalog;
 do $$
 declare
@@ -21,6 +21,15 @@ begin
  begin perform 1 from kadan_cloud.entities;raise exception 'raw access';exception when insufficient_privilege then null;end;
  perform set_config('request.jwt.claims',jsonb_build_object('sub',a,'session_id',sa)::text,true);
  perform public.kadan_cloud_v1(ra||login);
+ reset role;
+ assert not has_function_privilege('authenticated','kadan_cloud.exchange_core(jsonb)','execute');
+ update limits set rolling_bytes=0;
+ set local role authenticated;
+ begin perform public.kadan_cloud_v1(ra||upload); raise exception 'egress not blocked'; exception when others then if sqlerrm<>'quota' then raise; end if;end;
+ reset role;
+ assert not exists(select from media where owner=a);
+ update limits set rolling_bytes=67108864;
+ set local role authenticated;
  r:=public.kadan_cloud_v1(ra||upload);
  assert r->>'used'='258';
  assert public.kadan_cloud_v1(ra||upload)->>'used'='258';
