@@ -12,7 +12,7 @@ name: Kadan signed release
 
 on:
   push:
-    tags: ['v*', '!v3.3.4', '!v3.2.4-snapshot.1', '!v3.2.4-snapshot.2', '!v3.2.4-snapshot.3', '!v3.2.4-snapshot.4', '!v3.2.4-snapshot.5', '!v3.2.3-snapshot.8', '!v3.2.3-snapshot.9', '!v3.2.3-snapshot.10']
+    tags: ['v*', '!v3.3.4', '!v3.2.4-snapshot.1', '!v3.2.4-snapshot.2', '!v3.2.4-snapshot.3', '!v3.2.4-snapshot.4', '!v3.2.4-snapshot.5', '!v3.2.4-snapshot.6', '!v3.2.3-snapshot.8', '!v3.2.3-snapshot.9', '!v3.2.3-snapshot.10']
   workflow_dispatch:
     inputs:
       version_name:
@@ -114,6 +114,9 @@ jobs:
           echo "name=$name" >> "$GITHUB_OUTPUT"
           echo "code=$code" >> "$GITHUB_OUTPUT"
           echo "Building $name (versionCode $code)"
+      - name: Hold Snapshot 6 until cloud recovery and isolation gates are verified
+        if: steps.meta.outputs.name == '3.2.4-snapshot.6'
+        run: exit 1
       - name: Require live Identity acceptance before signing Snapshot 5
         if: steps.meta.outputs.name == '3.2.4-snapshot.5'
         env:
@@ -397,7 +400,7 @@ jobs:
   publish:
     # Publish only after the signed candidate and every upgrade baseline pass.
     needs: [candidate, upgrade, welcome]
-    if: ${{ github.event_name == 'push' || (inputs.publish && inputs.version_name != '3.3.4' && inputs.version_name != '3.2.4-snapshot.1' && inputs.version_name != '3.2.4-snapshot.2' && inputs.version_name != '3.2.4-snapshot.3' && inputs.version_name != '3.2.4-snapshot.4' && inputs.version_name != '3.2.4-snapshot.5') }}
+    if: ${{ github.event_name == 'push' || (inputs.publish && inputs.version_name != '3.3.4' && inputs.version_name != '3.2.4-snapshot.1' && inputs.version_name != '3.2.4-snapshot.2' && inputs.version_name != '3.2.4-snapshot.3' && inputs.version_name != '3.2.4-snapshot.4' && inputs.version_name != '3.2.4-snapshot.5' && inputs.version_name != '3.2.4-snapshot.6') }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:

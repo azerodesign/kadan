@@ -1,6 +1,9 @@
 package com.azerostudio.kadan.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.*
@@ -64,14 +67,42 @@ internal fun WidgetThemePicker() {
 
 @Composable
 private fun ThemeChoices(current: String, widget: Boolean, select: (String) -> Unit) {
-    val labels = listOf(if (widget) "Ikuti aplikasi" else "Sistem", "Terang", "Gelap", "Monokrom")
+    val night=androidx.compose.foundation.isSystemInDarkTheme()
     ThemeMode.entries.chunked(2).forEach { pair ->
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.fillMaxWidth().padding(vertical=5.dp),horizontalArrangement=Arrangement.spacedBy(10.dp)){
             pair.forEach { mode ->
-                val selected = current == mode.name
-                FilterChip(selected, { select(mode.name) }, { Text(labels[mode.ordinal]) },
-                    Modifier.weight(1f).heightIn(min = 48.dp),
-                    leadingIcon = if (selected) {{ Icon(painterResource(KadanIcons.Check.solid), null, Modifier.size(14.dp)) }} else null)
+                val chosen=current==mode.name
+                val c=when(mode) {
+                    ThemeMode.LIGHT -> LightColorScheme
+                    ThemeMode.DARK -> DarkColorScheme
+                    ThemeMode.MONOCHROME -> SilverScheme
+                    ThemeMode.SYSTEM -> if(widget)MaterialTheme.colorScheme else if(night) DarkColorScheme else LightColorScheme
+                }
+                val label=when(mode) {
+                    ThemeMode.LIGHT -> "Terang"
+                    ThemeMode.DARK -> "Ember Dark"
+                    ThemeMode.MONOCHROME -> "Monokrom"
+                    ThemeMode.SYSTEM -> if(widget)"Ikuti aplikasi" else "Sistem"
+                }
+                Column(Modifier.weight(1f).clip(RoundedCornerShape(18.dp)).background(c.background)
+                    .selectable(chosen,role=androidx.compose.ui.semantics.Role.RadioButton){select(mode.name)}
+                    .padding(12.dp),verticalArrangement=Arrangement.spacedBy(9.dp)){
+                    Text("Hari ini",color=c.onBackground,fontFamily=KadanFonts.Fredoka,style=MaterialTheme.typography.titleMedium)
+                    Column(Modifier.fillMaxWidth().background(c.surfaceContainerHigh,RoundedCornerShape(12.dp)).padding(9.dp)){
+                        Text("Tugas",color=c.onSurface,style=MaterialTheme.typography.labelMedium)
+                        Spacer(Modifier.height(5.dp))
+                        LinearProgressIndicator({.62f},Modifier.fillMaxWidth(),c.primary,c.outlineVariant)
+                    }
+                    Row(Modifier.fillMaxWidth().background(c.surface,CircleShape).padding(7.dp),horizontalArrangement=Arrangement.SpaceAround){
+                        listOf(KadanIcons.Check,KadanIcons.Note,KadanIcons.Session).forEachIndexed { i,icon ->
+                            Icon(painterResource(icon.solid),null,Modifier.size(14.dp),tint=if(i==0)c.primary else c.onSurfaceVariant)
+                        }
+                    }
+                    Row(verticalAlignment=androidx.compose.ui.Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(6.dp)){
+                        MaterialTheme(colorScheme=c){SelectionMark(chosen)}
+                        Text(label,color=c.onBackground,style=MaterialTheme.typography.labelLarge)
+                    }
+                }
             }
         }
     }

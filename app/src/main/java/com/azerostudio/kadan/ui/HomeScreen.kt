@@ -175,6 +175,7 @@ fun HomeScreen(
     // Bukan rememberSaveable (v2.0.5): dialog tidak boleh hidup lagi
     // sendiri sesudah rotasi/rekreasi activity.
     var showCalendar by remember { mutableStateOf(false) }
+    var directProfile by rememberSaveable { mutableStateOf(false) }
     var showSettings by rememberSaveable { mutableStateOf(false) }
     var showFeatureDemo by rememberSaveable { mutableStateOf(false) }
     var showDeviceInfo by rememberSaveable { mutableStateOf(false) }
@@ -374,7 +375,8 @@ fun HomeScreen(
                     // saat tanggalnya diketuk (onChooseDate di bawah).
                     onChangePage = { destination -> page = destination },
                     onChooseDate = { showCalendar = true },
-                    onOpenSettings = { showSettings = true },
+                    onOpenSettings = { directProfile=false;showSettings = true },
+                    onProfile = { directProfile=true;showSettings=true },
                     onOpenNotes = {
                         notesStartNew = false
                         notesOpenTitle = null
@@ -526,6 +528,7 @@ fun HomeScreen(
 
     if (showSettings) {
         KadanSettingsSheet(
+            directProfile=directProfile,
             themeMode = themeMode,
             onThemeModeChange = onThemeModeChange,
             sessions = sessions,

@@ -23,7 +23,8 @@ private val choices=listOf(Mood.CALM,Mood.HAPPY,Mood.EXCITED,Mood.SLEEPY)
 private const val fallback="mascot.expression.calm"
 
 @Composable
-internal fun IdentityPanel(start:String="start", initial:String="",restore:Boolean=true) {
+@OptIn(ExperimentalLayoutApi::class)
+internal fun IdentityPanel(start:String="start", initial:String="",restore:Boolean=true, tasks:List<com.azerostudio.kadan.data.Task> = emptyList(), admin:Boolean=false) {
     val context=LocalContext.current
     val client=remember { IdentityClient(context) }
     val scope=rememberCoroutineScope()
@@ -92,6 +93,7 @@ internal fun IdentityPanel(start:String="start", initial:String="",restore:Boole
                     page=when{
                         current.isEmpty()->if(pending.isBlank())"start" else "verify"
                         username.isEmpty()->"edit"
+                        admin->"security"
                         else->"profile"
                     }
                 }
@@ -99,11 +101,13 @@ internal fun IdentityPanel(start:String="start", initial:String="",restore:Boole
         }
     }
     LaunchedEffect(Unit) {if(restore)request("read")}
+    androidx.activity.compose.BackHandler(current.isNotBlank() && !busy && (page=="security" && !admin || page in listOf("change","warning") || page=="edit" && profile?.has("id")==true)) {
+        if(page=="security") page="profile" else if(page=="edit") request("read") else page="security"
+    }
     fun send()=request("send",JSONObject().put("email",current.ifBlank{email.ifBlank{pending}})
         .put("signup",signup).put("reauth",current.isNotEmpty()))
     @Composable fun action(label:String,primary:Boolean=false,enabled:Boolean=true,click:()->Unit) {
-        if(primary) Button(click,Modifier.fillMaxWidth().heightIn(min=48.dp),enabled=enabled&&!busy){ Text(label) }
-        else TextButton(click,Modifier.heightIn(min=48.dp),enabled=enabled&&!busy){ Text(label) }
+        KadanButton(label,primary,enabled&&!busy,label.startsWith("Hapus"),click)
     }
     @Composable fun field(label:String,value:String,type:KeyboardType=KeyboardType.Text,set:(String)->Unit) {
         OutlinedTextField(value,set,Modifier.fillMaxWidth(),enabled=!busy,label={Text(label)},
@@ -111,11 +115,16 @@ internal fun IdentityPanel(start:String="start", initial:String="",restore:Boole
     }
     Column(Modifier.imePadding().padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
         val mood=choices.find{"mascot."+it.asset==avatar}?:Mood.CALM
-        Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(14.dp)) {
-            CompanionView(mood,Modifier.size(72.dp),reduce=true)
+        val hero=page=="profile"
+        val banner=if(hero) Modifier.fillMaxWidth().background(androidx.compose.ui.graphics.Brush.linearGradient(
+            listOf(scheme.primary.copy(alpha=.12f),scheme.surfaceContainerHigh,scheme.surface)),
+            androidx.compose.foundation.shape.RoundedCornerShape(24.dp)).padding(12.dp) else Modifier
+        Row(banner,verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(14.dp)) {
+            CompanionView(mood,Modifier.size(if(hero)88.dp else 60.dp),reduce=true)
             Column(Modifier.weight(1f)){
                 Text(when(page){
                     "profile"->name
+                    "security"->"Akun & keamanan"
                     "edit"->"Profil kamu"
                     "verify","confirm"->"Periksa email"
                     "delete","warning"->"Hapus akun"
@@ -163,13 +172,21 @@ internal fun IdentityPanel(start:String="start", initial:String="",restore:Boole
                 }
             }
             "profile"->{
-                Text(profile?.optString("role").orEmpty().replaceFirstChar{it.uppercase()})
-                if(badges) profile?.optJSONArray("badges")?.let{items->repeat(items.length()){Text(items.getString(it))}}
+                FlowRow(horizontalArrangement=Arrangement.spacedBy(6.dp),verticalArrangement=Arrangement.spacedBy(6.dp)){
+                    profile?.optString("role")?.takeIf{it.isNotBlank()}?.let{KadanBadge(it.replaceFirstChar{c->c.uppercase()})}
+                    if(badges) profile?.optJSONArray("badges")?.let{items->repeat(items.length()){KadanBadge(items.getString(it))}}
+                }
                 if(bio.isNotBlank())Text(bio)
-                Text(current)
-                Text("Sesi perangkat ini · Akun sejak "+profile?.optString("created")?.take(10))
+                Text("Bergabung "+profile?.optString("created")?.take(10),style=MaterialTheme.typography.bodySmall)
                 action("Edit profil",true){page="edit"}
+                LocalOverview(tasks)
                 action("Muat ulang profil"){request("read")}
+                action("Pengaturan Akun"){page="security"}
+            }
+            "security"->{
+                Text("Email terverifikasi",style=MaterialTheme.typography.labelMedium)
+                Text(current)
+                Text("Sesi aktif di perangkat ini",color=scheme.onSurfaceVariant)
                 action("Ubah email"){email="";page="change"}
                 if(pending.isNotBlank())action("Lanjut verifikasi"){page=if(current==pending)"delete" else "confirm"}
                 action("Keluar dari semua perangkat"){request("revoke")}
@@ -206,7 +223,10 @@ internal fun IdentityPanel(start:String="start", initial:String="",restore:Boole
         }
         if(current.isNotBlank()){
             if(page in listOf("warning","change","edit")&&profile?.has("id")==true)action("Kembali ke profil"){request("read")}
-            action("Keluar"){request("logout")}
+            if(page=="security"){
+                action("Keluar"){request("logout")}
+                action("Kembali ke profil"){page="profile"}
+            }
         }
     }
 }

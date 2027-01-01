@@ -246,167 +246,178 @@ object UpdateChecker {
                 )
             }
 
-            val dir = File(context.cacheDir, "updates").apply { mkdirs() }
+            val dir = File(context.filesDir, "updates")
+            fun allowed() = info.channel == ReleaseChannel.read(context) &&
+                eligible(info.version, '-' in info.version, info.channel) &&
+                info.apkUrl.startsWith("https://github.com/azerodesign/kadan/releases/download/")
+            if (!allowed()) return@withContext DownloadOutcome.Failed("Periksa kembali kanal pembaruan.")
+            UpdateFiles.exclusive(dir, info.sizeBytes) { partial ->
             val apk = File(dir, "kadan-${info.version}.apk")
-            val partial = File(dir, "kadan-${info.version}.apk.part")
-            partial.delete()
-
-            val conn = (URL(info.apkUrl).openConnection() as HttpURLConnection).apply {
-                connectTimeout = 15_000
-                readTimeout = 30_000
-                instanceFollowRedirects = true
-                setRequestProperty("User-Agent", "Kadan/${BuildConfig.VERSION_NAME}")
-            }
-            try {
-                if (conn.responseCode !in 200..299) {
-                    return@withContext DownloadOutcome.Failed(
-                        "Server balas ${conn.responseCode} saat download"
-                    )
+                val conn = (URL(info.apkUrl).openConnection() as HttpURLConnection).apply {
+                    connectTimeout = 15_000
+                    readTimeout = 30_000
+                    instanceFollowRedirects = true
+                    setRequestProperty("User-Agent", "Kadan/${BuildConfig.VERSION_NAME}")
                 }
-                // Content-Length dari respons final (setelah redirect GitHub);
-                // fallback ukuran asset dari API kalau server tidak kasih.
-                val total = conn.contentLengthLong.takeIf { it > 0 }
-                    ?: info.sizeBytes.takeIf { it > 0 }
-                    ?: -1L
+                try {
+                    if (conn.responseCode != 200) {
+                        return@exclusive DownloadOutcome.Failed(
+                            "Server balas ${conn.responseCode} saat download"
+                        )
+                    }
+                    // Content-Length dari respons final (setelah redirect GitHub);
+                    // fallback ukuran asset dari API kalau server tidak kasih.
+                    val total = conn.contentLengthLong.takeIf { it > 0 }
+                        ?: info.sizeBytes.takeIf { it > 0 }
+                        ?: -1L
 
-                var downloaded = 0L
-                var lastEmitAt = 0L
-                var lastEmitPercent = -1
-                var speedWindowStart = System.currentTimeMillis()
-                var speedWindowBytes = 0L
-                var speed = 0L
+                    if (info.sizeBytes > 0 && total != info.sizeBytes)
+                        return@exclusive DownloadOutcome.Failed("Ukuran APK berubah. Periksa pembaruan lagi.")
+                    UpdateFiles.requireSpace(dir.usableSpace, total.coerceAtLeast(0))
+                    var downloaded = 0L
+                    var lastEmitAt = 0L
+                    var lastEmitPercent = -1
+                    var speedWindowStart = android.os.SystemClock.elapsedRealtime()
+                    var speedWindowBytes = 0L
+                    var speed = 0L
 
-                // Progress SELALU dikirim di Main thread (v1.6.1): callback
-                // ini menulis state Compose, dan menulisnya dari thread IO
-                // bikin update gampang ter-coalesce/kehilangan frame —
-                // bar-nya kelihatan diam padahal download jalan. Di Main,
-                // tiap emit pasti jadi recompose di frame berikutnya.
-                suspend fun emit(phase: DownloadPhase, force: Boolean = false) {
-                    val now = System.currentTimeMillis()
-                    val percent = if (total > 0) (downloaded * 100 / total).toInt() else -1
-                    if (!force && now - lastEmitAt < 90) return
-                    if (!force && percent == lastEmitPercent && now - lastEmitAt < 400) return
-                    lastEmitAt = now
-                    lastEmitPercent = percent
-                    val eta = if (total > downloaded && speed > 0) {
-                        (total - downloaded) / speed
-                    } else null
-                    val progress = DownloadProgress(phase, downloaded, total, speed, eta)
-                    withContext(Dispatchers.Main) { onProgress(progress) }
-                }
+                    // Progress SELALU dikirim di Main thread (v1.6.1): callback
+                    // ini menulis state Compose, dan menulisnya dari thread IO
+                    // bikin update gampang ter-coalesce/kehilangan frame —
+                    // bar-nya kelihatan diam padahal download jalan. Di Main,
+                    // tiap emit pasti jadi recompose di frame berikutnya.
+                    suspend fun emit(phase: DownloadPhase, force: Boolean = false) {
+                        val now = android.os.SystemClock.elapsedRealtime()
+                        val percent = if (total > 0) (downloaded * 100 / total).toInt() else -1
+                        if (!force && now - lastEmitAt < 90) return
+                        if (!force && percent == lastEmitPercent && now - lastEmitAt < 400) return
+                        lastEmitAt = now
+                        lastEmitPercent = percent
+                        val eta = if (total > downloaded && speed > 0) {
+                            (total - downloaded) / speed
+                        } else null
+                        val progress = DownloadProgress(phase, downloaded, total, speed, eta)
+                        withContext(Dispatchers.Main) { onProgress(progress) }
+                    }
 
-                emit(DownloadPhase.DOWNLOADING, force = true)
-                conn.inputStream.use { input ->
-                    partial.outputStream().use { output ->
-                        val buffer = ByteArray(64 * 1024)
-                        while (true) {
-                            currentCoroutineContext().ensureActive()
-                            val read = input.read(buffer)
-                            if (read < 0) break
-                            output.write(buffer, 0, read)
-                            downloaded += read
+                    emit(DownloadPhase.DOWNLOADING, force = true)
+                    conn.inputStream.use { input ->
+                        partial.outputStream().use { output ->
+                            val buffer = ByteArray(64 * 1024)
+                            while (true) {
+                                currentCoroutineContext().ensureActive()
+                                val read = input.read(buffer)
+                                if (read < 0) break
+                                if (total > 0 && downloaded + read > total)
+                                    return@exclusive DownloadOutcome.Failed("Ukuran APK tidak sesuai.")
+                                output.write(buffer, 0, read)
+                                downloaded += read
 
-                            // Kecepatan: rata-rata bergerak per jendela ~500 ms,
-                            // dihaluskan EMA biar angkanya tidak loncat-loncat.
-                            val now = System.currentTimeMillis()
-                            val windowMs = now - speedWindowStart
-                            if (windowMs >= 500) {
-                                val instant =
-                                    (downloaded - speedWindowBytes) * 1000 / windowMs
-                                speed = if (speed == 0L) instant
-                                else (speed * 2 + instant) / 3
-                                speedWindowStart = now
-                                speedWindowBytes = downloaded
+                                // Kecepatan: rata-rata bergerak per jendela ~500 ms,
+                                // dihaluskan EMA biar angkanya tidak loncat-loncat.
+                                val now = android.os.SystemClock.elapsedRealtime()
+                                val windowMs = now - speedWindowStart
+                                if (windowMs >= 500) {
+                                    val instant =
+                                        (downloaded - speedWindowBytes) * 1000 / windowMs
+                                    speed = if (speed == 0L) instant
+                                    else (speed * 2 + instant) / 3
+                                    speedWindowStart = now
+                                    speedWindowBytes = downloaded
+                                }
+                                emit(DownloadPhase.DOWNLOADING)
                             }
-                            emit(DownloadPhase.DOWNLOADING)
+                            output.fd.sync()
                         }
                     }
-                }
-                emit(DownloadPhase.DOWNLOADING, force = true)
+                    emit(DownloadPhase.DOWNLOADING, force = true)
 
-                // --- Verifikasi: ukuran pas + file beneran APK versi itu ---
-                withContext(Dispatchers.Main) {
-                    onProgress(
-                        DownloadProgress(DownloadPhase.VERIFYING, downloaded, total, speed, null)
-                    )
-                }
-                currentCoroutineContext().ensureActive()
-                if (downloaded <= 0L) {
-                    partial.delete()
-                    return@withContext DownloadOutcome.Failed(
-                        "Download kosong, coba lagi"
-                    )
-                }
-                if (total > 0 && downloaded != total) {
-                    partial.delete()
-                    return@withContext DownloadOutcome.Failed(
-                        "Download tidak lengkap ($downloaded dari $total byte), coba lagi"
-                    )
-                }
-                if (info.sha256 != null && sha256(partial) != info.sha256.lowercase()) {
-                    partial.delete()
-                    return@withContext DownloadOutcome.Failed("Checksum SHA-256 APK tidak cocok")
-                }
-                @Suppress("DEPRECATION")
-                val archive = context.packageManager
-                    .getPackageArchiveInfo(
-                        partial.absolutePath,
+                    // --- Verifikasi: ukuran pas + file beneran APK versi itu ---
+                    withContext(Dispatchers.Main) {
+                        onProgress(
+                            DownloadProgress(DownloadPhase.VERIFYING, downloaded, total, speed, null)
+                        )
+                    }
+                    currentCoroutineContext().ensureActive()
+                    if (downloaded <= 0L) {
+                        partial.delete()
+                        return@exclusive DownloadOutcome.Failed(
+                            "Download kosong, coba lagi"
+                        )
+                    }
+                    if (total > 0 && downloaded != total) {
+                        partial.delete()
+                        return@exclusive DownloadOutcome.Failed(
+                            "Download tidak lengkap ($downloaded dari $total byte), coba lagi"
+                        )
+                    }
+                    if (info.sha256 != null && sha256(partial) != info.sha256.lowercase()) {
+                        partial.delete()
+                        return@exclusive DownloadOutcome.Failed("Checksum SHA-256 APK tidak cocok")
+                    }
+                    @Suppress("DEPRECATION")
+                    val archive = context.packageManager
+                        .getPackageArchiveInfo(
+                            partial.absolutePath,
+                            PackageManager.GET_SIGNING_CERTIFICATES or PackageManager.GET_SIGNATURES
+                        )
+                    if (archive == null) {
+                        partial.delete()
+                        return@exclusive DownloadOutcome.Failed(
+                            "File update rusak, coba download lagi"
+                        )
+                    }
+                    if (archive.packageName != context.packageName) {
+                        partial.delete()
+                        return@exclusive DownloadOutcome.Failed(
+                            "File update bukan Kadan, download dibatalkan"
+                        )
+                    }
+                    val archiveCode = if (Build.VERSION.SDK_INT >= 28) archive.longVersionCode else archive.versionCode.toLong()
+                    if (archiveCode <= BuildConfig.VERSION_CODE.toLong() ||
+                        (info.versionCode != null && archiveCode != info.versionCode.toLong())) {
+                        partial.delete()
+                        return@exclusive DownloadOutcome.Failed("versionCode APK bukan versi lebih baru")
+                    }
+                    if (archive.versionName?.removePrefix("v") != info.version.removePrefix("v")) {
+                        partial.delete()
+                        return@exclusive DownloadOutcome.Failed("Versi APK tidak cocok dengan metadata release")
+                    }
+                    @Suppress("DEPRECATION")
+                    val installed = context.packageManager.getPackageInfo(
+                        context.packageName,
                         PackageManager.GET_SIGNING_CERTIFICATES or PackageManager.GET_SIGNATURES
                     )
-                if (archive == null) {
-                    partial.delete()
-                    return@withContext DownloadOutcome.Failed(
-                        "File update rusak, coba download lagi"
-                    )
-                }
-                if (archive.packageName != context.packageName) {
-                    partial.delete()
-                    return@withContext DownloadOutcome.Failed(
-                        "File update bukan Kadan, download dibatalkan"
-                    )
-                }
-                val archiveCode = if (Build.VERSION.SDK_INT >= 28) archive.longVersionCode else archive.versionCode.toLong()
-                if (archiveCode <= BuildConfig.VERSION_CODE.toLong() ||
-                    (info.versionCode != null && archiveCode != info.versionCode.toLong())) {
-                    partial.delete()
-                    return@withContext DownloadOutcome.Failed("versionCode APK bukan versi lebih baru")
-                }
-                if (archive.versionName?.removePrefix("v") != info.version.removePrefix("v")) {
-                    partial.delete()
-                    return@withContext DownloadOutcome.Failed("Versi APK tidak cocok dengan metadata release")
-                }
-                @Suppress("DEPRECATION")
-                val installed = context.packageManager.getPackageInfo(
-                    context.packageName,
-                    PackageManager.GET_SIGNING_CERTIFICATES or PackageManager.GET_SIGNATURES
-                )
-                if (signerDigests(installed) != signerDigests(archive) ||
-                    signerDigests(archive) != setOf("13c191350bfaa8f3dda238a327952a2552ceeca2c175374a323218bee6184c20")) {
-                    partial.delete()
-                    return@withContext DownloadOutcome.Failed("Sertifikat penanda APK tidak cocok dengan instalasi Kadan")
-                }
+                    if (signerDigests(installed) != signerDigests(archive) ||
+                        signerDigests(archive) != setOf("13c191350bfaa8f3dda238a327952a2552ceeca2c175374a323218bee6184c20")) {
+                        partial.delete()
+                        return@exclusive DownloadOutcome.Failed("Sertifikat penanda APK tidak cocok dengan instalasi Kadan")
+                    }
 
-                apk.delete()
-                if (!partial.renameTo(apk)) {
-                    partial.copyTo(apk, overwrite = true)
-                    partial.delete()
+                    if (!allowed()) return@exclusive DownloadOutcome.Failed("Kanal berubah. Periksa pembaruan lagi.")
+                    UpdateFiles.commit(partial, apk, downloaded)
+                    withContext(Dispatchers.Main) {
+                        onProgress(
+                            DownloadProgress(DownloadPhase.READY, downloaded, total, speed, 0L)
+                        )
+                    }
+                    currentCoroutineContext().ensureActive()
+                    install(context, apk)
+                    DownloadOutcome.Ready(apk)
+                } finally {
+                    conn.disconnect()
                 }
-                withContext(Dispatchers.Main) {
-                    onProgress(
-                        DownloadProgress(DownloadPhase.READY, downloaded, total, speed, 0L)
-                    )
-                }
-                install(context, apk)
-                DownloadOutcome.Ready(apk)
-            } finally {
-                conn.disconnect()
             }
         } catch (e: CancellationException) {
-            File(context.cacheDir, "updates/kadan-${info.version}.apk.part").delete()
             throw e
-        } catch (e: Exception) {
-            File(context.cacheDir, "updates/kadan-${info.version}.apk.part").delete()
-            DownloadOutcome.Failed(e.message ?: "Download update gagal")
+        } catch (_: UpdateFiles.Busy) {
+            DownloadOutcome.Failed("Unduhan lain sedang berjalan.")
+        } catch (_: UpdateFiles.Full) {
+            DownloadOutcome.Failed("Ruang penyimpanan tidak cukup. Kosongkan ruang lalu coba lagi.")
+        } catch (_: java.net.SocketTimeoutException) {
+            DownloadOutcome.Failed("Koneksi terputus. Coba lagi saat jaringan stabil.")
+        } catch (_: Exception) {
+            DownloadOutcome.Failed("Unduhan gagal. Periksa jaringan dan ruang penyimpanan, lalu coba lagi.")
         }
     }
 

@@ -38,12 +38,15 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.Surface
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
+
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.LaunchedEffect
@@ -118,7 +121,8 @@ internal fun KadanSettingsSheet(
     onDismiss: () -> Unit,
     tasks: List<com.azerostudio.kadan.data.Task> = emptyList(),
     reduceMotion: Boolean = false,
-    onReduceMotionChange: (Boolean) -> Unit = {}
+    onReduceMotionChange: (Boolean) -> Unit = {},
+    directProfile:Boolean=false
 ) {
     val context = LocalContext.current
     var widgetPixelStyle by remember {
@@ -127,47 +131,51 @@ internal fun KadanSettingsSheet(
                 .getString("style", "glow") == "pixel"
         )
     }
-    var section by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }
+    var section by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(if(directProfile)"Akun" else "") }
     val themeLabel = when (themeMode) {
         ThemeMode.SYSTEM -> "Sistem"
         ThemeMode.LIGHT -> "Ember Light"
         ThemeMode.DARK -> "Ember Dark"
         ThemeMode.MONOCHROME -> "Silver Edition"
     }
-    ModalBottomSheet(
-        onDismissRequest = { if (section.isEmpty()) onDismiss() else section = "" },
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    ) {
-        androidx.activity.compose.BackHandler(section.isNotEmpty()) { section = "" }
-        androidx.compose.runtime.key(section) {
-            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp).padding(bottom = 24.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                if (section.isEmpty()) {
-                    SettingsIdentityHeader(onOpenAbout = { section = "Tentang Kadan" })
+    fun back() { if(section.isEmpty() || directProfile && section=="Akun") onDismiss() else section="" }
+    Dialog(onDismissRequest=::back,properties=DialogProperties(usePlatformDefaultWidth=false,decorFitsSystemWindows=false)) {
+      Surface(Modifier.fillMaxSize(),color=MaterialTheme.colorScheme.background) {
+        Column(Modifier.safeDrawingPadding().imePadding().padding(horizontal=16.dp)) {
+          KadanTopBar(section.ifEmpty { "Pengaturan" },::back)
+          val state = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
+          state.SaveableStateProvider(section.ifBlank { "settings" }) {
+            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom=24.dp),
+                verticalArrangement=Arrangement.spacedBy(10.dp)) {
+                if(section.isEmpty()) {
+                    if(com.azerostudio.kadan.ecosystem.Features.accounts)
+                        ProfileShortcut { section="Akun" }
+                    SettingsGroupLabel("Pengalaman")
                     SettingsGroup {
-                        if (com.azerostudio.kadan.ecosystem.Features.accounts)
-                            SettingsNavRow(KadanIcons.User.solid,"Akun","Profil privat dan sesi") { section="Akun" }
                         SettingsNavRow(KadanIcons.Eye.solid, "Tampilan", themeLabel) { section = "Tampilan" }
                         SettingsNavRow(KadanIcons.Layers.solid, "Widget", if (widgetPixelStyle) "Ember Pixel" else "Ember Glow") { section = "Widget" }
                         SettingsNavRow(KadanIcons.Flame.solid, "Personalisasi", if (reduceMotion) "Gerakan dikurangi" else "Gerakan penuh") { section = "Personalisasi" }
-                    }
-                    SettingsGroup {
                         SettingsNavRow(KadanIcons.Session.solid, "Sesi Fokus", "Blokir aplikasi dan mode ketat", onClick = onOpenFocusSettings)
                         SettingsNavRow(KadanIcons.Bell.solid, "Suara & Notifikasi", "Alarm, getaran, dan izin") { section = "Suara & Notifikasi" }
+                    }
+                    SettingsGroupLabel("Akun & Privasi")
+                    SettingsGroup {
+                        if(com.azerostudio.kadan.ecosystem.Features.accounts)
+                            SettingsNavRow(KadanIcons.User.solid,"Pengaturan Akun","Email dan keamanan sesi") { section="Pengaturan Akun" }
                         SettingsNavRow(KadanIcons.Eye.solid, "Privasi & Keamanan", "Persetujuan dan hapus data statistik") { section = "Privasi & Keamanan" }
                         SettingsNavRow(KadanIcons.Database.solid, "Data & Penyimpanan", "Knote dan data lokal") { section = "Data & Penyimpanan" }
                     }
+                    SettingsGroupLabel("Bantuan")
                     SettingsGroup {
+                        SettingsNavRow(KadanIcons.Bell.solid,"Pusat uji fitur","Simulasi tanpa mengubah data",onClick=onOpenFeatureDemo)
+                        SettingsNavRow(KadanIcons.Download.solid,"Pembaruan aplikasi",BuildConfig.VERSION_NAME,onClick=onOpenUpdates)
                         SettingsNavRow(KadanIcons.Note.solid, "Panduan Kadan", "Tutorial dan orientasi awal", onClick = onOpenGuide)
                         SettingsNavRow(KadanIcons.Info.solid, "Tentang Kadan", "v${BuildConfig.VERSION_NAME}") { section = "Tentang Kadan" }
                     }
                 } else {
-                    TextButton(onClick = { section = "" }) { Text("Kembali") }
-                    Text(section, style = MaterialTheme.typography.headlineSmall)
                     SettingsGroup {
                         when(section) {
-                            "Akun" -> IdentityPanel()
+                            "Akun","Pengaturan Akun" -> IdentityPanel(tasks=tasks,admin=section=="Pengaturan Akun")
                             "Tampilan" -> ThemePicker(themeMode, onThemeModeChange, reduceMotion)
                             "Widget" -> {
                                 WidgetThemePicker()
@@ -187,27 +195,16 @@ internal fun KadanSettingsSheet(
                                     Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
                                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
-                                    FilterChip(
-                                        selected = !widgetPixelStyle,
-                                        onClick = {
-                                            widgetPixelStyle = false
-                                            context.getSharedPreferences("kadan_widget_settings", android.content.Context.MODE_PRIVATE)
-                                                .edit().putString("style", "glow").apply()
+                                    listOf("Glow","Pixel").forEachIndexed { index,label ->
+                                        KadanChoice(label,widgetPixelStyle==(index==1),Modifier.weight(1f)) {
+                                            widgetPixelStyle=index==1
+                                            context.getSharedPreferences("kadan_widget_settings",android.content.Context.MODE_PRIVATE)
+                                                .edit().putString("style",label.lowercase()).apply()
                                             KadanWidgetProvider.requestUpdate(context)
-                                        },
-                                        label = { Text("Ember Glow") }
-                                    )
-                                    FilterChip(
-                                        selected = widgetPixelStyle,
-                                        onClick = {
-                                            widgetPixelStyle = true
-                                            context.getSharedPreferences("kadan_widget_settings", android.content.Context.MODE_PRIVATE)
-                                                .edit().putString("style", "pixel").apply()
-                                            KadanWidgetProvider.requestUpdate(context)
-                                        },
-                                        label = { Text("Ember Pixel") }
-                                    )
+                                        }
+                                    }
                                 }
+                                com.azerostudio.kadan.widget.WidgetGallery(widgetPixelStyle)
                                 com.azerostudio.kadan.widget.WidgetOverrides()
                             }
                             "Personalisasi" -> {
@@ -238,6 +235,8 @@ internal fun KadanSettingsSheet(
                 }
             }
         }
+    }
+}
     }
 }
 
@@ -581,7 +580,11 @@ internal fun UpdateSection(channel: ReleaseChannel = ReleaseChannel.STABLE) {
         }
         UpdateUiPhase.READY -> {
             Button(
-                onClick = { readyApk?.let { UpdateChecker.install(context, it) } },
+                onClick = {
+                    val apk = readyApk
+                    if (apk == null || !apk.isFile || available?.channel != ReleaseChannel.read(context) ||
+                        runCatching { UpdateChecker.install(context, apk) }.isFailure) startCheck()
+                },
                 modifier = Modifier.padding(top = 10.dp)
             ) {
                 Text("Buka installer lagi")

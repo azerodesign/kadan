@@ -96,9 +96,17 @@ class EditorAcceptanceTest {
         compose.onNodeWithText("Personalisasi").performClick()
         compose.mainClock.advanceTimeBy(500)
         compose.onNodeWithText("Pusat uji fitur").assertExists()
-        compose.onNodeWithText("Kembali").performClick()
+        compose.onNodeWithContentDescription("Kembali").performClick()
         compose.mainClock.advanceTimeBy(500)
-        compose.onNodeWithText("Tampilan").assertExists()
+        compose.onNodeWithText("Tampilan").performClick()
+        screen("appearance-92")
+        compose.onNodeWithText("Monokrom").assertExists()
+        compose.onNodeWithContentDescription("Kembali").performClick()
+        compose.mainClock.advanceTimeBy(500)
+        compose.onNodeWithText("Widget").performClick()
+        compose.mainClock.advanceTimeBy(600)
+        compose.onNodeWithText("Galeri widget").performScrollTo()
+        screen("widgets-92")
     }
 
     @Test fun companionAndCap() {

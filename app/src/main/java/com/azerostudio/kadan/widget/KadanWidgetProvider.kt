@@ -101,7 +101,7 @@ class KadanWidgetProvider : InstanceProvider() {
         super.onReceive(context, intent)
     }
 
-    private suspend fun buildViews(context: Context): RemoteViews {
+    internal suspend fun buildViews(context: Context): RemoteViews {
         val views = RemoteViews(context.packageName, R.layout.widget_kadan)
         KadanWidgets.applyWidgetStyle(context, views, R.id.widget_root)
         wireStaticButtons(context, views)

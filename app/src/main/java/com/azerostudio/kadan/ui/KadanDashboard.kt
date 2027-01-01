@@ -154,6 +154,7 @@ internal fun KadanDashboard(
     onChangePage: (DashboardPage) -> Unit,
     onChooseDate: () -> Unit,
     onOpenSettings: () -> Unit,
+    onProfile: () -> Unit = onOpenSettings,
     onOpenNotes: () -> Unit,
     onOpenChat: () -> Unit = {},
     notes: List<Note>,
@@ -260,7 +261,7 @@ internal fun KadanDashboard(
                                 )
                             ) {
                                 item {
-                                    DashboardHeader(onOpenSettings, onOpenNotes, onOpenChat)
+                                    DashboardHeader(onOpenSettings, onOpenNotes, onOpenChat,onProfile)
                                 }
                                 when (currentPage) {
                                     DashboardPage.Home -> {
@@ -550,15 +551,14 @@ private fun DailyOverview(
 }
 
 @Composable
-private fun DashboardHeader(onOpenSettings: () -> Unit, onOpenNotes: () -> Unit, onOpenChat: () -> Unit = {}) {
+private fun DashboardHeader(onOpenSettings: () -> Unit, onOpenNotes: () -> Unit, onOpenChat: () -> Unit = {},onProfile:()->Unit) {
     Row(
         modifier = Modifier.fillMaxWidth().padding(start = 3.dp, end = 1.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        DashboardIcon(
-            R.drawable.kadan_logo_mark, DashboardPalette.current.ink,
-            modifier = Modifier.size(42.dp)
-        )
+        if(com.azerostudio.kadan.ecosystem.Features.accounts) {
+            IconButton(onProfile){DashboardIcon(R.drawable.kadan_logo_mark,DashboardPalette.current.ink,"Profil Kadan",Modifier.size(42.dp))}
+        } else DashboardIcon(R.drawable.kadan_logo_mark,DashboardPalette.current.ink,modifier=Modifier.size(42.dp))
         DashboardText("Kadan", 21, FontWeight.ExtraBold, modifier = Modifier.weight(1f))
         // Mode chat (v2.2.0): bikin pengingat pakai bahasa santai.
         IconButton(onClick = onOpenChat) {
