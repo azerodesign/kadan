@@ -13,6 +13,14 @@ import org.robolectric.RobolectricTestRunner
 
 @RunWith(RobolectricTestRunner::class)
 class UpdateCheckerVersionTest {
+    @Test fun ecosystemIsAnUpgradeOnlyOnSnapshot() {
+        val tag="3.2.4-snapshot.6"
+        for(channel in ReleaseChannel.entries){
+            org.junit.Assert.assertEquals(channel==ReleaseChannel.SNAPSHOT, UpdateChecker.eligible(tag,true,channel))
+        }
+        assertTrue(UpdateChecker.advances(tag,"code=92",ReleaseChannel.SNAPSHOT,"3.2.4-snapshot.5",91))
+        assertFalse(UpdateChecker.advances(tag,"code=92",ReleaseChannel.SNAPSHOT,tag,92))
+    }
     @Test fun personalizationIsSnapshotOnlyAndMonotonic() {
         val version = "3.2.4-snapshot.2"
         for (channel in ReleaseChannel.entries) {

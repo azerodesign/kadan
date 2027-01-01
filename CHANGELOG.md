@@ -1,5 +1,11 @@
 # Changelog Kadan
 
+## 3.2.4-snapshot.6 · Ecosystem & Design Evolution · belum dirilis
+
+- Unduhan pembaruan menggunakan direktori privat, berkas sementara unik dan verifikasi sebelum penggantian atomik.
+- Pengaturan layar penuh, pratinjau tema dan widget, profil terpisah dari keamanan akun.
+- Sinkronisasi, cadangan dan perangkat terhubung masih dalam pengujian terbatas. Tidak ada perubahan kanal Stable.
+
 ## 3.2.4-snapshot.5 · Kadan Identity · pratinjau
 
 - Akun pribadi opsional melalui kode email. Pilihan penggunaan lokal tetap tersedia.

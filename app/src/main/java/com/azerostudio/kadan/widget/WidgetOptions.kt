@@ -53,7 +53,7 @@ internal fun WidgetOverrides() {
             KadanChoice("${label.ifBlank{"Widget"}} · ${index+1}",expanded==id,Modifier.fillMaxWidth()){expanded=if(expanded==id) -1 else id}
             if(expanded==id) {
                 val instance=remember(id){WidgetContext(context,id)}
-                val source=remember(provider){provider.getDeclaredConstructor().newInstance() as InstanceProvider}
+                val source=remember(provider){galleryProviders().first { it.second.javaClass == provider }.second}
                 Preview(source,instance,id)
                 @Composable fun choices(key:String,options:List<Pair<String?,String>>) {
                     var current by remember(id,key){mutableStateOf(prefs.getString("$key.$id",null))}
@@ -74,18 +74,19 @@ internal fun WidgetOverrides() {
     }
 }
 
-@Composable
-internal fun WidgetGallery(pixel:Boolean) {
-    val context=LocalContext.current
-    var index by androidx.compose.runtime.saveable.rememberSaveable { mutableIntStateOf(0) }
-    val entries=remember {
-        listOf("Hari ini" to KadanWidgetProvider(),"Streak" to StreakWidgetProvider(),
+private fun galleryProviders(): List<Pair<String,InstanceProvider>> =
+listOf("Hari ini" to KadanWidgetProvider(),"Streak" to StreakWidgetProvider(),
             "Minggu" to StreakWeekWidgetProvider(),"Kalender" to StreakCalendarWidgetProvider(),
             "Pengingat" to NextReminderWidgetProvider(),"Tugas" to TodayTasksWidgetProvider(),
             "Aksi cepat" to QuickActionsWidgetProvider(),"Knote" to KnoteWidgetProvider(),
             "Ringkasan" to ProgressWidgetProvider(),"Kontribusi" to HeatmapWidgetProvider(),
             "Fokus" to FocusTimerWidgetProvider())
-    }
+
+@Composable
+internal fun WidgetGallery(pixel:Boolean) {
+    val context=LocalContext.current
+    var index by androidx.compose.runtime.saveable.rememberSaveable { mutableIntStateOf(0) }
+    val entries=remember { galleryProviders() }
     Column(Modifier.fillMaxWidth().padding(16.dp),verticalArrangement=Arrangement.spacedBy(10.dp)){
         Text("Galeri widget",style=MaterialTheme.typography.titleMedium)
         Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(6.dp)){

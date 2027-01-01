@@ -82,6 +82,7 @@ class EditorAcceptanceTest {
     }
 
     @Test fun settingsHierarchy() {
+        org.robolectric.RuntimeEnvironment.getApplication().getSharedPreferences("kadan_widget_settings",0).edit().putString("appTheme","DARK").apply()
         compose.mainClock.autoAdvance=false
         compose.setContent {
             KadanTheme(darkTheme=true) {
@@ -106,6 +107,13 @@ class EditorAcceptanceTest {
         compose.onNodeWithText("Widget").performClick()
         compose.mainClock.advanceTimeBy(600)
         compose.onNodeWithText("Galeri widget").performScrollTo()
+        compose.waitUntil(15000){
+            compose.mainClock.advanceTimeBy(48)
+            compose.onAllNodesWithContentDescription("Pratinjau widget",useUnmergedTree=true).fetchSemanticsNodes().isNotEmpty() ||
+                compose.onAllNodesWithText("Muat ulang pratinjau").fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithContentDescription("Pratinjau widget",useUnmergedTree=true).assertExists()
+        compose.onNode(isDialog()).performTouchInput { swipeUp() }
         screen("widgets-92")
     }
 
@@ -141,5 +149,24 @@ class EditorAcceptanceTest {
         val image=compose.onNodeWithContentDescription("Gambar lampiran knote").fetchSemanticsNode().boundsInRoot
         val options=compose.onNodeWithText("Kecil").fetchSemanticsNode().boundsInRoot
         check(image.height>0 && image.bottom<=options.top)
+    }
+
+    @Test fun profileHeroCompact(){
+        compose.setContent {
+            KadanTheme(darkTheme=true) {
+                androidx.compose.material3.Surface {
+                    androidx.compose.foundation.layout.Column {
+                        com.azerostudio.kadan.ui.ProfileBanner(
+                            com.azerostudio.kadan.experience.Mood.CALM,"Pratinjau QA","qa_preview","pose.working")
+                        com.azerostudio.kadan.ui.LocalOverview(emptyList())
+                    }
+                }
+            }
+        }
+        compose.onNodeWithText("@qa_preview").assertExists()
+        compose.mainClock.advanceTimeBy(500)
+        val dir=File(System.getProperty("kadan.screenshots.dir") ?: "build/screenshots")
+        dir.mkdirs()
+        compose.onRoot().captureRoboImage(File(dir,"profile-92.png"))
     }
 }

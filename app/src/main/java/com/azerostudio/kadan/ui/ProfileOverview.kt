@@ -78,3 +78,24 @@ internal fun LocalOverview(tasks:List<Task>){
         }
     }
 }
+
+
+@Composable
+internal fun ProfileBanner(mood:Mood,name:String,username:String,art:String) {
+    val c=MaterialTheme.colorScheme
+    Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp))
+        .background(Brush.linearGradient(listOf(c.primary.copy(alpha=.15f),c.surfaceContainerHigh,c.surface)))) {
+        Mood.entries.find{it.asset==art}?.let{
+            Image(painterResource(it.res),null,Modifier.align(Alignment.BottomEnd).size(142.dp),
+                alpha=.10f,colorFilter=LocalAppearance.current.artFilter)
+        }
+        Row(Modifier.align(Alignment.CenterStart).padding(14.dp),verticalAlignment=Alignment.CenterVertically,
+            horizontalArrangement=Arrangement.spacedBy(12.dp)){
+            CompanionView(mood,Modifier.size(86.dp),reduce=true)
+            Column(Modifier.weight(1f)) {
+                Text(name,fontFamily=KadanFonts.Fredoka,style=MaterialTheme.typography.headlineSmall)
+                Text("@$username",color=c.onSurfaceVariant)
+            }
+        }
+    }
+}

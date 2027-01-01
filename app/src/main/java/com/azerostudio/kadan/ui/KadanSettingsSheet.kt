@@ -158,6 +158,14 @@ internal fun KadanSettingsSheet(
                         SettingsNavRow(KadanIcons.Session.solid, "Sesi Fokus", "Blokir aplikasi dan mode ketat", onClick = onOpenFocusSettings)
                         SettingsNavRow(KadanIcons.Bell.solid, "Suara & Notifikasi", "Alarm, getaran, dan izin") { section = "Suara & Notifikasi" }
                     }
+                    if(com.azerostudio.kadan.ecosystem.Features.sync) {
+                        SettingsGroupLabel("Ekosistem")
+                        SettingsGroup {
+                            SettingsNavRow(KadanIcons.Layers.solid,"Cloud Sync","Gabungkan perubahan antarperangkat"){section="Cloud Sync"}
+                            SettingsNavRow(KadanIcons.Database.solid,"Backup & Restore","Cadangan dan pemulihan"){section="Backup & Restore"}
+                            SettingsNavRow(R.drawable.ic_kadan_smartphone,"Perangkat terhubung","Kelola sesi"){section="Perangkat terhubung"}
+                        }
+                    }
                     SettingsGroupLabel("Akun & Privasi")
                     SettingsGroup {
                         if(com.azerostudio.kadan.ecosystem.Features.accounts)
@@ -175,6 +183,7 @@ internal fun KadanSettingsSheet(
                 } else {
                     SettingsGroup {
                         when(section) {
+                            "Cloud Sync","Backup & Restore","Perangkat terhubung" -> if(com.azerostudio.kadan.ecosystem.Features.sync) EcosystemPage(section)
                             "Akun","Pengaturan Akun" -> IdentityPanel(tasks=tasks,admin=section=="Pengaturan Akun")
                             "Tampilan" -> ThemePicker(themeMode, onThemeModeChange, reduceMotion)
                             "Widget" -> {
@@ -216,8 +225,9 @@ internal fun KadanSettingsSheet(
                             }
                             "Suara & Notifikasi" -> SoundSettings(tasks)
                             "Privasi & Keamanan" -> {
-                                Text("Akun opsional memakai email dan kode verifikasi. Supabase menyimpan profil privat, peran, lencana dan preferensi sampai akun dihapus. Sesi dilindungi Android Keystore. Menghapus akun tidak menghapus tugas, Knote, tautan berbagi atau statistik.", Modifier.padding(16.dp))
-                                Text("Statistik bersifat sukarela. Judul, isi catatan, dan tugas tidak dikirim. Siapa pun dengan tautan aktif dapat membaca Knote yang dibagikan.", Modifier.padding(16.dp))
+                                Text("Akun opsional memakai email dan kode verifikasi. Supabase menyimpan profil privat, peran, lencana dan preferensi sampai akun dihapus. Sesi dilindungi Android Keystore. Penghapusan akun menghapus data cloud akun itu. Tugas dan Knote lokal, tautan berbagi dan statistik tetap terpisah.", Modifier.padding(16.dp))
+                                if(com.azerostudio.kadan.ecosystem.Features.sync) Text("Sinkronisasi dan cadangan bersifat pilihan. Supabase menyimpan tugas, kategori, Knote dan foto, hari aktif, tema, serta informasi perangkat terhubung. Tiga cadangan terakhir disimpan selama uji coba. Menonaktifkan sinkronisasi tidak menghapus data cloud. Data ini tidak dienkripsi secara end-to-end.", Modifier.padding(16.dp))
+                                Text("Statistik bersifat sukarela. Telemetri tidak memuat judul, isi catatan atau tugas. Siapa pun dengan tautan aktif dapat membaca Knote yang dibagikan.", Modifier.padding(16.dp))
                                 SettingsNavRow(KadanIcons.Chart.solid, "Statistik komunitas", "Atur persetujuan atau hapus riwayat", onClick = onOpenCommunity)
                             }
                             "Data & Penyimpanan" -> {

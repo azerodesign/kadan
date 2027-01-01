@@ -84,10 +84,15 @@ internal fun applyCookies(jar:JSONObject,headers:List<String>,now:Long=System.cu
 }
 
 internal class IdentityClient(context:Context) {
-    private val vault=IdentityVault(context.applicationContext)
+    private val app=context.applicationContext
+    private val vault=IdentityVault(app)
     suspend fun request(op:String,body:JSONObject=JSONObject()):JSONObject=withContext(Dispatchers.IO) {
         serial.withLock {
             try {
+                // Suspend scheduled cloud work at an account boundary, including failed/offline sign-out.
+                if(Features.sync && op in setOf("logout","delete","revoke","verify")){
+                    for(job in listOf(CloudJob.SYNC, CloudJob.BACKUP))CloudJob.schedule(app,"",job,false)
+                }
                 val jar=vault.read()
                 if(expireCookies(jar,System.currentTimeMillis()))vault.write(jar)
                 if(op=="read"&&jar.length()==0) return@withLock JSONObject()

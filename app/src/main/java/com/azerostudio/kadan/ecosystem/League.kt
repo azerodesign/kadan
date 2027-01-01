@@ -102,3 +102,14 @@ internal class Settlement(private val authority:Authority,private val config:Sea
     }.map { (a,alias) -> BoardEntry(alias,a.seasonalXp,a.rank(config)) }
         .sortedWith(compareByDescending<BoardEntry>{ it.seasonalXp }.thenBy { it.alias })
 }
+
+// Planning contracts only. No rank is derived from the filename of an asset.
+internal enum class RankIdentity { SPARK, EMBER, BLAZE, INFERNO, NOVA, ETERNAL }
+internal data class ChallengeV1(val id:UUID,val season:String,val effort:Effort,
+    val requiredCount:Int,val rewardId:String,val version:Int=1) {
+    init {require(version==1 && season.isNotBlank() && requiredCount>0 && rewardId.isNotBlank())}
+}
+// Use an authoritative occurrence ID, never the delivery ID or revision of a sync message.
+internal data class OccurrenceV1(val owner:UUID,val source:UUID,val occurrence:UUID,val effort:Effort){
+    val ledgerKey get()="v1/$owner/$source/$occurrence/${effort.name}"
+}

@@ -6,7 +6,7 @@ import java.util.UUID
 /** Only the private identity client may be enabled in this snapshot. */
 internal object Features {
     val accounts = com.azerostudio.kadan.BuildConfig.IDENTITY_ENABLED
-    const val sync = false
+    val sync = com.azerostudio.kadan.BuildConfig.ECOSYSTEM_ENABLED && accounts
     const val publicProfiles = false
     const val league = false
     const val rewards = false

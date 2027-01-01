@@ -1,0 +1,57 @@
+-- Append after the migration without its final COMMIT. Never persist fixtures.
+set local search_path=kadan_cloud,pg_catalog;
+do $$
+declare
+ a uuid:=gen_random_uuid(); b uuid:=gen_random_uuid(); sa uuid:=gen_random_uuid(); sb uuid:=gen_random_uuid(); sa2 uuid:=gen_random_uuid();
+ ra jsonb:=jsonb_build_object('schema',1,'account',a); rb jsonb:=jsonb_build_object('schema',1,'account',b);
+ login jsonb:=jsonb_build_object('action','connect','installation',gen_random_uuid(),'platform','android','label','QA','build','92');
+ change jsonb:=jsonb_build_object('id',gen_random_uuid(),'op',gen_random_uuid(),'base',0,'kind','note','removed',false,'body','{"body":"first"}'::jsonb);
+ push jsonb:=jsonb_build_object('action','exchange','cursor',0,'changes',jsonb_build_array(change));
+ point jsonb:=jsonb_build_object('action','backup','version',1,'id',gen_random_uuid(),'payload','[]','hash',encode(sha256(convert_to('[]','UTF8')),'hex'));
+ upload jsonb:=jsonb_build_object('action','upload','hash',encode(sha256(convert_to('QA','UTF8')),'hex'),'part',0,'data','UUE=');
+ r jsonb; second uuid;
+begin
+ insert into auth.users(id,email,email_confirmed_at,created_at) values(a,a||'@example.test',now(),now()),(b,b||'@example.test',now(),now());
+ insert into auth.sessions(id,user_id,created_at) values(sa,a,now()),(sa2,a,now()),(sb,b,now());
+ update limits set enabled=true,project_bytes=100000,account_bytes=5000;
+ set local role anon;
+ begin perform public.kadan_cloud_v1(ra||login);raise exception 'anonymous allowed';exception when insufficient_privilege then null;end;
+ reset role;
+ set local role authenticated;
+ begin perform 1 from kadan_cloud.entities;raise exception 'raw access';exception when insufficient_privilege then null;end;
+ perform set_config('request.jwt.claims',jsonb_build_object('sub',a,'session_id',sa)::text,true);
+ perform public.kadan_cloud_v1(ra||login);
+ r:=public.kadan_cloud_v1(ra||upload);
+ assert r->>'used'='258';
+ assert public.kadan_cloud_v1(ra||upload)->>'used'='258';
+ assert public.kadan_cloud_v1(ra||upload||'{"action":"download"}'::jsonb)->>'data'='UUE=';
+ begin perform public.kadan_cloud_v1(ra||upload||jsonb_build_object('part',1,'data',repeat('QUFB',1800)));
+ raise exception 'quota not applied';exception when others then if sqlerrm<>'quota' then raise;end if;end;
+ assert public.kadan_cloud_v1(ra||upload||'{"action":"parts"}'::jsonb)->'parts'='[0]'::jsonb;
+ r:=public.kadan_cloud_v1(ra||push);
+ assert r->>'head'='1' and jsonb_array_length(r->'rows')=1;
+ assert public.kadan_cloud_v1(ra||push)->>'head'='1';
+ begin perform public.kadan_cloud_v1(ra||push||jsonb_build_object('changes',jsonb_build_array(change||'{"body":{}}')));
+ raise exception 'replay accepted';exception when others then if sqlerrm<>'replay' then raise;end if;end;
+ r:=public.kadan_cloud_v1(ra||push||jsonb_build_object('changes',jsonb_build_array(change||jsonb_build_object('op',gen_random_uuid()))));
+ assert r#>>'{results,0,conflict}'='true' and r->>'head'='1';
+ perform public.kadan_cloud_v1(ra||point);
+ assert public.kadan_cloud_v1(ra||point||'{"action":"restore"}'::jsonb)->>'payload'='[]';
+ begin perform public.kadan_cloud_v1(ra||point||'{"payload":"[1]"}'::jsonb);
+ raise exception 'bad checksum';exception when others then if sqlerrm<>'invalid_backup' then raise;end if;end;
+ perform set_config('request.jwt.claims',jsonb_build_object('sub',b,'session_id',sb)::text,true);
+ perform public.kadan_cloud_v1(rb||login);
+ begin perform public.kadan_cloud_v1(rb||upload||'{"action":"download"}'::jsonb);raise exception 'cross-account media';exception when sqlstate 'PT404' then null;end;
+ begin perform public.kadan_cloud_v1(ra||push);raise exception 'owner access';exception when others then if sqlerrm<>'invalid_request' then raise;end if;end;
+ begin perform public.kadan_cloud_v1(rb||point||'{"action":"restore"}'::jsonb);raise exception 'cross restore';exception when sqlstate 'PT404' then null;end;
+ assert public.kadan_cloud_v1(rb||'{"action":"exchange","cursor":0,"changes":[]}'::jsonb)->'rows'='[]'::jsonb;
+ perform set_config('request.jwt.claims',jsonb_build_object('sub',a,'session_id',sa2)::text,true);
+ r:=public.kadan_cloud_v1(ra||login);
+ select (t->>'id')::uuid into strict second from jsonb_array_elements(r->'devices') t where t->>'current'='true';
+ perform set_config('request.jwt.claims',jsonb_build_object('sub',a,'session_id',sa)::text,true);
+ perform public.kadan_cloud_v1(ra||jsonb_build_object('action','disconnect','id',second));
+ perform set_config('request.jwt.claims',jsonb_build_object('sub',a,'session_id',sa2)::text,true);
+ begin perform public.kadan_cloud_v1(ra||login);raise exception 'reconnect';exception when others then if sqlerrm<>'session_invalid' then raise;end if;end;
+ reset role;
+end $$;
+rollback;

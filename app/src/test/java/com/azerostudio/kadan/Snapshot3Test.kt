@@ -66,11 +66,18 @@ class Snapshot3Test {
         assertEquals("GLOW",WidgetContext(context,5).widgetOption("style"))
     }
 
-    @Test fun noRemoteFeaturesEvenWithConsent() {
+    @Test fun syncRequiresRolloutActiveSessionAndConsent() {
         val id=UUID.randomUUID()
-        assertFalse(maySync(Session.SignedIn(Identity(id,id),Instant.MAX),true,Instant.now()))
+        val current=Session.SignedIn(Identity(id,id),Instant.MAX)
+        val now=Instant.now()
+        assertFalse(maySync(current,false,now))
+        assertFalse(maySync(Session.Guest,true,now))
+        assertFalse(maySync(Session.Expired,true,now))
+        assertFalse(maySync(current.copy(expires=now),true,now))
+        assertEquals(BuildConfig.IDENTITY_ENABLED && BuildConfig.ECOSYSTEM_ENABLED,maySync(current,true,now))
         assertEquals(BuildConfig.IDENTITY_ENABLED, Features.accounts)
-        assertFalse(Features.sync || Features.publicProfiles || Features.league || Features.rewards)
+        assertEquals(BuildConfig.IDENTITY_ENABLED && BuildConfig.ECOSYSTEM_ENABLED, Features.sync)
+        assertFalse(Features.publicProfiles || Features.league || Features.rewards)
     }
 
     @Test fun settlementBoundaries() {

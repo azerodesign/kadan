@@ -39,6 +39,10 @@ on:
         description: 'Pre-release title suffix'
         required: false
         default: 'Ember Polish'
+      ecosystem_verified:
+        description: 'Snapshot 6 only. Confirm isolation, interrupted restore, sync and platform gates passed on this SHA'
+        type: boolean
+        default: false
       identity_verified:
         description: 'Snapshot 5 only. Live OTP delivery, authorization and Android/Web tests passed for this revision'
         type: boolean
@@ -116,7 +120,14 @@ jobs:
           echo "Building $name (versionCode $code)"
       - name: Hold Snapshot 6 until cloud recovery and isolation gates are verified
         if: steps.meta.outputs.name == '3.2.4-snapshot.6'
-        run: exit 1
+        env:
+          VERIFIED: ${{ inputs.ecosystem_verified }}
+        run: |
+          test "$VERIFIED" = true
+          test "${{ steps.meta.outputs.code }}" = 92
+          test "${{ inputs.release_mode }}" = prerelease
+          echo "ORG_GRADLE_PROJECT_identityEnabled=true" >> "$GITHUB_ENV"
+          echo "ORG_GRADLE_PROJECT_ecosystemEnabled=true" >> "$GITHUB_ENV"
       - name: Require live Identity acceptance before signing Snapshot 5
         if: steps.meta.outputs.name == '3.2.4-snapshot.5'
         env:
@@ -301,6 +312,8 @@ jobs:
             asset: Kadan-v3.2.1.apk
           - baseline: v3.2.2
             asset: Kadan-v3.2.2.apk
+          - baseline: v3.2.4-snapshot.5
+            asset: Kadan-v3.2.4-snapshot.5.apk
           - baseline: v3.2.4-snapshot.4
             asset: Kadan-v3.2.4-snapshot.4.apk
           - baseline: v3.2.4-snapshot.3

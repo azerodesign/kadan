@@ -116,14 +116,14 @@ internal fun IdentityPanel(start:String="start", initial:String="",restore:Boole
     Column(Modifier.imePadding().padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
         val mood=choices.find{"mascot."+it.asset==avatar}?:Mood.CALM
         val hero=page=="profile"
-        val banner=if(hero) Modifier.fillMaxWidth().background(androidx.compose.ui.graphics.Brush.linearGradient(
-            listOf(scheme.primary.copy(alpha=.12f),scheme.surfaceContainerHigh,scheme.surface)),
-            androidx.compose.foundation.shape.RoundedCornerShape(24.dp)).padding(12.dp) else Modifier
-        Row(banner,verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(14.dp)) {
-            CompanionView(mood,Modifier.size(if(hero)88.dp else 60.dp),reduce=true)
+        val owner=profile?.optString("id").orEmpty()
+        val styles=remember(context){context.getSharedPreferences("profile_visual",0)}
+        var art by remember(owner){mutableStateOf(styles.getString(owner,"").orEmpty())}
+        if(hero)ProfileBanner(mood,name,username,art)
+        else Row(Modifier,verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(14.dp)) {
+            CompanionView(mood,Modifier.size(60.dp),reduce=true)
             Column(Modifier.weight(1f)){
                 Text(when(page){
-                    "profile"->name
                     "security"->"Akun & keamanan"
                     "edit"->"Profil kamu"
                     "verify","confirm"->"Periksa email"
@@ -132,7 +132,7 @@ internal fun IdentityPanel(start:String="start", initial:String="",restore:Boole
                     "deleted"->"Akun dihapus"
                     else->"Kadan Identity"
                 },style=MaterialTheme.typography.headlineSmall,fontFamily=KadanFonts.Fredoka)
-                Text(if(page=="profile")"@$username" else "Akun pribadi · Opsional",color=scheme.onSurfaceVariant)
+                Text("Akun pribadi · Opsional",color=scheme.onSurfaceVariant)
             }
         }
         if(busy) LinearProgressIndicator(Modifier.fillMaxWidth())
@@ -142,7 +142,7 @@ internal fun IdentityPanel(start:String="start", initial:String="",restore:Boole
         }
         when(page) {
             "start"->{
-                Text("Satu profil untuk Android dan web. Tugas dan Knote tetap di perangkat ini.")
+                Text("Satu profil untuk Android dan web. Data tetap lokal hingga kamu memilih sinkronisasi atau pencadangan.")
                 field("Email",email,KeyboardType.Email){email=it.trim().take(254)}
                 action(if(signup)"Buat akun · Kirim kode" else "Masuk · Kirim kode",true,
                     android.util.Patterns.EMAIL_ADDRESS.matcher(email).matches()){send()}
@@ -160,6 +160,18 @@ internal fun IdentityPanel(start:String="start", initial:String="",restore:Boole
                         IconToggleButton(avatar==id,{avatar=id},Modifier.size(58.dp)
                             .border(2.dp,if(avatar==id) scheme.primary else scheme.outlineVariant,CircleShape)){
                             Image(painterResource(res?.resource?:Mood.CALM.res),option.label,Modifier.size(46.dp),colorFilter=palette.artFilter)
+                        }
+                    }
+                }
+                if(owner.isNotBlank()){
+                    Text("Latar profil di perangkat ini",style=MaterialTheme.typography.titleSmall)
+                    Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(6.dp)){
+                        listOf(null,Mood.WORK,Mood.STUDY,Mood.SIT).forEach { option->
+                            val key=option?.asset.orEmpty()
+                            KadanChoice(option?.label?:"Polos",art==key){
+                                art=key
+                                styles.edit().putString(owner,key).apply()
+                            }
                         }
                     }
                 }
@@ -197,7 +209,7 @@ internal fun IdentityPanel(start:String="start", initial:String="",restore:Boole
                 action("Kirim kode ke dua alamat",true,email.isNotBlank()){request("change",JSONObject().put("email",email))}
             }
             "warning"->{
-                Text("Profil, lencana dan sesi akan dihapus permanen. Tugas, Knote, statistik sukarela dan tautan berbagi dikelola terpisah.")
+                Text("Profil, lencana, sesi, data tersinkron dan cadangan cloud akan dihapus permanen. Tugas dan Knote lokal, statistik sukarela dan tautan berbagi dikelola terpisah.")
                 action("Minta kode penghapusan",true){send()}
             }
             "delete","confirm","verify"->{
