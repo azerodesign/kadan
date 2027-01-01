@@ -1,0 +1,65 @@
+name: Compare Snapshot 5 and 6 optimized debug builds
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    outputs:
+      summary: ${{ steps.report.outputs.summary }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Ensure Android SDK packages
+        run: |
+          SDKMANAGER=""
+          for DIR in "$ANDROID_HOME/cmdline-tools/latest" "$ANDROID_HOME/cmdline-tools/16.0"; do
+            if [ -x "$DIR/bin/sdkmanager" ]; then SDKMANAGER="$DIR/bin/sdkmanager"; break; fi
+          done
+          if [ -z "$SDKMANAGER" ]; then echo "sdkmanager not found under \$ANDROID_HOME/cmdline-tools"; exit 1; fi
+          yes | "$SDKMANAGER" --licenses > /dev/null || true
+          "$SDKMANAGER" "platform-tools" "platforms;android-37.0" "build-tools;37.0.0"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "9.4.1"
+      - uses: actions/checkout@v4
+        with:
+          ref: 91dc8593fea52d63a7930497ff7d24f4534b2431
+          path: prior
+      - run: |
+          gradle -p prior -PidentityEnabled=true assembleDebug
+          gradle -PidentityEnabled=true -PecosystemEnabled=true assembleDebug
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: Nexus 6
+          emulator-options: -no-window -gpu lavapipe -noaudio -no-boot-anim -camera-back none
+          disable-animations: true
+          script: python3 .github/scripts/compare-324.py
+      - id: report
+        run: cat comparison.txt >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cold-start-pss
+          path: comparison.*
+  evidence:
+    needs: measure
+    name: ${{ needs.measure.outputs.summary }}
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "API 34, process cold start in ms, PSS in KiB, APK in bytes"
