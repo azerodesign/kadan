@@ -29,7 +29,7 @@ class Handler(BaseHTTPRequestHandler):
 a,b='emulator-5554','emulator-5556'
 pkg='com.azerostudio.kadan'
 def adb(d,*args):
-    return subprocess.check_output(['adb','-s',d,*args],text=True,timeout=90).strip()
+    return subprocess.check_output(['adb','-s',d,*args],text=True,timeout=200).strip()
 
 def run(d,op):
     adb(d,'shell','run-as',pkg,'rm','-f','files/result')

@@ -42,6 +42,6 @@ jobs:
           target: google_apis
           arch: x86_64
           profile: Nexus 6
-          emulator-options: -port 5554 -no-window -gpu lavapipe -noaudio -no-boot-anim -camera-back none
+          emulator-options: -read-only -port 5554 -no-window -gpu lavapipe -noaudio -no-boot-anim -camera-back none
           disable-animations: true
           script: python3 -u .github/lab92/run.py
