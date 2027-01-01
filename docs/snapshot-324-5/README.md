@@ -2,7 +2,13 @@
 
 **Release held.** Version 3.2.4-snapshot.5, code 91 reserved in source. No public artifact, tag or channel change. Stable remains v3.2.3, latest published preview v3.2.4-snapshot.4. No physical tests. The Android account UI and web API default to disabled. Product data stays local and guest mode remains available.
 
-## Revision and gates
+## Production activation
+
+[Web sign-in](production-signin.png) on both public hosts came from Vercel deployment dpl_3RnVmEVozZRskJKsfDgJ5ubhqa4z. The Git deployment could not associate the author. The authenticated deployment API built the tracked files of web main 7b06d05. Anonymous reads returned 200 and foreign origins 403 on both hosts with private, no-store. The production sharing probe passed and revoked its test note.
+
+Resend SMTP delivered a sign-up code and two secure address change codes with SPF and DKIM passing. A mobile Chromium session against local Next.js and production Auth created a private profile, reloaded and changed the address using both challenges. The addresses are separate aliases at the same inbox. No credentials, addresses or OTPs are included in evidence. DMARC remains a recommended owner DNS follow-up.
+
+## Pre-activation evidence (historical)
 
 - Android 3c13e71 implemented the client and database migration. 44f85ea adds encrypted-jar expiry and emulator checks. [Test harness](https://github.com/azerodesign/kadan/actions/runs/53000240604) · [debug only](https://github.com/azerodesign/kadan/actions/runs/53000240534).
 - Web 7b06d05 on local main. Production still serves af0fdc9. No Git deployment of Identity before provider verification.
