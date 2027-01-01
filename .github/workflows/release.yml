@@ -129,10 +129,12 @@ jobs:
           name, code = sys.argv[1], sys.argv[2]
           path = pathlib.Path('app/build.gradle.kts')
           text = path.read_text()
-          text = re.sub(r'versionCode = \d+', f'versionCode = {code}', text)
-          text = re.sub(r'versionName = "[^"]*"', f'versionName = "{name}"', text)
+          text, codes = re.subn(r'versionCode = \d+', f'versionCode = {code}', text)
+          text, names = re.subn(r'versionName = "[^"]*"', f'versionName = "{name}"', text)
+          if codes != 1 or names != 1:
+              sys.exit("Expected a unique versionCode and versionName")
           path.write_text(text)
-          print(re.search(r'versionCode = \d+.*\n.*versionName = "[^"]*"', text).group(0))
+          print(f"versionCode = {code}, versionName = {name}")
           EOF
       - name: Install Android toolchain
         run: |
