@@ -136,7 +136,11 @@ def main(baseline):
         if re.search(r"\bversionCode=93\b", package):
             screenshot("snapshot-6-installed-7")
             shell("am","start","-W","-n",ACTIVITY)
+            if maybe_find("Mulai pakai Kadan", tap=True, timeout=22):
+                time.sleep(2)
+                maybe_find("Mulai pakai Kadan",tap=True,timeout=5)
             find("Pengaturan", timeout=50,scroll=True)
+            screenshot("snapshot-7-reopened")
             assert shell("cat",pref)==previous
             print("Bridge 92 detected, downloaded, verified, installed and opened 93. Tutorial state preserved.")
             return
