@@ -92,7 +92,12 @@ try:
     x,y,X,Y=map(int,match.groups())
     adb(a,'shell','input','tap',str((x+X)//2),str((y+Y)//2))
     time.sleep(4)
-    assert '10 / 100 XP' in screen()
+    for i in range(8):
+        if '10 / 100 XP' in screen(): break
+        time.sleep(2)
+    else:
+        print(re.findall('text="([^"]+)"',screen())[:18])
+        raise AssertionError('Missing private XP receipt in League UI')
     with open('league-qa.png','wb') as out:
         subprocess.run(['adb','-s',a,'exec-out','screencap','-p'],stdout=out,check=True)
 finally:

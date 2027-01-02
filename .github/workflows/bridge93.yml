@@ -70,6 +70,11 @@ jobs:
           sha256sum qa/*.apk
           curl -fsSL --retry 3 https://github.com/azerodesign/kadan/releases/download/v3.2.4-snapshot.6/Kadan-v3.2.4-snapshot.6.apk -o baseline.apk
           echo "57261d92d996394af8af28acd78e4e15ecf37c013d780cd524fcb1b367c3c2dd  baseline.apk" | sha256sum -c -
+      - uses: actions/upload-artifact@v4
+        with:
+          name: HyperOS-QA
+          path: qa/
+          retention-days: 14
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' |
@@ -92,8 +97,3 @@ jobs:
           name: snapshot-updater-acceptance-evidence
           path: snapshot-updater-evidence/
           if-no-files-found: warn
-      - uses: actions/upload-artifact@v4
-        with:
-          name: HyperOS-QA
-          path: qa/
-          retention-days: 14

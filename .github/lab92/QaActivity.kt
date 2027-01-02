@@ -4,13 +4,14 @@ import kotlinx.coroutines.*
 import java.io.File
 import org.json.*
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.layout.safeDrawingPadding
 class QaActivity: androidx.activity.ComponentActivity(){
  override fun onCreate(state:android.os.Bundle?){
     super.onCreate(state)
     if(intent.getStringExtra("op")=="screen"){
         setContent{
             com.azerostudio.kadan.ui.theme.KadanTheme(darkTheme=true){
-                androidx.compose.material3.Surface {
+                androidx.compose.material3.Surface(androidx.compose.ui.Modifier.safeDrawingPadding()) {
                     com.azerostudio.kadan.ui.LeagueEntry("11111111-1111-4111-8111-111111111111")
                 }
             }

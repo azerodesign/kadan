@@ -78,7 +78,6 @@ def main(baseline):
         print(shell(f"ping -c 1 -W 1 {hostname} 2>&1 | head -1"), flush=True)
     adb("reverse","tcp:19392","tcp:19392")
     adb("install","baseline.apk")
-    adb("install","-r", str(baseline))
     package = shell("dumpsys", "package", PACKAGE)
     assert re.search(r"\bversionCode=92\b", package), "Expected Snapshot 6"
     # CI emulator only: allow the production app to hand its verified APK to
@@ -86,11 +85,16 @@ def main(baseline):
     shell("appops", "set", PACKAGE, "REQUEST_INSTALL_PACKAGES", "allow")
     shell("am", "start", "-W", "-n", ACTIVITY)
     find("Lewati", tap=True, timeout=40)
+    maybe_find("Mulai pakai Kadan", tap=True,timeout=6)
     find("1 / 2")
     find("Lewati", tap=True)
     pref="/data/user/0/"+PACKAGE+"/shared_prefs/kadan_tutorials.xml"
     previous=shell("cat",pref)
     assert "Home" in previous
+    adb("install","-r",str(baseline))
+    shell("appops","set",PACKAGE,"REQUEST_INSTALL_PACKAGES","allow")
+    shell("am","start","-W","-n",ACTIVITY)
+    maybe_find("Mulai pakai Kadan",tap=True,timeout=8)
     find("Pengaturan", tap=True, timeout=40, scroll=True)
     find("Pembaruan aplikasi", tap=True, scroll=True, timeout=100)
     find("Pembaruan Kadan", scroll=True)
