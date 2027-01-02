@@ -138,8 +138,7 @@ begin
  perform public.kadan_identity_v1('read','{}');
  if not exists(select from rules where version=1 and enabled) and not exists(select from pilot where owner=u and expires>now()) then return '{"error":"unavailable"}';end if;
  if a='join' then
-  insert into members(owner) values(u) on conflict(owner) do update set active=true,
-   joined=case when members.active then members.joined else now() end;
+  insert into members(owner) values(u) on conflict(owner) do nothing;
   insert into promotions(owner,tier) values(u,1) on conflict do nothing;
  end if;
  update members set hits=case when minute>now()-interval '1 minute' then hits+1 else 1 end,
@@ -151,6 +150,7 @@ begin
   update members set active=false,listed=false,ticket=null where owner=u;
   return '{"active":false}';
  end if;
+ if a='join' and not m.active then update members set active=true,joined=now() where owner=u returning * into m;end if;
  if not m.active then return '{"active":false}';end if;
  case a
  when 'visibility' then

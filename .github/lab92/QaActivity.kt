@@ -3,9 +3,20 @@ import com.azerostudio.kadan.data.*
 import kotlinx.coroutines.*
 import java.io.File
 import org.json.*
-class QaActivity: android.app.Activity(){
+import androidx.activity.compose.setContent
+class QaActivity: androidx.activity.ComponentActivity(){
  override fun onCreate(state:android.os.Bundle?){
     super.onCreate(state)
+    if(intent.getStringExtra("op")=="screen"){
+        setContent{
+            com.azerostudio.kadan.ui.theme.KadanTheme(darkTheme=true){
+                androidx.compose.material3.Surface {
+                    com.azerostudio.kadan.ui.LeagueEntry("11111111-1111-4111-8111-111111111111")
+                }
+            }
+        }
+        return
+    }
     val app=applicationContext
     CoroutineScope(Dispatchers.IO).launch{
       val result=runCatching{
@@ -32,6 +43,18 @@ class QaActivity: android.app.Activity(){
                 check(db.taskDao().getAll().single().isDone)
                 val image=File(filesDir,"knote_images/"+notes.findByTitle("QA Photo")!!.imagePath)
                 check(image.readBytes().contentEquals(resources.openRawResource(com.azerostudio.kadan.R.drawable.kit_mascot_pose_working).use{it.readBytes()}))
+            }
+            "join"->check(LeagueClient.load(app,id,"join",JSONObject()).getInt("xp")==0)
+            "complete"->{
+                val task=db.taskDao().getAll().single{it.title=="A task"}
+                db.taskDao().update(task.copy(isDone=true))
+                e.sync()
+            }
+            "receipt"->{
+                e.sync()
+                check(db.taskDao().getAll().single{it.title=="A task"}.isDone)
+                val r=LeagueClient.load(app,id,"read",JSONObject())
+                check(r.getInt("xp")==10 && r.getInt("sparks")==0 && r.getJSONArray("board").length()==0)
             }
             "edit"->{
                 notes.update(notes.findByTitle("QA Diary")!!.copy(body="edited via A"))

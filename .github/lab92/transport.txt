@@ -1,4 +1,4 @@
-        if (op=="read" || op=="cloud") {
+        if (op=="read" || op=="cloud" || op=="league") {
             val port=File(app.filesDir,"port").readText()
             return@withContext try {
                 val conn=URL("http://127.0.0.1:"+port+"/"+op).openConnection() as java.net.HttpURLConnection

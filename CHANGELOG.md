@@ -1,5 +1,11 @@
 # Changelog Kadan
 
+## 3.2.4-snapshot.7 · Kandidat internal
+
+- Instalasi menggunakan sesi Android dengan pemeriksaan ulang ukuran dan SHA-256.
+- Pilot League opsional dengan catatan XP, Sparks, enam rank dan peringkat mingguan serta bulanan.
+- Belum dipublikasikan. Pengujian HyperOS wajib sebelum rilis.
+
 ## 3.2.4-snapshot.6 · Ecosystem & Design Evolution · pratinjau
 
 - Unduhan pembaruan menggunakan direktori privat, berkas sementara unik dan verifikasi sebelum penggantian atomik.

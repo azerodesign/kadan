@@ -16,3 +16,7 @@ Account information is private and optional. No profile discovery, third-party l
 ## Snapshot 6 cloud controls
 
 RLS and revoked grants deny raw cloud table access. Only authenticated callers may execute the versioned RPC. Ownership comes from Auth, and a live session, connected device and rollout gate are checked before data operations. Missing and foreign objects both return 404. Access is scoped per account, including image chunks. The gateway checks Origin or native client transport, bounds input and never needs a service key. This is not end-to-end encryption. Keep the rollout closed until usage limits and recovery tests pass. Failed transactions can roll back rate counters, so database counters alone cannot provide perimeter abuse protection.
+
+## Snapshot 7
+
+League uses an opt-in server ledger. See [trust boundaries](ANTI_FARMING.md) and [deployment controls](LEAGUE_ARCHITECTURE.md). The QA bridge accepts only its pinned package on device loopback. Never distribute it as a regular update.

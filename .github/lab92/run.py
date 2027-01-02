@@ -21,7 +21,8 @@ class Handler(BaseHTTPRequestHandler):
         else:
             data=base64.b64encode(json.dumps(body['request']).encode()).decode()
             sid=sessions[port-9301]
-            result=sql(f"set qa.sid='{sid}';set role authenticated;select public.kadan_cloud_v1(convert_from(decode('{data}','base64'),'UTF8')::jsonb);")
+            rpc="kadan_league_v1" if self.path=="/league" else "kadan_cloud_v1"
+            result=sql(f"set qa.sid='{sid}';set role authenticated;select public.{rpc}(convert_from(decode('{data}','base64'),'UTF8')::jsonb);")
         self.send_response(200)
         self.end_headers()
         self.wfile.write(result.encode())
@@ -62,6 +63,7 @@ try:
         adb(d,'reverse',f'tcp:{p}',f'tcp:{p}')
     run(a,'a')
     run(b,'b')
+    run(a,'join')
     adb(b,'reverse','--remove','tcp:9302')
     run(b,'offline')
     adb(b,'shell','am','force-stop',pkg)
@@ -75,6 +77,23 @@ try:
     print('Automatic JobScheduler attempt saw offline response')
     time.sleep(160)
     run(a,'verify')
+    run(b,'complete')
+    run(a,'receipt')
+    run(b,'receipt')
     run(a,'history')
+    adb(a,'shell','am','start','-n',pkg+'/.ecosystem.QaActivity','--es','op','screen')
+    time.sleep(6)
+    import re
+    def screen():
+        adb(a,'shell','uiautomator','dump','/sdcard/qa.xml')
+        return adb(a,'shell','cat','/sdcard/qa.xml')
+    match=re.search(r'text="Spark · Lv 1"[^>]*?bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]',screen())
+    assert match
+    x,y,X,Y=map(int,match.groups())
+    adb(a,'shell','input','tap',str((x+X)//2),str((y+Y)//2))
+    time.sleep(4)
+    assert '10 / 100 XP' in screen()
+    with open('league-qa.png','wb') as out:
+        subprocess.run(['adb','-s',a,'exec-out','screencap','-p'],stdout=out,check=True)
 finally:
     proc.terminate()
