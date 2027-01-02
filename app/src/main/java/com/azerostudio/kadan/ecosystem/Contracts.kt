@@ -3,13 +3,13 @@ package com.azerostudio.kadan.ecosystem
 import java.time.Instant
 import java.util.UUID
 
-/** Only the private identity client may be enabled in this snapshot. */
+/** Public discovery remains off. League also requires explicit server-side opt-in. */
 internal object Features {
     val accounts = com.azerostudio.kadan.BuildConfig.IDENTITY_ENABLED
     val sync = com.azerostudio.kadan.BuildConfig.ECOSYSTEM_ENABLED && accounts
     const val publicProfiles = false
-    const val league = false
-    const val rewards = false
+    val league = sync && com.azerostudio.kadan.BuildConfig.LEAGUE_ENABLED
+    val rewards = league
     const val wireVersion = 1
 }
 internal data class Identity(val account: UUID, val device: UUID)

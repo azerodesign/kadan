@@ -103,15 +103,15 @@ internal fun EcosystemPage(page:String){
                         preview?.let{(count,rev)->
                             Text("$count entri lokal · revisi cloud $rev")
                             KadanButton("Setujui penggabungan",true,!busy){run{
-                                c.engine.enable();enabled=true;c.engine.sync();refresh(c);status="Tersinkronisasi"
+                                c.engine.enable();enabled=true;c.engine.sync();com.azerostudio.kadan.ecosystem.LeagueClient.refresh(ctx);refresh(c);status="Tersinkronisasi"
                             }}
                         }
                     }else{
-                        KadanButton("Sinkronkan sekarang",true,!busy){run{c.engine.sync();refresh(c);status="Tersinkronisasi"}}
+                        KadanButton("Sinkronkan sekarang",true,!busy){run{c.engine.sync();com.azerostudio.kadan.ecosystem.LeagueClient.refresh(ctx);refresh(c);status="Tersinkronisasi"}}
                         if(conflict){
                             Text("Pertahankan kedua versi dengan menyalin tugas atau Knote lokal yang bertentangan. Jika versi lokal dihapus, versi cloud kembali. Salinan ikut disinkronkan.")
                             KadanButton("Simpan kedua versi",enabled=!busy){run{
-                                c.engine.sync(preserveBoth=true);conflict=false;refresh(c);status="Tersinkronisasi"
+                                c.engine.sync(preserveBoth=true);com.azerostudio.kadan.ecosystem.LeagueClient.refresh(ctx);conflict=false;refresh(c);status="Tersinkronisasi"
                             }}
                         }
                         KadanButton("Nonaktifkan",enabled=!busy){run{

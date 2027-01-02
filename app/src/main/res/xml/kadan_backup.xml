@@ -1,1 +1,1 @@
-<full-backup-content><exclude domain="file" path="updates/" /></full-backup-content>
+<full-backup-content><exclude domain="sharedpref" path="league_v1.xml" /><exclude domain="file" path="updates/" /></full-backup-content>

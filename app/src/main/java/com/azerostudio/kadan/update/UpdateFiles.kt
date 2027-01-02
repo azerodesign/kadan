@@ -15,6 +15,20 @@ internal object UpdateFiles {
     class Busy : IOException()
     class Full : IOException()
 
+    fun verifyStream(input: java.io.InputStream, size: Long, expected: String) {
+        val hash = java.security.MessageDigest.getInstance("SHA-256")
+        val buffer = ByteArray(65536)
+        var count = 0L
+        while (true) {
+            val n = input.read(buffer)
+            if (n < 0) break
+            count += n
+            require(count <= size)
+            hash.update(buffer,0,n)
+        }
+        require(count > 0 && count == size && hash.digest().joinToString("") { "%02x".format(it) } == expected)
+    }
+
     fun requireSpace(free: Long, remaining: Long) {
         if (remaining < 0 || free - 1024 * 1024 < remaining) throw Full()
     }

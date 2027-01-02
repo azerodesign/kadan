@@ -86,11 +86,43 @@ internal fun applyCookies(jar:JSONObject,headers:List<String>,now:Long=System.cu
 internal class IdentityClient(context:Context) {
     private val app=context.applicationContext
     private val vault=IdentityVault(app)
+    /** Send only the short-lived bearer to the same Supabase Auth project. No cookie forwarding. */
+    suspend fun league(req:JSONObject):JSONObject=withContext(Dispatchers.IO){
+        val key=com.azerostudio.kadan.BuildConfig.COMMUNITY_KEY
+        if(!Features.league || key.isBlank())return@withContext JSONObject().put("error","unavailable")
+        for(attempt in 0..1){
+            val result=serial.withLock {
+                val token=vault.read().optString("__Host-kadan-access")
+                if(token.isEmpty())return@withLock null
+                val conn=URL("https://iwqeuwgmmflqeiuaffdr.supabase.co/rest/v1/rpc/kadan_league_v1").openConnection() as HttpsURLConnection
+                try{
+                    conn.instanceFollowRedirects=false
+                    conn.connectTimeout=8500;conn.readTimeout=15000
+                    conn.requestMethod="POST";conn.doOutput=true;conn.useCaches=false
+                    conn.setRequestProperty("Content-Type","application/json")
+                    conn.setRequestProperty("apikey",key)
+                    conn.setRequestProperty("Authorization","Bearer $token")
+                    conn.outputStream.use{it.write(JSONObject().put("req",req).toString().toByteArray())}
+                    when(conn.responseCode){
+                        200->JSONObject(conn.inputStream.bufferedReader().use{it.readText()})
+                        401,403->null
+                        else->JSONObject().put("error","unavailable")
+                    }
+                }catch(e:java.io.IOException){JSONObject().put("error","offline")}
+                finally{conn.disconnect()}
+            }
+            if(result!=null)return@withContext result
+            if(attempt==0 && request("read").optJSONObject("profile")?.optString("id")!=req.optString("account"))break
+        }
+        JSONObject().put("error","expired")
+    }
+
     suspend fun request(op:String,body:JSONObject=JSONObject()):JSONObject=withContext(Dispatchers.IO) {
         serial.withLock {
             try {
                 // Suspend scheduled cloud work at an account boundary, including failed/offline sign-out.
                 if(Features.sync && op in setOf("logout","delete","revoke","verify")){
+                    LeagueClient.forget(app)
                     for(job in listOf(CloudJob.SYNC, CloudJob.BACKUP))CloudJob.schedule(app,"",job,false)
                 }
                 val jar=vault.read()

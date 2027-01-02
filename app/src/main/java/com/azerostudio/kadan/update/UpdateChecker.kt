@@ -251,8 +251,12 @@ object UpdateChecker {
                 eligible(info.version, '-' in info.version, info.channel) &&
                 info.apkUrl.startsWith("https://github.com/azerodesign/kadan/releases/download/")
             if (!allowed()) return@withContext DownloadOutcome.Failed("Periksa kembali kanal pembaruan.")
+            val digest = info.sha256?.lowercase()?.takeIf { it.matches(Regex("[a-f0-9]{64}")) }
+                ?: return@withContext DownloadOutcome.Failed("Bukti integritas APK belum tersedia. Periksa lagi nanti.")
+            if (info.sizeBytes !in 1L..268435456L || info.versionCode == null)
+                return@withContext DownloadOutcome.Failed("Informasi APK belum lengkap.")
             UpdateFiles.exclusive(dir, info.sizeBytes) { partial ->
-            val apk = File(dir, "kadan-${info.version}.apk")
+            val apk = File(dir, "kadan-${info.versionCode}-$digest.apk")
                 val conn = (URL(info.apkUrl).openConnection() as HttpURLConnection).apply {
                     connectTimeout = 15_000
                     readTimeout = 30_000
@@ -351,7 +355,7 @@ object UpdateChecker {
                             "Download tidak lengkap ($downloaded dari $total byte), coba lagi"
                         )
                     }
-                    if (info.sha256 != null && sha256(partial) != info.sha256.lowercase()) {
+                    if (sha256(partial) != digest) {
                         partial.delete()
                         return@exclusive DownloadOutcome.Failed("Checksum SHA-256 APK tidak cocok")
                     }
@@ -375,7 +379,7 @@ object UpdateChecker {
                     }
                     val archiveCode = if (Build.VERSION.SDK_INT >= 28) archive.longVersionCode else archive.versionCode.toLong()
                     if (archiveCode <= BuildConfig.VERSION_CODE.toLong() ||
-                        (info.versionCode != null && archiveCode != info.versionCode.toLong())) {
+                        archiveCode != info.versionCode.toLong()) {
                         partial.delete()
                         return@exclusive DownloadOutcome.Failed("versionCode APK bukan versi lebih baru")
                     }
@@ -402,7 +406,7 @@ object UpdateChecker {
                         )
                     }
                     currentCoroutineContext().ensureActive()
-                    install(context, apk)
+                    install(context, apk, info, true)
                     DownloadOutcome.Ready(apk)
                 } finally {
                     conn.disconnect()
@@ -422,18 +426,35 @@ object UpdateChecker {
     }
 
     /** Buka installer sistem buat APK yang sudah terunduh + terverifikasi. */
-    fun install(context: Context, apk: File) {
-        val uri = FileProvider.getUriForFile(
-            context, "${context.packageName}.fileprovider", apk
-        )
-        val install = Intent(Intent.ACTION_VIEW).apply {
-            setDataAndType(uri, "application/vnd.android.package-archive")
-            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    internal suspend fun install(context: Context, apk: File, info: AvailableUpdate, session:Boolean=false) = withContext(Dispatchers.IO) {
+        val digest = requireNotNull(info.sha256).lowercase()
+        require(digest.matches(Regex("[a-f0-9]{64}")))
+        require(apk.canonicalFile == File(context.filesDir, "updates/kadan-${info.versionCode}-$digest.apk"))
+        val resolver = context.contentResolver
+        val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", apk)
+        // Verify exactly what a package installer will read, including retries.
+        requireNotNull(resolver.openFileDescriptor(uri, "r")).use {
+            require(it.statSize == info.sizeBytes)
         }
-        context.startActivity(install)
+        check(info.channel == ReleaseChannel.read(context))
+        if(session){
+            InstallSession.stage(context,uri,info.sizeBytes,digest)
+            return@withContext
+        }
+        requireNotNull(resolver.openInputStream(uri)).use {
+            UpdateFiles.verifyStream(it, info.sizeBytes, digest)
+        }
+        withContext(Dispatchers.Main) {
+            check(info.channel == ReleaseChannel.read(context))
+            context.startActivity(Intent(Intent.ACTION_VIEW).apply {
+                setDataAndType(uri, "application/vnd.android.package-archive")
+                clipData = android.content.ClipData.newRawUri("Kadan APK", uri)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+            })
+        }
     }
 
+    @Suppress("DEPRECATION")
     private fun signerDigests(info: PackageInfo): Set<String> {
         @Suppress("DEPRECATION")
         val signatures = if (Build.VERSION.SDK_INT >= 28) info.signingInfo?.apkContentsSigners else info.signatures

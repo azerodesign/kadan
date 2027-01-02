@@ -130,6 +130,7 @@ internal class FocusSessions private constructor(private val context: Context) {
             .putInt("blocked_attempts", 0)
             .apply()
         _session.value = newSession
+        com.azerostudio.kadan.ecosystem.LeagueClient.start(context,seconds)
         notifications.cancel(NotificationHelper.FOCUS_FINISHED_ID)
         applyQuietMode()
         setEndAlarm(newSession)
@@ -145,6 +146,7 @@ internal class FocusSessions private constructor(private val context: Context) {
             FocusGuardService.stop(context)
             return
         }
+        com.azerostudio.kadan.ecosystem.LeagueClient.end(context,expected.secondsRemaining()==0)
         alarms.cancel(endIntent(expected))
         completeQuietMode(expected)
         prefs.edit()
@@ -244,6 +246,7 @@ internal class FocusSessions private constructor(private val context: Context) {
     }
 
     fun completeQuietMode(expected: FocusSession) {
+        if (!expected.isDemo && _session.value == expected && expected.secondsRemaining()==0) com.azerostudio.kadan.ecosystem.LeagueClient.end(context,true)
         if (!expected.isDemo && _session.value == expected) restoreQuietMode()
     }
 

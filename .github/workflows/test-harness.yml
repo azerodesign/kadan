@@ -67,7 +67,7 @@ jobs:
           gradle-version: "9.4.1"
 
       - name: Run unit + Robolectric screenshot tests
-        run: gradle -PidentityEnabled=true -PecosystemEnabled=true testDebugUnitTest --stacktrace || gradle -PidentityEnabled=true -PecosystemEnabled=true testDebugUnitTest --stacktrace
+        run: gradle -PidentityEnabled=true -PecosystemEnabled=true -PleagueEnabled=true testDebugUnitTest --stacktrace || gradle -PidentityEnabled=true -PecosystemEnabled=true -PleagueEnabled=true testDebugUnitTest --stacktrace
 
       - name: Upload Robolectric screenshots
         if: always()
@@ -117,7 +117,7 @@ jobs:
 
       - name: Build debug APK
         if: github.event_name != 'release' && inputs.apk_source != 'release-latest'
-        run: gradle -PidentityEnabled=true -PecosystemEnabled=true assembleDebug --stacktrace || gradle -PidentityEnabled=true -PecosystemEnabled=true assembleDebug --stacktrace
+        run: gradle -PidentityEnabled=true -PecosystemEnabled=true -PleagueEnabled=true assembleDebug --stacktrace || gradle -PidentityEnabled=true -PecosystemEnabled=true -PleagueEnabled=true assembleDebug --stacktrace
 
       # Jalur rilis: install APK persis seperti yang diunduh user.
       # Ditaruh di path yang sama dengan hasil assembleDebug supaya

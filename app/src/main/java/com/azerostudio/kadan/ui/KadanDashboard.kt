@@ -265,6 +265,7 @@ internal fun KadanDashboard(
                                 }
                                 when (currentPage) {
                                     DashboardPage.Home -> {
+                                        if(com.azerostudio.kadan.ecosystem.Features.league) item { LeagueEntry(login=onProfile) }
                                         // v3.2.1 Home = 3 bagian saja:
                                         // Daily Overview, Next Task,
                                         // Daily Timeline. Bento/Knote/

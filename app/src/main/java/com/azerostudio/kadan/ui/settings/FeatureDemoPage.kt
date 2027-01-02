@@ -432,6 +432,7 @@ internal fun FeatureDemoPage(onBack: () -> Unit, reduceMotion: Boolean) {
                 }
             )
             com.azerostudio.kadan.experience.CompanionPreview(reduceMotion)
+            if(com.azerostudio.kadan.ecosystem.Features.league)com.azerostudio.kadan.ui.LeaguePreview(reduceMotion)
         }
     }
     if (previewSplash) {

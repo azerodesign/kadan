@@ -11,6 +11,13 @@ import org.junit.rules.TemporaryFolder
 class UpdateFilesTest {
     @get:Rule val root = TemporaryFolder()
 
+    @Test fun installerBytesMustMatch() {
+        val digest="ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+        UpdateFiles.verifyStream("abc".byteInputStream(),3,digest)
+        listOf("", "ab", "abcd", "xyz").forEach {
+            assertTrue(runCatching { UpdateFiles.verifyStream(it.byteInputStream(),3,digest) }.isFailure)
+        }
+    }
     @Test fun recoveryAndEviction() = runBlocking {
         val stage = File(root.root,"files/updates")
         val cache = root.newFolder("cache")

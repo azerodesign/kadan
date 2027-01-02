@@ -18,10 +18,11 @@ android {
         val key = providers.environmentVariable("SUPABASE_PUBLISHABLE_KEY").orNull.orEmpty()
         require(key.isEmpty() || key.matches(Regex("sb_publishable_[A-Za-z0-9_-]{16,128}")))
         buildConfigField("String", "COMMUNITY_KEY", "\"$key\"")
-        versionCode = 92
+        versionCode = 93
         buildConfigField("boolean","IDENTITY_ENABLED",providers.gradleProperty("identityEnabled").orNull?.toBooleanStrictOrNull()?.toString() ?: "false")
         buildConfigField("boolean","ECOSYSTEM_ENABLED",providers.gradleProperty("ecosystemEnabled").orNull?.toBooleanStrictOrNull()?.toString() ?: "false")
-        versionName = "3.2.4-snapshot.6"
+        buildConfigField("boolean","LEAGUE_ENABLED",providers.gradleProperty("leagueEnabled").orNull?.toBooleanStrictOrNull()?.toString() ?: "false")
+        versionName = "3.2.4-snapshot.7"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

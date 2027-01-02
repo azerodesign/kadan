@@ -294,5 +294,6 @@
                 android:resource="@xml/kadan_file_paths" />
         </provider>
         <service android:name=".ecosystem.CloudJob" android:exported="false" android:permission="android.permission.BIND_JOB_SERVICE" />
+        <receiver android:name=".update.InstallResult" android:exported="false" />
     </application>
 </manifest>

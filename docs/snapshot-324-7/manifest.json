@@ -1,0 +1,51 @@
+{
+  "version": 1,
+  "source": "https://drive.google.com/drive/folders/1WRaFpfVJ_QHn7F_GXQyAfKi_GI7KaaJQ",
+  "license": "Owner-supplied Kadan artwork, Kadan use only",
+  "assets": [
+    {
+      "id": "spark",
+      "master": "rank.badge.bronze",
+      "status": "fallback",
+      "sha256": "6ffd3a2abae7b4bd215cd97b86659e78ba579d2ee8cf4598377669db1cb18fa8",
+      "bytes": 11018
+    },
+    {
+      "id": "ember",
+      "master": "rank.badge.silver",
+      "status": "fallback",
+      "sha256": "b6cfb1b7e922ff05e164e006c271d3db2a3fb6fee74c065d7e41cd2234edddda",
+      "bytes": 9384
+    },
+    {
+      "id": "blaze",
+      "master": "rank.badge.gold",
+      "status": "fallback",
+      "sha256": "71cf41cd205c58fcbc6aac8ee7e2dde7a7c184362417602b4c77e8085036f3e8",
+      "bytes": 13174
+    },
+    {
+      "id": "inferno",
+      "master": "rank.badge.crown",
+      "status": "fallback",
+      "sha256": "aeb48032fe91f37d20962f5fa11502131cd5bf4a46e2581a35c9556c05c3f2c1",
+      "bytes": 14122
+    },
+    {
+      "id": "nova",
+      "master": "rank.badge.amethyst",
+      "status": "fallback",
+      "sha256": "a75e033600af451742dcd5e75b022d3d52b46c5d3a443817f8e8c9504eff3833",
+      "bytes": 14506
+    },
+    {
+      "id": "eternal",
+      "master": "rank.badge.aurora",
+      "status": "fallback",
+      "sha256": "65040af01869ff9fa8778e6f2e6f0723be69aeca69d17422816642252bd2a708",
+      "bytes": 15964
+    }
+  ],
+  "xp": "needs_revision: retain XP label pending review",
+  "sparks": "needs_revision: use SP label until a crystal with the white K is approved"
+}

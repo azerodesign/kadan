@@ -191,6 +191,7 @@ internal fun IdentityPanel(start:String="start", initial:String="",restore:Boole
                 if(bio.isNotBlank())Text(bio)
                 Text("Bergabung "+profile?.optString("created")?.take(10),style=MaterialTheme.typography.bodySmall)
                 action("Edit profil",true){page="edit"}
+                if(owner.isNotBlank())LeagueEntry(owner)
                 LocalOverview(tasks)
                 action("Muat ulang profil"){request("read")}
                 action("Pengaturan Akun"){page="security"}

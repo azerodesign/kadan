@@ -77,7 +77,9 @@ class Snapshot3Test {
         assertEquals(BuildConfig.IDENTITY_ENABLED && BuildConfig.ECOSYSTEM_ENABLED,maySync(current,true,now))
         assertEquals(BuildConfig.IDENTITY_ENABLED, Features.accounts)
         assertEquals(BuildConfig.IDENTITY_ENABLED && BuildConfig.ECOSYSTEM_ENABLED, Features.sync)
-        assertFalse(Features.publicProfiles || Features.league || Features.rewards)
+        assertFalse(Features.publicProfiles)
+        assertEquals(Features.sync && BuildConfig.LEAGUE_ENABLED, Features.league)
+        assertEquals(Features.league, Features.rewards)
     }
 
     @Test fun settlementBoundaries() {

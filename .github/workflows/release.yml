@@ -12,7 +12,7 @@ name: Kadan signed release
 
 on:
   push:
-    tags: ['v*', '!v3.3.4', '!v3.2.4-snapshot.1', '!v3.2.4-snapshot.2', '!v3.2.4-snapshot.3', '!v3.2.4-snapshot.4', '!v3.2.4-snapshot.5', '!v3.2.4-snapshot.6', '!v3.2.3-snapshot.8', '!v3.2.3-snapshot.9', '!v3.2.3-snapshot.10']
+    tags: ['v*', '!v3.3.4', '!v3.2.4-snapshot.1', '!v3.2.4-snapshot.2', '!v3.2.4-snapshot.3', '!v3.2.4-snapshot.4', '!v3.2.4-snapshot.5', '!v3.2.4-snapshot.6', '!v3.2.4-snapshot.7', '!v3.2.3-snapshot.8', '!v3.2.3-snapshot.9', '!v3.2.3-snapshot.10']
   workflow_dispatch:
     inputs:
       version_name:
@@ -118,6 +118,15 @@ jobs:
           echo "name=$name" >> "$GITHUB_OUTPUT"
           echo "code=$code" >> "$GITHUB_OUTPUT"
           echo "Building $name (versionCode $code)"
+      - name: Snapshot 7 candidate only, no publication before physical verification
+        if: steps.meta.outputs.name == '3.2.4-snapshot.7'
+        run: |
+          test "${{ steps.meta.outputs.code }}" = 93
+          test "${{ inputs.release_mode }}" = prerelease
+          test "${{ inputs.publish }}" = false
+          echo "ORG_GRADLE_PROJECT_identityEnabled=true" >> "$GITHUB_ENV"
+          echo "ORG_GRADLE_PROJECT_ecosystemEnabled=true" >> "$GITHUB_ENV"
+          echo "ORG_GRADLE_PROJECT_leagueEnabled=true" >> "$GITHUB_ENV"
       - name: Hold Snapshot 6 until cloud recovery and isolation gates are verified
         if: steps.meta.outputs.name == '3.2.4-snapshot.6'
         env:
@@ -312,6 +321,8 @@ jobs:
             asset: Kadan-v3.2.1.apk
           - baseline: v3.2.2
             asset: Kadan-v3.2.2.apk
+          - baseline: v3.2.4-snapshot.6
+            asset: Kadan-v3.2.4-snapshot.6.apk
           - baseline: v3.2.4-snapshot.5
             asset: Kadan-v3.2.4-snapshot.5.apk
           - baseline: v3.2.4-snapshot.4
@@ -413,7 +424,7 @@ jobs:
   publish:
     # Publish only after the signed candidate and every upgrade baseline pass.
     needs: [candidate, upgrade, welcome]
-    if: ${{ github.event_name == 'push' || (inputs.publish && inputs.version_name != '3.3.4' && inputs.version_name != '3.2.4-snapshot.1' && inputs.version_name != '3.2.4-snapshot.2' && inputs.version_name != '3.2.4-snapshot.3' && inputs.version_name != '3.2.4-snapshot.4' && inputs.version_name != '3.2.4-snapshot.5' && inputs.version_name != '3.2.4-snapshot.6') }}
+    if: ${{ github.event_name == 'push' || (inputs.publish && inputs.version_name != '3.3.4' && inputs.version_name != '3.2.4-snapshot.1' && inputs.version_name != '3.2.4-snapshot.2' && inputs.version_name != '3.2.4-snapshot.3' && inputs.version_name != '3.2.4-snapshot.4' && inputs.version_name != '3.2.4-snapshot.5' && inputs.version_name != '3.2.4-snapshot.6' && inputs.version_name != '3.2.4-snapshot.7') }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:

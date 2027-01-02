@@ -49,7 +49,7 @@ class CloudJob:JobService(){
                 val client=CloudClient(applicationContext,owner)
                 client.call("devices")
                 if(params.jobId==BACKUP)client.engine.backup()
-                else if(client.engine.enabled())client.engine.sync()
+                else if(client.engine.enabled()){client.engine.sync();LeagueClient.refresh(applicationContext)}
             } catch(e:CancellationException){throw e}
             catch(e:CloudFailure){retry=e.reason=="offline"}
             catch(_:Exception){retry=false}

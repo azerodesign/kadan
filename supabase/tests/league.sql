@@ -1,0 +1,54 @@
+-- Isolated lab only. No permanent users.
+begin;
+set local search_path=kadan_league,pg_catalog;
+update rules set enabled=true where version=1;
+do $$
+declare a uuid:=gen_random_uuid(); b uuid:=gen_random_uuid(); sa uuid:=gen_random_uuid(); sb uuid:=gen_random_uuid();
+ t uuid; r jsonb; ticket uuid; base jsonb:=jsonb_build_object('account',a,'version',1);
+begin
+ insert into auth.users(id,email,email_confirmed_at,created_at) values(a,a||'@example.test',now(),now()),(b,b||'@example.test',now(),now());
+ insert into auth.sessions(id,user_id,created_at) values(sa,a,now()),(sb,b,now());
+ insert into kadan_identity.profiles(id,username,display_name,avatar) values(a,'qa'||replace(a::text,'-',''),'QA','mascot.expression.calm'),(b,'qa'||replace(b::text,'-',''),'QB','mascot.expression.happy');
+ insert into kadan_cloud.accounts(owner) values(a),(b);
+ assert not has_function_privilege('anon','public.kadan_league_v1(jsonb)','execute');
+ assert not has_function_privilege('authenticated','kadan_league.credit(uuid,text,text)','execute');
+ assert not has_table_privilege('authenticated','kadan_league.members','update');
+ perform set_config('request.jwt.claims',jsonb_build_object('sub',a,'session_id',sa)::text,true);
+ t:=gen_random_uuid();
+ insert into kadan_cloud.entities(owner,id,kind,rev,body,removed,bytes) values(a,t,'task',1,'{"isDone":false}',false,128);
+ set local role authenticated;
+ begin perform public.kadan_league_v1(base||'{"action":"join","xp":999}');raise exception 'tampering';exception when others then if sqlerrm<>'invalid' then raise;end if;end;
+ begin perform public.kadan_league_v1(base||jsonb_build_object('action','read','account',b));raise exception 'cross-account';exception when others then if sqlerrm<>'invalid' then raise;end if;end;
+ r:=public.kadan_league_v1(base||'{"action":"join"}');
+ assert r->>'xp'='0' and r->'board'='[]';
+ reset role;
+ update kadan_cloud.entities set body='{"isDone":true}' where owner=a;
+ assert not exists(select from ledger where owner=a);
+ for i in 2..10 loop
+  t:=gen_random_uuid();
+  insert into kadan_cloud.entities(owner,id,kind,rev,body,removed,bytes) values(a,t,'task',i,'{"isDone":false}',false,128);
+  update starts set since=now()-interval '3 minutes' where id=t;
+  update members set joined=now()-interval '1 hour' where owner=a;
+  update kadan_cloud.entities set body='{"isDone":true}' where id=t;
+  update kadan_cloud.entities set body='{"isDone":false}' where id=t;
+  update kadan_cloud.entities set body='{"isDone":true}' where id=t;
+ end loop;
+ r:=public.kadan_league_v1(base||'{"action":"read"}');
+ assert r->>'xp'='110' and r->>'level'='2' and r->>'sparks'='10' and r->'board'='[]';
+ ticket:=(public.kadan_league_v1(base||'{"action":"begin"}')->>'ticket')::uuid;
+ r:=public.kadan_league_v1(base||jsonb_build_object('action','finish','ticket',ticket));
+ assert r->>'error'='pending';
+ update members set started=now()-interval '26 minutes' where owner=a;
+ r:=public.kadan_league_v1(base||jsonb_build_object('action','finish','ticket',ticket));
+ assert r->>'xp'='135';
+ assert public.kadan_league_v1(base||jsonb_build_object('action','finish','ticket',ticket))->>'error'='expired';
+ r:=public.kadan_league_v1(base||'{"action":"visibility","listed":true}');
+ assert r->>'position'='1' and r->'board'->0->>'xp'='135' and not (r->'board'->0 ?| array['email','owner','id','body']);
+ r:=public.kadan_league_v1(base||'{"action":"read","period":"month","offset":20}');
+ assert r->>'position'='1' and r->'board'='[]';
+ r:=public.kadan_league_v1(base||'{"action":"leave"}');
+ assert r->>'active'='false';
+ r:=public.kadan_league_v1(base||'{"action":"join"}');
+ assert r->>'xp'='135' and r->'board'='[]';
+end$$;
+rollback;

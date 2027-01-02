@@ -172,6 +172,21 @@ class ScreenshotTest {
     }
 
     @Test
+    @Config(qualifiers = "w320dp-h780dp")
+    fun leagueTierPreviewIsNonTransactional(){
+        compose.setContent {
+            KadanTheme(darkTheme=true){
+                com.azerostudio.kadan.ui.LeaguePreview(true)
+            }
+        }
+        listOf("Spark","Ember","Blaze","Inferno","Nova","Eternal").forEach { name ->
+            compose.onNodeWithText("Demo promosi · "+name).assertExists()
+            captureLargestRoot("league-"+name+".png")
+            compose.onNodeWithText("Pratinjau rank berikutnya").performClick()
+        }
+    }
+
+    @Test
     fun offlineFlameTiers() {
         val context = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
         val composition = com.airbnb.lottie.LottieCompositionFactory.fromRawResSync(context, R.raw.lottie_flame)

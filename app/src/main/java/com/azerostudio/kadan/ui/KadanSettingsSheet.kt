@@ -592,12 +592,20 @@ internal fun UpdateSection(channel: ReleaseChannel = ReleaseChannel.STABLE) {
             Button(
                 onClick = {
                     val apk = readyApk
-                    if (apk == null || !apk.isFile || available?.channel != ReleaseChannel.read(context) ||
-                        runCatching { UpdateChecker.install(context, apk) }.isFailure) startCheck()
+                    val info = available
+                    if (apk == null || !apk.isFile || info == null) startCheck()
+                    else if (job?.isActive != true) job = scope.launch {
+                        try { UpdateChecker.install(context, apk, info) }
+                        catch (e: CancellationException) { throw e }
+                        catch (_: Exception) {
+                            phase = UpdateUiPhase.FAILED
+                            status = "Tidak bisa membuka APK. Unduh ulang atau buka rilis resmi."
+                        }
+                    }
                 },
                 modifier = Modifier.padding(top = 10.dp)
             ) {
-                Text("Buka installer lagi")
+                Text("Buka installer alternatif")
             }
         }
         UpdateUiPhase.FAILED -> {
@@ -625,6 +633,13 @@ internal fun UpdateSection(channel: ReleaseChannel = ReleaseChannel.STABLE) {
                 )
             }
         }
+    }
+    if (phase == UpdateUiPhase.FAILED || phase == UpdateUiPhase.READY) {
+        TextButton(onClick = {
+            runCatching { context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW,
+                android.net.Uri.parse("https://github.com/azerodesign/kadan/releases"))) }
+                .onFailure { status = "Browser tidak tersedia." }
+        }) { Text("Buka rilis resmi di browser") }
     }
 }
 
