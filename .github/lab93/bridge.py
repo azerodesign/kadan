@@ -10,7 +10,7 @@ p.write_text(s)
 d=Path('app/src/main')
 p=d/'AndroidManifest.xml'
 p.write_text(p.read_text().replace('<application','<application android:networkSecurityConfig="@xml/qa_loopback"',1))
-(d/'res/xml/qa_loopback.xml').write_text('<network-security-config><base-config cleartextTrafficPermitted="false"/><domain-config cleartextTrafficPermitted="true"><domain>127.0.0.1</domain></domain-config></network-security-config>')
+(d/'res/xml/qa_loopback.xml').write_text('<network-security-config><base-config cleartextTrafficPermitted="false"/><domain-config cleartextTrafficPermitted="true"><domain includeSubdomains="false">127.0.0.1</domain></domain-config></network-security-config>')
 p=d/'java/com/azerostudio/kadan/update/UpdateChecker.kt'
 s=p.read_text().replace('URL(RELEASES)','URL(if(channel==ReleaseChannel.SNAPSHOT)"http://127.0.0.1:19392/feed" else RELEASES)')
 s=s.replace('info.apkUrl.startsWith("https://github.com/azerodesign/kadan/releases/download/")',
